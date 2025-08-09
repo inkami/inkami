@@ -1,5 +1,7 @@
 import express from "express";
 import scanRouter from "./scan.js";
+import mangaRouter from "./mangas.js";
+import chaptersRouter from "./chapters.js";
 
 const router = express.Router();
 
@@ -8,6 +10,8 @@ router.get("/status", (req, res) => {
 });
 
 router.use("/scans", scanRouter);
+router.use("/mangas", mangaRouter);
+router.use("/chapters", chaptersRouter);
 
 router.use((req, res) => {
     res.status(404).json({

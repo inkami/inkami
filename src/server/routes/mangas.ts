@@ -1,0 +1,68 @@
+import express from "express";
+import { Chapters, Mangas } from "../db/index.js";
+import logger from "../util/logging/logger.js";
+
+const router = express.Router();
+
+router.get("/", async (req, res) => {
+    try {
+        const mangas = await Mangas.findAll();
+        res.json(mangas);
+    } catch (error) {
+        logger.error("Error fetching mangas:", error);
+        res.status(500).json({ error: "Internal Server Error" });
+    }
+});
+
+router.get("/:mangaId", async (req, res) => {
+    try {
+        const mangaId = req.params.mangaId;
+        const manga = await Mangas.findByPk(mangaId);
+        if (!manga) {
+            return res.status(404).json({ error: "Manga not found" });
+        }
+        res.json(manga);
+    } catch (error) {
+        logger.error("Error fetching manga:", error);
+        res.status(500).json({ error: "Internal Server Error" });
+    }
+});
+
+router.delete("/:mangaId", async (req, res) => {
+    try {
+        const mangaId = req.params.mangaId;
+        const manga = await Mangas.findByPk(mangaId);
+        if (!manga) return res.status(404).json({ error: "Manga not found" });
+
+        await Chapters.destroy({ where: { manga_id: mangaId } });
+        await Mangas.destroy({ where: { id: mangaId } });
+
+        res.json({ message: "Manga deleted successfully" });
+    } catch (error) {
+        logger.error("Error deleting manga:", error);
+        res.status(500).json({ error: "Internal Server Error" });
+    }
+});
+
+router.get("/:mangaId/chapters", async (req, res) => {
+    try {
+        const mangaId = req.params.mangaId;
+        const chapters = await Chapters.findAll({
+            where: { manga_id: mangaId },
+            order: [["chapter_number", "ASC"]],
+        });
+
+        if (!chapters || chapters.length === 0) {
+            return res
+                .status(404)
+                .json({ error: "No chapters found for this manga" });
+        }
+
+        res.json(chapters);
+    } catch (error) {
+        logger.error("Error fetching manga:", error);
+        res.status(500).json({ error: "Internal Server Error" });
+    }
+});
+
+export default router;

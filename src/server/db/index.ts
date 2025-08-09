@@ -21,6 +21,10 @@ export const Mangas = sequelize.define(
             type: DataTypes.STRING,
             allowNull: false,
         },
+        display_title: {
+            type: DataTypes.STRING,
+            allowNull: false,
+        },
         alt_title: {
             type: DataTypes.STRING,
             allowNull: true,
