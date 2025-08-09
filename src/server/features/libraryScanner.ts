@@ -1,0 +1,119 @@
+import path from "path";
+import fs from "fs/promises";
+
+export enum ChapterType {
+    CBZ = "cbz",
+    CBR = "cbr",
+    Folder = "folder",
+}
+
+export interface ScannedLibrary {
+    mangas: {
+        path: string;
+        name: string;
+        coverPath: string | null;
+        chapters: {
+            name: string;
+            path: string;
+            type: ChapterType;
+            chapterNumber: number;
+            volumeNumber?: number;
+        }[];
+    }[];
+}
+
+/**
+ * Scans the manga library directory and returns a structured representation of the mangas and their chapters.
+ * @param libraryPath Path to the manga library directory.
+ * @returns A promise that resolves to a ScannedLibrary object containing the scanned mangas and their chapters.
+ */
+export async function scanLibrary(
+    libraryPath: string
+): Promise<ScannedLibrary> {
+    const mangas: ScannedLibrary["mangas"] = [];
+
+    const mangaDirs = await fs.readdir(libraryPath, { withFileTypes: true });
+
+    for (const mangaDir of mangaDirs) {
+        if (!mangaDir.isDirectory()) continue;
+
+        const mangaPath = path.join(libraryPath, mangaDir.name);
+        const entries = await fs.readdir(mangaPath, { withFileTypes: true });
+
+        // Assume first image file is the cover
+        const coverEntry = entries.find(
+            (e) => e.isFile() && /\.(jpg|jpeg|png|webp)$/i.test(e.name)
+        );
+        const coverPath = coverEntry
+            ? path.join(mangaPath, coverEntry.name)
+            : null;
+
+        const chapters = entries
+            .filter(
+                (e) =>
+                    (e.isFile() && /\.(cbz|cbr)$/i.test(e.name)) ||
+                    e.isDirectory()
+            )
+            .map((e) => ({
+                name: e.name,
+                path: path.join(mangaPath, e.name),
+                type: detectChapterType(e.name),
+                ...parseNumbersFromName(e.name),
+            }));
+
+        mangas.push({
+            path: mangaPath,
+            name: mangaDir.name,
+            coverPath,
+            chapters,
+        });
+    }
+
+    return { mangas };
+}
+
+/**
+ * Detects chapter type from filename.
+ * This is just a stub — adjust as needed.
+ */
+function detectChapterType(fileName: string): ChapterType {
+    if (fileName.endsWith(".cbz")) {
+        return ChapterType.CBZ;
+    } else if (fileName.endsWith(".cbr")) {
+        return ChapterType.CBR;
+    } else {
+        return ChapterType.Folder;
+    }
+}
+
+/**
+ * Attempts to parse chapter and optional volume number from a filename.
+ * Examples matched:
+ *  - "One Piece v101 ch1012.cbz"
+ *  - "Vol.05 Ch.012.cbr"
+ *  - "Berserk 362.cbz"
+ */
+function parseNumbersFromName(name: string): {
+    chapterNumber: number;
+    volumeNumber?: number;
+} {
+    // Strip file extension and normalize name
+    const baseName = path.parse(name).name;
+
+    let volumeNumber: number | undefined;
+    let chapterNumber: number = NaN;
+
+    // Match volume like v05, vol.05, volume_5
+    const volMatch = baseName.match(/(?:v|vol|volume)\.?\s*(\d+)/i);
+    if (volMatch) volumeNumber = parseInt(volMatch[1], 10);
+
+    // Match chapter like ch123, chapter_45, or standalone number
+    const chMatch = baseName.match(/(?:ch|chapter[_\s]?)(\d+(\.\d+)?)/i);
+    if (chMatch) chapterNumber = parseFloat(chMatch[1]);
+    else {
+        const numMatch = baseName.match(/(\d+(\.\d+)?)$/);
+        if (numMatch) chapterNumber = parseFloat(numMatch[1]);
+    }
+
+    return { chapterNumber, volumeNumber };
+}

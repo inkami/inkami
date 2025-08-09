@@ -1,0 +1,63 @@
+import { sequelize, Mangas, Chapters } from "../db/index.js";
+import logger from "../util/logging/logger.js";
+import { ScannedLibrary } from "./libraryScanner.js";
+
+/**
+ * Saves the scanned library to the database.
+ * @param scannedLibrary The scanned library object containing manga and chapters to save.
+ */
+export async function saveScannedLibrary(scannedLibrary: ScannedLibrary) {
+    const transaction = await sequelize.transaction();
+
+    try {
+        for (const manga of scannedLibrary.mangas) {
+            let existingManga = await Mangas.findOne({
+                where: { title: manga.name },
+                transaction,
+            });
+
+            if (!existingManga) {
+                existingManga = await Mangas.create(
+                    {
+                        title: manga.name,
+                        cover: manga.coverPath,
+                    },
+                    { transaction }
+                );
+            }
+
+            const mangaId = existingManga.getDataValue("id");
+
+            for (const chapter of manga.chapters) {
+                const existingChapter = await Chapters.findOne({
+                    where: { file_path: chapter.path },
+                    transaction,
+                });
+
+                if (!existingChapter) {
+                    const title = chapter.volumeNumber
+                        ? `Vol. ${chapter.volumeNumber} Ch. ${chapter.chapterNumber}`
+                        : `Ch. ${chapter.chapterNumber}`;
+
+                    await Chapters.create(
+                        {
+                            manga_id: mangaId,
+                            volume_number: chapter.volumeNumber ?? null,
+                            chapter_number: chapter.chapterNumber,
+                            title: title,
+                            file_path: chapter.path,
+                            type: chapter.type,
+                        },
+                        { transaction }
+                    );
+                }
+            }
+        }
+
+        await transaction.commit();
+    } catch (error) {
+        await transaction.rollback();
+        logger.error("Error saving scanned library:", error);
+        throw error;
+    }
+}
