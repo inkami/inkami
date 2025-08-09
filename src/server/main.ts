@@ -5,12 +5,17 @@ config();
 import "./db";
 import logger from "./util/logging/logger.js";
 import apiRouter from "./routes/api.js";
+import { dataPath } from "./util/paths.js";
 
 const PORT = Number(process.env.PORT) || 3000;
 
 const app = express();
 
 app.use(express.json());
+
+app.use("/data", express.static(dataPath), (req, res) => {
+    res.status(404).send("File not found");
+});
 
 app.use("/api", apiRouter);
 

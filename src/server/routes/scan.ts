@@ -1,7 +1,6 @@
 import express from "express";
 import { scanLibrary } from "../features/libraryScanner.js";
-import path from "path";
-import { rootPath } from "../util/paths.js";
+import { dataPath, rootPath } from "../util/paths.js";
 import { saveScannedLibrary } from "../features/librarySaver.js";
 import logger from "../util/logging/logger.js";
 
@@ -9,7 +8,7 @@ const router = express.Router();
 
 router.get("/initscan", async (req, res) => {
     try {
-        const scannedLibrary = await scanLibrary(path.join(rootPath, "data"));
+        const scannedLibrary = await scanLibrary(dataPath);
         await saveScannedLibrary(scannedLibrary);
         res.json({
             success: true,
@@ -27,7 +26,7 @@ router.get("/initscan", async (req, res) => {
 
 router.get("/dryrun", async (req, res) => {
     try {
-        const scannedLibrary = await scanLibrary(path.join(rootPath, "data"));
+        const scannedLibrary = await scanLibrary(dataPath);
         res.json({
             success: true,
             foundMangas: scannedLibrary.mangas.length,
