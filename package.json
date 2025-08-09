@@ -9,12 +9,17 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@tailwindcss/vite": "^4.1.11",
+    "basecoat-css": "^0.3.1",
     "dotenv": "^17.2.1",
     "express": "^5.1.0",
+    "lucide-react": "^0.539.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "react-router": "^7.8.0",
     "sequelize": "^6.37.7",
     "sqlite3": "^5.1.7",
+    "tailwindcss": "^4.1.11",
     "tsx": "^4.19.3",
     "typescript": "^5.8.3",
     "vite-express": "*",
