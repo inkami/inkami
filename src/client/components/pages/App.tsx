@@ -1,37 +1,42 @@
-import { useState } from "react";
 import Header from "../layout/Header";
+import { useQuery } from "@tanstack/react-query";
 
 function App() {
-    const [count, setCount] = useState(0);
+    const { data, isLoading, error } = useQuery({
+        queryKey: ["mangas"],
+        queryFn: async () => {
+            const res = await fetch("/api/mangas");
+            if (!res.ok) throw new Error("Network response was not ok");
+            return res.json();
+        },
+    });
+
+    if (isLoading) return <div>Loading...</div>;
+    if (error) return <div>Error loading mangas</div>;
 
     return (
         <>
             <Header />
             <main>
-                <div>
-                    <div>
-                        <a href="https://vitejs.dev" target="_blank">
-                            <img
-                                src="/vite.svg"
-                                className="logo"
-                                alt="Vite logo"
-                            />
-                        </a>
-                        <a href="https://reactjs.org" target="_blank"></a>
-                    </div>
-                    <h1>Vite + React</h1>
-                    <div className="card">
-                        <button onClick={() => setCount((count) => count + 1)}>
-                            count is {count}
-                        </button>
-                        <p>
-                            Edit <code>src/App.tsx</code> and save to test HMR
-                        </p>
-                    </div>
-                    <p className="read-the-docs">
-                        Click on the Vite and React logos to learn more
-                    </p>
-                </div>
+                {data.map(
+                    (manga: {
+                        id: string;
+                        title: string;
+                        cover: string | null;
+                        desciption: string | null;
+                    }) => (
+                        <div key={manga.id}>
+                            {manga.cover && (
+                                <img
+                                    src={manga.cover}
+                                    alt={manga.title}
+                                    style={{ width: "100px", height: "150px" }}
+                                />
+                            )}
+                            <h2>{manga.title}</h2>
+                        </div>
+                    )
+                )}
             </main>
         </>
     );
