@@ -45,7 +45,7 @@ export async function scanLibrary(
             (e) => e.isFile() && /\.(jpg|jpeg|png|webp)$/i.test(e.name)
         );
         const coverPath = coverEntry
-            ? path.join(mangaPath, coverEntry.name)
+            ? path.join(mangaDir.name, coverEntry.name)
             : null;
 
         const chapters = entries
@@ -56,13 +56,13 @@ export async function scanLibrary(
             )
             .map((e) => ({
                 name: e.name,
-                path: path.join(mangaPath, e.name),
+                path: path.join("/", mangaDir.name, e.name),
                 type: detectChapterType(e.name),
                 ...parseNumbersFromName(e.name),
             }));
 
         mangas.push({
-            path: mangaPath,
+            path: path.join("/", mangaDir.name),
             name: mangaDir.name,
             coverPath,
             chapters,
