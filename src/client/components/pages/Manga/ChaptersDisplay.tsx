@@ -14,12 +14,15 @@ const ChapterComponent: FC<{ chapter: ChapterAttributes }> = ({ chapter }) => {
             key={chapter.id}
             className="flex flex-col items-center"
         >
-            <img
-                src={`/api/chapters/${chapter.id}/images/0`}
-                alt={`Cover for chapter ${chapter.chapter_number}`}
-                className="w-32 h-48 object-cover rounded-md mb-2"
-                loading="lazy"
-            />
+            <div className="relative w-32 h-48 mb-2">
+                <img
+                    src={`/api/chapters/${chapter.id}/images/0`}
+                    alt={`Cover for chapter ${chapter.chapter_number}`}
+                    className="w-32 h-48 object-cover rounded-md"
+                    loading="lazy"
+                />
+                <div className="absolute inset-0 bg-accent animate-pulse rounded-md -z-10"></div>
+            </div>
             <h3 className="text-lg font-semibold">
                 {chapter.title || "Untitled Chapter"}
             </h3>
