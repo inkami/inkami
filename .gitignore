@@ -2,7 +2,7 @@ data/
 library/
 .env
 data.sqlite
-data.sqlite.journal
+data.sqlite-journal
 
 # Logs
 logs
