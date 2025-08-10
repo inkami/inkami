@@ -25,7 +25,7 @@ const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
                     {manga.cover && (
                         <div
                             className="w-full aspect-[2/3] overflow-hidden rounded-md mb-2 
-                                       border-2 border-transparent group-hover:border-white 
+                                       border-2 border-transparent group-hover:border-border 
                                        transition-colors duration-100"
                         >
                             <img
