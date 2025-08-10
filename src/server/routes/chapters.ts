@@ -92,19 +92,33 @@ async function serveCbzImage(
 ) {
     const directory = await unzipper.Open.file(cbzPath);
 
-    const imageFiles = directory.files
-        .filter((f) => /\.(jpg|jpeg|png|webp)$/i.test(f.path))
-        .filter(async (f) => {
-            const buffer = await f.buffer();
-            const type = await fileTypeFromBuffer(buffer);
-            return type && type.mime.startsWith("image/");
-        });
+    // First filter by extension to reduce I/O
+    const possibleImages = directory.files.filter((f) =>
+        /\.(jpg|jpeg|png|webp)$/i.test(f.path)
+    );
 
-    if (pageIndex < 0 || pageIndex >= imageFiles.length) {
+    const verifiedImages: typeof directory.files = [];
+    for (const f of possibleImages) {
+        const buffer = await f.buffer();
+        const type = await fileTypeFromBuffer(buffer);
+        if (type && type.mime.startsWith("image/")) {
+            verifiedImages.push(f);
+        }
+    }
+
+    if (verifiedImages.length === 0) {
+        return res.status(404).json({ error: "No valid images found" });
+    }
+
+    verifiedImages.sort((a, b) =>
+        a.path.localeCompare(b.path, undefined, { numeric: true })
+    );
+
+    if (pageIndex < 0 || pageIndex >= verifiedImages.length) {
         return res.status(404).json({ error: "Page not found" });
     }
 
-    const targetFile = imageFiles[pageIndex];
+    const targetFile = verifiedImages[pageIndex];
     res.setHeader("Content-Type", guessMimeType(targetFile.path));
     targetFile.stream().pipe(res);
 }
