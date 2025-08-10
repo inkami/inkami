@@ -12,13 +12,13 @@ const ChapterComponent: FC<{ chapter: ChapterAttributes }> = ({ chapter }) => {
         <Link
             to={`/read?m=${chapter.manga_id}&c=${chapter.id}`}
             key={chapter.id}
-            className="flex flex-col items-center"
+            className="flex flex-col items-center group"
         >
-            <div className="relative w-32 h-48 mb-2">
+            <div className="relative w-32 h-48 mb-2 rounded-md border-2 border-transparent group-hover:border-border transition-colors duration-100 overflow-hidden">
                 <img
                     src={`/api/chapters/${chapter.id}/images/0`}
                     alt={`Cover for chapter ${chapter.chapter_number}`}
-                    className="w-32 h-48 object-cover rounded-md"
+                    className="w-32 h-48 object-cover rounded-md transition-transform duration-300 ease-out group-hover:scale-105"
                     loading="lazy"
                 />
                 <div className="absolute inset-0 bg-accent animate-pulse rounded-md -z-10"></div>
