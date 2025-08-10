@@ -5,6 +5,7 @@ import path from "path";
 import fs from "fs";
 import unzipper from "unzipper";
 import { dataPath } from "../util/paths.js";
+import { fileTypeFromBuffer } from "file-type";
 
 const router = express.Router();
 
@@ -93,9 +94,11 @@ async function serveCbzImage(
 
     const imageFiles = directory.files
         .filter((f) => /\.(jpg|jpeg|png|webp)$/i.test(f.path))
-        .sort((a, b) =>
-            a.path.localeCompare(b.path, undefined, { numeric: true })
-        );
+        .filter(async (f) => {
+            const buffer = await f.buffer();
+            const type = await fileTypeFromBuffer(buffer);
+            return type && type.mime.startsWith("image/");
+        });
 
     if (pageIndex < 0 || pageIndex >= imageFiles.length) {
         return res.status(404).json({ error: "Page not found" });

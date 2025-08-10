@@ -4,38 +4,113 @@ import { Link } from "react-router";
 
 interface ChaptersDisplayProps {
     chapters: ChapterAttributes[];
+    groupVolumes?: boolean;
 }
 
-const ChaptersDisplay: FC<ChaptersDisplayProps> = ({ chapters }) => {
+const ChapterComponent: FC<{ chapter: ChapterAttributes }> = ({ chapter }) => {
+    return (
+        <Link
+            to={`/read?m=${chapter.manga_id}&c=${chapter.id}`}
+            key={chapter.id}
+            className="flex flex-col items-center"
+        >
+            <img
+                src={`/api/chapters/${chapter.id}/images/0`}
+                alt={`Cover for chapter ${chapter.chapter_number}`}
+                className="w-32 h-48 object-cover rounded-md mb-2"
+                loading="lazy"
+            />
+            <h3 className="text-lg font-semibold">
+                {chapter.title || "Untitled Chapter"}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+                {chapter.chapter_number
+                    ? `Chapter ${chapter.chapter_number}`
+                    : "No chapter number"}
+            </p>
+        </Link>
+    );
+};
+
+const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
+    chapters,
+    groupVolumes,
+}) => {
+    const volumes: number[] = Array.from(
+        new Set(
+            chapters
+                .map((chapter) => chapter.volume_number)
+                .filter((v): v is number => v != null)
+        )
+    ).sort((a, b) => a - b);
+
+    const standaloneChapters = chapters.filter(
+        (chapter) =>
+            chapter.volume_number == null || chapter.volume_number === undefined
+    );
+
     return (
         <div>
             {chapters.length === 0 ? (
                 <p>No chapters available.</p>
             ) : (
-                <div className="flex flex-wrap gap-5">
-                    {chapters.map((chapter) => (
-                        <Link
-                            to={`/read?m=${chapter.manga_id}&c=${chapter.id}`}
-                            key={chapter.id}
-                            className="flex flex-col items-center"
-                        >
-                            <img
-                                src={`/api/chapters/${chapter.id}/images/0`}
-                                alt={`Cover for chapter ${chapter.chapter_number}`}
-                                className="w-32 h-48 object-cover rounded-md mb-2"
-                                loading="lazy"
-                            />
-                            <h3 className="text-lg font-semibold">
-                                {chapter.title || "Untitled Chapter"}
-                            </h3>
-                            <p className="text-sm text-muted-foreground">
-                                {chapter.chapter_number
-                                    ? `Chapter ${chapter.chapter_number}`
-                                    : "No chapter number"}
-                            </p>
-                        </Link>
-                    ))}
-                </div>
+                <>
+                    {groupVolumes ? (
+                        <div className="flex flex-col gap-5">
+                            {volumes.map((volume) => {
+                                const volumeChapters = chapters.filter(
+                                    (chapter) =>
+                                        chapter.volume_number === volume
+                                );
+                                return (
+                                    <div key={volume}>
+                                        <h2 className="text-2xl font-bold mb-3">
+                                            Volume {volume}
+                                        </h2>
+                                        <div className="flex flex-wrap gap-5">
+                                            {volumeChapters.map((chapter) => (
+                                                <ChapterComponent
+                                                    chapter={chapter}
+                                                    key={chapter.id}
+                                                />
+                                            ))}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                            {standaloneChapters.length > 0 && (
+                                <div>
+                                    <h2 className="text-2xl font-bold mb-3">
+                                        Standalone Chapters
+                                    </h2>
+                                    <div className="flex flex-wrap gap-5">
+                                        {chapters
+                                            .filter(
+                                                (chapter) =>
+                                                    chapter.volume_number ==
+                                                    null
+                                            )
+                                            .map((chapter) => (
+                                                <ChapterComponent
+                                                    chapter={chapter}
+                                                    key={chapter.id}
+                                                />
+                                            ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="flex flex-wrap gap-5">
+                            {chapters.map((chapter) => (
+                                <ChapterComponent
+                                    chapter={chapter}
+                                    key={chapter.id}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </>
             )}
         </div>
     );

@@ -1,12 +1,11 @@
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import Header from "../../layout/Header";
 import { useQuery } from "@tanstack/react-query";
 import { MangaAttributes } from "../../../../common/interfaces/MangaAttributes";
-import { getCoverURL } from "../../../util/coverImage";
-import { BookMarked, Brush, NotebookPen } from "lucide-react";
 import ChaptersDisplay from "./ChaptersDisplay";
 import { ChapterAttributes } from "../../../../common/interfaces/ChapterAttributes";
 import MangaDetailsDisplay from "./MangaDetailsDisplay";
+import { useState } from "react";
 
 const MangaPage = () => {
     const { mangaid } = useParams<{ mangaid: string }>();
@@ -40,6 +39,10 @@ const MangaPage = () => {
         },
     });
 
+    const [groupVolumes, setGroupVolumes] = useState(
+        localStorage.getItem("groupVolumes." + mangaid) === "true"
+    );
+
     console.log("Manga data:", mangaData);
 
     return (
@@ -51,9 +54,31 @@ const MangaPage = () => {
                 {mangaData && !mangaDataLoading && !mangaDataError && (
                     <>
                         <MangaDetailsDisplay manga={mangaData} />
-                        <div className="w-full h-0.5 my-9 bg-border rounded" />
+                        <div className="flex items-center gap-3">
+                            <div className="grow h-0.5 my-9 bg-border rounded" />
+                            <label className="label flex gap-3">
+                                <input
+                                    type="checkbox"
+                                    name="switch"
+                                    role="switch"
+                                    className="input"
+                                    checked={groupVolumes}
+                                    onChange={(e) => {
+                                        setGroupVolumes(e.target.checked);
+                                        localStorage.setItem(
+                                            "groupVolumes." + mangaid,
+                                            e.target.checked.toString()
+                                        );
+                                    }}
+                                />
+                                Group Volumes
+                            </label>
+                        </div>
                         {mangaChapters && (
-                            <ChaptersDisplay chapters={mangaChapters || []} />
+                            <ChaptersDisplay
+                                chapters={mangaChapters || []}
+                                groupVolumes={groupVolumes}
+                            />
                         )}
                     </>
                 )}
