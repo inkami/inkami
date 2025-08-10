@@ -7,8 +7,8 @@ interface MangasDisplayProps {
 }
 
 const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
-    const coverURL = (cover: string | null) => {
-        if (!cover) return "/placeholder-cover.png";
+    const coverURL = (mangaId: string, cover: string | null) => {
+        if (!cover) return `/api/mangas/${mangaId}/fallbackcover`;
         if (cover.startsWith("http")) return cover;
         if (cover.startsWith("/")) return "/data" + cover;
         return "/data/" + cover;
@@ -29,7 +29,7 @@ const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
                                        transition-colors duration-100"
                         >
                             <img
-                                src={coverURL(manga.cover)}
+                                src={coverURL(manga.id, manga.cover)}
                                 alt={
                                     (manga.display_title || manga.title) +
                                     " cover"

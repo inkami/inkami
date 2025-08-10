@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import MangasDisplay from "./MangasDisplay";
 import { useState } from "react";
 import SortPopover from "./SortPopover";
+import FilterPopover from "./FilterPopover";
 
 function Main() {
     const { data, isLoading, error } = useQuery<MangaAttributes[]>({
@@ -57,17 +58,10 @@ function Main() {
                         <h2 className="text-2xl font-bold">Library</h2>
 
                         <div className="flex items-center gap-2">
-                            <select
-                                className="select"
-                                onChange={(e) => setStatus(e.target.value)}
-                                value={status}
-                            >
-                                <option value="all">All</option>
-                                <option value="completed">Completed</option>
-                                <option value="ongoing">Ongoing</option>
-                                <option value="hiatus">Hiatus</option>
-                                <option value="cancelled">Cancelled</option>
-                            </select>
+                            <FilterPopover
+                                filterBy={status}
+                                setFilterBy={setStatus}
+                            />
                             <SortPopover
                                 sortBy={sortBy}
                                 setSortBy={setSortBy}
