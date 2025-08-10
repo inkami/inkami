@@ -4,6 +4,7 @@ export interface MangaAttributes {
     display_title?: string | null;
     alt_title?: string | null;
     description?: string | null;
+    tags?: string | null;
     cover?: string | null;
     author?: string | null;
     artist?: string | null;

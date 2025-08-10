@@ -29,8 +29,12 @@ export const Mangas = sequelize.define(
             type: DataTypes.STRING,
             allowNull: true,
         },
-        desciption: {
+        description: {
             type: DataTypes.TEXT,
+            allowNull: true,
+        },
+        tags: {
+            type: DataTypes.STRING,
             allowNull: true,
         },
         cover: {

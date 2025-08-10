@@ -1,19 +1,13 @@
 import { FC } from "react";
 import { MangaAttributes } from "../../../../common/interfaces/MangaAttributes";
 import { Link } from "react-router";
+import { getCoverURL } from "../../../util/coverImage";
 
 interface MangasDisplayProps {
     mangas: MangaAttributes[];
 }
 
 const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
-    const coverURL = (mangaId: string, cover: string | null) => {
-        if (!cover) return `/api/mangas/${mangaId}/fallbackcover`;
-        if (cover.startsWith("http")) return cover;
-        if (cover.startsWith("/")) return "/data" + cover;
-        return "/data/" + cover;
-    };
-
     return (
         <div className="flex flex-wrap gap-4">
             {mangas.map((manga) => (
@@ -29,7 +23,7 @@ const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
                                        transition-colors duration-100"
                         >
                             <img
-                                src={coverURL(manga.id, manga.cover)}
+                                src={getCoverURL(manga.id, manga.cover)}
                                 alt={
                                     (manga.display_title || manga.title) +
                                     " cover"
