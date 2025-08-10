@@ -4,6 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { MangaAttributes } from "../../../../common/interfaces/MangaAttributes";
 import { getCoverURL } from "../../../util/coverImage";
 import { BookMarked, Brush, NotebookPen } from "lucide-react";
+import ChaptersDisplay from "./ChaptersDisplay";
+import { ChapterAttributes } from "../../../../common/interfaces/ChapterAttributes";
+import MangaDetailsDisplay from "./MangaDetailsDisplay";
 
 const MangaPage = () => {
     const { mangaid } = useParams<{ mangaid: string }>();
@@ -27,7 +30,7 @@ const MangaPage = () => {
         data: mangaChapters,
         isLoading: mangaChaptersLoading,
         error: mangaChaptersError,
-    } = useQuery<MangaAttributes>({
+    } = useQuery<ChapterAttributes[]>({
         queryKey: ["mangaChapters", mangaid],
         queryFn: async () => {
             const res = await fetch("/api/mangas/" + mangaid + "/chapters");
@@ -36,17 +39,6 @@ const MangaPage = () => {
             return res.json();
         },
     });
-
-    const warningTags = ["suggestive"];
-    const alertTags = [
-        "pornographic",
-        "explicit",
-        "hentai",
-        "doujinshi",
-        "ecchi",
-        "nsfw",
-        "gore",
-    ];
 
     console.log("Manga data:", mangaData);
 
@@ -57,64 +49,13 @@ const MangaPage = () => {
                 {mangaDataLoading && <p>Loading...</p>}
                 {mangaDataError && <p>Error: {mangaDataError.message}</p>}
                 {mangaData && !mangaDataLoading && !mangaDataError && (
-                    <div className="w-full flex gap-6">
-                        <img
-                            src={getCoverURL(mangaid, mangaData.cover)}
-                            alt={mangaData.title + " cover image"}
-                            className="aspect-2/3 w-50 object-cover rounded-md"
-                        />
-                        <div>
-                            <h1 className="text-4xl mb-3 font-semibold">
-                                {mangaData.display_title || mangaData.title}
-                            </h1>
-                            <div className="flex flex-wrap gap-1.5 mb-3">
-                                {mangaData.tags &&
-                                    mangaData.tags
-                                        .split(",")
-                                        .map((tag, index) => (
-                                            <span
-                                                className={
-                                                    warningTags.includes(
-                                                        tag.toLowerCase()
-                                                    )
-                                                        ? "badge bg-orange-400"
-                                                        : alertTags.includes(
-                                                              tag.toLowerCase()
-                                                          )
-                                                        ? "badge-destructive"
-                                                        : "badge-secondary"
-                                                }
-                                                key={index}
-                                            >
-                                                {tag.trim().toUpperCase()}
-                                            </span>
-                                        ))}
-                            </div>
-                            {mangaData.description && (
-                                <p className="text-muted-foreground line-clamp-2">
-                                    {mangaData.description}
-                                </p>
-                            )}
-                            {mangaData.author && (
-                                <div
-                                    className="flex items-center gap-2 mt-3"
-                                    title="Author"
-                                >
-                                    <NotebookPen className="h-4 w-4" />
-                                    <span>{mangaData.author}</span>
-                                </div>
-                            )}
-                            {mangaData.artist && (
-                                <div
-                                    className="flex items-center gap-2 mt-3"
-                                    title="Artist"
-                                >
-                                    <Brush className="h-4 w-4" />
-                                    <span>{mangaData.artist}</span>
-                                </div>
-                            )}
-                        </div>
-                    </div>
+                    <>
+                        <MangaDetailsDisplay manga={mangaData} />
+                        <div className="w-full h-0.5 my-9 bg-border rounded" />
+                        {mangaChapters && (
+                            <ChaptersDisplay chapters={mangaChapters || []} />
+                        )}
+                    </>
                 )}
             </main>
         </>

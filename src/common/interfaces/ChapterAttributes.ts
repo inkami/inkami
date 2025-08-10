@@ -1,0 +1,12 @@
+export interface ChapterAttributes {
+    id: number;
+    manga_id: number;
+    volume_number?: number | null;
+    chapter_number: number;
+    title?: string | null;
+    release_date?: Date | null;
+    file_path?: string;
+    type: "cbz" | "cbr" | "folder";
+    created_at?: Date;
+    updated_at?: Date;
+}
