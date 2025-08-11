@@ -17,10 +17,13 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({ manga }) => {
         "ecchi",
         "nsfw",
         "gore",
+        "sexual violence",
+        "sexual content",
+        "sexual",
     ];
 
     return (
-        <div className="w-full flex gap-6">
+        <div className="w-full flex flex-col md:flex-row gap-6">
             <img
                 src={getCoverURL(manga.id, manga.cover)}
                 alt={manga.title + " cover image"}
@@ -48,7 +51,7 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({ manga }) => {
                         ))}
                 </div>
                 {manga.description && (
-                    <p className="text-muted-foreground line-clamp-2">
+                    <p className="text-muted-foreground line-clamp-3">
                         {manga.description}
                     </p>
                 )}

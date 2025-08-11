@@ -59,7 +59,7 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
             ) : (
                 <>
                     {groupVolumes ? (
-                        <div className="flex flex-col gap-5">
+                        <div className="flex flex-col gap-5 mb-6">
                             {volumes.map((volume) => {
                                 const volumeChapters = chapters.filter(
                                     (chapter) =>
@@ -104,7 +104,7 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
                             )}
                         </div>
                     ) : (
-                        <div className="flex flex-wrap gap-5">
+                        <div className="flex flex-wrap gap-5 mb-6">
                             {chapters.map((chapter) => (
                                 <ChapterComponent
                                     chapter={chapter}

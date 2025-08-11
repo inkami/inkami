@@ -2,6 +2,8 @@ import express from "express";
 import scanRouter from "./scan.js";
 import mangaRouter from "./mangas.js";
 import chaptersRouter from "./chapters.js";
+import { fetchMetadata } from "../features/metadataFetcher.js";
+import logger from "../util/logging/logger.js";
 
 const router = express.Router();
 
@@ -12,6 +14,33 @@ router.get("/status", (req, res) => {
 router.use("/scans", scanRouter);
 router.use("/mangas", mangaRouter);
 router.use("/chapters", chaptersRouter);
+
+router.get("/fetchmetadata", async (req, res) => {
+    try {
+        const title = req.query.title as string;
+        if (!title) {
+            return res.status(400).json({
+                error: "Bad Request",
+                message: "Title query parameter is required.",
+            });
+        }
+
+        const data = await fetchMetadata(title);
+        if (!data) {
+            return res.status(404).json({
+                error: "Not Found",
+                message: `No metadata found for title: ${title}`,
+            });
+        }
+        res.json(data);
+    } catch (error) {
+        logger.error("Error fetching metadata:", error);
+        res.status(500).json({
+            error: "Internal Server Error",
+            message: `Failed to fetch metadata for title: ${req.query.title}`,
+        });
+    }
+});
 
 router.use((req, res) => {
     res.status(404).json({

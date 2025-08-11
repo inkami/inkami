@@ -1,6 +1,7 @@
 import { sequelize, Mangas, Chapters } from "../db/index.js";
 import logger from "../util/logging/logger.js";
 import { ScannedLibrary } from "./libraryScanner.js";
+import { fetchMetadata } from "./metadataFetcher.js";
 
 /**
  * Saves the scanned library to the database.
@@ -17,10 +18,17 @@ export async function saveScannedLibrary(scannedLibrary: ScannedLibrary) {
             });
 
             if (!existingManga) {
+                const metadata = await fetchMetadata(manga.name);
+                console.log(metadata?.mangadexId);
                 existingManga = await Mangas.create(
                     {
                         title: manga.name,
                         cover: manga.coverPath,
+                        author: metadata?.author || null,
+                        artist: metadata?.artist || null,
+                        description: metadata?.description || null,
+                        tags: metadata?.tags.join(",") || null,
+                        status: metadata?.status || null,
                     },
                     { transaction }
                 );

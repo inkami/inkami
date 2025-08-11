@@ -43,7 +43,7 @@ const FilterPopover: FC<FilterPopoverProps> = ({ filterBy, setFilterBy }) => {
     return (
         <Popover ButtonComponent={FilterButton} align="right">
             <div className="p-4 pt-2">
-                <h3 className="text-lg font-semibold mb-3">Sort By</h3>
+                <h3 className="text-lg font-semibold mb-3">Filter By</h3>
                 <div className="grid gap-3">
                     {filterable.map((filter) => (
                         <label className="label" key={filter.value}>
