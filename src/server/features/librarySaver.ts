@@ -47,6 +47,8 @@ export async function saveScannedLibrary(scannedLibrary: ScannedLibrary) {
                         ? `Vol. ${chapter.volumeNumber} Ch. ${chapter.chapterNumber}`
                         : `Ch. ${chapter.chapterNumber}`;
 
+                    logger.debug(title + ": " + chapter.totalPages);
+
                     await Chapters.create(
                         {
                             manga_id: mangaId,
@@ -55,6 +57,7 @@ export async function saveScannedLibrary(scannedLibrary: ScannedLibrary) {
                             title: title,
                             file_path: chapter.path,
                             type: chapter.type,
+                            total_pages: chapter.totalPages,
                         },
                         { transaction }
                     );

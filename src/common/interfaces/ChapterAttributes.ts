@@ -7,6 +7,7 @@ export interface ChapterAttributes {
     release_date?: Date | null;
     file_path?: string;
     type: "cbz" | "cbr" | "folder";
+    image_count: number;
     created_at?: Date;
     updated_at?: Date;
 }

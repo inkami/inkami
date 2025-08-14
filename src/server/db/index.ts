@@ -99,6 +99,11 @@ export const Chapters = sequelize.define(
             allowNull: false,
             values: ["cbz", "cbr", "folder"],
         },
+        total_pages: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            defaultValue: 0,
+        },
     },
     {
         timestamps: true,

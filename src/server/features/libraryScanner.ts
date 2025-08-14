@@ -1,5 +1,7 @@
 import path from "path";
 import fs from "fs/promises";
+import logger from "../util/logging/logger.js";
+import { extractImagesFromCbz } from "./cbzFileExtractor.js";
 
 export enum ChapterType {
     CBZ = "cbz",
@@ -18,6 +20,7 @@ export interface ScannedLibrary {
             type: ChapterType;
             chapterNumber: number;
             volumeNumber?: number;
+            totalPages: number;
         }[];
     }[];
 }
@@ -59,7 +62,47 @@ export async function scanLibrary(
                 path: path.join("/", mangaDir.name, e.name),
                 type: detectChapterType(e.name),
                 ...parseNumbersFromName(e.name),
+                totalPages: 0,
             }));
+
+        for (let chapter of chapters) {
+            switch (chapter.type) {
+                case ChapterType.CBZ:
+                case ChapterType.CBR: {
+                    try {
+                        const files = await extractImagesFromCbz(
+                            path.join(libraryPath, chapter.path)
+                        );
+                        if (files === null) {
+                            logger.warn(
+                                `No valid images found in ${chapter.path}`
+                            );
+                            chapter.totalPages = 0;
+                            break;
+                        }
+                        chapter.totalPages = files.length;
+                    } catch (error) {
+                        logger.error(`Error reading ${chapter.path}:`, error);
+                        chapter.totalPages = 0;
+                    }
+                    break;
+                }
+                case ChapterType.Folder: {
+                    try {
+                        const folderPath = path.join(libraryPath, chapter.path);
+                        const files = await fs.readdir(folderPath);
+                        chapter.totalPages = files.length;
+                    } catch (error) {
+                        logger.error(
+                            `Error reading folder ${chapter.path}:`,
+                            error
+                        );
+                        chapter.totalPages = 0;
+                    }
+                    break;
+                }
+            }
+        }
 
         mangas.push({
             path: path.join("/", mangaDir.name),
