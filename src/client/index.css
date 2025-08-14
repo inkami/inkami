@@ -64,6 +64,11 @@ body {
     --shadow-xl: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
         0 8px 10px -1px rgb(from var(--shadow-color) r g b / 0.1);
     --shadow-2xl: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1);
+
+    --rating-safe: oklch(0.35 0.15 130);
+    --rating-suggestive: oklch(0.65 0.2 90);
+    --rating-erotica: oklch(0.7 0.25 40);
+    --rating-pornographic: oklch(0.75 0.3 25);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -101,5 +106,26 @@ body {
         --sidebar-ring: oklch(0.439 0 0);
 
         --shadow-color: oklch(0 0 0);
+
+        --rating-safe: oklch(0.7 0.15 130);
+        --rating-suggestive: oklch(0.85 0.2 90);
+        --rating-erotica: oklch(0.9 0.25 40);
+        --rating-pornographic: oklch(0.95 0.3 25);
     }
+}
+
+.rating-safe {
+    color: var(--rating-safe);
+}
+
+.rating-suggestive {
+    color: var(--rating-suggestive);
+}
+
+.rating-erotica {
+    color: var(--rating-erotica);
+}
+
+.rating-pornographic {
+    color: var(--rating-pornographic);
 }

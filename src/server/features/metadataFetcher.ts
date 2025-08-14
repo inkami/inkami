@@ -1,6 +1,6 @@
-import path from "path";
 import logger from "../util/logging/logger.js";
 import pkg from "../../../package.json" assert { type: "json" };
+import { ContentRating } from "../../common/interfaces/MangaAttributes.js";
 
 export interface MangaMetadata {
     mangadexId?: string;
@@ -11,6 +11,7 @@ export interface MangaMetadata {
     author: string | null;
     artist: string | null;
     status: string | null;
+    contentRating: ContentRating | null;
 }
 
 export async function fetchMetadata(
@@ -25,7 +26,7 @@ export async function fetchMetadata(
         title
     )}&${contentRatingParams}`;
 
-    logger.info(`Fetching metadata for title: ${title} from ${apiUrl}`);
+    logger.debug(`Fetching metadata for title: ${title} from ${apiUrl}`);
 
     try {
         const response = await fetch(apiUrl, {
@@ -65,7 +66,6 @@ export async function fetchMetadata(
         const tags: string[] = manga.attributes.tags.map(
             (tag: any) => tag.attributes.name["en"] || tag.attributes.name["de"]
         );
-        tags.unshift(manga.attributes.contentRating);
 
         const coverArt = manga.relationships.find(
             (rel: any) => rel.type === "cover_art"
@@ -86,6 +86,7 @@ export async function fetchMetadata(
             artist: null,
             author: null,
             status: manga.attributes.status || null,
+            contentRating: manga.attributes.contentRating || null,
         } as MangaMetadata;
     } catch (error) {
         logger.error("Failed to fetch metadata:", error);

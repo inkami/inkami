@@ -37,6 +37,16 @@ export const Mangas = sequelize.define(
             type: DataTypes.STRING,
             allowNull: true,
         },
+        content_rating: {
+            type: DataTypes.ENUM,
+            allowNull: true,
+            values: ["safe", "suggestive", "erotica", "pornographic"],
+        },
+        nsfw: {
+            type: DataTypes.BOOLEAN,
+            allowNull: false,
+            defaultValue: false,
+        },
         cover: {
             type: DataTypes.STRING,
             allowNull: true,

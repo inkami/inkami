@@ -1,3 +1,4 @@
+import { ContentRating } from "../../common/interfaces/MangaAttributes.js";
 import { sequelize, Mangas, Chapters } from "../db/index.js";
 import logger from "../util/logging/logger.js";
 import { ScannedLibrary } from "./libraryScanner.js";
@@ -29,6 +30,8 @@ export async function saveScannedLibrary(scannedLibrary: ScannedLibrary) {
                         description: metadata?.description || null,
                         tags: metadata?.tags.join(",") || null,
                         status: metadata?.status || null,
+                        content_rating: metadata?.contentRating || null,
+                        nsfw: isContentRatingNSFW(metadata?.contentRating),
                     },
                     { transaction }
                 );
@@ -71,4 +74,9 @@ export async function saveScannedLibrary(scannedLibrary: ScannedLibrary) {
         logger.error("Error saving scanned library:", error);
         throw error;
     }
+}
+
+function isContentRatingNSFW(contentRating?: ContentRating | null): boolean {
+    if (!contentRating) return false;
+    return contentRating === "pornographic" || contentRating === "erotica";
 }

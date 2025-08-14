@@ -1,7 +1,19 @@
-import { FC } from "react";
-import { MangaWithChapterCount } from "../../../../common/interfaces/MangaAttributes";
+import { FC, JSX } from "react";
+import {
+    ContentRating,
+    MangaWithChapterCount,
+} from "../../../../common/interfaces/MangaAttributes";
 import { getCoverURL } from "../../../util/coverImage";
-import { BookOpenText, Brush, NotebookPen } from "lucide-react";
+import {
+    BookOpenText,
+    Brush,
+    Flame,
+    Moon,
+    NotebookPen,
+    OctagonAlert,
+    Smile,
+    TriangleAlert,
+} from "lucide-react";
 import NoImage from "../../icons/NoImage";
 
 interface MangaDetailsDisplayProps {
@@ -22,6 +34,20 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({ manga }) => {
         "sexual content",
         "sexual",
     ];
+
+    const contentRatingIconMap: Record<ContentRating, JSX.Element> = {
+        safe: <Smile className="h-4 w-4" />,
+        suggestive: <Moon className="h-4 w-4" />,
+        erotica: <Flame className="h-4 w-4" />,
+        pornographic: <OctagonAlert className="h-4 w-4" />,
+    };
+
+    const contentRatingColorMap: Record<ContentRating, string> = {
+        safe: "green-500",
+        suggestive: "yellow-500",
+        erotica: "orange-500",
+        pornographic: "red-500",
+    };
 
     // alrt tags first, then warning tags, then others
     const sortedTags = manga.tags
@@ -56,6 +82,12 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({ manga }) => {
                     {manga.display_title || manga.title}
                 </h1>
                 <div className="flex flex-wrap gap-1.5 mb-3">
+                    {manga.nsfw && (
+                        <span className="badge bg-destructive">
+                            <TriangleAlert />
+                            NSFW
+                        </span>
+                    )}
                     {sortedTags.length > 0 &&
                         sortedTags.map((tag, index) => (
                             <span
@@ -76,6 +108,18 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({ manga }) => {
                     <p className="text-muted-foreground line-clamp-3">
                         {manga.description}
                     </p>
+                )}
+                {manga.content_rating && (
+                    <div
+                        className={
+                            "flex items-center gap-2 mt-3 rating-" +
+                            manga.content_rating
+                        }
+                    >
+                        {contentRatingIconMap[manga.content_rating]}
+                        {manga.content_rating[0].toUpperCase() +
+                            manga.content_rating.slice(1)}
+                    </div>
                 )}
                 {manga.author && (
                     <div
