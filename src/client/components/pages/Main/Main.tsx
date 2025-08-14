@@ -35,6 +35,10 @@ function Main() {
                     return sortOrder === "asc"
                         ? a.title.localeCompare(b.title)
                         : b.title.localeCompare(a.title);
+                } else if (sortBy === "chapterCount") {
+                    return sortOrder === "asc"
+                        ? a.chapterCount - b.chapterCount
+                        : b.chapterCount - a.chapterCount;
                 } else if (sortBy === "lastUpdated") {
                     const lastBUpdate: Date = new Date(
                         b.updated_at ?? b.created_at ?? new Date(0)

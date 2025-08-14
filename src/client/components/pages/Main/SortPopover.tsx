@@ -32,7 +32,7 @@ const SortPopover: FC<SortPopoverProps> = ({
                     <input
                         type="radio"
                         name="sortBy"
-                        value="default"
+                        value="title"
                         className="input"
                         checked={sortBy === "title"}
                         onChange={() => setSortBy("title")}
@@ -43,7 +43,18 @@ const SortPopover: FC<SortPopoverProps> = ({
                     <input
                         type="radio"
                         name="sortBy"
-                        value="comfortable"
+                        value="chapterCount"
+                        className="input"
+                        checked={sortBy === "chapterCount"}
+                        onChange={() => setSortBy("chapterCount")}
+                    />
+                    Chapter Count
+                </label>
+                <label className="label">
+                    <input
+                        type="radio"
+                        name="sortBy"
+                        value="lastUpdated"
                         className="input"
                         checked={sortBy === "lastUpdated"}
                         onChange={() => setSortBy("lastUpdated")}
