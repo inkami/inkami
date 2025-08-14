@@ -65,6 +65,11 @@ export async function scanLibrary(
                 totalPages: 0,
             }));
 
+        if (chapters.length === 0) {
+            logger.warn(`No chapters found in ${mangaDir.name}`);
+            continue;
+        }
+
         for (let chapter of chapters) {
             switch (chapter.type) {
                 case ChapterType.CBZ:
@@ -140,21 +145,19 @@ function parseNumbersFromName(name: string): {
     chapterNumber: number;
     volumeNumber?: number;
 } {
-    // Strip file extension and normalize name
-    const baseName = path.parse(name).name;
+    const baseName = name.replace(/\.(zip|rar|cbz|cbr|pdf)$/i, "").trim();
 
     let volumeNumber: number | undefined;
     let chapterNumber: number = NaN;
 
-    // Match volume like v05, vol.05, volume_5
     const volMatch = baseName.match(/(?:v|vol|volume)\.?\s*(\d+)/i);
     if (volMatch) volumeNumber = parseInt(volMatch[1], 10);
 
-    // Match chapter like ch123, chapter_45, or standalone number
-    const chMatch = baseName.match(/(?:ch|chapter[_\s]?)(\d+(\.\d+)?)/i);
-    if (chMatch) chapterNumber = parseFloat(chMatch[1]);
-    else {
-        const numMatch = baseName.match(/(\d+(\.\d+)?)$/);
+    const chMatch = baseName.match(/(?:ch|chapter)\D*(\d+(?:\.\d+)?)/i);
+    if (chMatch) {
+        chapterNumber = parseFloat(chMatch[1]);
+    } else {
+        const numMatch = baseName.match(/(\d+(?:\.\d+)?)$/);
         if (numMatch) chapterNumber = parseFloat(numMatch[1]);
     }
 

@@ -50,7 +50,12 @@ export async function saveScannedLibrary(scannedLibrary: ScannedLibrary) {
                         ? `Vol. ${chapter.volumeNumber} Ch. ${chapter.chapterNumber}`
                         : `Ch. ${chapter.chapterNumber}`;
 
-                    logger.debug(title + ": " + chapter.totalPages);
+                    if (isNaN(chapter.chapterNumber)) {
+                        logger.warn(
+                            `Skipping chapter with non-numeric chapter number: ${chapter.name}`
+                        );
+                        continue;
+                    }
 
                     await Chapters.create(
                         {
