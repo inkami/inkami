@@ -1,12 +1,24 @@
 import express from "express";
 import { Chapters, Mangas } from "../db/index.js";
 import logger from "../util/logging/logger.js";
+import { col, fn } from "sequelize";
 
 const router = express.Router();
 
 router.get("/", async (req, res) => {
     try {
-        const mangas = await Mangas.findAll();
+        const mangas = await Mangas.findAll({
+            attributes: {
+                include: [[fn("COUNT", col("Chapters.id")), "chapterCount"]],
+            },
+            include: [
+                {
+                    model: Chapters,
+                    attributes: [],
+                },
+            ],
+            group: ["Mangas.id"],
+        });
         res.json(mangas);
     } catch (error) {
         logger.error("Error fetching mangas:", error);
@@ -21,7 +33,15 @@ router.get("/:mangaId", async (req, res) => {
         if (!manga) {
             return res.status(404).json({ error: "Manga not found" });
         }
-        res.json(manga);
+
+        const chapterCount = await Chapters.count({
+            where: { manga_id: mangaId },
+        });
+
+        res.json({
+            ...manga.toJSON(),
+            chapterCount,
+        });
     } catch (error) {
         logger.error("Error fetching manga:", error);
         res.status(500).json({ error: "Internal Server Error" });

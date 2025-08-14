@@ -1,4 +1,4 @@
-import { MangaAttributes } from "../../../../common/interfaces/MangaAttributes";
+import { MangaWithChapterCount } from "../../../../common/interfaces/MangaAttributes";
 import Header from "../../layout/Header";
 import { useQuery } from "@tanstack/react-query";
 import MangasDisplay from "./MangasDisplay";
@@ -7,7 +7,7 @@ import SortPopover from "./SortPopover";
 import FilterPopover from "./FilterPopover";
 
 function Main() {
-    const { data, isLoading, error } = useQuery<MangaAttributes[]>({
+    const { data, isLoading, error } = useQuery<MangaWithChapterCount[]>({
         queryKey: ["mangas"],
         queryFn: async () => {
             const res = await fetch("/api/mangas");

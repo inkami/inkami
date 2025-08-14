@@ -1,11 +1,11 @@
 import { FC } from "react";
-import { MangaAttributes } from "../../../../common/interfaces/MangaAttributes";
+import { MangaWithChapterCount } from "../../../../common/interfaces/MangaAttributes";
 import { Link } from "react-router";
 import { getCoverURL } from "../../../util/coverImage";
 import NoImage from "../../icons/NoImage";
 
 interface MangasDisplayProps {
-    mangas: MangaAttributes[];
+    mangas: MangaWithChapterCount[];
 }
 
 const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
@@ -52,7 +52,11 @@ const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
                         {manga.display_title || manga.title}
                     </span>
                     <span className="text-sm text-muted-foreground line-clamp-1">
-                        {manga.author || "Unknown Author"}
+                        {manga.chapterCount > 0
+                            ? `${manga.chapterCount} chapter${
+                                  manga.chapterCount > 1 ? "s" : ""
+                              }`
+                            : "No chapters available"}
                     </span>
                 </Link>
             ))}

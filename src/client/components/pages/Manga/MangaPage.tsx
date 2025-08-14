@@ -1,7 +1,7 @@
 import { useParams } from "react-router";
 import Header from "../../layout/Header";
 import { useQuery } from "@tanstack/react-query";
-import { MangaAttributes } from "../../../../common/interfaces/MangaAttributes";
+import { MangaWithChapterCount } from "../../../../common/interfaces/MangaAttributes";
 import ChaptersDisplay from "./ChaptersDisplay";
 import { ChapterAttributes } from "../../../../common/interfaces/ChapterAttributes";
 import MangaDetailsDisplay from "./MangaDetailsDisplay";
@@ -15,7 +15,7 @@ const MangaPage = () => {
         data: mangaData,
         isLoading: mangaDataLoading,
         error: mangaDataError,
-    } = useQuery<MangaAttributes>({
+    } = useQuery<MangaWithChapterCount>({
         queryKey: ["manga", mangaid],
         queryFn: async () => {
             const res = await fetch("/api/mangas/" + mangaid);

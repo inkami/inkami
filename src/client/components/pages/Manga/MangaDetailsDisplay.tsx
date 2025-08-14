@@ -1,11 +1,11 @@
 import { FC } from "react";
-import { MangaAttributes } from "../../../../common/interfaces/MangaAttributes";
+import { MangaWithChapterCount } from "../../../../common/interfaces/MangaAttributes";
 import { getCoverURL } from "../../../util/coverImage";
-import { Brush, NotebookPen } from "lucide-react";
+import { BookOpenText, Brush, NotebookPen } from "lucide-react";
 import NoImage from "../../icons/NoImage";
 
 interface MangaDetailsDisplayProps {
-    manga: MangaAttributes;
+    manga: MangaWithChapterCount;
 }
 
 const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({ manga }) => {
@@ -23,6 +23,23 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({ manga }) => {
         "sexual",
     ];
 
+    // alrt tags first, then warning tags, then others
+    const sortedTags = manga.tags
+        ? manga.tags
+              .split(",")
+              .map((tag) => tag.trim().toLowerCase())
+              .sort((a, b) => {
+                  if (alertTags.includes(a) && !alertTags.includes(b))
+                      return -1;
+                  if (!alertTags.includes(a) && alertTags.includes(b)) return 1;
+                  if (warningTags.includes(a) && !warningTags.includes(b))
+                      return -1;
+                  if (!warningTags.includes(a) && warningTags.includes(b))
+                      return 1;
+                  return a.localeCompare(b);
+              })
+        : [];
+
     return (
         <div className="w-full flex flex-col md:flex-row gap-6">
             {manga.cover ? (
@@ -39,8 +56,8 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({ manga }) => {
                     {manga.display_title || manga.title}
                 </h1>
                 <div className="flex flex-wrap gap-1.5 mb-3">
-                    {manga.tags &&
-                        manga.tags.split(",").map((tag, index) => (
+                    {sortedTags.length > 0 &&
+                        sortedTags.map((tag, index) => (
                             <span
                                 className={
                                     warningTags.includes(tag.toLowerCase())
@@ -78,6 +95,13 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({ manga }) => {
                         <span>{manga.artist}</span>
                     </div>
                 )}
+                <div className="flex items-center gap-2 mt-3">
+                    <BookOpenText className="h-4 w-4" />
+                    <span>
+                        {manga.chapterCount} Chapter
+                        {manga.chapterCount > 1 ? "s" : ""}
+                    </span>
+                </div>
             </div>
         </div>
     );

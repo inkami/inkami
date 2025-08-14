@@ -100,8 +100,20 @@ export const Chapters = sequelize.define(
             values: ["cbz", "cbr", "folder"],
         },
     },
-    { timestamps: true, createdAt: "created_at", updatedAt: "updated_at" }
+    {
+        timestamps: true,
+        createdAt: "created_at",
+        updatedAt: "updated_at",
+        indexes: [
+            {
+                fields: ["chapter_number"],
+            },
+        ],
+    }
 );
+
+Mangas.hasMany(Chapters, { foreignKey: "manga_id" });
+Chapters.belongsTo(Mangas, { foreignKey: "manga_id" });
 
 try {
     await sequelize.authenticate();

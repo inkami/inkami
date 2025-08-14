@@ -12,3 +12,7 @@ export interface MangaAttributes {
     created_at?: Date;
     updated_at?: Date;
 }
+
+export interface MangaWithChapterCount extends MangaAttributes {
+    chapterCount: number;
+}
