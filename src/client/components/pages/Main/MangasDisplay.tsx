@@ -2,6 +2,7 @@ import { FC } from "react";
 import { MangaAttributes } from "../../../../common/interfaces/MangaAttributes";
 import { Link } from "react-router";
 import { getCoverURL } from "../../../util/coverImage";
+import NoImage from "../../icons/NoImage";
 
 interface MangasDisplayProps {
     mangas: MangaAttributes[];
@@ -16,23 +17,37 @@ const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
                     to={`/manga/${manga.id}`}
                     className="w-40 flex flex-col items-center group"
                 >
-                    {manga.cover && (
-                        <div
-                            className="w-full aspect-[2/3] overflow-hidden rounded-md mb-2 
+                    <div
+                        className="relative w-full aspect-[2/3] overflow-hidden rounded-md mb-2 
                                        border-2 border-transparent group-hover:border-border 
-                                       transition-colors duration-100"
-                        >
-                            <img
-                                src={getCoverURL(manga.id, manga.cover)}
-                                alt={
-                                    (manga.display_title || manga.title) +
-                                    " cover"
-                                }
-                                className="w-full h-full object-cover 
+                                       transition-colors duration-100 bg-secondary"
+                    >
+                        {manga.cover ? (
+                            <>
+                                <img
+                                    src={getCoverURL(manga.id, manga.cover)}
+                                    alt={
+                                        (manga.display_title || manga.title) +
+                                        " cover"
+                                    }
+                                    onError={(e) => {
+                                        console.error(
+                                            "Failed to load cover image for manga",
+                                            manga.id
+                                        );
+                                        e.currentTarget.src = "/noImage.svg";
+                                        e.currentTarget.alt =
+                                            "Placeholder cover image";
+                                    }}
+                                    className="w-full h-full object-cover rounded-md 
                                            transition-transform duration-300 ease-out group-hover:scale-105"
-                            />
-                        </div>
-                    )}
+                                />
+                                <div className="absolute inset-0 bg-accent animate-pulse rounded-md -z-10"></div>
+                            </>
+                        ) : (
+                            <NoImage />
+                        )}
+                    </div>
                     <span className="text-center font-semibold line-clamp-1">
                         {manga.display_title || manga.title}
                     </span>

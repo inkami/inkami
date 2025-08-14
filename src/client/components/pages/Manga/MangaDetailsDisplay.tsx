@@ -2,6 +2,7 @@ import { FC } from "react";
 import { MangaAttributes } from "../../../../common/interfaces/MangaAttributes";
 import { getCoverURL } from "../../../util/coverImage";
 import { Brush, NotebookPen } from "lucide-react";
+import NoImage from "../../icons/NoImage";
 
 interface MangaDetailsDisplayProps {
     manga: MangaAttributes;
@@ -24,11 +25,15 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({ manga }) => {
 
     return (
         <div className="w-full flex flex-col md:flex-row gap-6">
-            <img
-                src={getCoverURL(manga.id, manga.cover)}
-                alt={manga.title + " cover image"}
-                className="aspect-2/3 w-50 object-cover rounded-md"
-            />
+            {manga.cover ? (
+                <img
+                    src={getCoverURL(manga.id, manga.cover)}
+                    alt={manga.title + " cover image"}
+                    className="aspect-2/3 w-50 object-cover rounded-md"
+                />
+            ) : (
+                <NoImage className="aspect-2/3 rounded-md bg-secondary w-50 min-w-50" />
+            )}
             <div>
                 <h1 className="text-4xl mb-3 font-semibold">
                     {manga.display_title || manga.title}
