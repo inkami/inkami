@@ -1,12 +1,11 @@
 import express from "express";
-import { Chapters } from "../db/index.js";
+import { Chapters, Mangas } from "../db/index.js";
 import logger from "../util/logging/logger.js";
 import path from "path";
 import fs from "fs";
-import unzipper from "unzipper";
 import { dataPath } from "../util/paths.js";
-import { fileTypeFromBuffer } from "file-type";
 import { extractImagesFromCbz } from "../features/cbzFileExtractor.js";
+import { Op } from "sequelize";
 
 const router = express.Router();
 
@@ -30,6 +29,46 @@ router.get("/:chapterId", async (req, res) => {
         res.json(chapter);
     } catch (error) {
         logger.error("Error fetching chapter:", error);
+        res.status(500).json({ error: "Internal Server Error" });
+    }
+});
+
+router.get("/:chapterId/readerdata", async (req, res) => {
+    try {
+        const chapterId = parseInt(req.params.chapterId, 10);
+        if (isNaN(chapterId)) {
+            return res.status(400).json({ error: "Invalid chapter ID" });
+        }
+
+        const chapter = await Chapters.findByPk(chapterId, {
+            include: [{ model: Mangas }],
+        });
+
+        if (!chapter) {
+            return res.status(404).json({ error: "Chapter not found" });
+        }
+
+        const nextChapter = await Chapters.findOne({
+            where: {
+                manga_id: chapter.getDataValue("manga_id"),
+                chapter_number: {
+                    [Op.gt]: chapter.getDataValue("chapter_number"),
+                },
+            },
+            order: [["chapter_number", "ASC"]],
+        });
+
+        const manga = chapter.get("Manga");
+        const chapterData = chapter.toJSON();
+        delete chapterData.Manga;
+
+        res.json({
+            chapter: chapterData,
+            manga,
+            nextChapterId: nextChapter ? nextChapter.getDataValue("id") : null,
+        });
+    } catch (error) {
+        logger.error("Error fetching chapter reader data:", error);
         res.status(500).json({ error: "Internal Server Error" });
     }
 });

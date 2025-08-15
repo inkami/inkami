@@ -10,7 +10,7 @@ interface ChaptersDisplayProps {
 const ChapterComponent: FC<{ chapter: ChapterAttributes }> = ({ chapter }) => {
     return (
         <Link
-            to={`/read?m=${chapter.manga_id}&c=${chapter.id}`}
+            to={`/reader/${chapter.id}`}
             key={chapter.id}
             className="flex flex-col items-center group"
         >

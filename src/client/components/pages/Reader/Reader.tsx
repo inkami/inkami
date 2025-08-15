@@ -1,0 +1,280 @@
+import { useEffect, useState, FC, useRef } from "react";
+import { Link, useParams } from "react-router";
+import { useQuery } from "@tanstack/react-query";
+import { ReaderData } from "../../../../common/interfaces/ReaderData";
+import {
+    ArrowBigLeft,
+    ArrowBigLeftDash,
+    ArrowBigRight,
+    ArrowBigRightDash,
+    ArrowLeft,
+    ArrowLeftFromLine,
+    ArrowRightFromLine,
+    Maximize,
+    Minimize,
+} from "lucide-react";
+
+interface MangaPage {
+    page: number;
+    url: string;
+}
+
+const Reader: FC = () => {
+    const { chapterid } = useParams<{ chapterid: string }>();
+    const mainRef = useRef<HTMLElement>(null);
+    const [currentPage, setCurrentPage] = useState<number>(0);
+    const [visiblePages, setVisiblePages] = useState<MangaPage[]>([]);
+    const [showMenu, setShowMenu] = useState<boolean>(false);
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    const [cursorVisible, setCursorVisible] = useState(true);
+
+    const { data, isLoading, error } = useQuery<ReaderData>({
+        queryKey: ["readerdata", chapterid],
+        queryFn: async () => {
+            const res = await fetch(
+                "/api/chapters/" + chapterid + "/readerdata"
+            );
+            if (res.status === 404) return null;
+            if (!res.ok) throw new Error("Network response was not ok");
+            return res.json();
+        },
+    });
+
+    const PAGE_BUFFER = 3;
+
+    useEffect(() => {
+        if (!data) return;
+
+        const start = Math.max(currentPage - PAGE_BUFFER, 0);
+        const end = Math.min(
+            currentPage + PAGE_BUFFER,
+            data.chapter.total_pages - 1
+        );
+
+        const newVisiblePages = [];
+        for (let i = start; i <= end; i++) {
+            newVisiblePages.push({
+                page: i,
+                url: `/api/chapters/${chapterid}/images/${i}`,
+            });
+        }
+
+        setVisiblePages(newVisiblePages);
+    }, [currentPage, data, chapterid]);
+
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            switch (e.key) {
+                case "ArrowRight":
+                case "d":
+                    goPrev();
+                    break;
+                case "ArrowLeft":
+                case "a":
+                    goNext();
+                    break;
+                case "Home":
+                    goToStart();
+                    break;
+                case "End":
+                    goToEnd();
+                    break;
+                case "Escape":
+                    setShowMenu((prev) => !prev);
+                    break;
+                case "f":
+                    toggleFullscreen();
+                    break;
+                default:
+                    return;
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [data]);
+
+    useEffect(() => {
+        const handleFullscreenChange = () => {
+            setIsFullscreen(!!document.fullscreenElement);
+        };
+
+        document.addEventListener("fullscreenchange", handleFullscreenChange);
+        return () => {
+            document.removeEventListener(
+                "fullscreenchange",
+                handleFullscreenChange
+            );
+        };
+    }, []);
+
+    useEffect(() => {
+        let timeoutId: number;
+
+        const handleMouseMove = () => {
+            setCursorVisible(true);
+            clearTimeout(timeoutId);
+            timeoutId = window.setTimeout(() => {
+                setCursorVisible(false);
+            }, 2_000);
+        };
+
+        window.addEventListener("mousemove", handleMouseMove);
+
+        return () => {
+            clearTimeout(timeoutId);
+            window.removeEventListener("mousemove", handleMouseMove);
+        };
+    }, []);
+
+    if (!chapterid) return <p>Error: Chapter ID is required.</p>;
+    if (isLoading) return <p>Loading...</p>;
+    if (error) return <p>Error: {error?.message}</p>;
+    if (!data) return <p>Error: Chapter or Manga data not found.</p>;
+
+    const goNext = () => {
+        setCurrentPage((prev) =>
+            prev < data.chapter.total_pages - 1
+                ? prev + 1
+                : data.chapter.total_pages - 1
+        );
+    };
+
+    const goPrev = () => {
+        setCurrentPage((prev) => (prev > 0 ? prev - 1 : 0));
+    };
+
+    const goToStart = () => {
+        setCurrentPage(0);
+    };
+
+    const goToEnd = () => {
+        setCurrentPage(data.chapter.total_pages - 1);
+    };
+
+    const toggleFullscreen = () => {
+        if (!mainRef.current) return;
+
+        if (!document.fullscreenElement) {
+            mainRef.current.requestFullscreen().catch((err) => {
+                console.error("Failed to enter fullscreen:", err);
+            });
+        } else {
+            document.exitFullscreen().catch((err) => {
+                console.error("Failed to exit fullscreen:", err);
+            });
+        }
+    };
+
+    return (
+        <main
+            ref={mainRef}
+            className={`relative flex items-center justify-center h-screen overflow-hidden ${
+                cursorVisible ? "" : "cursor-none"
+            }`}
+        >
+            <button
+                className={`fixed left-0 h-full w-1/4 top-0 z-20 ${
+                    cursorVisible ? "" : "cursor-none"
+                }`}
+                onClick={goNext}
+            />
+            <button
+                className={`fixed right-0 h-full w-1/4 top-0 z-20 ${
+                    cursorVisible ? "" : "cursor-none"
+                }`}
+                onClick={goPrev}
+            />
+            <button
+                className={`fixed left-0 top-0 h-full w-full z-15 ${
+                    cursorVisible ? "" : "cursor-none"
+                }`}
+                onClick={() => setShowMenu(!showMenu)}
+            />
+
+            {/* Menu */}
+            {showMenu && (
+                <>
+                    <div className="fixed top-0 left-0 w-full p-4 z-25 bg-secondary flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <Link to={`/manga/${data.manga.id}`}>
+                                <ArrowLeft />
+                            </Link>
+                            <h1>
+                                {data.manga.title} -{" "}
+                                {data.chapter.volume_number
+                                    ? "Vol. " + data.chapter.volume_number + " "
+                                    : " "}
+                                {"Ch. " + data.chapter.chapter_number}
+                            </h1>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <button onClick={toggleFullscreen}>
+                                {isFullscreen ? <Minimize /> : <Maximize />}
+                            </button>
+                        </div>
+                    </div>
+                    <div className="fixed bottom-0 left-0 w-full px-4 py-2 z-25 bg-secondary flex items-center justify-center gap-5 md:gap-7">
+                        <button
+                            title="Skip to End"
+                            onClick={goToEnd}
+                            className="md:mr-7 btn-ghost"
+                        >
+                            <ArrowBigLeftDash />
+                            <span className="hidden md:inline">
+                                Go to Start
+                            </span>
+                        </button>
+                        <button
+                            title="Next Page"
+                            onClick={goNext}
+                            className="btn-ghost"
+                        >
+                            <ArrowBigLeft />
+                            <span className="hidden md:inline">Next</span>
+                        </button>
+                        <span>
+                            Page {currentPage + 1} of {data.chapter.total_pages}
+                        </span>
+                        <button
+                            title="Previous Page"
+                            onClick={goPrev}
+                            className="btn-ghost"
+                        >
+                            <span className="hidden md:inline">Previous</span>
+                            <ArrowBigRight />
+                        </button>
+                        <button
+                            title="Skip to Beginning"
+                            onClick={goToStart}
+                            className="md:ml-7 btn-ghost"
+                        >
+                            <span className="hidden md:inline">
+                                Skip to End
+                            </span>
+                            <ArrowBigRightDash />
+                        </button>
+                    </div>
+                </>
+            )}
+
+            {/* Pages */}
+            {visiblePages.map((page) => (
+                <img
+                    key={page.page}
+                    src={page.url}
+                    alt={`Page ${page.page + 1}`}
+                    loading="lazy"
+                    className={
+                        `absolute max-h-full max-w-full object-contain transition-opacity duration-200 ` +
+                        (page.page === currentPage
+                            ? "opacity-100"
+                            : "opacity-0 pointer-events-none")
+                    }
+                />
+            ))}
+        </main>
+    );
+};
+
+export default Reader;
