@@ -6,6 +6,7 @@ import fs from "fs";
 import { dataPath } from "../util/paths.js";
 import { extractImagesFromCbz } from "../features/cbzFileExtractor.js";
 import { Op } from "sequelize";
+import sharp from "sharp";
 
 const router = express.Router();
 
@@ -77,6 +78,7 @@ router.get("/:chapterId/images/:pageIndex", async (req, res) => {
     try {
         const chapterId = req.params.chapterId;
         const pageIndex = parseInt(req.params.pageIndex, 10);
+        const format = (req.query.format as string)?.toLowerCase() || null;
 
         const chapter = await Chapters.findByPk(chapterId);
         if (!chapter) {
@@ -95,16 +97,14 @@ router.get("/:chapterId/images/:pageIndex", async (req, res) => {
 
         switch (type) {
             case "cbz":
-                await serveCbzImage(chapterPath, pageIndex, res);
+                await serveCbzImage(chapterPath, pageIndex, format, res);
                 break;
 
             case "cbr":
-                // await serveCbrImage(chapterPath, pageIndex, res);
                 throw new Error("CBR support is not implemented yet");
-                break;
 
             case "folder":
-                await serveFolderImage(chapterPath, pageIndex, res);
+                await serveFolderImage(chapterPath, pageIndex, format, res);
                 break;
 
             default:
@@ -118,21 +118,15 @@ router.get("/:chapterId/images/:pageIndex", async (req, res) => {
     }
 });
 
-/**
- * Serves an image from a CBZ file based on the page index.
- * @param cbzPath The path to the CBZ file.
- * @param pageIndex The index of the image to serve.
- * @param res The Express response object.
- * @returns A response with the image or a 404 error if not found.
- */
 async function serveCbzImage(
     cbzPath: string,
     pageIndex: number,
+    format: string | null,
     res: express.Response
 ) {
     const images = await extractImagesFromCbz(cbzPath);
 
-    if (images === null) {
+    if (!images?.length) {
         return res.status(404).json({ error: "No valid images found" });
     }
 
@@ -145,20 +139,20 @@ async function serveCbzImage(
     }
 
     const targetFile = images[pageIndex];
-    res.setHeader("Content-Type", guessMimeType(targetFile.path));
-    targetFile.stream().pipe(res);
+
+    if (format === "jpeg") {
+        res.setHeader("Content-Type", "image/jpeg");
+        targetFile.stream().pipe(sharp().jpeg()).pipe(res);
+    } else {
+        res.setHeader("Content-Type", guessMimeType(targetFile.path));
+        targetFile.stream().pipe(res);
+    }
 }
 
-/**
- * Serves an image from a folder based on the page index.
- * @param folderPath The path to the folder containing images.
- * @param pageIndex The index of the image to serve.
- * @param res The Express response object.
- * @returns A response with the image or a 404 error if not found.
- */
 async function serveFolderImage(
     folderPath: string,
     pageIndex: number,
+    format: string | null,
     res: express.Response
 ) {
     const files = (await fs.promises.readdir(folderPath))
@@ -170,8 +164,14 @@ async function serveFolderImage(
     }
 
     const imagePath = path.join(folderPath, files[pageIndex]);
-    res.setHeader("Content-Type", guessMimeType(imagePath));
-    fs.createReadStream(imagePath).pipe(res);
+
+    if (format === "jpeg") {
+        res.setHeader("Content-Type", "image/jpeg");
+        fs.createReadStream(imagePath).pipe(sharp().jpeg()).pipe(res);
+    } else {
+        res.setHeader("Content-Type", guessMimeType(imagePath));
+        fs.createReadStream(imagePath).pipe(res);
+    }
 }
 
 /**
