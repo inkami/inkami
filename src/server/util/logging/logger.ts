@@ -2,8 +2,7 @@ import { createLogger, format, transports } from "winston";
 import path from "path";
 import { LoggerColors as Colors, getLevelColor } from "./LoggerColors.js";
 import { rootPath } from "../paths.js";
-
-const isProduction = process.env.NODE_ENV === "production";
+import { isProduction } from "../env.js";
 
 const fileLogFormat = format.printf(({ level, message, timestamp }) => {
     return `${timestamp || ""} [${level ? level.toUpperCase() : "INFO"}]: ${

@@ -1,14 +1,11 @@
 import express from "express";
 import ViteExpress from "vite-express";
-import { config } from "dotenv";
-config();
+import { PORT } from "./util/env.js";
 import "./db";
 import logger from "./util/logging/logger.js";
 import apiRouter from "./routes/api.js";
 import { dataPath } from "./util/paths.js";
 import opdsRouter from "./routes/opds/index.js";
-
-const PORT = Number(process.env.PORT) || 3000;
 
 const app = express();
 
