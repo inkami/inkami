@@ -101,10 +101,15 @@ router.patch(
             const updateData: Record<string, any> = {};
             for (const field of updatableFields) {
                 if (req.body[field] !== undefined) {
+                    const value =
+                        typeof req.body[field] === "string" &&
+                        req.body[field].trim() === ""
+                            ? null
+                            : req.body[field];
                     if (field === "title") {
-                        updateData["display_title"] = req.body[field];
+                        updateData["display_title"] = value;
                     } else {
-                        updateData[field] = req.body[field];
+                        updateData[field] = value;
                     }
                 }
             }
