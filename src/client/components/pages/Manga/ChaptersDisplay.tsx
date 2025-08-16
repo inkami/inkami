@@ -1,6 +1,7 @@
 import { FC } from "react";
 import { ChapterAttributes } from "../../../../common/interfaces/ChapterAttributes";
 import { Link } from "react-router";
+import { Download } from "lucide-react";
 
 interface ChaptersDisplayProps {
     chapters: ChapterAttributes[];
@@ -22,6 +23,15 @@ const ChapterComponent: FC<{ chapter: ChapterAttributes }> = ({ chapter }) => {
                     loading="lazy"
                 />
                 <div className="absolute inset-0 bg-accent animate-pulse rounded-md -z-10"></div>
+
+                <a
+                    href={`/api/chapters/${chapter.id}/download`}
+                    download
+                    onClick={(e) => e.stopPropagation()}
+                    className="btn-sm-secondary absolute bottom-1 right-1 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity z-50"
+                >
+                    <Download />
+                </a>
             </div>
             <h3 className="text-lg font-semibold">
                 {chapter.title || "Untitled Chapter"}

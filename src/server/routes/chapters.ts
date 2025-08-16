@@ -7,6 +7,7 @@ import { dataPath } from "../util/paths.js";
 import { extractImagesFromCbz } from "../features/cbzFileExtractor.js";
 import { Op } from "sequelize";
 import sharp from "sharp";
+import archiver from "archiver";
 
 const router = express.Router();
 
@@ -30,6 +31,69 @@ router.get("/:chapterId", async (req, res) => {
         res.json(chapter);
     } catch (error) {
         logger.error("Error fetching chapter:", error);
+        res.status(500).json({ error: "Internal Server Error" });
+    }
+});
+
+router.get("/:chapterId/download", async (req, res) => {
+    try {
+        const chapterId = req.params.chapterId;
+        const chapter = await Chapters.findByPk(chapterId);
+        if (!chapter) {
+            return res.status(404).json({ error: "Chapter not found" });
+        }
+
+        const chapterName =
+            chapter.getDataValue("title") ||
+            `Chapter ${chapter.getDataValue("chapter_number")}`;
+        const chapterPath = path.join(
+            dataPath,
+            chapter.getDataValue("file_path")
+        );
+
+        if (!fs.existsSync(chapterPath)) {
+            return res.status(404).json({ error: "Chapter file not found" });
+        }
+
+        if (chapter.getDataValue("type") === "folder") {
+            res.setHeader(
+                "Content-Disposition",
+                `attachment; filename="${chapterName} - ${chapterId}.cbz"`
+            );
+            res.setHeader("Content-Type", "application/zip");
+
+            const archive = archiver("zip", { zlib: { level: 9 } });
+
+            archive.on("error", (err) => {
+                logger.error("Archiver error:", err);
+                res.end();
+            });
+
+            archive.pipe(res);
+            archive.directory(chapterPath, false);
+            archive.finalize();
+        } else {
+            const fileEnding = chapter
+                .getDataValue("file_path")
+                .split(".")
+                .pop();
+
+            // Simply download the chapter file if it's not a folder
+            res.download(
+                chapterPath,
+                `${chapterName} - ${chapterId}.${fileEnding}`,
+                (err) => {
+                    if (err) {
+                        logger.error("Error downloading chapter:", err);
+                        res.status(500).json({
+                            error: "Internal Server Error",
+                        });
+                    }
+                }
+            );
+        }
+    } catch (error) {
+        logger.error("Error fetching chapter for download:", error);
         res.status(500).json({ error: "Internal Server Error" });
     }
 });
