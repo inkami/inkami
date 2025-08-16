@@ -28,7 +28,7 @@ const ChapterComponent: FC<{ chapter: ChapterAttributes }> = ({ chapter }) => {
                     href={`/api/chapters/${chapter.id}/download`}
                     download
                     onClick={(e) => e.stopPropagation()}
-                    className="btn-sm-secondary absolute bottom-1 right-1 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity z-50"
+                    className="btn-sm-secondary absolute bottom-1 right-1 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity z-50 hover:bg-secondary"
                 >
                     <Download />
                 </a>
