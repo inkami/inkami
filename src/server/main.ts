@@ -6,10 +6,14 @@ import logger from "./util/logging/logger.js";
 import apiRouter from "./routes/api.js";
 import { dataPath } from "./util/paths.js";
 import opdsRouter from "./routes/opds/index.js";
+import authRouter from "./routes/auth.js";
+import cookieParser from "cookie-parser";
 
 const app = express();
 
+app.use(cookieParser());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 app.use("/data", express.static(dataPath), (req, res) => {
     res.status(404).send("File not found");
@@ -18,6 +22,8 @@ app.use("/data", express.static(dataPath), (req, res) => {
 app.use("/api", apiRouter);
 
 app.use("/opds", opdsRouter);
+
+app.use(authRouter);
 
 ViteExpress.listen(app, PORT, () =>
     logger.info(`Server is listening on port ${PORT}...`)

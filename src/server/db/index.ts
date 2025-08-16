@@ -139,6 +139,53 @@ export const Chapters = sequelize.define(
     }
 );
 
+export const Users = sequelize.define(
+    "Users",
+    {
+        id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+        },
+        username: {
+            type: DataTypes.STRING,
+            allowNull: false,
+            unique: true,
+        },
+        profile_picture: {
+            type: DataTypes.STRING,
+            allowNull: true,
+        },
+        // hashed password
+        password: {
+            type: DataTypes.STRING,
+            allowNull: false,
+        },
+        // hashed password for OPDS access
+        opds_password: {
+            type: DataTypes.STRING,
+            allowNull: true,
+        },
+        role: {
+            type: DataTypes.ENUM,
+            allowNull: false,
+            values: ["admin", "user"],
+            defaultValue: "user",
+        },
+        max_content_rating: {
+            type: DataTypes.ENUM,
+            allowNull: false,
+            values: ["safe", "suggestive", "erotica", "pornographic"],
+            defaultValue: "pornographic",
+        },
+    },
+    {
+        timestamps: true,
+        createdAt: "created_at",
+        updatedAt: "updated_at",
+    }
+);
+
 Mangas.hasMany(Chapters, { foreignKey: "manga_id" });
 Chapters.belongsTo(Mangas, { foreignKey: "manga_id" });
 

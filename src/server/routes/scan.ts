@@ -3,8 +3,13 @@ import { scanLibrary } from "../features/libraryScanner.js";
 import { dataPath } from "../util/paths.js";
 import { saveScannedLibrary } from "../features/librarySaver.js";
 import logger from "../util/logging/logger.js";
+import { authenticateToken } from "../middleware/authenticateToken.js";
+import { requireRole } from "../middleware/requireRole.js";
 
 const router = express.Router();
+
+router.use(authenticateToken);
+router.use(requireRole("admin"));
 
 router.get("/initscan", async (req, res) => {
     try {

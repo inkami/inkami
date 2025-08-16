@@ -10,7 +10,13 @@ function Main() {
     const { data, isLoading, error } = useQuery<MangaWithChapterCount[]>({
         queryKey: ["mangas"],
         queryFn: async () => {
-            const res = await fetch("/api/mangas");
+            const res = await fetch("/api/mangas", {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                credentials: "include",
+            });
             if (!res.ok) throw new Error("Network response was not ok");
             return res.json();
         },

@@ -8,8 +8,6 @@ import {
     ArrowBigRight,
     ArrowBigRightDash,
     ArrowLeft,
-    ArrowLeftFromLine,
-    ArrowRightFromLine,
     Maximize,
     Minimize,
 } from "lucide-react";
@@ -32,7 +30,14 @@ const Reader: FC = () => {
         queryKey: ["readerdata", chapterid],
         queryFn: async () => {
             const res = await fetch(
-                "/api/chapters/" + chapterid + "/readerdata"
+                "/api/chapters/" + chapterid + "/readerdata",
+                {
+                    method: "GET",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    credentials: "include",
+                }
             );
             if (res.status === 404) return null;
             if (!res.ok) throw new Error("Network response was not ok");

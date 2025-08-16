@@ -8,8 +8,11 @@ import { extractImagesFromCbz } from "../features/cbzFileExtractor.js";
 import { Op } from "sequelize";
 import sharp from "sharp";
 import archiver from "archiver";
+import { authenticateToken } from "../middleware/authenticateToken.js";
 
 const router = express.Router();
+
+router.use(authenticateToken);
 
 router.get("/", async (req, res) => {
     try {

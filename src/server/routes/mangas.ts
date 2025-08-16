@@ -3,8 +3,12 @@ import { Chapters, Mangas } from "../db/index.js";
 import logger from "../util/logging/logger.js";
 import { col, fn } from "sequelize";
 import { body, validationResult } from "express-validator";
+import { authenticateToken } from "../middleware/authenticateToken.js";
+import { requireRole } from "../middleware/requireRole.js";
 
 const router = express.Router();
+
+router.use(authenticateToken);
 
 router.get("/", async (req, res) => {
     try {
@@ -51,6 +55,7 @@ router.get("/:mangaId", async (req, res) => {
 
 router.patch(
     "/:mangaId",
+    requireRole("admin"),
     [
         body("title").optional().isString().trim(),
         body("alt_title").optional().isString().trim(),
@@ -124,7 +129,7 @@ router.patch(
     }
 );
 
-router.delete("/:mangaId", async (req, res) => {
+router.delete("/:mangaId", requireRole("admin"), async (req, res) => {
     try {
         const mangaId = req.params.mangaId;
         const manga = await Mangas.findByPk(mangaId);

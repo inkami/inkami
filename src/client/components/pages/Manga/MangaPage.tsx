@@ -6,7 +6,6 @@ import ChaptersDisplay from "./ChaptersDisplay";
 import { ChapterAttributes } from "../../../../common/interfaces/ChapterAttributes";
 import MangaDetailsDisplay from "./MangaDetailsDisplay";
 import { useState } from "react";
-import Modal from "../../common/Modal";
 import EditMetaDataModal from "./EditMetaDataModal";
 
 const MangaPage = () => {
@@ -22,7 +21,12 @@ const MangaPage = () => {
     } = useQuery<MangaWithChapterCount>({
         queryKey: ["manga", mangaid],
         queryFn: async () => {
-            const res = await fetch("/api/mangas/" + mangaid);
+            const res = await fetch("/api/mangas/" + mangaid, {
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                credentials: "include",
+            });
             if (res.status === 404) return null;
             if (!res.ok) throw new Error("Network response was not ok");
             return res.json();
@@ -36,7 +40,12 @@ const MangaPage = () => {
     } = useQuery<ChapterAttributes[]>({
         queryKey: ["mangaChapters", mangaid],
         queryFn: async () => {
-            const res = await fetch("/api/mangas/" + mangaid + "/chapters");
+            const res = await fetch("/api/mangas/" + mangaid + "/chapters", {
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                credentials: "include",
+            });
             if (res.status === 404) return null;
             if (!res.ok) throw new Error("Network response was not ok");
             return res.json();
