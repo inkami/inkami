@@ -8,9 +8,11 @@ const router = express.Router();
 
 router.get("/initscan", async (req, res) => {
     try {
+        const concurrencyLimit = 5;
+
         const start = new Date();
-        const scannedLibrary = await scanLibrary(dataPath, 5);
-        await saveScannedLibrary(scannedLibrary);
+        const scannedLibrary = await scanLibrary(dataPath, concurrencyLimit);
+        await saveScannedLibrary(scannedLibrary, concurrencyLimit);
         const timeElapsed = new Date().getTime() - start.getTime();
         res.json({
             success: true,
