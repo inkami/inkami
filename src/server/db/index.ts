@@ -17,14 +17,17 @@ export const Mangas = sequelize.define(
             autoIncrement: true,
         },
         title: {
+            // title is not changeable. It is the name of the folder
             type: DataTypes.STRING,
             allowNull: false,
         },
         display_title: {
+            // This title can be changed and is used for display purposes
             type: DataTypes.STRING,
             allowNull: true,
         },
         alt_title: {
+            // Alternative titles for the manga, can be used for searching
             type: DataTypes.STRING,
             allowNull: true,
         },
