@@ -2,6 +2,8 @@ import path from "path";
 import fs from "fs/promises";
 import logger from "../util/logging/logger.js";
 import { extractImagesFromCbz } from "./cbzFileExtractor.js";
+import { Dirent } from "fs";
+import plimit from "p-limit";
 
 export enum ChapterType {
     CBZ = "cbz",
@@ -10,48 +12,111 @@ export enum ChapterType {
 }
 
 export interface ScannedLibrary {
-    mangas: {
-        path: string;
-        name: string;
-        coverPath: string | null;
-        chapters: {
-            name: string;
-            path: string;
-            type: ChapterType;
-            chapterNumber: number;
-            volumeNumber?: number;
-            totalPages: number;
-        }[];
-    }[];
+    mangas: ScannedManga[];
+}
+
+export interface ScannedManga {
+    path: string;
+    name: string;
+    coverPath: string | null;
+    chapters: ScannedChapter[];
+}
+
+export interface ScannedChapter {
+    name: string;
+    path: string;
+    type: ChapterType;
+    chapterNumber: number;
+    volumeNumber?: number;
+    totalPages: number;
 }
 
 /**
- * Scans the manga library directory and returns a structured representation of the mangas and their chapters.
- * @param libraryPath Path to the manga library directory.
- * @returns A promise that resolves to a ScannedLibrary object containing the scanned mangas and their chapters.
+ * Scans the entire manga library directory for mangas and their chapters.
+ * Returns a ScannedLibrary object containing all found mangas.
+ *
+ * @param libraryPath - The path to the manga library directory.
+ * @param concurrencyLimit - The maximum number of concurrent scans for mangas.
  */
 export async function scanLibrary(
-    libraryPath: string
+    libraryPath: string,
+    concurrencyLimit: number = 5
 ): Promise<ScannedLibrary> {
-    const mangas: ScannedLibrary["mangas"] = [];
+    const limit = plimit(concurrencyLimit);
 
     const mangaDirs = await fs.readdir(libraryPath, { withFileTypes: true });
 
-    for (const mangaDir of mangaDirs) {
-        if (!mangaDir.isDirectory()) continue;
-
-        const mangaPath = path.join(libraryPath, mangaDir.name);
-        const entries = await fs.readdir(mangaPath, { withFileTypes: true });
-
-        // Assume first image file is the cover
-        const coverEntry = entries.find(
-            (e) => e.isFile() && /\.(jpg|jpeg|png|webp)$/i.test(e.name)
+    const mangaPromises = mangaDirs
+        .filter((dir) => dir.isDirectory())
+        .map((dir) =>
+            limit(() =>
+                scanManga(
+                    path.join(libraryPath, dir.name),
+                    dir.name,
+                    libraryPath,
+                    concurrencyLimit
+                )
+            )
         );
-        const coverPath = coverEntry
-            ? path.join(mangaDir.name, coverEntry.name)
-            : null;
 
-        const chapters = entries
+    const mangaResults = await Promise.all(mangaPromises);
+
+    const mangas = mangaResults.filter(
+        (manga): manga is ScannedManga => manga !== null
+    );
+
+    return { mangas };
+}
+
+/**
+ * Scans a single manga directory for cover and chapters.
+ */
+async function scanManga(
+    mangaPath: string,
+    mangaName: string,
+    libraryPath: string,
+    concurrencyLimit: number
+): Promise<ScannedManga | null> {
+    const entries = await fs.readdir(mangaPath, { withFileTypes: true });
+
+    const coverPath = findCover(entries, mangaName);
+    const chapters = await scanChapters(
+        entries,
+        mangaName,
+        libraryPath,
+        concurrencyLimit
+    );
+
+    if (chapters.length === 0) {
+        logger.warn(`No chapters found in ${mangaName}`);
+        return null;
+    }
+
+    return {
+        path: path.join("/", mangaName),
+        name: mangaName,
+        coverPath,
+        chapters,
+    };
+}
+
+function findCover(entries: Dirent[], mangaName: string): string | null {
+    const coverEntry = entries.find(
+        (e) => e.isFile() && /\.(jpg|jpeg|png|webp)$/i.test(e.name)
+    );
+    return coverEntry ? path.join(mangaName, coverEntry.name) : null;
+}
+
+async function scanChapters(
+    entries: Dirent[],
+    mangaName: string,
+    libraryPath: string,
+    concurrencyLimit: number
+): Promise<ScannedChapter[]> {
+    try {
+        const limit = plimit(concurrencyLimit);
+
+        const chapters: ScannedChapter[] = entries
             .filter(
                 (e) =>
                     (e.isFile() && /\.(cbz|cbr)$/i.test(e.name)) ||
@@ -59,87 +124,91 @@ export async function scanLibrary(
             )
             .map((e) => ({
                 name: e.name,
-                path: path.join("/", mangaDir.name, e.name),
+                path: path.join("/", mangaName, e.name),
                 type: detectChapterType(e.name),
                 ...parseNumbersFromName(e.name),
                 totalPages: 0,
             }));
 
-        if (chapters.length === 0) {
-            logger.warn(`No chapters found in ${mangaDir.name}`);
-            continue;
-        }
-
-        for (let chapter of chapters) {
-            switch (chapter.type) {
-                case ChapterType.CBZ:
-                case ChapterType.CBR: {
+        const totalPagesResults = await Promise.all(
+            chapters.map((chapter) =>
+                limit(async () => {
                     try {
-                        const files = await extractImagesFromCbz(
-                            path.join(libraryPath, chapter.path)
-                        );
-                        if (files === null) {
-                            logger.warn(
-                                `No valid images found in ${chapter.path}`
-                            );
-                            chapter.totalPages = 0;
-                            break;
-                        }
-                        chapter.totalPages = files.length;
-                    } catch (error) {
-                        logger.error(`Error reading ${chapter.path}:`, error);
-                        chapter.totalPages = 0;
-                    }
-                    break;
-                }
-                case ChapterType.Folder: {
-                    try {
-                        const folderPath = path.join(libraryPath, chapter.path);
-                        const files = await fs.readdir(folderPath);
-                        chapter.totalPages = files.length;
+                        return await countPages(chapter, libraryPath);
                     } catch (error) {
                         logger.error(
-                            `Error reading folder ${chapter.path}:`,
+                            `Failed to count pages for chapter ${chapter.name} in ${mangaName}:`,
                             error
                         );
-                        chapter.totalPages = 0;
+                        return 0;
                     }
-                    break;
-                }
-            }
-        }
+                })
+            )
+        );
 
-        mangas.push({
-            path: path.join("/", mangaDir.name),
-            name: mangaDir.name,
-            coverPath,
-            chapters,
+        totalPagesResults.forEach((totalPages, i) => {
+            chapters[i].totalPages = totalPages;
         });
-    }
 
-    return { mangas };
+        return chapters;
+    } catch (error) {
+        logger.error(`Error scanning chapters in ${mangaName}:`, error);
+        return [];
+    }
+}
+
+async function countPages(
+    chapter: ScannedChapter,
+    libraryPath: string
+): Promise<number> {
+    const fullPath = path.join(libraryPath, chapter.path);
+
+    switch (chapter.type) {
+        case ChapterType.CBZ:
+        case ChapterType.CBR:
+            try {
+                const files = await extractImagesFromCbz(fullPath);
+                return files ? files.length : 0;
+            } catch (error) {
+                logger.error(`Error reading ${chapter.path}:`, error);
+                throw new Error(
+                    `Failed to extract images from ${chapter.path}`,
+                    {
+                        cause: error,
+                    }
+                );
+            }
+
+        case ChapterType.Folder:
+            try {
+                const files = await fs.readdir(fullPath);
+                return files.length;
+            } catch (error) {
+                logger.error(`Error reading folder ${chapter.path}:`, error);
+                throw new Error(`Failed to read folder ${chapter.path}`, {
+                    cause: error,
+                });
+            }
+
+        default:
+            return 0;
+    }
 }
 
 /**
  * Detects chapter type from filename.
- * This is just a stub — adjust as needed.
  */
 function detectChapterType(fileName: string): ChapterType {
-    if (fileName.endsWith(".cbz")) {
-        return ChapterType.CBZ;
-    } else if (fileName.endsWith(".cbr")) {
-        return ChapterType.CBR;
-    } else {
-        return ChapterType.Folder;
-    }
+    if (fileName.endsWith(".cbz")) return ChapterType.CBZ;
+    if (fileName.endsWith(".cbr")) return ChapterType.CBR;
+    return ChapterType.Folder;
 }
 
 /**
  * Attempts to parse chapter and optional volume number from a filename.
- * Examples matched:
- *  - "One Piece v101 ch1012.cbz"
- *  - "Vol.05 Ch.012.cbr"
- *  - "Berserk 362.cbz"
+ *
+ * @param name - The name of the file or folder.
+ * @return An object containing chapterNumber and optional volumeNumber.
  */
 function parseNumbersFromName(name: string): {
     chapterNumber: number;

@@ -1,6 +1,6 @@
 import express from "express";
 import { scanLibrary } from "../features/libraryScanner.js";
-import { dataPath, rootPath } from "../util/paths.js";
+import { dataPath } from "../util/paths.js";
 import { saveScannedLibrary } from "../features/librarySaver.js";
 import logger from "../util/logging/logger.js";
 
@@ -8,8 +8,10 @@ const router = express.Router();
 
 router.get("/initscan", async (req, res) => {
     try {
-        const scannedLibrary = await scanLibrary(dataPath);
+        const start = new Date();
+        const scannedLibrary = await scanLibrary(dataPath, 5);
         await saveScannedLibrary(scannedLibrary);
+        const timeElapsed = new Date().getTime() - start.getTime();
         res.json({
             success: true,
             foundMangas: scannedLibrary.mangas.length,
@@ -17,6 +19,7 @@ router.get("/initscan", async (req, res) => {
                 (acc, manga) => acc + manga.chapters.length,
                 0
             ),
+            timeElapsed: `${timeElapsed}ms`,
         });
     } catch (error) {
         logger.error("Error during initial scan:", error);
@@ -26,7 +29,13 @@ router.get("/initscan", async (req, res) => {
 
 router.get("/dryrun", async (req, res) => {
     try {
-        const scannedLibrary = await scanLibrary(dataPath);
+        const plimit = req.query.concurrency
+            ? parseInt(req.query.concurrency as string, 10)
+            : 5;
+
+        const start = new Date();
+        const scannedLibrary = await scanLibrary(dataPath, plimit);
+        const timeElapsed = new Date().getTime() - start.getTime();
         res.json({
             success: true,
             foundMangas: scannedLibrary.mangas.length,
@@ -34,6 +43,7 @@ router.get("/dryrun", async (req, res) => {
                 (acc, manga) => acc + manga.chapters.length,
                 0
             ),
+            timeElapsed: `${timeElapsed}ms`,
             mangas: scannedLibrary.mangas,
         });
     } catch (error) {
