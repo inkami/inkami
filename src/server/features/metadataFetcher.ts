@@ -24,7 +24,7 @@ export async function fetchMetadata(
 
     const apiUrl = `https://api.mangadex.org/manga?title=${encodeURIComponent(
         title
-    )}&${contentRatingParams}`;
+    )}&${contentRatingParams}&includes[]=author&includes[]=artist`;
 
     logger.debug(`Fetching metadata for title: ${title} from ${apiUrl}`);
 
@@ -74,6 +74,13 @@ export async function fetchMetadata(
             ? `https://uploads.mangadex.org/covers/${manga.id}/${coverArt.id}`
             : null;
 
+        const authorRel = manga.relationships.find(
+            (rel: any) => rel.type === "author"
+        );
+        const artistRel = manga.relationships.find(
+            (rel: any) => rel.type === "artist"
+        );
+
         return {
             mangadexId: manga.id,
             title: manga.attributes.title["en"] || manga.attributes.title["de"],
@@ -83,8 +90,8 @@ export async function fetchMetadata(
                 null,
             tags: tags || [],
             coverUrl,
-            artist: null,
-            author: null,
+            author: authorRel?.attributes?.name || null,
+            artist: artistRel?.attributes?.name || null,
             status: manga.attributes.status || null,
             contentRating: manga.attributes.contentRating || null,
         } as MangaMetadata;
