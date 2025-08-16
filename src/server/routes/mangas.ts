@@ -1,7 +1,8 @@
-import express from "express";
+import express, { Request, Response } from "express";
 import { Chapters, Mangas } from "../db/index.js";
 import logger from "../util/logging/logger.js";
 import { col, fn } from "sequelize";
+import { body, validationResult } from "express-validator";
 
 const router = express.Router();
 
@@ -47,6 +48,76 @@ router.get("/:mangaId", async (req, res) => {
         res.status(500).json({ error: "Internal Server Error" });
     }
 });
+
+router.patch(
+    "/:mangaId",
+    [
+        body("title").optional().isString().trim(),
+        body("alt_title").optional().isString().trim(),
+        body("description").optional().isString().trim(),
+        body("artist").optional().isString().trim(),
+        body("author").optional().isString().trim(),
+        body("tags").optional().isString().trim(),
+        body("content_rating")
+            .optional()
+            .isIn(["safe", "suggestive", "erotica", "pornographic"]),
+        body("nsfw").optional().isBoolean(),
+        body("status")
+            .optional()
+            .isIn(["ongoing", "completed", "hiatus", "cancelled"]),
+        body("language").optional().isString().trim(),
+        body("cover").optional().isString().trim(),
+    ],
+    async (req: Request, res: Response) => {
+        try {
+            const errors = validationResult(req);
+            if (!errors.isEmpty()) {
+                return res.status(400).json({
+                    status: "error",
+                    message: errors.array(),
+                });
+            }
+
+            const mangaId = req.params.mangaId;
+            const manga = await Mangas.findByPk(mangaId);
+            if (!manga) {
+                return res.status(404).json({ error: "Manga not found" });
+            }
+
+            const updatableFields = [
+                "title",
+                "alt_title",
+                "description",
+                "artist",
+                "author",
+                "tags",
+                "content_rating",
+                "nsfw",
+                "status",
+                "language",
+                "cover",
+            ];
+
+            const updateData: Record<string, any> = {};
+            for (const field of updatableFields) {
+                if (req.body[field] !== undefined) {
+                    if (field === "title") {
+                        updateData["display_title"] = req.body[field];
+                    } else {
+                        updateData[field] = req.body[field];
+                    }
+                }
+            }
+
+            await manga.update(updateData);
+
+            return res.json({ status: "success", data: manga });
+        } catch (error) {
+            logger.error("Error updating manga:", error);
+            res.status(500).json({ error: "Internal Server Error" });
+        }
+    }
+);
 
 router.delete("/:mangaId", async (req, res) => {
     try {

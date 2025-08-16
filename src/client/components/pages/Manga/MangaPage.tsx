@@ -6,9 +6,13 @@ import ChaptersDisplay from "./ChaptersDisplay";
 import { ChapterAttributes } from "../../../../common/interfaces/ChapterAttributes";
 import MangaDetailsDisplay from "./MangaDetailsDisplay";
 import { useState } from "react";
+import Modal from "../../common/Modal";
+import EditMetaDataModal from "./EditMetaDataModal";
 
 const MangaPage = () => {
     const { mangaid } = useParams<{ mangaid: string }>();
+    const [showEditMetadataModal, setShowEditMetadataModal] = useState(false);
+
     if (!mangaid) return <p>Error: Manga ID is required.</p>;
 
     const {
@@ -53,7 +57,12 @@ const MangaPage = () => {
                 {mangaDataError && <p>Error: {mangaDataError.message}</p>}
                 {mangaData && !mangaDataLoading && !mangaDataError && (
                     <>
-                        <MangaDetailsDisplay manga={mangaData} />
+                        <MangaDetailsDisplay
+                            manga={mangaData}
+                            showEditMetadataModal={() =>
+                                setShowEditMetadataModal(true)
+                            }
+                        />
                         <div className="flex items-center gap-3">
                             <div className="grow h-0.5 my-9 bg-border rounded" />
                             <label className="label flex gap-3">
@@ -80,6 +89,11 @@ const MangaPage = () => {
                                 groupVolumes={groupVolumes}
                             />
                         )}
+                        <EditMetaDataModal
+                            manga={mangaData}
+                            isOpen={showEditMetadataModal}
+                            onClose={() => setShowEditMetadataModal(false)}
+                        />
                     </>
                 )}
             </main>

@@ -8,9 +8,11 @@ import {
     BookOpenText,
     Brush,
     Flame,
+    Grid2X2Plus,
     Moon,
     NotebookPen,
     OctagonAlert,
+    Pen,
     Smile,
     TriangleAlert,
 } from "lucide-react";
@@ -18,9 +20,13 @@ import NoImage from "../../icons/NoImage";
 
 interface MangaDetailsDisplayProps {
     manga: MangaWithChapterCount;
+    showEditMetadataModal: () => void;
 }
 
-const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({ manga }) => {
+const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
+    manga,
+    showEditMetadataModal,
+}) => {
     const warningTags = ["suggestive"];
     const alertTags = [
         "pornographic",
@@ -67,85 +73,102 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({ manga }) => {
         : [];
 
     return (
-        <div className="w-full flex flex-col md:flex-row gap-6">
-            {manga.cover ? (
-                <img
-                    src={getCoverURL(manga.id, manga.cover)}
-                    alt={manga.title + " cover image"}
-                    className="aspect-2/3 w-50 object-cover rounded-md"
-                />
-            ) : (
-                <NoImage className="aspect-2/3 rounded-md bg-secondary w-50 min-w-50" />
-            )}
-            <div>
-                <h1 className="text-4xl mb-3 font-semibold">
-                    {manga.display_title || manga.title}
-                </h1>
-                <div className="flex flex-wrap gap-1.5 mb-3">
-                    {manga.nsfw && (
-                        <span className="badge bg-destructive">
-                            <TriangleAlert />
-                            NSFW
-                        </span>
-                    )}
-                    {sortedTags.length > 0 &&
-                        sortedTags.map((tag, index) => (
-                            <span
-                                className={
-                                    warningTags.includes(tag.toLowerCase())
-                                        ? "badge bg-orange-400"
-                                        : alertTags.includes(tag.toLowerCase())
-                                        ? "badge-destructive"
-                                        : "badge-secondary"
-                                }
-                                key={index}
-                            >
-                                {tag.trim().toUpperCase()}
+        <div className="flex flex-col gap-6">
+            <div className="w-full flex flex-col md:flex-row gap-6">
+                {manga.cover ? (
+                    <img
+                        src={getCoverURL(manga.id, manga.cover)}
+                        alt={manga.title + " cover image"}
+                        className="aspect-2/3 w-50 object-cover rounded-md"
+                    />
+                ) : (
+                    <NoImage className="aspect-2/3 rounded-md bg-secondary w-50 min-w-50" />
+                )}
+                <div>
+                    <h1 className="text-4xl mb-3 font-semibold">
+                        {manga.display_title || manga.title}
+                    </h1>
+                    <div className="flex flex-wrap gap-1.5 mb-3">
+                        {manga.nsfw && (
+                            <span className="badge bg-destructive">
+                                <TriangleAlert />
+                                NSFW
                             </span>
-                        ))}
+                        )}
+                        {sortedTags.length > 0 &&
+                            sortedTags.map((tag, index) => (
+                                <span
+                                    className={
+                                        warningTags.includes(tag.toLowerCase())
+                                            ? "badge bg-orange-400"
+                                            : alertTags.includes(
+                                                  tag.toLowerCase()
+                                              )
+                                            ? "badge-destructive"
+                                            : "badge-secondary"
+                                    }
+                                    key={index}
+                                >
+                                    {tag.trim().toUpperCase()}
+                                </span>
+                            ))}
+                    </div>
+                    {manga.description && (
+                        <p className="text-muted-foreground line-clamp-3">
+                            {manga.description}
+                        </p>
+                    )}
+                    {manga.content_rating && (
+                        <div
+                            className={
+                                "flex items-center gap-2 mt-3 rating-" +
+                                manga.content_rating
+                            }
+                        >
+                            {contentRatingIconMap[manga.content_rating]}
+                            {manga.content_rating[0].toUpperCase() +
+                                manga.content_rating.slice(1)}
+                        </div>
+                    )}
+                    {manga.author && (
+                        <div
+                            className="flex items-center gap-2 mt-3"
+                            title="Author"
+                        >
+                            <NotebookPen className="h-4 w-4" />
+                            <span>{manga.author}</span>
+                        </div>
+                    )}
+                    {manga.artist && (
+                        <div
+                            className="flex items-center gap-2 mt-3"
+                            title="Artist"
+                        >
+                            <Brush className="h-4 w-4" />
+                            <span>{manga.artist}</span>
+                        </div>
+                    )}
+                    <div className="flex items-center gap-2 mt-3">
+                        <BookOpenText className="h-4 w-4" />
+                        <span>
+                            {manga.chapterCount} Chapter
+                            {manga.chapterCount > 1 ? "s" : ""}
+                        </span>
+                    </div>
                 </div>
-                {manga.description && (
-                    <p className="text-muted-foreground line-clamp-3">
-                        {manga.description}
-                    </p>
-                )}
-                {manga.content_rating && (
-                    <div
-                        className={
-                            "flex items-center gap-2 mt-3 rating-" +
-                            manga.content_rating
-                        }
-                    >
-                        {contentRatingIconMap[manga.content_rating]}
-                        {manga.content_rating[0].toUpperCase() +
-                            manga.content_rating.slice(1)}
-                    </div>
-                )}
-                {manga.author && (
-                    <div
-                        className="flex items-center gap-2 mt-3"
-                        title="Author"
-                    >
-                        <NotebookPen className="h-4 w-4" />
-                        <span>{manga.author}</span>
-                    </div>
-                )}
-                {manga.artist && (
-                    <div
-                        className="flex items-center gap-2 mt-3"
-                        title="Artist"
-                    >
-                        <Brush className="h-4 w-4" />
-                        <span>{manga.artist}</span>
-                    </div>
-                )}
-                <div className="flex items-center gap-2 mt-3">
-                    <BookOpenText className="h-4 w-4" />
-                    <span>
-                        {manga.chapterCount} Chapter
-                        {manga.chapterCount > 1 ? "s" : ""}
-                    </span>
-                </div>
+            </div>
+            <div className="flex flex-center gap-3">
+                <button
+                    className="btn btn-secondary"
+                    onClick={showEditMetadataModal}
+                >
+                    <Pen />
+                    Edit Metadata
+                </button>
+                <button className="btn btn-secondary">
+                    <Grid2X2Plus />
+                    Add to Collection
+                </button>
             </div>
         </div>
     );
