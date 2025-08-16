@@ -1,0 +1,23 @@
+FROM node:20.14-alpine
+
+WORKDIR /app
+
+RUN apk add --no-cache build-base curl ca-certificates bash
+RUN npm install -g pnpm
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+COPY . .
+
+RUN mkdir -p /config /library
+ENV CONFIG_PATH=/config
+ENV DATA_PATH=/library
+ENV PORT=3000
+
+RUN pnpm build
+RUN pnpm prune --prod
+
+EXPOSE ${PORT}
+
+CMD ["pnpm", "start"]

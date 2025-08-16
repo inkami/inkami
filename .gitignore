@@ -1,5 +1,6 @@
 data/
 library/
+config/
 .env
 data.sqlite
 data.sqlite-journal

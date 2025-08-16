@@ -1,11 +1,10 @@
-import path from "path";
 import { DataTypes, Sequelize } from "sequelize";
-import { rootPath } from "../util/paths.js";
 import logger from "../util/logging/logger.js";
+import { dbPath } from "../util/paths.js";
 
 export const sequelize = new Sequelize({
     dialect: "sqlite",
-    storage: path.join(rootPath, "data.sqlite"),
+    storage: dbPath,
     logging: (msg) => logger.debug(`[DB] ${msg}`),
 });
 
