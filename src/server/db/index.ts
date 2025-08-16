@@ -66,6 +66,16 @@ export const Mangas = sequelize.define(
             allowNull: true,
             values: ["ongoing", "completed", "hiatus", "cancelled"],
         },
+        language: {
+            type: DataTypes.STRING,
+            allowNull: true,
+        },
+        reading_direction: {
+            type: DataTypes.ENUM,
+            allowNull: true,
+            values: ["ltr", "rtl"],
+            defaultValue: "rtr",
+        },
     },
     { timestamps: true, createdAt: "created_at", updatedAt: "updated_at" }
 );

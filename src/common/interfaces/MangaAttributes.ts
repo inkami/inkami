@@ -2,6 +2,8 @@ export type ContentRating = "safe" | "suggestive" | "erotica" | "pornographic";
 
 export type MangaStatus = "ongoing" | "completed" | "hiatus" | "cancelled";
 
+export type ReadingDirection = "ltr" | "rtl";
+
 export interface MangaAttributes {
     id: string;
     title: string;
@@ -15,6 +17,8 @@ export interface MangaAttributes {
     author?: string | null;
     artist?: string | null;
     status?: MangaStatus | null;
+    language?: string | null;
+    reading_direction?: ReadingDirection | null;
     created_at?: Date;
     updated_at?: Date;
 }
