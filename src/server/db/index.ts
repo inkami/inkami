@@ -74,7 +74,7 @@ export const Mangas = sequelize.define(
             type: DataTypes.ENUM,
             allowNull: true,
             values: ["ltr", "rtl"],
-            defaultValue: "rtr",
+            defaultValue: "rtl",
         },
     },
     { timestamps: true, createdAt: "created_at", updatedAt: "updated_at" }
