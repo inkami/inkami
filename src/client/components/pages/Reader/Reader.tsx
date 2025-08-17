@@ -244,6 +244,68 @@ const Reader: FC = () => {
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [data]);
 
+    const goPrev = () => {
+        setCurrentPage((prev) => (prev > 0 ? prev - 1 : 0));
+    };
+
+    const goToStart = () => {
+        setCurrentPage(0);
+    };
+
+    const goNext = () => {
+        if (!data) return;
+        setCurrentPage((prev) =>
+            prev < data.chapter.total_pages - 1
+                ? prev + 1
+                : data.chapter.total_pages - 1
+        );
+    };
+
+    const goToEnd = () => {
+        if (!data) return;
+        setCurrentPage(data.chapter.total_pages - 1);
+    };
+
+    useEffect(() => {
+        let touchStartX = 0;
+        let touchEndX = 0;
+        const minSwipeDistance = 50;
+
+        const handleTouchStart = (e: TouchEvent) => {
+            touchStartX = e.changedTouches[0].screenX;
+        };
+
+        const handleTouchEnd = (e: TouchEvent) => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        };
+
+        const handleSwipe = () => {
+            const distance = touchEndX - touchStartX;
+            if (Math.abs(distance) < minSwipeDistance) return;
+
+            if (distance > 0) goNext();
+            else goPrev();
+        };
+
+        const mainEl = mainRef.current;
+        if (mainEl) {
+            mainEl.addEventListener("touchstart", handleTouchStart, {
+                passive: true,
+            });
+            mainEl.addEventListener("touchend", handleTouchEnd, {
+                passive: true,
+            });
+        }
+
+        return () => {
+            if (mainEl) {
+                mainEl.removeEventListener("touchstart", handleTouchStart);
+                mainEl.removeEventListener("touchend", handleTouchEnd);
+            }
+        };
+    }, [goNext, goPrev]);
+
     useEffect(() => {
         const handleFullscreenChange = () => {
             setIsFullscreen(!!document.fullscreenElement);
@@ -282,26 +344,6 @@ const Reader: FC = () => {
     if (error) return <p>Error: {error?.message}</p>;
     if (!data) return <p>Error: Chapter or Manga data not found.</p>;
 
-    const goNext = () => {
-        setCurrentPage((prev) =>
-            prev < data.chapter.total_pages - 1
-                ? prev + 1
-                : data.chapter.total_pages - 1
-        );
-    };
-
-    const goPrev = () => {
-        setCurrentPage((prev) => (prev > 0 ? prev - 1 : 0));
-    };
-
-    const goToStart = () => {
-        setCurrentPage(0);
-    };
-
-    const goToEnd = () => {
-        setCurrentPage(data.chapter.total_pages - 1);
-    };
-
     const toggleFullscreen = () => {
         if (!mainRef.current) return;
 
@@ -319,7 +361,8 @@ const Reader: FC = () => {
     return (
         <main
             ref={mainRef}
-            className={`relative flex items-center justify-center h-screen overflow-hidden ${
+            style={{ touchAction: "none" }}
+            className={`absolute top-0 left-0 w-full h-full flex items-center justify-center overflow-hidden ${
                 cursorVisible ? "" : "cursor-none"
             }`}
         >
@@ -358,7 +401,7 @@ const Reader: FC = () => {
                                 {"Ch. " + data.chapter.chapter_number}
                             </h1>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="hidden md:flex items-center gap-3">
                             <button onClick={toggleFullscreen}>
                                 {isFullscreen ? <Minimize /> : <Maximize />}
                             </button>
