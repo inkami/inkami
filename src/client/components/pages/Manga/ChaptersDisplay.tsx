@@ -1,17 +1,19 @@
 import { FC } from "react";
-import { ChapterAttributes } from "../../../../common/interfaces/ChapterAttributes";
+import { ChapterAttributesWithProgress } from "../../../../common/interfaces/ChapterAttributes";
 import { Link } from "react-router";
 import { Download } from "lucide-react";
 
 interface ChaptersDisplayProps {
-    chapters: ChapterAttributes[];
+    chapters: ChapterAttributesWithProgress[];
     groupVolumes?: boolean;
 }
 
-const ChapterComponent: FC<{ chapter: ChapterAttributes }> = ({ chapter }) => {
+const ChapterComponent: FC<{ chapter: ChapterAttributesWithProgress }> = ({
+    chapter,
+}) => {
     return (
         <Link
-            to={`/reader/${chapter.id}`}
+            to={`/reader/${chapter.id}?startPage=${chapter.current_page || 0}`}
             key={chapter.id}
             className="flex flex-col items-center group"
         >

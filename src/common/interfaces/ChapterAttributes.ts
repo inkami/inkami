@@ -11,3 +11,7 @@ export interface ChapterAttributes {
     created_at?: Date;
     updated_at?: Date;
 }
+
+export interface ChapterAttributesWithProgress extends ChapterAttributes {
+    current_page: number;
+}

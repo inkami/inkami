@@ -1,5 +1,5 @@
 import express, { Request, Response } from "express";
-import { Chapters, Mangas } from "../db/index.js";
+import { ChapterProgress, Chapters, Mangas } from "../db/index.js";
 import logger from "../util/logging/logger.js";
 import { col, fn } from "sequelize";
 import { body, validationResult } from "express-validator";
@@ -34,6 +34,7 @@ router.get("/", async (req, res) => {
 router.get("/:mangaId", async (req, res) => {
     try {
         const mangaId = req.params.mangaId;
+
         const manga = await Mangas.findByPk(mangaId);
         if (!manga) {
             return res.status(404).json({ error: "Manga not found" });
@@ -145,13 +146,46 @@ router.delete("/:mangaId", requireRole("admin"), async (req, res) => {
     }
 });
 
+// router.get("/:mangaId/chapters", async (req, res) => {
+//     try {
+//         const mangaId = req.params.mangaId;
+//         const chapters = await Chapters.findAll({
+//             where: { manga_id: mangaId },
+//             order: [["chapter_number", "ASC"]],
+//         });
+
+//         if (!chapters || chapters.length === 0) {
+//             return res
+//                 .status(404)
+//                 .json({ error: "No chapters found for this manga" });
+//         }
+
+//         res.json(chapters);
+//     } catch (error) {
+//         logger.error("Error fetching manga:", error);
+//         res.status(500).json({ error: "Internal Server Error" });
+//     }
+// });
+
 router.get("/:mangaId/chapters", async (req, res) => {
     try {
         const mangaId = req.params.mangaId;
+        const userId = (req as any).user.id;
+
         const chapters = await Chapters.findAll({
             where: { manga_id: mangaId },
             order: [["chapter_number", "ASC"]],
+            include: [
+                {
+                    model: ChapterProgress,
+                    where: { user_id: userId },
+                    required: false,
+                    attributes: ["current_page"],
+                },
+            ],
         });
+
+        console.log("User ID for chapter progress", userId);
 
         if (!chapters || chapters.length === 0) {
             return res
@@ -159,9 +193,22 @@ router.get("/:mangaId/chapters", async (req, res) => {
                 .json({ error: "No chapters found for this manga" });
         }
 
-        res.json(chapters);
+        const result = chapters.map((chapter: any) => ({
+            id: chapter.id,
+            manga_id: chapter.manga_id,
+            volume_number: chapter.volume_number,
+            chapter_number: chapter.chapter_number,
+            title: chapter.title,
+            release_date: chapter.release_date,
+            file_path: chapter.file_path,
+            type: chapter.type,
+            total_pages: chapter.total_pages,
+            current_page: chapter.ChapterProgresses?.[0]?.current_page ?? 0,
+        }));
+
+        res.json(result);
     } catch (error) {
-        logger.error("Error fetching manga:", error);
+        logger.error("Error fetching manga chapters:", error);
         res.status(500).json({ error: "Internal Server Error" });
     }
 });

@@ -1,6 +1,6 @@
 import express, { Request, Response } from "express";
 import { body, validationResult } from "express-validator";
-import { ReadingStates } from "../db/index.js";
+import { ChapterProgress, ReadingStates } from "../db/index.js";
 import logger from "../util/logging/logger.js";
 import { authenticateToken } from "../middleware/authenticateToken.js";
 
@@ -137,8 +137,89 @@ readingRouter.put(
     }
 );
 
-readingRouter.put("/chapterProgress", (req, res) => {
-    res.json({ message: "Reading states fetched successfully" });
-});
+readingRouter.get(
+    "/chapterProgress/:chapterId",
+    async (req: Request, res: Response) => {
+        try {
+            const chapterId = parseInt(req.params.chapterId, 10);
+            if (isNaN(chapterId)) {
+                return res.status(400).json({
+                    error: "Invalid chapter ID",
+                });
+            }
+
+            const userId = (req as any).user.id;
+
+            if (userId === undefined || userId === null) {
+                return res.status(401).json({
+                    error: "User not authenticated",
+                });
+            }
+
+            const chapterProgress = await ChapterProgress.findOne({
+                where: {
+                    chapter_id: chapterId,
+                    user_id: userId,
+                },
+            });
+
+            if (!chapterProgress) {
+                return res.status(404).json({
+                    error: "Chapter progress not found",
+                });
+            }
+
+            return res.json(chapterProgress.toJSON());
+        } catch (error) {
+            logger.error("Error fetching chapter progress:", error);
+            res.status(500).json({ error: "Internal Server Error" });
+        }
+    }
+);
+
+readingRouter.put(
+    "/chapterProgress",
+    [
+        body("chapterId").isInt().withMessage("Chapter ID must be an integer"),
+        body("currentPage")
+            .isInt()
+            .withMessage("Current page must be an integer"),
+    ],
+    async (req: Request, res: Response) => {
+        try {
+            const errors = validationResult(req);
+            if (!errors.isEmpty()) {
+                return res.status(400).json({
+                    status: "error",
+                    message: errors.array(),
+                });
+            }
+
+            const { chapterId, currentPage } = req.body;
+
+            const userId = (req as any).user.id;
+
+            if (userId === undefined || userId === null) {
+                return res.status(401).json({
+                    error: "User not authenticated",
+                });
+            }
+
+            await ChapterProgress.upsert({
+                chapter_id: chapterId,
+                user_id: userId,
+                current_page: currentPage,
+            });
+
+            return res.json({
+                message: "Chapter progress saved successfully",
+                data: { chapterId, userId, currentPage },
+            });
+        } catch (error) {
+            logger.error("Error saving chapter progress:", error);
+            res.status(500).json({ error: "Internal Server Error" });
+        }
+    }
+);
 
 export default readingRouter;

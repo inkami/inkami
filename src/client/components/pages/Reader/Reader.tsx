@@ -1,5 +1,5 @@
 import { useEffect, useState, FC, useRef } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ReaderData } from "../../../../common/interfaces/ReaderData";
 import {
@@ -20,8 +20,16 @@ interface MangaPage {
 const Reader: FC = () => {
     const { chapterid } = useParams<{ chapterid: string }>();
     const navigate = useNavigate();
+    const location = useLocation();
     const mainRef = useRef<HTMLElement>(null);
-    const [currentPage, setCurrentPage] = useState<number>(0);
+
+    const searchParams = new URLSearchParams(location.search);
+    const startPageParam = searchParams.get("startPage");
+    const initialPage = startPageParam
+        ? Math.max(Number(startPageParam) - 1, 0)
+        : 0;
+
+    const [currentPage, setCurrentPage] = useState<number>(initialPage);
     const [visiblePages, setVisiblePages] = useState<MangaPage[]>([]);
     const [showMenu, setShowMenu] = useState<boolean>(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
@@ -72,7 +80,7 @@ const Reader: FC = () => {
         updateReadingState();
     }, [data]);
 
-    // Delete reading state when reaching the last page
+    // Delete reading state when reaching the last page and update current page
     useEffect(() => {
         if (!data) return;
 
@@ -93,6 +101,25 @@ const Reader: FC = () => {
             };
             deleteReadingState();
         }
+
+        const updateCurrentPage = async () => {
+            try {
+                await fetch(`/api/reading/chapterProgress`, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    credentials: "include",
+                    body: JSON.stringify({
+                        chapterId: data.chapter.id,
+                        currentPage: currentPage + 1,
+                    }),
+                });
+            } catch (err) {
+                console.error("Failed to update chapter progress:", err);
+            }
+        };
+        updateCurrentPage();
     }, [currentPage, data]);
 
     // Update visible pages based on current page and chapter data

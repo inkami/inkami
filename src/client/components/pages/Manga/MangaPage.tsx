@@ -3,7 +3,7 @@ import Header from "../../layout/Header";
 import { useQuery } from "@tanstack/react-query";
 import { MangaWithChapterCount } from "../../../../common/interfaces/MangaAttributes";
 import ChaptersDisplay from "./ChaptersDisplay";
-import { ChapterAttributes } from "../../../../common/interfaces/ChapterAttributes";
+import { ChapterAttributesWithProgress } from "../../../../common/interfaces/ChapterAttributes";
 import MangaDetailsDisplay from "./MangaDetailsDisplay";
 import { useState } from "react";
 import EditMetaDataModal from "./EditMetaDataModal";
@@ -38,7 +38,7 @@ const MangaPage = () => {
         data: mangaChapters,
         isLoading: mangaChaptersLoading,
         error: mangaChaptersError,
-    } = useQuery<ChapterAttributes[]>({
+    } = useQuery<ChapterAttributesWithProgress[]>({
         queryKey: ["mangaChapters", mangaid],
         queryFn: async () => {
             const res = await fetch("/api/mangas/" + mangaid + "/chapters", {
