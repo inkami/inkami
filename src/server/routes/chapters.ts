@@ -9,28 +9,32 @@ import { Op } from "sequelize";
 import sharp from "sharp";
 import archiver from "archiver";
 import { authenticateToken } from "../middleware/authenticateToken.js";
+import cache from "../util/cache.js";
 
 const router = express.Router();
 
 router.use(authenticateToken);
 
-router.get("/", async (req, res) => {
-    try {
-        const chapters = await Chapters.findAll();
-        res.json(chapters);
-    } catch (error) {
-        logger.error("Error fetching chapters:", error);
-        res.status(500).json({ error: "Internal Server Error" });
-    }
-});
-
 router.get("/:chapterId", async (req, res) => {
     try {
-        const chapterId = req.params.chapterId;
+        if (!req.params.chapterId) {
+            return res.status(400).json({ error: "Chapter ID is required" });
+        }
+
+        const chapterId = parseInt(req.params.chapterId, 10);
+        if (isNaN(chapterId)) {
+            return res.status(400).json({ error: "Invalid chapter ID" });
+        }
+
+        const cacheKey = `chapter:${chapterId}`;
+        if (cache.has(cacheKey)) return res.json(cache.get(cacheKey));
+
         const chapter = await Chapters.findByPk(chapterId);
         if (!chapter) {
             return res.status(404).json({ error: "Chapter not found" });
         }
+
+        cache.set(cacheKey, chapter);
         res.json(chapter);
     } catch (error) {
         logger.error("Error fetching chapter:", error);
@@ -40,7 +44,15 @@ router.get("/:chapterId", async (req, res) => {
 
 router.get("/:chapterId/download", async (req, res) => {
     try {
-        const chapterId = req.params.chapterId;
+        if (!req.params.chapterId) {
+            return res.status(400).json({ error: "Chapter ID is required" });
+        }
+
+        const chapterId = parseInt(req.params.chapterId, 10);
+        if (isNaN(chapterId)) {
+            return res.status(400).json({ error: "Invalid chapter ID" });
+        }
+
         const chapter = await Chapters.findByPk(chapterId);
         if (!chapter) {
             return res.status(404).json({ error: "Chapter not found" });

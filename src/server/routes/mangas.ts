@@ -5,6 +5,8 @@ import { col, fn } from "sequelize";
 import { body, validationResult } from "express-validator";
 import { authenticateToken } from "../middleware/authenticateToken.js";
 import { requireRole } from "../middleware/requireRole.js";
+import cache from "../util/cache.js";
+import { ChapterAttributes } from "../../common/interfaces/ChapterAttributes.js";
 
 const router = express.Router();
 
@@ -12,6 +14,10 @@ router.use(authenticateToken);
 
 router.get("/", async (req, res) => {
     try {
+        const cacheKey = "mangas_list";
+        const cachedData = cache.get(cacheKey);
+        if (cachedData) return res.json(cachedData);
+
         const mangas = await Mangas.findAll({
             attributes: {
                 include: [[fn("COUNT", col("Chapters.id")), "chapterCount"]],
@@ -24,6 +30,8 @@ router.get("/", async (req, res) => {
             ],
             group: ["Mangas.id"],
         });
+
+        cache.set(cacheKey, mangas);
         res.json(mangas);
     } catch (error) {
         logger.error("Error fetching mangas:", error);
@@ -34,6 +42,10 @@ router.get("/", async (req, res) => {
 router.get("/:mangaId", async (req, res) => {
     try {
         const mangaId = req.params.mangaId;
+        const cacheKey = `manga:${mangaId}`;
+
+        const cachedData = cache.get(cacheKey);
+        if (cachedData) return res.json(cachedData);
 
         const manga = await Mangas.findByPk(mangaId);
         if (!manga) {
@@ -44,10 +56,10 @@ router.get("/:mangaId", async (req, res) => {
             where: { manga_id: mangaId },
         });
 
-        res.json({
-            ...manga.toJSON(),
-            chapterCount,
-        });
+        const response = { ...manga.toJSON(), chapterCount };
+        cache.set(cacheKey, response);
+
+        res.json(response);
     } catch (error) {
         logger.error("Error fetching manga:", error);
         res.status(500).json({ error: "Internal Server Error" });
@@ -122,6 +134,9 @@ router.patch(
 
             await manga.update(updateData);
 
+            cache.del(`manga:${mangaId}`);
+            cache.del("mangas_list");
+
             return res.json({ status: "success", data: manga });
         } catch (error) {
             logger.error("Error updating manga:", error);
@@ -139,6 +154,9 @@ router.delete("/:mangaId", requireRole("admin"), async (req, res) => {
         await Chapters.destroy({ where: { manga_id: mangaId } });
         await Mangas.destroy({ where: { id: mangaId } });
 
+        cache.del(`manga:${mangaId}`);
+        cache.del("mangas_list");
+
         res.json({ message: "Manga deleted successfully" });
     } catch (error) {
         logger.error("Error deleting manga:", error);
@@ -146,28 +164,7 @@ router.delete("/:mangaId", requireRole("admin"), async (req, res) => {
     }
 });
 
-// router.get("/:mangaId/chapters", async (req, res) => {
-//     try {
-//         const mangaId = req.params.mangaId;
-//         const chapters = await Chapters.findAll({
-//             where: { manga_id: mangaId },
-//             order: [["chapter_number", "ASC"]],
-//         });
-
-//         if (!chapters || chapters.length === 0) {
-//             return res
-//                 .status(404)
-//                 .json({ error: "No chapters found for this manga" });
-//         }
-
-//         res.json(chapters);
-//     } catch (error) {
-//         logger.error("Error fetching manga:", error);
-//         res.status(500).json({ error: "Internal Server Error" });
-//     }
-// });
-
-router.get("/:mangaId/chapters", async (req, res) => {
+router.get("/:mangaId/chapters", async (req: Request, res: Response) => {
     try {
         const mangaId = req.params.mangaId;
         const userId = (req as any).user.id;
