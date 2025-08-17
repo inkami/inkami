@@ -7,6 +7,7 @@ import logger from "../util/logging/logger.js";
 import { authenticateToken } from "../middleware/authenticateToken.js";
 import { requireRole } from "../middleware/requireRole.js";
 import userRouter from "./users.js";
+import readingRouter from "./reading.js";
 
 const router = express.Router();
 
@@ -18,6 +19,7 @@ router.use("/scans", scanRouter);
 router.use("/mangas", mangaRouter);
 router.use("/chapters", chaptersRouter);
 router.use("/users", userRouter);
+router.use("/reading", readingRouter);
 
 router.get(
     "/fetchmetadata",

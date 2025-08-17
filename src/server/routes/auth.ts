@@ -56,6 +56,7 @@ authRouter.post("/login", async (req, res) => {
                 id: user.getDataValue("id"),
                 username: user.getDataValue("username"),
                 role: user.getDataValue("role"),
+                profile_picture: user.getDataValue("profile_picture"),
             },
             JWT_SECRET,
             { expiresIn: "30d" }

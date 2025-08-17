@@ -26,7 +26,12 @@ export function authenticateToken(
     }
 
     if (API_KEYS.includes(token)) {
-        (req as any).user = { apiKey: token, role: "admin" };
+        (req as any).user = {
+            apiKey: token,
+            id: 0,
+            username: "apikey",
+            role: "admin",
+        };
         next();
         return;
     }

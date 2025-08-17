@@ -7,6 +7,7 @@ import { ChapterAttributes } from "../../../../common/interfaces/ChapterAttribut
 import MangaDetailsDisplay from "./MangaDetailsDisplay";
 import { useState } from "react";
 import EditMetaDataModal from "./EditMetaDataModal";
+import { ReadingStateAttributes } from "../../../../common/interfaces/ReadingStateAttributes";
 
 const MangaPage = () => {
     const { mangaid } = useParams<{ mangaid: string }>();
@@ -52,6 +53,19 @@ const MangaPage = () => {
         },
     });
 
+    const { data: readingState } = useQuery<ReadingStateAttributes>({
+        queryKey: ["readingState", mangaid],
+        queryFn: async () => {
+            const res = await fetch(`/api/reading/readingState/${mangaid}`, {
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+            });
+            if (res.status === 404) return null;
+            if (!res.ok) throw new Error("Failed to fetch reading state");
+            return res.json();
+        },
+    });
+
     const [groupVolumes, setGroupVolumes] = useState(
         localStorage.getItem("groupVolumes." + mangaid) === "true"
     );
@@ -68,6 +82,7 @@ const MangaPage = () => {
                     <>
                         <MangaDetailsDisplay
                             manga={mangaData}
+                            readingState={readingState || null}
                             showEditMetadataModal={() =>
                                 setShowEditMetadataModal(true)
                             }

@@ -186,8 +186,128 @@ export const Users = sequelize.define(
     }
 );
 
-Mangas.hasMany(Chapters, { foreignKey: "manga_id" });
-Chapters.belongsTo(Mangas, { foreignKey: "manga_id" });
+export const ReadingStates = sequelize.define(
+    "ReadingStates",
+    {
+        user_id: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            primaryKey: true,
+            references: {
+                model: "Users",
+                key: "id",
+            },
+        },
+        manga_id: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            primaryKey: true,
+            references: {
+                model: "Mangas",
+                key: "id",
+            },
+        },
+        last_read_chapter_id: {
+            type: DataTypes.INTEGER,
+            allowNull: true,
+            references: {
+                model: "Chapters",
+                key: "id",
+            },
+        },
+    },
+    { timestamps: true, createdAt: "created_at", updatedAt: "updated_at" }
+);
+
+export const ChapterProgress = sequelize.define(
+    "ChapterProgress",
+    {
+        user_id: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            primaryKey: true,
+            references: { model: "Users", key: "id" },
+        },
+        chapter_id: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            primaryKey: true,
+            references: { model: "Chapters", key: "id" },
+        },
+        current_page: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            defaultValue: 0,
+        },
+    },
+    { timestamps: true, createdAt: "created_at", updatedAt: "updated_at" }
+);
+
+Mangas.hasMany(Chapters, {
+    foreignKey: "manga_id",
+    onDelete: "CASCADE",
+    onUpdate: "CASCADE",
+});
+Chapters.belongsTo(Mangas, {
+    foreignKey: "manga_id",
+    onDelete: "CASCADE",
+    onUpdate: "CASCADE",
+});
+
+Users.hasMany(ReadingStates, {
+    foreignKey: "user_id",
+    onDelete: "CASCADE",
+    onUpdate: "CASCADE",
+});
+ReadingStates.belongsTo(Users, {
+    foreignKey: "user_id",
+    onDelete: "CASCADE",
+    onUpdate: "CASCADE",
+});
+
+Mangas.hasMany(ReadingStates, {
+    foreignKey: "manga_id",
+    onDelete: "CASCADE",
+    onUpdate: "CASCADE",
+});
+ReadingStates.belongsTo(Mangas, {
+    foreignKey: "manga_id",
+    onDelete: "CASCADE",
+    onUpdate: "CASCADE",
+});
+
+Chapters.hasMany(ReadingStates, {
+    foreignKey: "last_read_chapter_id",
+    onDelete: "SET NULL",
+    onUpdate: "CASCADE",
+});
+ReadingStates.belongsTo(Chapters, {
+    foreignKey: "last_read_chapter_id",
+    onDelete: "SET NULL",
+    onUpdate: "CASCADE",
+});
+
+Users.hasMany(ChapterProgress, {
+    foreignKey: "user_id",
+    onDelete: "CASCADE",
+    onUpdate: "CASCADE",
+});
+ChapterProgress.belongsTo(Users, {
+    foreignKey: "user_id",
+    onDelete: "CASCADE",
+    onUpdate: "CASCADE",
+});
+
+Chapters.hasMany(ChapterProgress, {
+    foreignKey: "chapter_id",
+    onDelete: "CASCADE",
+    onUpdate: "CASCADE",
+});
+ChapterProgress.belongsTo(Chapters, {
+    foreignKey: "chapter_id",
+    onDelete: "CASCADE",
+    onUpdate: "CASCADE",
+});
 
 try {
     await sequelize.authenticate();

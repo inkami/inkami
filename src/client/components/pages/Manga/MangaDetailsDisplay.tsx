@@ -13,19 +13,24 @@ import {
     NotebookPen,
     OctagonAlert,
     Pen,
+    Play,
     Smile,
     TriangleAlert,
 } from "lucide-react";
 import NoImage from "../../icons/NoImage";
+import { ReadingStateAttributes } from "../../../../common/interfaces/ReadingStateAttributes";
+import { Link } from "react-router";
 
 interface MangaDetailsDisplayProps {
     manga: MangaWithChapterCount;
+    readingState: ReadingStateAttributes | null;
     showEditMetadataModal: () => void;
 }
 
 const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
     manga,
     showEditMetadataModal,
+    readingState,
 }) => {
     const warningTags = ["suggestive"];
     const alertTags = [
@@ -46,13 +51,6 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
         suggestive: <Moon className="h-4 w-4" />,
         erotica: <Flame className="h-4 w-4" />,
         pornographic: <OctagonAlert className="h-4 w-4" />,
-    };
-
-    const contentRatingColorMap: Record<ContentRating, string> = {
-        safe: "green-500",
-        suggestive: "yellow-500",
-        erotica: "orange-500",
-        pornographic: "red-500",
     };
 
     // alrt tags first, then warning tags, then others
@@ -157,7 +155,16 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                     </div>
                 </div>
             </div>
-            <div className="flex flex-center gap-3">
+            <div className="flex flex-col md:flex-row flex-center gap-3">
+                {readingState?.last_read_chapter_id && (
+                    <Link
+                        to={`/reader/${readingState.last_read_chapter_id}`}
+                        className="btn"
+                    >
+                        <Play />
+                        Continue Reading
+                    </Link>
+                )}
                 <button
                     className="btn btn-secondary"
                     onClick={showEditMetadataModal}

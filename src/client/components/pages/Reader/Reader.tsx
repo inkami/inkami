@@ -47,6 +47,54 @@ const Reader: FC = () => {
 
     const PAGE_BUFFER = 3;
 
+    // Update reading state (what chapter a user has read last)
+    // This is NOT the same as the current page in the reader
+    useEffect(() => {
+        if (!data) return;
+        const updateReadingState = async () => {
+            try {
+                await fetch("/api/reading/readingState", {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    credentials: "include",
+                    body: JSON.stringify({
+                        mangaId: data.manga.id,
+                        lastReadChapterId: data.chapter.id,
+                    }),
+                });
+            } catch (err) {
+                console.error("Failed to update reading state:", err);
+            }
+        };
+        updateReadingState();
+    }, [data]);
+
+    // Delete reading state when reaching the last page
+    useEffect(() => {
+        if (!data) return;
+
+        if (currentPage === data.chapter.total_pages - 1) {
+            const deleteReadingState = async () => {
+                try {
+                    await fetch(`/api/reading/readingState/${data.manga.id}`, {
+                        method: "DELETE",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        credentials: "include",
+                    });
+                    console.log("Reading state cleared.");
+                } catch (err) {
+                    console.error("Failed to delete reading state:", err);
+                }
+            };
+            deleteReadingState();
+        }
+    }, [currentPage, data]);
+
+    // Update visible pages based on current page and chapter data
     useEffect(() => {
         if (!data) return;
 
