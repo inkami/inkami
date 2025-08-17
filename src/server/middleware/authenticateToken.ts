@@ -16,7 +16,6 @@ export function authenticateToken(
         ? authHeader.split(" ")[1]
         : null;
 
-    console.log("Cookies:", (req as any).cookies);
     const cookieToken = (req as any).cookies?.token;
 
     const token = bearerToken || cookieToken;

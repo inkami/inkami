@@ -3,8 +3,26 @@ import { Users } from "../db/index.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { isProduction, JWT_SECRET } from "../util/env.js";
+import logger from "../util/logging/logger.js";
 
 const authRouter = express.Router();
+
+authRouter.get("/login", async (req, res, next) => {
+    try {
+        if (req.cookies.token) {
+            const decoded = jwt.verify(req.cookies.token, JWT_SECRET);
+            if (decoded) return res.redirect("/");
+        }
+
+        const firstUser = await Users.findOne();
+        if (!firstUser) return res.redirect("/register");
+
+        next();
+    } catch (error) {
+        logger.error("Error in login route:", error);
+        next(error);
+    }
+});
 
 authRouter.post("/login", async (req, res) => {
     const { username, password } = req.body;
@@ -52,7 +70,7 @@ authRouter.post("/login", async (req, res) => {
 
         return res.json({ message: "Login successful" });
     } catch (error) {
-        console.error("Login error:", error);
+        logger.error("Login error:", error);
         return res.status(500).json({ error: "Internal server error" });
     }
 });
@@ -122,7 +140,7 @@ authRouter.post("/register", async (req, res) => {
             },
         });
     } catch (error) {
-        console.error("Error creating user:", error);
+        logger.error("Error creating user:", error);
         return res.status(500).json({ error: "Internal server error." });
     }
 });
