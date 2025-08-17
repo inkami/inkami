@@ -29,7 +29,9 @@ const Reader: FC = () => {
         ? Math.max(Number(startPageParam) - 1, 0)
         : 0;
 
-    const lastSentPage = useRef<number>(initialPage);
+    const SAVE_INTERVAL = 5_000; // save every 5 seconds
+    const lastSentPageRef = useRef<number>(initialPage);
+    const pendingPageRef = useRef<number | null>(null);
     const [currentPage, setCurrentPage] = useState<number>(initialPage);
     const [visiblePages, setVisiblePages] = useState<MangaPage[]>([]);
     const [showMenu, setShowMenu] = useState<boolean>(false);
@@ -90,7 +92,6 @@ const Reader: FC = () => {
     // Delete reading state when reaching the last page and update current page
     useEffect(() => {
         if (!data) return;
-        if (currentPage === lastSentPage.current) return;
 
         if (currentPage === data.chapter.total_pages - 1) {
             const deleteReadingState = async () => {
@@ -109,37 +110,77 @@ const Reader: FC = () => {
             };
             deleteReadingState();
         }
+    }, [currentPage, data]);
 
-        const updateCurrentPage = async () => {
-            try {
-                console.log(
-                    `Updating chapter progress: ${data.chapter.id}, Page: ${
-                        currentPage + 1
-                    }`
-                );
-                await fetch(`/api/reading/chapterProgress`, {
+    useEffect(() => {
+        if (!data) return;
+
+        const interval = setInterval(() => {
+            if (
+                pendingPageRef.current !== null &&
+                pendingPageRef.current !== lastSentPageRef.current
+            ) {
+                const pageToSend = pendingPageRef.current;
+                fetch(`/api/reading/chapterProgress`, {
                     method: "PUT",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
+                    headers: { "Content-Type": "application/json" },
                     credentials: "include",
                     body: JSON.stringify({
                         chapterId: data.chapter.id,
-                        currentPage: currentPage + 1,
+                        currentPage: pageToSend + 1,
                     }),
-                });
-                lastSentPage.current = currentPage;
-                console.log(
-                    `Chapter progress updated: ${data.chapter.id}, Page: ${
-                        currentPage + 1
-                    }`
+                })
+                    .then(() => {
+                        lastSentPageRef.current = pageToSend;
+                        pendingPageRef.current = null;
+                        console.log(
+                            `Chapter progress updated: ${
+                                data.chapter.id
+                            }, Page: ${pageToSend + 1}`
+                        );
+                    })
+                    .catch((err) =>
+                        console.error("Failed to update chapter progress:", err)
+                    );
+            }
+        }, SAVE_INTERVAL);
+
+        return () => clearInterval(interval);
+    }, [data]);
+
+    useEffect(() => {
+        if (currentPage !== lastSentPageRef.current) {
+            pendingPageRef.current = currentPage;
+        }
+    }, [currentPage]);
+
+    // Update reading state on page leave using beacon
+    useEffect(() => {
+        if (!data) return;
+
+        const handleBeforeUnload = () => {
+            const pageToSend =
+                pendingPageRef.current ?? lastSentPageRef.current;
+
+            if (currentPage === data.chapter.total_pages - 1) {
+                navigator.sendBeacon(
+                    `/api/reading/readingState/${data.manga.id}`,
+                    null
                 );
-            } catch (err) {
-                console.error("Failed to update chapter progress:", err);
+            } else {
+                const body = JSON.stringify({
+                    chapterId: data.chapter.id,
+                    currentPage: pageToSend + 1,
+                });
+                const blob = new Blob([body], { type: "application/json" });
+                navigator.sendBeacon(`/api/reading/chapterProgress`, blob);
             }
         };
-        updateCurrentPage();
-    }, [currentPage, data]);
+
+        window.addEventListener("beforeunload", handleBeforeUnload);
+        return () =>
+            window.removeEventListener("beforeunload", handleBeforeUnload);
+    }, [data, currentPage]);
 
     // Update visible pages based on current page and chapter data
     useEffect(() => {

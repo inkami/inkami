@@ -185,8 +185,6 @@ router.get("/:mangaId/chapters", async (req, res) => {
             ],
         });
 
-        console.log("User ID for chapter progress", userId);
-
         if (!chapters || chapters.length === 0) {
             return res
                 .status(404)
