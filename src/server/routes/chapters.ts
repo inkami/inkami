@@ -147,7 +147,9 @@ router.get("/:chapterId/images/:pageIndex", async (req, res) => {
         const pageIndex = parseInt(req.params.pageIndex, 10);
         const format = (req.query.format as string)?.toLowerCase() || null;
 
-        const chapter = await Chapters.findByPk(chapterId);
+        const chapter = await Chapters.findByPk(chapterId, {
+            attributes: ["id", "file_path", "type"],
+        });
         if (!chapter) {
             return res.status(404).json({ error: "Chapter not found" });
         }

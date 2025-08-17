@@ -112,8 +112,6 @@ readingRouter.put(
 
             const userId = (req as any).user.id;
 
-            console.log(userId);
-
             if (userId === undefined || userId === null) {
                 return res.status(401).json({
                     error: "User not authenticated",

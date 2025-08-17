@@ -29,6 +29,7 @@ const Reader: FC = () => {
         ? Math.max(Number(startPageParam) - 1, 0)
         : 0;
 
+    const lastSentPage = useRef<number>(initialPage);
     const [currentPage, setCurrentPage] = useState<number>(initialPage);
     const [visiblePages, setVisiblePages] = useState<MangaPage[]>([]);
     const [showMenu, setShowMenu] = useState<boolean>(false);
@@ -62,6 +63,9 @@ const Reader: FC = () => {
         if (!data) return;
         const updateReadingState = async () => {
             try {
+                console.log(
+                    `Updating reading state: ${data.manga.id}, Chapter: ${data.chapter.id}`
+                );
                 await fetch("/api/reading/readingState", {
                     method: "PUT",
                     headers: {
@@ -73,6 +77,9 @@ const Reader: FC = () => {
                         lastReadChapterId: data.chapter.id,
                     }),
                 });
+                console.log(
+                    `Reading state updated: ${data.manga.id}, Chapter: ${data.chapter.id}`
+                );
             } catch (err) {
                 console.error("Failed to update reading state:", err);
             }
@@ -83,6 +90,7 @@ const Reader: FC = () => {
     // Delete reading state when reaching the last page and update current page
     useEffect(() => {
         if (!data) return;
+        if (currentPage === lastSentPage.current) return;
 
         if (currentPage === data.chapter.total_pages - 1) {
             const deleteReadingState = async () => {
@@ -104,6 +112,11 @@ const Reader: FC = () => {
 
         const updateCurrentPage = async () => {
             try {
+                console.log(
+                    `Updating chapter progress: ${data.chapter.id}, Page: ${
+                        currentPage + 1
+                    }`
+                );
                 await fetch(`/api/reading/chapterProgress`, {
                     method: "PUT",
                     headers: {
@@ -115,6 +128,12 @@ const Reader: FC = () => {
                         currentPage: currentPage + 1,
                     }),
                 });
+                lastSentPage.current = currentPage;
+                console.log(
+                    `Chapter progress updated: ${data.chapter.id}, Page: ${
+                        currentPage + 1
+                    }`
+                );
             } catch (err) {
                 console.error("Failed to update chapter progress:", err);
             }
