@@ -1,5 +1,5 @@
 import { useEffect, useState, FC, useRef } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ReaderData } from "../../../../common/interfaces/ReaderData";
 import {
@@ -19,6 +19,7 @@ interface MangaPage {
 
 const Reader: FC = () => {
     const { chapterid } = useParams<{ chapterid: string }>();
+    const navigate = useNavigate();
     const mainRef = useRef<HTMLElement>(null);
     const [currentPage, setCurrentPage] = useState<number>(0);
     const [visiblePages, setVisiblePages] = useState<MangaPage[]>([]);
@@ -115,6 +116,9 @@ const Reader: FC = () => {
         setVisiblePages(newVisiblePages);
     }, [currentPage, data, chapterid]);
 
+    let lastEscTime = 0;
+    const ESC_THRESHOLD = 400;
+
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             switch (e.key) {
@@ -133,8 +137,14 @@ const Reader: FC = () => {
                     goToEnd();
                     break;
                 case "Escape":
-                    setShowMenu((prev) => !prev);
-                    break;
+                    const now = Date.now();
+                    if (now - lastEscTime < ESC_THRESHOLD) {
+                        if (!data) return;
+                        navigate(`/manga/${data.manga.id}`);
+                    } else {
+                        setShowMenu((prev) => !prev);
+                        lastEscTime = now;
+                    }
                 case "f":
                     toggleFullscreen();
                     break;
