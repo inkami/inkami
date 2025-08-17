@@ -14,9 +14,15 @@ const fetchMe = async () => {
 
 interface ProtectedRouteProps {
     children: ReactNode;
+    unauthorizedPage?: ReactNode;
+    requiredRole?: string;
 }
 
-export default function ProtectedRoute({ children }: ProtectedRouteProps) {
+export default function ProtectedRoute({
+    children,
+    unauthorizedPage,
+    requiredRole,
+}: ProtectedRouteProps) {
     const { data, isLoading, isError } = useQuery({
         queryKey: ["me"],
         queryFn: fetchMe,
@@ -29,6 +35,10 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
 
     if (isError || !data) {
         return <Navigate to="/login" replace />;
+    }
+
+    if (requiredRole && !data.roles.includes(requiredRole)) {
+        return unauthorizedPage || <Navigate to="/unauthorized" replace />;
     }
 
     return <>{children}</>;
