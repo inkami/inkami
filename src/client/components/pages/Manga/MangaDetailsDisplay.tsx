@@ -21,9 +21,13 @@ import NoImage from "../../icons/NoImage";
 import { ReadingStateAttributes } from "../../../../common/interfaces/ReadingStateAttributes";
 import { Link } from "react-router";
 
+export interface EnhancedReadingState extends ReadingStateAttributes {
+    current_page: number;
+}
+
 interface MangaDetailsDisplayProps {
     manga: MangaWithChapterCount;
-    readingState: ReadingStateAttributes | null;
+    readingState: EnhancedReadingState | null;
     showEditMetadataModal: () => void;
 }
 
@@ -158,7 +162,7 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
             <div className="flex flex-col md:flex-row flex-center gap-3">
                 {readingState?.last_read_chapter_id && (
                     <Link
-                        to={`/reader/${readingState.last_read_chapter_id}`}
+                        to={`/reader/${readingState.last_read_chapter_id}?startPage=${readingState.current_page}`}
                         className="btn"
                     >
                         <Play />

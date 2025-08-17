@@ -4,7 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { MangaWithChapterCount } from "../../../../common/interfaces/MangaAttributes";
 import ChaptersDisplay from "./ChaptersDisplay";
 import { ChapterAttributesWithProgress } from "../../../../common/interfaces/ChapterAttributes";
-import MangaDetailsDisplay from "./MangaDetailsDisplay";
+import MangaDetailsDisplay, {
+    EnhancedReadingState,
+} from "./MangaDetailsDisplay";
 import { useState } from "react";
 import EditMetaDataModal from "./EditMetaDataModal";
 import { ReadingStateAttributes } from "../../../../common/interfaces/ReadingStateAttributes";
@@ -70,6 +72,18 @@ const MangaPage = () => {
         localStorage.getItem("groupVolumes." + mangaid) === "true"
     );
 
+    const enhancedReadingState: EnhancedReadingState | null =
+        readingState && mangaChapters
+            ? {
+                  ...readingState,
+                  current_page:
+                      mangaChapters.find(
+                          (chapter) =>
+                              chapter.id === readingState.last_read_chapter_id
+                      )?.current_page || 0,
+              }
+            : null;
+
     console.log("Manga data:", mangaData);
 
     return (
@@ -82,7 +96,7 @@ const MangaPage = () => {
                     <>
                         <MangaDetailsDisplay
                             manga={mangaData}
-                            readingState={readingState || null}
+                            readingState={enhancedReadingState || null}
                             showEditMetadataModal={() =>
                                 setShowEditMetadataModal(true)
                             }
