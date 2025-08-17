@@ -133,7 +133,7 @@ export const Chapters = sequelize.define(
         updatedAt: "updated_at",
         indexes: [
             {
-                fields: ["chapter_number"],
+                fields: ["manga_id", "chapter_number"],
             },
         ],
     }
