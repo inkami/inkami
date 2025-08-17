@@ -10,7 +10,8 @@ userRouter.get("/me", authenticateToken, async (req, res) => {
         return res.status(401).json({ error: "Unauthorized" });
     }
 
-    const { id, username, role, profile_picture } = user;
+    let { id, username, role, profile_picture } = user;
+    if (!profile_picture) profile_picture = null;
     return res.json({ id, username, role, profile_picture });
 });
 

@@ -36,7 +36,13 @@ authRouter.post("/login", async (req, res) => {
 
         const user = await Users.findOne({
             where: { username },
-            attributes: ["id", "username", "password", "role"],
+            attributes: [
+                "id",
+                "username",
+                "password",
+                "role",
+                "profile_picture",
+            ],
         });
 
         if (!user) {
