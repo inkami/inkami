@@ -311,9 +311,7 @@ const Reader: FC = () => {
                             className="md:mr-7 btn-ghost"
                         >
                             <ArrowBigLeftDash />
-                            <span className="hidden md:inline">
-                                Go to Start
-                            </span>
+                            <span className="hidden md:inline">Go to End</span>
                         </button>
                         <button
                             title="Next Page"
@@ -340,7 +338,7 @@ const Reader: FC = () => {
                             className="md:ml-7 btn-ghost"
                         >
                             <span className="hidden md:inline">
-                                Skip to End
+                                Skip to Beginning
                             </span>
                             <ArrowBigRightDash />
                         </button>
