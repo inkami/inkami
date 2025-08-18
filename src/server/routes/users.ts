@@ -1,9 +1,11 @@
-import express from "express";
-import { authenticateToken } from "../middleware/authenticateToken.js";
+import express, { Request, Response } from "express";
+import { authenticate } from "../middleware/authenticateToken.js";
 
 const userRouter = express.Router();
 
-userRouter.get("/me", authenticateToken, async (req, res) => {
+userRouter.use(authenticate());
+
+userRouter.get("/me", authenticate(), async (req: Request, res: Response) => {
     const user = (req as any).user;
 
     if (!user) {

@@ -3,14 +3,13 @@ import { ChapterProgress, Chapters, Mangas } from "../db/index.js";
 import logger from "../util/logging/logger.js";
 import { col, fn } from "sequelize";
 import { body, validationResult } from "express-validator";
-import { authenticateToken } from "../middleware/authenticateToken.js";
+import { authenticate } from "../middleware/authenticateToken.js";
 import { requireRole } from "../middleware/requireRole.js";
 import cache from "../util/cache.js";
-import { ChapterAttributes } from "../../common/interfaces/ChapterAttributes.js";
 
 const router = express.Router();
 
-router.use(authenticateToken);
+router.use(authenticate());
 
 router.get("/", async (req, res) => {
     try {

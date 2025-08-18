@@ -1,10 +1,10 @@
-import express from "express";
+import express, { Request, Response } from "express";
 import scanRouter from "./scan.js";
 import mangaRouter from "./mangas.js";
 import chaptersRouter from "./chapters.js";
 import { fetchMetadata } from "../features/metadataFetcher.js";
 import logger from "../util/logging/logger.js";
-import { authenticateToken } from "../middleware/authenticateToken.js";
+import { authenticate } from "../middleware/authenticateToken.js";
 import { requireRole } from "../middleware/requireRole.js";
 import userRouter from "./users.js";
 import readingRouter from "./reading.js";
@@ -23,9 +23,9 @@ router.use("/reading", readingRouter);
 
 router.get(
     "/fetchmetadata",
-    authenticateToken,
+    authenticate(),
     requireRole("admin"),
-    async (req, res) => {
+    async (req: Request, res: Response) => {
         try {
             const title = req.query.title as string;
             if (!title) {

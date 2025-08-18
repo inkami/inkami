@@ -3,12 +3,13 @@ import { scanLibrary } from "../features/libraryScanner.js";
 import { dataPath } from "../util/paths.js";
 import { saveScannedLibrary } from "../features/librarySaver.js";
 import logger from "../util/logging/logger.js";
-import { authenticateToken } from "../middleware/authenticateToken.js";
+import { authenticate } from "../middleware/authenticateToken.js";
 import { requireRole } from "../middleware/requireRole.js";
+import cache from "../util/cache.js";
 
 const router = express.Router();
 
-router.use(authenticateToken);
+router.use(authenticate());
 router.use(requireRole("admin"));
 
 router.get("/initscan", async (req, res) => {
@@ -19,6 +20,9 @@ router.get("/initscan", async (req, res) => {
         const scannedLibrary = await scanLibrary(dataPath, concurrencyLimit);
         await saveScannedLibrary(scannedLibrary, concurrencyLimit);
         const timeElapsed = new Date().getTime() - start.getTime();
+
+        cache.del("mangas_list");
+
         res.json({
             success: true,
             foundMangas: scannedLibrary.mangas.length,

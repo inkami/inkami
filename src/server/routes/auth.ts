@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { isProduction, JWT_SECRET } from "../util/env.js";
 import logger from "../util/logging/logger.js";
+import crypto from "crypto";
 
 const authRouter = express.Router();
 
@@ -129,13 +130,12 @@ authRouter.post("/register", async (req, res) => {
     try {
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        const randomOpdsPassword = Math.random().toString(36).slice(-8);
-        const hashedOpdsPassword = await bcrypt.hash(randomOpdsPassword, 10);
+        const opdsPassword = crypto.randomBytes(16).toString("hex");
 
         const newUser = await Users.create({
             username,
             password: hashedPassword,
-            opds_password: hashedOpdsPassword,
+            opds_password: opdsPassword,
             role: "admin",
         });
 

@@ -1,4 +1,4 @@
-import express from "express";
+import express, { Request, Response } from "express";
 import { Chapters, Mangas } from "../db/index.js";
 import logger from "../util/logging/logger.js";
 import path from "path";
@@ -8,196 +8,220 @@ import { extractImagesFromCbz } from "../features/cbzFileExtractor.js";
 import { Op } from "sequelize";
 import sharp from "sharp";
 import archiver from "archiver";
-import { authenticateToken } from "../middleware/authenticateToken.js";
+import { authenticate } from "../middleware/authenticateToken.js";
 import cache from "../util/cache.js";
 
 const router = express.Router();
 
-router.use(authenticateToken);
-
-router.get("/:chapterId", async (req, res) => {
-    try {
-        if (!req.params.chapterId) {
-            return res.status(400).json({ error: "Chapter ID is required" });
-        }
-
-        const chapterId = parseInt(req.params.chapterId, 10);
-        if (isNaN(chapterId)) {
-            return res.status(400).json({ error: "Invalid chapter ID" });
-        }
-
-        const cacheKey = `chapter:${chapterId}`;
-        if (cache.has(cacheKey)) return res.json(cache.get(cacheKey));
-
-        const chapter = await Chapters.findByPk(chapterId);
-        if (!chapter) {
-            return res.status(404).json({ error: "Chapter not found" });
-        }
-
-        cache.set(cacheKey, chapter);
-        res.json(chapter);
-    } catch (error) {
-        logger.error("Error fetching chapter:", error);
-        res.status(500).json({ error: "Internal Server Error" });
-    }
-});
-
-router.get("/:chapterId/download", async (req, res) => {
-    try {
-        if (!req.params.chapterId) {
-            return res.status(400).json({ error: "Chapter ID is required" });
-        }
-
-        const chapterId = parseInt(req.params.chapterId, 10);
-        if (isNaN(chapterId)) {
-            return res.status(400).json({ error: "Invalid chapter ID" });
-        }
-
-        const chapter = await Chapters.findByPk(chapterId);
-        if (!chapter) {
-            return res.status(404).json({ error: "Chapter not found" });
-        }
-
-        const chapterName =
-            chapter.getDataValue("title") ||
-            `Chapter ${chapter.getDataValue("chapter_number")}`;
-        const chapterPath = path.join(
-            dataPath,
-            chapter.getDataValue("file_path")
-        );
-
-        if (!fs.existsSync(chapterPath)) {
-            return res.status(404).json({ error: "Chapter file not found" });
-        }
-
-        if (chapter.getDataValue("type") === "folder") {
-            res.setHeader(
-                "Content-Disposition",
-                `attachment; filename="${chapterName} - ${chapterId}.cbz"`
-            );
-            res.setHeader("Content-Type", "application/zip");
-
-            const archive = archiver("zip", { zlib: { level: 9 } });
-
-            archive.on("error", (err) => {
-                logger.error("Archiver error:", err);
-                res.end();
-            });
-
-            archive.pipe(res);
-            archive.directory(chapterPath, false);
-            archive.finalize();
-        } else {
-            const fileEnding = chapter
-                .getDataValue("file_path")
-                .split(".")
-                .pop();
-
-            // Simply download the chapter file if it's not a folder
-            res.download(
-                chapterPath,
-                `${chapterName} - ${chapterId}.${fileEnding}`,
-                (err) => {
-                    if (err) {
-                        logger.error("Error downloading chapter:", err);
-                        res.status(500).json({
-                            error: "Internal Server Error",
-                        });
-                    }
-                }
-            );
-        }
-    } catch (error) {
-        logger.error("Error fetching chapter for download:", error);
-        res.status(500).json({ error: "Internal Server Error" });
-    }
-});
-
-router.get("/:chapterId/readerdata", async (req, res) => {
-    try {
-        const chapterId = parseInt(req.params.chapterId, 10);
-        if (isNaN(chapterId)) {
-            return res.status(400).json({ error: "Invalid chapter ID" });
-        }
-
-        const chapter = await Chapters.findByPk(chapterId, {
-            include: [{ model: Mangas }],
-        });
-
-        if (!chapter) {
-            return res.status(404).json({ error: "Chapter not found" });
-        }
-
-        const nextChapter = await Chapters.findOne({
-            where: {
-                manga_id: chapter.getDataValue("manga_id"),
-                chapter_number: {
-                    [Op.gt]: chapter.getDataValue("chapter_number"),
-                },
-            },
-            order: [["chapter_number", "ASC"]],
-        });
-
-        const manga = chapter.get("Manga");
-        const chapterData = chapter.toJSON();
-        delete chapterData.Manga;
-
-        res.json({
-            chapter: chapterData,
-            manga,
-            nextChapterId: nextChapter ? nextChapter.getDataValue("id") : null,
-        });
-    } catch (error) {
-        logger.error("Error fetching chapter reader data:", error);
-        res.status(500).json({ error: "Internal Server Error" });
-    }
-});
-
-router.get("/:chapterId/images/:pageIndex", async (req, res) => {
-    try {
-        const chapterId = req.params.chapterId;
-        const pageIndex = parseInt(req.params.pageIndex, 10);
-        const format = (req.query.format as string)?.toLowerCase() || null;
-
-        const chapter = await Chapters.findByPk(chapterId, {
-            attributes: ["id", "file_path", "type"],
-        });
-        if (!chapter) {
-            return res.status(404).json({ error: "Chapter not found" });
-        }
-
-        const chapterPath: string = path.join(
-            dataPath,
-            chapter.getDataValue("file_path")
-        );
-        const type: "cbz" | "cbr" | "folder" = chapter.getDataValue("type");
-
-        if (!fs.existsSync(chapterPath)) {
-            return res.status(404).json({ error: "Chapter file not found" });
-        }
-
-        switch (type) {
-            case "cbz":
-                await serveCbzImage(chapterPath, pageIndex, format, res);
-                break;
-
-            case "cbr":
-                throw new Error("CBR support is not implemented yet");
-
-            case "folder":
-                await serveFolderImage(chapterPath, pageIndex, format, res);
-                break;
-
-            default:
+router.get(
+    "/:chapterId",
+    authenticate(),
+    async (req: Request, res: Response) => {
+        try {
+            if (!req.params.chapterId) {
                 return res
                     .status(400)
-                    .json({ error: "Unsupported chapter type" });
+                    .json({ error: "Chapter ID is required" });
+            }
+
+            const chapterId = parseInt(req.params.chapterId, 10);
+            if (isNaN(chapterId)) {
+                return res.status(400).json({ error: "Invalid chapter ID" });
+            }
+
+            const cacheKey = `chapter:${chapterId}`;
+            if (cache.has(cacheKey)) return res.json(cache.get(cacheKey));
+
+            const chapter = await Chapters.findByPk(chapterId);
+            if (!chapter) {
+                return res.status(404).json({ error: "Chapter not found" });
+            }
+
+            cache.set(cacheKey, chapter);
+            res.json(chapter);
+        } catch (error) {
+            logger.error("Error fetching chapter:", error);
+            res.status(500).json({ error: "Internal Server Error" });
         }
-    } catch (error) {
-        logger.error("Error fetching chapter images:", error);
-        res.status(500).json({ error: "Internal Server Error" });
     }
-});
+);
+
+router.get(
+    "/:chapterId/download",
+    authenticate(),
+    async (req: Request, res: Response) => {
+        try {
+            if (!req.params.chapterId) {
+                return res
+                    .status(400)
+                    .json({ error: "Chapter ID is required" });
+            }
+
+            const chapterId = parseInt(req.params.chapterId, 10);
+            if (isNaN(chapterId)) {
+                return res.status(400).json({ error: "Invalid chapter ID" });
+            }
+
+            const chapter = await Chapters.findByPk(chapterId);
+            if (!chapter) {
+                return res.status(404).json({ error: "Chapter not found" });
+            }
+
+            const chapterName =
+                chapter.getDataValue("title") ||
+                `Chapter ${chapter.getDataValue("chapter_number")}`;
+            const chapterPath = path.join(
+                dataPath,
+                chapter.getDataValue("file_path")
+            );
+
+            if (!fs.existsSync(chapterPath)) {
+                return res
+                    .status(404)
+                    .json({ error: "Chapter file not found" });
+            }
+
+            if (chapter.getDataValue("type") === "folder") {
+                res.setHeader(
+                    "Content-Disposition",
+                    `attachment; filename="${chapterName} - ${chapterId}.cbz"`
+                );
+                res.setHeader("Content-Type", "application/zip");
+
+                const archive = archiver("zip", { zlib: { level: 9 } });
+
+                archive.on("error", (err) => {
+                    logger.error("Archiver error:", err);
+                    res.end();
+                });
+
+                archive.pipe(res);
+                archive.directory(chapterPath, false);
+                archive.finalize();
+            } else {
+                const fileEnding = chapter
+                    .getDataValue("file_path")
+                    .split(".")
+                    .pop();
+
+                // Simply download the chapter file if it's not a folder
+                res.download(
+                    chapterPath,
+                    `${chapterName} - ${chapterId}.${fileEnding}`,
+                    (err) => {
+                        if (err) {
+                            logger.error("Error downloading chapter:", err);
+                            res.status(500).json({
+                                error: "Internal Server Error",
+                            });
+                        }
+                    }
+                );
+            }
+        } catch (error) {
+            logger.error("Error fetching chapter for download:", error);
+            res.status(500).json({ error: "Internal Server Error" });
+        }
+    }
+);
+
+router.get(
+    "/:chapterId/readerdata",
+    authenticate(),
+    async (req: Request, res: Response) => {
+        try {
+            const chapterId = parseInt(req.params.chapterId, 10);
+            if (isNaN(chapterId)) {
+                return res.status(400).json({ error: "Invalid chapter ID" });
+            }
+
+            const chapter = await Chapters.findByPk(chapterId, {
+                include: [{ model: Mangas }],
+            });
+
+            if (!chapter) {
+                return res.status(404).json({ error: "Chapter not found" });
+            }
+
+            const nextChapter = await Chapters.findOne({
+                where: {
+                    manga_id: chapter.getDataValue("manga_id"),
+                    chapter_number: {
+                        [Op.gt]: chapter.getDataValue("chapter_number"),
+                    },
+                },
+                order: [["chapter_number", "ASC"]],
+            });
+
+            const manga = chapter.get("Manga");
+            const chapterData = chapter.toJSON();
+            delete chapterData.Manga;
+
+            res.json({
+                chapter: chapterData,
+                manga,
+                nextChapterId: nextChapter
+                    ? nextChapter.getDataValue("id")
+                    : null,
+            });
+        } catch (error) {
+            logger.error("Error fetching chapter reader data:", error);
+            res.status(500).json({ error: "Internal Server Error" });
+        }
+    }
+);
+
+router.get(
+    "/:chapterId/images/:pageIndex",
+    authenticate(true),
+    async (req: Request, res: Response) => {
+        try {
+            const chapterId = req.params.chapterId;
+            const pageIndex = parseInt(req.params.pageIndex, 10);
+            const format = (req.query.format as string)?.toLowerCase() || null;
+
+            const chapter = await Chapters.findByPk(chapterId, {
+                attributes: ["id", "file_path", "type"],
+            });
+            if (!chapter) {
+                return res.status(404).json({ error: "Chapter not found" });
+            }
+
+            const chapterPath: string = path.join(
+                dataPath,
+                chapter.getDataValue("file_path")
+            );
+            const type: "cbz" | "cbr" | "folder" = chapter.getDataValue("type");
+
+            if (!fs.existsSync(chapterPath)) {
+                return res
+                    .status(404)
+                    .json({ error: "Chapter file not found" });
+            }
+
+            switch (type) {
+                case "cbz":
+                    await serveCbzImage(chapterPath, pageIndex, format, res);
+                    break;
+
+                case "cbr":
+                    throw new Error("CBR support is not implemented yet");
+
+                case "folder":
+                    await serveFolderImage(chapterPath, pageIndex, format, res);
+                    break;
+
+                default:
+                    return res
+                        .status(400)
+                        .json({ error: "Unsupported chapter type" });
+            }
+        } catch (error) {
+            logger.error("Error fetching chapter images:", error);
+            res.status(500).json({ error: "Internal Server Error" });
+        }
+    }
+);
 
 async function serveCbzImage(
     cbzPath: string,

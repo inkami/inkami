@@ -2,11 +2,11 @@ import express, { Request, Response } from "express";
 import { body, validationResult } from "express-validator";
 import { ChapterProgress, ReadingStates } from "../db/index.js";
 import logger from "../util/logging/logger.js";
-import { authenticateToken } from "../middleware/authenticateToken.js";
+import { authenticate } from "../middleware/authenticateToken.js";
 
 const readingRouter = express.Router();
 
-readingRouter.use(authenticateToken);
+readingRouter.use(authenticate());
 
 readingRouter.get(
     "/readingState/:mangaId",
