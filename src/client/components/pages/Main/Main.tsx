@@ -5,6 +5,9 @@ import MangasDisplay from "./MangasDisplay";
 import { useState } from "react";
 import SortPopover from "./SortPopover";
 import FilterPopover from "./FilterPopover";
+import { LoadingDisplay } from "../../common/LoadingDisplay";
+import { ErrorDisplay } from "../../common/ErrorDisplay";
+import { CircleQuestionMark } from "lucide-react";
 
 function Main() {
     const { data, isLoading, error } = useQuery<MangaWithChapterCount[]>({
@@ -81,21 +84,14 @@ function Main() {
                         </div>
                     </header>
                     {isLoading && !error && (
-                        <div className="loading">
-                            <h2>Loading mangas...</h2>
-                        </div>
+                        <LoadingDisplay message="Loading mangas..." />
                     )}
-                    {!isLoading && error && (
-                        <div className="error">
-                            <h2>Error loading mangas</h2>
-                            <p>{(error as Error).message}</p>
-                        </div>
-                    )}
+                    {!isLoading && error && <ErrorDisplay error={error} />}
                     {!isLoading && !error && (!data || data.length === 0) && (
-                        <div className="no-mangas">
-                            <h2>No mangas found</h2>
-                            <p>Please add some mangas to your library.</p>
-                        </div>
+                        <ErrorDisplay
+                            error={"No mangas found in your library!"}
+                            icon={<CircleQuestionMark className="h-9 w-9" />}
+                        />
                     )}
                     {!isLoading && !error && data && data.length > 0 && (
                         <MangasDisplay mangas={displayedMangas} />

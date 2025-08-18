@@ -10,6 +10,8 @@ import MangaDetailsDisplay, {
 import { useState } from "react";
 import EditMetaDataModal from "./EditMetaDataModal";
 import { ReadingStateAttributes } from "../../../../common/interfaces/ReadingStateAttributes";
+import { LoadingDisplay } from "../../common/LoadingDisplay";
+import { ErrorDisplay } from "../../common/ErrorDisplay";
 
 const MangaPage = () => {
     const { mangaid } = useParams<{ mangaid: string }>();
@@ -90,8 +92,15 @@ const MangaPage = () => {
         <>
             <Header />
             <main>
-                {mangaDataLoading && <p>Loading...</p>}
-                {mangaDataError && <p>Error: {mangaDataError.message}</p>}
+                {mangaDataLoading && (
+                    <LoadingDisplay
+                        message="Loading manga details..."
+                        className="py-9"
+                    />
+                )}
+                {mangaDataError && (
+                    <ErrorDisplay error={mangaDataError} className="py-9" />
+                )}
                 {mangaData && !mangaDataLoading && !mangaDataError && (
                     <>
                         <MangaDetailsDisplay
@@ -121,12 +130,12 @@ const MangaPage = () => {
                                 Group Volumes
                             </label>
                         </div>
-                        {mangaChapters && (
-                            <ChaptersDisplay
-                                chapters={mangaChapters || []}
-                                groupVolumes={groupVolumes}
-                            />
-                        )}
+                        <ChaptersDisplay
+                            chapters={mangaChapters || []}
+                            isLoading={mangaChaptersLoading}
+                            error={mangaChaptersError}
+                            groupVolumes={groupVolumes}
+                        />
                         <EditMetaDataModal
                             manga={mangaData}
                             isOpen={showEditMetadataModal}

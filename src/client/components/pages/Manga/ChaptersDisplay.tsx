@@ -9,9 +9,13 @@ import {
     Pen,
 } from "lucide-react";
 import Popover from "../../common/Popover";
+import { LoadingDisplay } from "../../common/LoadingDisplay";
+import { ErrorDisplay } from "../../common/ErrorDisplay";
 
 interface ChaptersDisplayProps {
-    chapters: ChapterAttributesWithProgress[];
+    chapters: ChapterAttributesWithProgress[] | undefined;
+    isLoading: boolean;
+    error: Error | null;
     groupVolumes?: boolean;
 }
 
@@ -114,8 +118,22 @@ const ChapterComponent: FC<{ chapter: ChapterAttributesWithProgress }> = ({
 
 const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
     chapters,
+    isLoading,
+    error,
     groupVolumes,
 }) => {
+    if (isLoading) {
+        return <LoadingDisplay message="Loading chapters..." />;
+    }
+
+    if (error) {
+        return <ErrorDisplay error={error} />;
+    }
+
+    if (!chapters || chapters.length === 0) {
+        return <ErrorDisplay error={"No chapters available"} />;
+    }
+
     const volumes: number[] = Array.from(
         new Set(
             chapters
