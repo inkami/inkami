@@ -37,6 +37,11 @@ const ChapterOptionsButton = forwardRef<
 const ChapterComponent: FC<{ chapter: ChapterAttributesWithProgress }> = ({
     chapter,
 }) => {
+    const progress =
+        chapter.total_pages && chapter.current_page
+            ? (chapter.current_page / chapter.total_pages) * 100
+            : 0;
+
     return (
         <div className="flex flex-col items-center group relative">
             <Link
@@ -51,7 +56,17 @@ const ChapterComponent: FC<{ chapter: ChapterAttributesWithProgress }> = ({
                     className="w-32 h-48 object-cover rounded-md transition-transform duration-300 ease-out group-hover:scale-105"
                     loading="lazy"
                 />
+
+                {/* Loading Placeholder */}
                 <div className="absolute inset-0 bg-accent animate-pulse rounded-md -z-10"></div>
+
+                {/* Progress Bar */}
+                <div className="absolute left-0 bottom-0 w-full h-1">
+                    <div
+                        className="h-full bg-primary transition-all duration-300"
+                        style={{ width: `${progress}%` }}
+                    ></div>
+                </div>
             </Link>
             <div className="absolute top-1 right-1 gap-1 opacity-0 group-hover:opacity-100 pointer-events-auto transition-opacity z-50">
                 <Popover
