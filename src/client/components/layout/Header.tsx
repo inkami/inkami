@@ -26,14 +26,22 @@ const Header = () => {
                 <div className="absolute md:hidden inset-0 h-[200%] bg-background/100 backdrop-blur-xl [mask-image:linear-gradient(to_bottom,black,transparent)] pointer-events-none" />
 
                 <div className="flex justify-between items-center relative z-10">
-                    <Link to={"/"} className="text-2xl font-bold">
+                    <Link
+                        to={"/"}
+                        className="flex items-center gap-1 text-xl md:text-3xl font-bold"
+                    >
+                        <img
+                            src="/logo.svg"
+                            alt="Inkami Logo"
+                            className="h-8 md:h-12"
+                        />
                         Inkami
                     </Link>
                     <nav className="space-x-4 flex items-center">
                         {data && !isLoading && !isError ? (
                             <Link
                                 to="/dashboard"
-                                className="flex items-center gap-3 text-sm"
+                                className="flex items-center gap-3 text-base"
                             >
                                 {data.username || "User"}
                                 {data.profile_picture ? (
