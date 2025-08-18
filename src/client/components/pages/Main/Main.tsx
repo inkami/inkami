@@ -8,6 +8,7 @@ import FilterPopover from "./FilterPopover";
 import { LoadingDisplay } from "../../common/LoadingDisplay";
 import { ErrorDisplay } from "../../common/ErrorDisplay";
 import { CircleQuestionMark } from "lucide-react";
+import Page from "../Page";
 
 function Main() {
     const { data, isLoading, error } = useQuery<MangaWithChapterCount[]>({
@@ -63,7 +64,7 @@ function Main() {
             }) || [];
 
     return (
-        <>
+        <Page title="Inkami">
             <Header />
             <main>
                 <section>
@@ -98,7 +99,7 @@ function Main() {
                     )}
                 </section>
             </main>
-        </>
+        </Page>
     );
 }
 

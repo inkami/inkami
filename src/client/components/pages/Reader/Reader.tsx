@@ -11,6 +11,7 @@ import {
     Maximize,
     Minimize,
 } from "lucide-react";
+import Page from "../Page";
 
 interface MangaPage {
     page: number;
@@ -359,112 +360,127 @@ const Reader: FC = () => {
     };
 
     return (
-        <main
-            ref={mainRef}
-            style={{ touchAction: "none" }}
-            className={`absolute top-0 left-0 w-full h-full flex items-center justify-center overflow-hidden ${
-                cursorVisible ? "" : "cursor-none"
-            }`}
+        <Page
+            title={`${data.manga.title} - ${
+                data.chapter.volume_number
+                    ? "Vol. " + data.chapter.volume_number + " "
+                    : ""
+            }Ch. ${data.chapter.chapter_number}`}
         >
-            <button
-                className={`fixed left-0 h-full w-1/4 top-0 z-20 ${
+            <main
+                ref={mainRef}
+                style={{ touchAction: "none" }}
+                className={`absolute top-0 left-0 w-full h-full flex items-center justify-center overflow-hidden ${
                     cursorVisible ? "" : "cursor-none"
                 }`}
-                onClick={goNext}
-            />
-            <button
-                className={`fixed right-0 h-full w-1/4 top-0 z-20 ${
-                    cursorVisible ? "" : "cursor-none"
-                }`}
-                onClick={goPrev}
-            />
-            <button
-                className={`fixed left-0 top-0 h-full w-full z-15 ${
-                    cursorVisible ? "" : "cursor-none"
-                }`}
-                onClick={() => setShowMenu(!showMenu)}
-            />
+            >
+                <button
+                    className={`fixed left-0 h-full w-1/4 top-0 z-20 ${
+                        cursorVisible ? "" : "cursor-none"
+                    }`}
+                    onClick={goNext}
+                />
+                <button
+                    className={`fixed right-0 h-full w-1/4 top-0 z-20 ${
+                        cursorVisible ? "" : "cursor-none"
+                    }`}
+                    onClick={goPrev}
+                />
+                <button
+                    className={`fixed left-0 top-0 h-full w-full z-15 ${
+                        cursorVisible ? "" : "cursor-none"
+                    }`}
+                    onClick={() => setShowMenu(!showMenu)}
+                />
 
-            {/* Menu */}
-            {showMenu && (
-                <>
-                    <div className="fixed top-0 left-0 w-full p-4 z-25 bg-secondary flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <Link to={`/manga/${data.manga.id}`}>
-                                <ArrowLeft />
-                            </Link>
-                            <h1>
-                                {data.manga.title} -{" "}
-                                {data.chapter.volume_number
-                                    ? "Vol. " + data.chapter.volume_number + " "
-                                    : " "}
-                                {"Ch. " + data.chapter.chapter_number}
-                            </h1>
+                {/* Menu */}
+                {showMenu && (
+                    <>
+                        <div className="fixed top-0 left-0 w-full p-4 z-25 bg-secondary flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <Link to={`/manga/${data.manga.id}`}>
+                                    <ArrowLeft />
+                                </Link>
+                                <h1>
+                                    {data.manga.title} -{" "}
+                                    {data.chapter.volume_number
+                                        ? "Vol. " +
+                                          data.chapter.volume_number +
+                                          " "
+                                        : " "}
+                                    {"Ch. " + data.chapter.chapter_number}
+                                </h1>
+                            </div>
+                            <div className="hidden md:flex items-center gap-3">
+                                <button onClick={toggleFullscreen}>
+                                    {isFullscreen ? <Minimize /> : <Maximize />}
+                                </button>
+                            </div>
                         </div>
-                        <div className="hidden md:flex items-center gap-3">
-                            <button onClick={toggleFullscreen}>
-                                {isFullscreen ? <Minimize /> : <Maximize />}
+                        <div className="fixed bottom-0 left-0 w-full px-4 py-2 z-25 bg-secondary flex items-center justify-center gap-5 md:gap-7">
+                            <button
+                                title="Skip to End"
+                                onClick={goToEnd}
+                                className="md:mr-7 btn-ghost"
+                            >
+                                <ArrowBigLeftDash />
+                                <span className="hidden md:inline">
+                                    Go to End
+                                </span>
+                            </button>
+                            <button
+                                title="Next Page"
+                                onClick={goNext}
+                                className="btn-ghost"
+                            >
+                                <ArrowBigLeft />
+                                <span className="hidden md:inline">Next</span>
+                            </button>
+                            <span>
+                                Page {currentPage + 1} of{" "}
+                                {data.chapter.total_pages}
+                            </span>
+                            <button
+                                title="Previous Page"
+                                onClick={goPrev}
+                                className="btn-ghost"
+                            >
+                                <span className="hidden md:inline">
+                                    Previous
+                                </span>
+                                <ArrowBigRight />
+                            </button>
+                            <button
+                                title="Skip to Beginning"
+                                onClick={goToStart}
+                                className="md:ml-7 btn-ghost"
+                            >
+                                <span className="hidden md:inline">
+                                    Skip to Beginning
+                                </span>
+                                <ArrowBigRightDash />
                             </button>
                         </div>
-                    </div>
-                    <div className="fixed bottom-0 left-0 w-full px-4 py-2 z-25 bg-secondary flex items-center justify-center gap-5 md:gap-7">
-                        <button
-                            title="Skip to End"
-                            onClick={goToEnd}
-                            className="md:mr-7 btn-ghost"
-                        >
-                            <ArrowBigLeftDash />
-                            <span className="hidden md:inline">Go to End</span>
-                        </button>
-                        <button
-                            title="Next Page"
-                            onClick={goNext}
-                            className="btn-ghost"
-                        >
-                            <ArrowBigLeft />
-                            <span className="hidden md:inline">Next</span>
-                        </button>
-                        <span>
-                            Page {currentPage + 1} of {data.chapter.total_pages}
-                        </span>
-                        <button
-                            title="Previous Page"
-                            onClick={goPrev}
-                            className="btn-ghost"
-                        >
-                            <span className="hidden md:inline">Previous</span>
-                            <ArrowBigRight />
-                        </button>
-                        <button
-                            title="Skip to Beginning"
-                            onClick={goToStart}
-                            className="md:ml-7 btn-ghost"
-                        >
-                            <span className="hidden md:inline">
-                                Skip to Beginning
-                            </span>
-                            <ArrowBigRightDash />
-                        </button>
-                    </div>
-                </>
-            )}
+                    </>
+                )}
 
-            {/* Pages */}
-            {visiblePages.map((page) => (
-                <img
-                    key={page.page}
-                    src={page.url}
-                    alt={`Page ${page.page + 1}`}
-                    loading="lazy"
-                    className={
-                        `absolute max-h-full max-w-full object-contain transition-opacity duration-200 ` +
-                        (page.page === currentPage
-                            ? "opacity-100"
-                            : "opacity-0 pointer-events-none")
-                    }
-                />
-            ))}
-        </main>
+                {/* Pages */}
+                {visiblePages.map((page) => (
+                    <img
+                        key={page.page}
+                        src={page.url}
+                        alt={`Page ${page.page + 1}`}
+                        loading="lazy"
+                        className={
+                            `absolute max-h-full max-w-full object-contain transition-opacity duration-200 ` +
+                            (page.page === currentPage
+                                ? "opacity-100"
+                                : "opacity-0 pointer-events-none")
+                        }
+                    />
+                ))}
+            </main>
+        </Page>
     );
 };
 

@@ -12,6 +12,7 @@ import EditMetaDataModal from "./EditMetaDataModal";
 import { ReadingStateAttributes } from "../../../../common/interfaces/ReadingStateAttributes";
 import { LoadingDisplay } from "../../common/LoadingDisplay";
 import { ErrorDisplay } from "../../common/ErrorDisplay";
+import Page from "../Page";
 
 const MangaPage = () => {
     const { mangaid } = useParams<{ mangaid: string }>();
@@ -89,7 +90,7 @@ const MangaPage = () => {
     console.log("Manga data:", mangaData);
 
     return (
-        <>
+        <Page title={mangaData ? mangaData.title : "Loading Manga Details"}>
             <Header />
             <main>
                 {mangaDataLoading && (
@@ -144,7 +145,7 @@ const MangaPage = () => {
                     </>
                 )}
             </main>
-        </>
+        </Page>
     );
 };
 
