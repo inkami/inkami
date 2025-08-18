@@ -76,6 +76,10 @@ const RegisterPage = () => {
                             id="username"
                             name="username"
                             placeholder="Enter your username"
+                            autoCorrect="off"
+                            autoCapitalize="none"
+                            spellCheck="false"
+                            autoComplete="off"
                             autoFocus
                             required
                         />
