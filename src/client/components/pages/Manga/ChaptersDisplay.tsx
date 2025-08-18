@@ -1,23 +1,50 @@
-import { FC } from "react";
+import { ButtonHTMLAttributes, FC, forwardRef } from "react";
 import { ChapterAttributesWithProgress } from "../../../../common/interfaces/ChapterAttributes";
 import { Link } from "react-router";
-import { Download } from "lucide-react";
+import {
+    BookCheck,
+    BookX,
+    Download,
+    EllipsisVertical,
+    Pen,
+} from "lucide-react";
+import Popover from "../../common/Popover";
 
 interface ChaptersDisplayProps {
     chapters: ChapterAttributesWithProgress[];
     groupVolumes?: boolean;
 }
 
+const ChapterOptionsButton = forwardRef<
+    HTMLButtonElement,
+    ButtonHTMLAttributes<HTMLButtonElement>
+>((props, ref) => (
+    <button
+        ref={ref}
+        type="button"
+        onClick={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            alert("More options coming soon!");
+        }}
+        className="btn-sm-secondary  hover:bg-secondary"
+        {...props}
+    >
+        <EllipsisVertical />
+    </button>
+));
+
 const ChapterComponent: FC<{ chapter: ChapterAttributesWithProgress }> = ({
     chapter,
 }) => {
     return (
-        <Link
-            to={`/reader/${chapter.id}?startPage=${chapter.current_page || 0}`}
-            key={chapter.id}
-            className="flex flex-col items-center group"
-        >
-            <div className="relative w-32 h-48 mb-2 rounded-md border-2 border-transparent group-hover:border-border transition-colors duration-100 overflow-hidden">
+        <div className="flex flex-col items-center group relative">
+            <Link
+                to={`/reader/${chapter.id}?startPage=${
+                    chapter.current_page || 0
+                }`}
+                className="relative w-32 h-48 mb-2 rounded-md border-2 border-transparent group-hover:border-border transition-colors duration-100 block overflow-hidden"
+            >
                 <img
                     src={`/api/chapters/${chapter.id}/images/0`}
                     alt={`Cover for chapter ${chapter.chapter_number}`}
@@ -25,25 +52,48 @@ const ChapterComponent: FC<{ chapter: ChapterAttributesWithProgress }> = ({
                     loading="lazy"
                 />
                 <div className="absolute inset-0 bg-accent animate-pulse rounded-md -z-10"></div>
-
-                <a
-                    href={`/api/chapters/${chapter.id}/download`}
-                    download
-                    onClick={(e) => e.stopPropagation()}
-                    className="btn-sm-secondary absolute bottom-1 right-1 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity z-50 hover:bg-secondary"
+            </Link>
+            <div className="absolute top-1 right-1 gap-1 opacity-0 group-hover:opacity-100 pointer-events-auto transition-opacity z-50">
+                <Popover
+                    ButtonComponent={ChapterOptionsButton}
+                    align="right"
+                    popoverClassName=""
                 >
-                    <Download />
-                </a>
+                    <div className="card flex flex-col gap-1 py-0">
+                        <a
+                            href={`/api/chapters/${chapter.id}/download`}
+                            download
+                            className="btn bg-transparent justify-start hover:bg-secondary"
+                        >
+                            <Download /> Download Chapter
+                        </a>
+                        <button className="btn bg-transparent justify-start -mt-1 hover:bg-secondary">
+                            <BookCheck /> Mark as read
+                        </button>
+                        <button className="btn bg-transparent justify-start -mt-1 hover:bg-secondary">
+                            <BookX /> Mark as unread
+                        </button>
+                        <button className="btn bg-transparent justify-start -mt-1 hover:bg-secondary">
+                            <Pen /> Edit Metadata
+                        </button>
+                    </div>
+                </Popover>
             </div>
-            <h3 className="text-lg font-semibold">
+
+            <Link
+                to={`/reader/${chapter.id}?startPage=${
+                    chapter.current_page || 0
+                }`}
+                className="text-lg font-semibold"
+            >
                 {chapter.title || "Untitled Chapter"}
-            </h3>
+            </Link>
             <p className="text-sm text-muted-foreground">
                 {chapter.chapter_number
                     ? `Chapter ${chapter.chapter_number}`
                     : "No chapter number"}
             </p>
-        </Link>
+        </div>
     );
 };
 

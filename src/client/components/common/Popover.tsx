@@ -15,6 +15,7 @@ interface PopoverProps {
     buttonProps?: ButtonHTMLAttributes<HTMLButtonElement>;
     children: ReactNode;
     align?: "left" | "right" | "center";
+    popoverClassName?: string;
 }
 
 const Popover: FC<PopoverProps> = ({
@@ -22,6 +23,7 @@ const Popover: FC<PopoverProps> = ({
     buttonProps = {},
     children,
     align = "left",
+    popoverClassName,
 }) => {
     const [open, setOpen] = useState(false);
     const popoverRef = useRef<HTMLDivElement>(null);
@@ -102,12 +104,19 @@ const Popover: FC<PopoverProps> = ({
     }
 
     return (
-        <div className="popover relative inline-block" ref={popoverRef}>
+        <div
+            className={popoverClassName || "popover relative inline-block "}
+            ref={popoverRef}
+        >
             <ButtonComponent
                 {...buttonProps}
                 aria-expanded={open}
                 aria-controls="popover-content"
-                onClick={togglePopover}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    togglePopover();
+                }}
                 ref={buttonRef}
             />
             <div
