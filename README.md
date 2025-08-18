@@ -6,6 +6,12 @@ An open source manga server and reader.
 
 Inkami supports the OPDS standard, allowing it to work with most reader applications.
 
+### Authentication
+
+For enhanced security, each user has a unique OPDS password, which can be found in the user settings. This password provides read-only access to your manga library and should be used when connecting to Inkami via OPDS.
+
+When setting up your manga reader app, enter your username as the username and the OPDS password from your user settings as the password.
+
 ### OPDS v1.2
 
 To connect your reader app, add the following URL:
