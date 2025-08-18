@@ -52,12 +52,6 @@ export function authenticate(allowBasicAuth: boolean = false) {
             const cookieToken = (req as any).cookies?.token;
             const token = bearerToken || cookieToken;
 
-            console.log(
-                `Authentication attempt with token: ${
-                    token ? token.substring(0, 10) + "..." : "none"
-                }`
-            );
-
             // API Key authentication
             if (token && API_KEYS.includes(token)) {
                 (req as any).user = {
@@ -88,8 +82,6 @@ export function authenticate(allowBasicAuth: boolean = false) {
                     "base64"
                 ).toString("ascii");
                 const [username, password] = credentials.split(":");
-
-                console.log(`Basic auth attempt for user: ${username}`);
 
                 const user = await validateOpdsUser(username, password);
 
