@@ -1,6 +1,12 @@
 import { DataTypes, Sequelize } from "sequelize";
 import logger from "../util/logging/logger.js";
 import { dbPath } from "../util/paths.js";
+import { UserRoles } from "../../common/interfaces/UserAttributes.js";
+import {
+    ContentRatings,
+    MangaStatuses,
+} from "../../common/interfaces/MangaAttributes.js";
+import { ChapterTypes } from "../../common/interfaces/ChapterAttributes.js";
 
 export const sequelize = new Sequelize({
     dialect: "sqlite",
@@ -42,7 +48,7 @@ export const Mangas = sequelize.define(
         content_rating: {
             type: DataTypes.ENUM,
             allowNull: true,
-            values: ["safe", "suggestive", "erotica", "pornographic"],
+            values: ContentRatings,
         },
         nsfw: {
             type: DataTypes.BOOLEAN,
@@ -64,7 +70,7 @@ export const Mangas = sequelize.define(
         status: {
             type: DataTypes.ENUM,
             allowNull: true,
-            values: ["ongoing", "completed", "hiatus", "cancelled"],
+            values: MangaStatuses,
         },
         language: {
             type: DataTypes.STRING,
@@ -119,7 +125,7 @@ export const Chapters = sequelize.define(
         type: {
             type: DataTypes.ENUM,
             allowNull: false,
-            values: ["cbz", "cbr", "folder"],
+            values: ChapterTypes,
         },
         total_pages: {
             type: DataTypes.INTEGER,
@@ -169,13 +175,13 @@ export const Users = sequelize.define(
         role: {
             type: DataTypes.ENUM,
             allowNull: false,
-            values: ["admin", "user"],
+            values: UserRoles,
             defaultValue: "user",
         },
         max_content_rating: {
             type: DataTypes.ENUM,
             allowNull: false,
-            values: ["safe", "suggestive", "erotica", "pornographic"],
+            values: ContentRatings,
             defaultValue: "pornographic",
         },
     },

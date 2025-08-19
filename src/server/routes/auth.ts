@@ -8,6 +8,10 @@ import crypto from "crypto";
 
 const authRouter = express.Router();
 
+export function generateOpdsPassword(): string {
+    return crypto.randomBytes(16).toString("hex");
+}
+
 authRouter.get("/login", async (req, res, next) => {
     try {
         if (req.cookies.token) {
@@ -116,6 +120,12 @@ authRouter.post("/register", async (req, res) => {
         });
     }
 
+    if (username.length < 1) {
+        return res
+            .status(400)
+            .json({ error: "Username must be at least 1 character long." });
+    }
+
     if (password.length < 3) {
         return res
             .status(400)
@@ -130,7 +140,7 @@ authRouter.post("/register", async (req, res) => {
     try {
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        const opdsPassword = crypto.randomBytes(16).toString("hex");
+        const opdsPassword = generateOpdsPassword();
 
         const newUser = await Users.create({
             username,

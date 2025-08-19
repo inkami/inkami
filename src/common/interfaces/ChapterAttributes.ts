@@ -1,3 +1,7 @@
+export type ChapterType = "cbz" | "cbr" | "folder";
+
+export const ChapterTypes: ChapterType[] = ["cbz", "cbr", "folder"];
+
 export interface ChapterAttributes {
     id: number;
     manga_id: number;
@@ -6,7 +10,7 @@ export interface ChapterAttributes {
     title?: string | null;
     release_date?: Date | null;
     file_path?: string;
-    type: "cbz" | "cbr" | "folder";
+    type: ChapterType;
     total_pages: number;
     created_at?: Date;
     updated_at?: Date;
