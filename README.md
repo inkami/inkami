@@ -17,7 +17,7 @@ When setting up your manga reader app, enter your username as the username and t
 To connect your reader app, add the following URL:
 
 ```
-http(s)://your-server(:25600)/opds/v1.2/
+http(s)://your-server(:52000)/opds/v1.2/
 ```
 
 The OPDS v1.2 feed also implements the [OPDS Page Streaming Extension 1.2](https://anansi-project.github.io/docs/opds-pse/intro)
