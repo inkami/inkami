@@ -1,6 +1,6 @@
 import { useEffect, useState, FC, useRef } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ReaderData } from "../../../../common/interfaces/ReaderData";
 import {
     ArrowBigLeft,
@@ -23,6 +23,7 @@ const Reader: FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const mainRef = useRef<HTMLElement>(null);
+    const queryClient = useQueryClient();
 
     const searchParams = new URLSearchParams(location.search);
     const startPageParam = searchParams.get("startPage");
@@ -88,6 +89,10 @@ const Reader: FC = () => {
             }
         };
         updateReadingState();
+
+        queryClient.invalidateQueries({
+            queryKey: ["continueReading"],
+        });
     }, [data]);
 
     // Delete reading state when reaching the last page and update current page

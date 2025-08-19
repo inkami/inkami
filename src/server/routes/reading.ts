@@ -1,8 +1,9 @@
 import express, { Request, Response } from "express";
 import { body, validationResult } from "express-validator";
-import { ChapterProgress, ReadingStates } from "../db/index.js";
+import { ChapterProgress, ReadingStates, sequelize } from "../db/index.js";
 import logger from "../util/logging/logger.js";
 import { authenticate } from "../middleware/authenticateToken.js";
+import { QueryTypes } from "sequelize";
 
 const readingRouter = express.Router();
 
@@ -219,5 +220,66 @@ readingRouter.put(
         }
     }
 );
+
+async function getContinueReading(userId: number) {
+    const [rows] = await sequelize.query(
+        `SELECT 
+    Chapters.id AS chapter_id,
+    Chapters.total_pages AS total_pages,
+    Chapters.title AS chapter_title,
+    Chapters.chapter_number AS chapter_number,
+    COALESCE(ChapterProgress.current_page, 0) AS current_page
+FROM ReadingStates
+LEFT JOIN ChapterProgress
+    ON ReadingStates.last_read_chapter_id = ChapterProgress.chapter_id
+   AND ReadingStates.user_id = ChapterProgress.user_id
+JOIN Chapters
+    ON ReadingStates.last_read_chapter_id = Chapters.id
+WHERE ReadingStates.user_id = :userId
+ORDER BY ReadingStates.updated_at DESC
+LIMIT 5;`,
+        {
+            replacements: { userId },
+            type: QueryTypes.RAW,
+        }
+    );
+
+    return rows as {
+        chapter_id: number;
+        total_pages: number;
+        chapter_title: string;
+        chapter_number: number;
+        current_page: number;
+    }[];
+}
+
+readingRouter.get("/continueReading", async (req: Request, res: Response) => {
+    try {
+        const userId = (req as any).user.id;
+
+        if (
+            userId === undefined ||
+            userId === null ||
+            typeof userId !== "number"
+        ) {
+            return res.status(401).json({
+                error: "User not authenticated",
+            });
+        }
+
+        const continueData = await getContinueReading(userId);
+
+        if (continueData.length === 0) {
+            return res.status(404).json({
+                message: "No recent reading progress found",
+            });
+        }
+
+        return res.json(continueData);
+    } catch (error) {
+        logger.error("Error fetching continue reading:", error);
+        res.status(500).json({ error: "Internal Server Error" });
+    }
+});
 
 export default readingRouter;

@@ -246,7 +246,12 @@ export const ChapterProgress = sequelize.define(
             defaultValue: 0,
         },
     },
-    { timestamps: true, createdAt: "created_at", updatedAt: "updated_at" }
+    {
+        tableName: "ChapterProgress",
+        timestamps: true,
+        createdAt: "created_at",
+        updatedAt: "updated_at",
+    }
 );
 
 Mangas.hasMany(Chapters, {

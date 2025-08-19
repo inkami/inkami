@@ -9,12 +9,33 @@ import { LoadingDisplay } from "../../common/LoadingDisplay";
 import { ErrorDisplay } from "../../common/ErrorDisplay";
 import { CircleQuestionMark } from "lucide-react";
 import Page from "../Page";
+import { ContinueReadingData } from "../../../../common/interfaces/ContinueReadingData";
+import ContinueReadingSection from "./ContinueReadingSection";
 
 function Main() {
     const { data, isLoading, error } = useQuery<MangaWithChapterCount[]>({
         queryKey: ["mangas"],
         queryFn: async () => {
             const res = await fetch("/api/mangas", {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                credentials: "include",
+            });
+            if (!res.ok) throw new Error("Network response was not ok");
+            return res.json();
+        },
+    });
+
+    const {
+        data: continueData,
+        isLoading: continueLoading,
+        error: continueError,
+    } = useQuery<ContinueReadingData[]>({
+        queryKey: ["continueReading"],
+        queryFn: async () => {
+            const res = await fetch("/api/reading/continueReading", {
                 method: "GET",
                 headers: {
                     "Content-Type": "application/json",
@@ -67,7 +88,34 @@ function Main() {
         <Page title="Inkami">
             <Header />
             <main>
-                <section>
+                <section className="mb-9">
+                    <header className="mb-4 flex justify-between items-center">
+                        <h2 className="text-2xl font-bold">Continue Reading</h2>
+                    </header>
+                    {continueLoading && !continueError && (
+                        <LoadingDisplay message="Loading chapters..." />
+                    )}
+                    {!continueLoading && continueError && (
+                        <ErrorDisplay error={continueError} />
+                    )}
+                    {!continueLoading &&
+                        !continueError &&
+                        (!continueData || continueData.length === 0) && (
+                            <ErrorDisplay
+                                error={"No chapters to continue reading!"}
+                                icon={
+                                    <CircleQuestionMark className="h-9 w-9" />
+                                }
+                            />
+                        )}
+                    {!continueLoading &&
+                        !continueError &&
+                        continueData &&
+                        continueData.length > 0 && (
+                            <ContinueReadingSection data={continueData} />
+                        )}
+                </section>
+                <section className="mb-9">
                     <header className="mb-4 flex justify-between items-center">
                         <h2 className="text-2xl font-bold">Library</h2>
 
