@@ -132,6 +132,7 @@ const MangaPage = () => {
                             </label>
                         </div>
                         <ChaptersDisplay
+                            mangaId={mangaid}
                             chapters={mangaChapters || []}
                             isLoading={mangaChaptersLoading}
                             error={mangaChaptersError}

@@ -1,4 +1,4 @@
-import { ButtonHTMLAttributes, FC, forwardRef } from "react";
+import { ButtonHTMLAttributes, FC, forwardRef, useState } from "react";
 import { ChapterAttributesWithProgress } from "../../../../common/interfaces/ChapterAttributes";
 import { Link } from "react-router";
 import {
@@ -11,12 +11,14 @@ import {
 import Popover from "../../common/Popover";
 import { LoadingDisplay } from "../../common/LoadingDisplay";
 import { ErrorDisplay } from "../../common/ErrorDisplay";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 interface ChaptersDisplayProps {
     chapters: ChapterAttributesWithProgress[] | undefined;
     isLoading: boolean;
     error: Error | null;
     groupVolumes?: boolean;
+    mangaId: string;
 }
 
 const ChapterOptionsButton = forwardRef<
@@ -38,9 +40,63 @@ const ChapterOptionsButton = forwardRef<
     </button>
 ));
 
-const ChapterComponent: FC<{ chapter: ChapterAttributesWithProgress }> = ({
-    chapter,
-}) => {
+const ChapterComponent: FC<{
+    chapter: ChapterAttributesWithProgress;
+    mangaId: string;
+}> = ({ mangaId, chapter }) => {
+    const [popoverOpen, setPopoverOpen] = useState(false);
+
+    const queryClient = useQueryClient();
+
+    const updateChapterProgress = useMutation({
+        mutationFn: async (data: {
+            chapterId: string;
+            currentPage: number;
+        }) => {
+            const response = await fetch("/api/reading/chapterProgress", {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    chapterId: data.chapterId,
+                    currentPage: data.currentPage,
+                }),
+            });
+            if (!response.ok) {
+                throw new Error("Failed to update chapter progress");
+            }
+            return response.json();
+        },
+
+        onSuccess: () => {
+            queryClient.invalidateQueries({
+                queryKey: ["mangaChapters", mangaId],
+            });
+        },
+        onError: (err) => {
+            console.error("Failed to update chapter progress:", err);
+            alert("Failed to update chapter progress");
+        },
+    });
+
+    const handleMarkAsRead = () => {
+        if (!chapter.total_pages) return;
+        updateChapterProgress.mutate({
+            chapterId: chapter.id.toString(),
+            currentPage: chapter.total_pages,
+        });
+        setPopoverOpen(false);
+    };
+
+    const handleMarkAsUnread = () => {
+        updateChapterProgress.mutate({
+            chapterId: chapter.id.toString(),
+            currentPage: 0,
+        });
+        setPopoverOpen(false);
+    };
+
     const progress =
         chapter.total_pages && chapter.current_page
             ? (chapter.current_page / chapter.total_pages) * 100
@@ -74,6 +130,8 @@ const ChapterComponent: FC<{ chapter: ChapterAttributesWithProgress }> = ({
             </Link>
             <div className="absolute top-1 right-1 gap-1 opacity-0 group-hover:opacity-100 pointer-events-auto transition-opacity z-50">
                 <Popover
+                    open={popoverOpen}
+                    setOpen={setPopoverOpen}
                     ButtonComponent={ChapterOptionsButton}
                     align="right"
                     popoverClassName=""
@@ -86,13 +144,22 @@ const ChapterComponent: FC<{ chapter: ChapterAttributesWithProgress }> = ({
                         >
                             <Download /> Download Chapter
                         </a>
-                        <button className="btn bg-transparent justify-start -mt-1 hover:bg-secondary">
+                        <button
+                            className="btn bg-transparent justify-start -mt-1 hover:bg-secondary"
+                            onClick={handleMarkAsRead}
+                        >
                             <BookCheck /> Mark as read
                         </button>
-                        <button className="btn bg-transparent justify-start -mt-1 hover:bg-secondary">
+                        <button
+                            className="btn bg-transparent justify-start -mt-1 hover:bg-secondary"
+                            onClick={handleMarkAsUnread}
+                        >
                             <BookX /> Mark as unread
                         </button>
-                        <button className="btn bg-transparent justify-start -mt-1 hover:bg-secondary">
+                        <button
+                            className="btn bg-transparent justify-start -mt-1 hover:bg-secondary"
+                            disabled
+                        >
                             <Pen /> Edit Metadata
                         </button>
                     </div>
@@ -121,6 +188,7 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
     isLoading,
     error,
     groupVolumes,
+    mangaId,
 }) => {
     if (isLoading) {
         return <LoadingDisplay message="Loading chapters..." />;
@@ -168,6 +236,7 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
                                         <div className="flex flex-wrap gap-5">
                                             {volumeChapters.map((chapter) => (
                                                 <ChapterComponent
+                                                    mangaId={mangaId}
                                                     chapter={chapter}
                                                     key={chapter.id}
                                                 />
@@ -190,6 +259,7 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
                                             )
                                             .map((chapter) => (
                                                 <ChapterComponent
+                                                    mangaId={mangaId}
                                                     chapter={chapter}
                                                     key={chapter.id}
                                                 />
@@ -202,6 +272,7 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
                         <div className="flex flex-wrap gap-5 mb-6">
                             {chapters.map((chapter) => (
                                 <ChapterComponent
+                                    mangaId={mangaId}
                                     chapter={chapter}
                                     key={chapter.id}
                                 />

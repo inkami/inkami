@@ -16,6 +16,8 @@ interface PopoverProps {
     children: ReactNode;
     align?: "left" | "right" | "center";
     popoverClassName?: string;
+    open: boolean;
+    setOpen: (open: boolean) => void;
 }
 
 const Popover: FC<PopoverProps> = ({
@@ -24,8 +26,9 @@ const Popover: FC<PopoverProps> = ({
     children,
     align = "left",
     popoverClassName,
+    open,
+    setOpen,
 }) => {
-    const [open, setOpen] = useState(false);
     const popoverRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
 

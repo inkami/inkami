@@ -1,4 +1,4 @@
-import { ButtonHTMLAttributes, FC, forwardRef } from "react";
+import { ButtonHTMLAttributes, FC, forwardRef, useState } from "react";
 import Popover from "../../common/Popover";
 import { Funnel } from "lucide-react";
 
@@ -17,6 +17,8 @@ const FilterButton = forwardRef<
 ));
 
 const FilterPopover: FC<FilterPopoverProps> = ({ filterBy, setFilterBy }) => {
+    const [popoverOpen, setPopoverOpen] = useState(false);
+
     const filterable = [
         {
             value: "all",
@@ -41,7 +43,12 @@ const FilterPopover: FC<FilterPopoverProps> = ({ filterBy, setFilterBy }) => {
     ];
 
     return (
-        <Popover ButtonComponent={FilterButton} align="right">
+        <Popover
+            open={popoverOpen}
+            setOpen={setPopoverOpen}
+            ButtonComponent={FilterButton}
+            align="right"
+        >
             <div className="p-4 pt-2">
                 <h3 className="text-lg font-semibold mb-3">Filter By</h3>
                 <div className="grid gap-3">
