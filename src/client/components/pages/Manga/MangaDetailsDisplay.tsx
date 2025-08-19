@@ -20,6 +20,7 @@ import {
 import NoImage from "../../icons/NoImage";
 import { ReadingStateAttributes } from "../../../../common/interfaces/ReadingStateAttributes";
 import { Link } from "react-router";
+import { useCurrentUser } from "../../../hooks/useCurrentUser";
 
 export interface EnhancedReadingState extends ReadingStateAttributes {
     current_page: number;
@@ -36,6 +37,8 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
     showEditMetadataModal,
     readingState,
 }) => {
+    const { data: user } = useCurrentUser();
+
     const warningTags = ["suggestive"];
     const alertTags = [
         "pornographic",
@@ -169,13 +172,15 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                         Continue Reading
                     </Link>
                 )}
-                <button
-                    className="btn btn-secondary"
-                    onClick={showEditMetadataModal}
-                >
-                    <Pen />
-                    Edit Metadata
-                </button>
+                {user && user.role === "admin" && (
+                    <button
+                        className="btn btn-secondary"
+                        onClick={showEditMetadataModal}
+                    >
+                        <Pen />
+                        Edit Metadata
+                    </button>
+                )}
                 <button className="btn btn-secondary">
                     <Grid2X2Plus />
                     Add to Collection

@@ -1,23 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
 import { User } from "lucide-react";
 import { Link } from "react-router";
-
-const fetchMe = async () => {
-    const res = await fetch("/api/users/me", {
-        credentials: "include",
-    });
-    if (!res.ok) {
-        throw new Error("Not authenticated");
-    }
-    return res.json();
-};
+import { useCurrentUser } from "../../hooks/useCurrentUser";
 
 const Header = () => {
-    const { data, isLoading, isError } = useQuery({
-        queryKey: ["me"],
-        queryFn: fetchMe,
-        retry: false,
-    });
+    const { data: user, isLoading, isError } = useCurrentUser();
 
     return (
         <>
@@ -38,15 +24,15 @@ const Header = () => {
                         Inkami
                     </Link>
                     <nav className="space-x-4 flex items-center">
-                        {data && !isLoading && !isError ? (
+                        {user && !isLoading && !isError ? (
                             <Link
                                 to="/dashboard"
                                 className="flex items-center gap-3 text-base"
                             >
-                                {data.username || "User"}
-                                {data.profile_picture ? (
+                                {user.username || "User"}
+                                {user.profile_picture ? (
                                     <img
-                                        src={data.profile_picture}
+                                        src={user.profile_picture}
                                         alt="Profile"
                                         className="w-8 h-8 rounded-full"
                                     />

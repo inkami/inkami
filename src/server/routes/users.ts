@@ -1,5 +1,6 @@
 import express, { Request, Response } from "express";
 import { authenticate } from "../middleware/authenticateToken.js";
+import logger from "../util/logging/logger.js";
 
 const userRouter = express.Router();
 

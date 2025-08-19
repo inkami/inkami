@@ -12,6 +12,7 @@ import Popover from "../../common/Popover";
 import { LoadingDisplay } from "../../common/LoadingDisplay";
 import { ErrorDisplay } from "../../common/ErrorDisplay";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useCurrentUser } from "../../../hooks/useCurrentUser";
 
 interface ChaptersDisplayProps {
     chapters: ChapterAttributesWithProgress[] | undefined;
@@ -44,6 +45,8 @@ const ChapterComponent: FC<{
     chapter: ChapterAttributesWithProgress;
     mangaId: string;
 }> = ({ mangaId, chapter }) => {
+    const { data: user } = useCurrentUser();
+
     const [popoverOpen, setPopoverOpen] = useState(false);
 
     const queryClient = useQueryClient();
@@ -156,12 +159,14 @@ const ChapterComponent: FC<{
                         >
                             <BookX /> Mark as unread
                         </button>
-                        <button
-                            className="btn bg-transparent justify-start -mt-1 hover:bg-secondary"
-                            disabled
-                        >
-                            <Pen /> Edit Metadata
-                        </button>
+                        {user && user.role === "admin" && (
+                            <button
+                                className="btn bg-transparent justify-start -mt-1 hover:bg-secondary"
+                                disabled
+                            >
+                                <Pen /> Edit Metadata
+                            </button>
+                        )}
                     </div>
                 </Popover>
             </div>
