@@ -2,7 +2,7 @@ import express from "express";
 import { Users } from "../db/index.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { isProduction, JWT_SECRET } from "../util/env.js";
+import { JWT_SECRET } from "../util/env.js";
 import logger from "../util/logging/logger.js";
 import crypto from "crypto";
 
@@ -75,7 +75,7 @@ authRouter.post("/login", async (req, res) => {
 
         res.cookie("token", token, {
             httpOnly: true,
-            secure: isProduction,
+            secure: false,
             sameSite: "lax",
             maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
         });
@@ -90,7 +90,7 @@ authRouter.post("/login", async (req, res) => {
 authRouter.get("/logout", (req, res) => {
     res.clearCookie("token", {
         httpOnly: true,
-        secure: isProduction,
+        secure: false,
         sameSite: "lax",
     });
     return res.redirect("/login");

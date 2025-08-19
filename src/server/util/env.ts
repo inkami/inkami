@@ -22,7 +22,7 @@ function envNumber(envVar: string, defaultValue: number): number {
 
 export const NODE_ENV = process.env.NODE_ENV || "development";
 export const isProduction = NODE_ENV === "production";
-export const PORT = envNumber("PORT", 3000);
+export const PORT = envNumber("PORT", 52000);
 export const DATA_PATH = process.env.DATA_PATH;
 export const CONFIG_PATH = process.env.CONFIG_PATH;
 export const JWT_SECRET = process.env.JWT_SECRET as string;

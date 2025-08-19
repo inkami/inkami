@@ -13,7 +13,7 @@ COPY . .
 RUN mkdir -p /config /library
 ENV CONFIG_PATH=/config
 ENV DATA_PATH=/library
-ENV PORT=3000
+ENV PORT=52000
 
 RUN pnpm build
 RUN pnpm prune --prod
