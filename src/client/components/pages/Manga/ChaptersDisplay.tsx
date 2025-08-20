@@ -238,7 +238,7 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
                                         <h2 className="text-2xl font-bold mb-3">
                                             Volume {volume}
                                         </h2>
-                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
+                                        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-5">
                                             {volumeChapters.map((chapter) => (
                                                 <ChapterComponent
                                                     mangaId={mangaId}
@@ -255,7 +255,7 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
                                     <h2 className="text-2xl font-bold mb-3">
                                         Standalone Chapters
                                     </h2>
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-5">
                                         {chapters
                                             .filter(
                                                 (chapter) =>
