@@ -41,6 +41,7 @@ const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
                                     }}
                                     className="w-full h-full object-cover rounded-md 
                                            transition-transform duration-300 ease-out group-hover:scale-105"
+                                    loading="lazy"
                                 />
                                 <div className="absolute inset-0 bg-accent animate-pulse rounded-md -z-10"></div>
                             </>
