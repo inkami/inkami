@@ -133,6 +133,14 @@ router.patch(
 
             await manga.update(updateData);
 
+            logger.info(
+                `${(req as any).user.username} (${
+                    (req as any).user.id
+                }) udpated manga metadata for ${mangaId} (${
+                    updateData.title || manga.getDataValue("title")
+                })`
+            );
+
             cache.del(`manga:${mangaId}`);
             cache.del("mangas_list");
 
@@ -149,9 +157,16 @@ router.delete("/:mangaId", requireRole("admin"), async (req, res) => {
         const mangaId = req.params.mangaId;
         const manga = await Mangas.findByPk(mangaId);
         if (!manga) return res.status(404).json({ error: "Manga not found" });
+        const mangaTitle = manga.getDataValue("title");
 
         await Chapters.destroy({ where: { manga_id: mangaId } });
         await Mangas.destroy({ where: { id: mangaId } });
+
+        logger.info(
+            `${(req as any).user.username} (${
+                (req as any).user.id
+            }) deleted manga with ID ${mangaId} (${mangaTitle})`
+        );
 
         cache.del(`manga:${mangaId}`);
         cache.del("mangas_list");

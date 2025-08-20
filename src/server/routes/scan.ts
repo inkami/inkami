@@ -16,20 +16,28 @@ router.get("/initscan", async (req, res) => {
     try {
         const concurrencyLimit = 5;
 
+        logger.info("Starting scan of the library...");
+
         const start = new Date();
         const scannedLibrary = await scanLibrary(dataPath, concurrencyLimit);
         await saveScannedLibrary(scannedLibrary, concurrencyLimit);
         const timeElapsed = new Date().getTime() - start.getTime();
+
+        const foundChapters = scannedLibrary.mangas.reduce(
+            (acc, manga) => acc + manga.chapters.length,
+            0
+        );
+
+        logger.info(
+            `Initial scan completed. Found ${scannedLibrary.mangas.length} mangas and ${foundChapters} chapters in ${timeElapsed}ms.`
+        );
 
         cache.del("mangas_list");
 
         res.json({
             success: true,
             foundMangas: scannedLibrary.mangas.length,
-            foundChapters: scannedLibrary.mangas.reduce(
-                (acc, manga) => acc + manga.chapters.length,
-                0
-            ),
+            foundChapters: foundChapters,
             timeElapsed: `${timeElapsed}ms`,
         });
     } catch (error) {
@@ -44,16 +52,27 @@ router.get("/dryrun", async (req, res) => {
             ? parseInt(req.query.concurrency as string, 10)
             : 5;
 
+        logger.info(
+            `Starting dry run scan of the library with concurrency limit: ${plimit}`
+        );
+
         const start = new Date();
         const scannedLibrary = await scanLibrary(dataPath, plimit);
         const timeElapsed = new Date().getTime() - start.getTime();
+
+        const foundChapters = scannedLibrary.mangas.reduce(
+            (acc, manga) => acc + manga.chapters.length,
+            0
+        );
+
+        logger.info(
+            `Dry run scan completed. Found ${scannedLibrary.mangas.length} mangas and ${foundChapters} chapters in ${timeElapsed}ms.`
+        );
+
         res.json({
             success: true,
             foundMangas: scannedLibrary.mangas.length,
-            foundChapters: scannedLibrary.mangas.reduce(
-                (acc, manga) => acc + manga.chapters.length,
-                0
-            ),
+            foundChapters: foundChapters,
             timeElapsed: `${timeElapsed}ms`,
             mangas: scannedLibrary.mangas,
         });

@@ -213,6 +213,12 @@ userRouter.patch(
             const updatedUser = updatedUsers[0].toJSON();
             const sanitizedUser = sanitizeUser(updatedUser);
 
+            logger.info(
+                `${(req as any).user.username} (${
+                    (req as any).user.id
+                }) updated user with ID ${id} (${sanitizedUser.username})`
+            );
+
             return res.json(sanitizedUser);
         } catch (error) {
             logger.error("Error updating user:", error);
@@ -246,6 +252,12 @@ userRouter.delete(
             if (deletedCount === 0) {
                 return res.status(404).json({ error: "User not found" });
             }
+
+            logger.info(
+                `${(req as any).user.username} (${
+                    (req as any).user.id
+                }) deleted user with ID ${id}`
+            );
 
             return res.status(204).send();
         } catch (error) {
