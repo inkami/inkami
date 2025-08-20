@@ -237,7 +237,7 @@ JOIN Chapters
     ON ReadingStates.last_read_chapter_id = Chapters.id
 WHERE ReadingStates.user_id = :userId
 ORDER BY ReadingStates.updated_at DESC
-LIMIT 5;`,
+LIMIT 6;`,
         {
             replacements: { userId },
             type: QueryTypes.RAW,

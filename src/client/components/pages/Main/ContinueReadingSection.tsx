@@ -18,12 +18,12 @@ const ChapterCard: FC<{ chapter: ContinueReadingData }> = ({ chapter }) => {
                 to={`/reader/${chapter.chapter_id}?startPage=${
                     chapter.current_page || 0
                 }`}
-                className="relative w-32 h-48 mb-2 rounded-md border-2 border-transparent group-hover:border-border transition-colors duration-100 block overflow-hidden"
+                className="relative w-full aspect-[2/3] mb-2 rounded-md border-2 border-transparent group-hover:border-border transition-colors duration-100 block overflow-hidden"
             >
                 <img
                     src={`/api/chapters/${chapter.chapter_id}/images/0`}
                     alt={`Cover for chapter ${chapter.chapter_number}`}
-                    className="w-32 h-48 object-cover rounded-md transition-transform duration-300 ease-out group-hover:scale-105"
+                    className="w-full h-full object-cover rounded-md transition-transform duration-300 ease-out group-hover:scale-105"
                     loading="lazy"
                 />
 
@@ -58,7 +58,7 @@ const ChapterCard: FC<{ chapter: ContinueReadingData }> = ({ chapter }) => {
 
 const ContinueReadingSection: FC<ContinueReadingSectionProps> = ({ data }) => {
     return (
-        <div className="flex flex-wrap gap-4">
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-5">
             {data.map((chapter) => (
                 <ChapterCard key={chapter.chapter_id} chapter={chapter} />
             ))}
