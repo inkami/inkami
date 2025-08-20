@@ -2,8 +2,17 @@ import pLimit from "p-limit";
 import { ContentRating } from "../../common/interfaces/MangaAttributes.js";
 import { sequelize, Mangas, Chapters } from "../db/index.js";
 import logger from "../util/logging/logger.js";
-import { ScannedLibrary, ScannedManga } from "./libraryScanner.js";
-import { fetchMetadata } from "./metadataFetcher.js";
+import {
+    ScannedChapter,
+    ScannedLibrary,
+    ScannedManga,
+} from "./libraryScanner.js";
+import { fetchMetadata, MangaMetadata } from "./metadataFetcher.js";
+
+type FetchAllResult = {
+    manga: ScannedManga;
+    metadata: MangaMetadata | null;
+}[];
 
 /**
  * Saves the scanned library to the database.
@@ -22,7 +31,16 @@ export async function saveScannedLibrary(
     await saveMangasAndChapters(mangaMetadataResults);
 }
 
-async function fetchAllMetadata(mangas: ScannedManga[], concurrency: number) {
+/**
+ * Fetches metadata for all mangas in the scanned library concurrently.
+ * @param mangas Array of scanned mangas to fetch metadata for.
+ * @param concurrency The number of concurrent metadata fetch operations to perform.
+ * @returns A promise that resolves to an array of objects containing manga and their metadata.
+ */
+async function fetchAllMetadata(
+    mangas: ScannedManga[],
+    concurrency: number
+): Promise<FetchAllResult> {
     const limit = pLimit(concurrency);
 
     const promises = mangas.map((manga) =>
@@ -35,9 +53,11 @@ async function fetchAllMetadata(mangas: ScannedManga[], concurrency: number) {
     return Promise.all(promises);
 }
 
-async function saveMangasAndChapters(
-    mangaMetadataResults: { manga: any; metadata: any }[]
-) {
+/**
+ * Saves mangas and their chapters to the database.
+ * @param mangaMetadataResults An array of objects containing manga and their metadata.
+ */
+async function saveMangasAndChapters(mangaMetadataResults: FetchAllResult) {
     const transaction = await sequelize.transaction();
 
     try {
@@ -64,8 +84,15 @@ async function saveMangasAndChapters(
 
 /**
  * Find an existing manga by title, or create it if it doesn't exist.
+ * @param manga The scanned manga object
+ * @param metadata The metadata for the manga, if available.
+ * @param transaction The database transaction to use for the operation.
  */
-async function findOrCreateManga(manga: any, metadata: any, transaction: any) {
+async function findOrCreateManga(
+    manga: ScannedManga,
+    metadata: MangaMetadata | null,
+    transaction: any
+) {
     let existingManga = await Mangas.findOne({
         where: { title: manga.name },
         transaction,
@@ -91,8 +118,14 @@ async function findOrCreateManga(manga: any, metadata: any, transaction: any) {
     return existingManga;
 }
 
+/**
+ * Saves chapters to the database for a given manga.
+ * @param chapters The array of scanned chapters to save.
+ * @param mangaId The ID of the manga to which the chapters belong.
+ * @param transaction The database transaction to use for the operation.
+ */
 async function saveChapters(
-    chapters: any[],
+    chapters: ScannedChapter[],
     mangaId: number,
     transaction: any
 ) {
@@ -127,6 +160,28 @@ async function saveChapters(
                 { transaction }
             );
         }
+    }
+}
+
+/**
+ * Save scanned chapters for a manga. Tis is intended for use when a specific manga gets rescanned
+ * @param mangaId The ID of the manga to which the chapters belong.
+ * @param chapters The array of scanned chapters to save.
+ */
+export async function saveMangaChapters(
+    mangaId: number,
+    chapters: ScannedChapter[]
+) {
+    const transaction = await sequelize.transaction();
+
+    try {
+        await saveChapters(chapters, mangaId, transaction);
+
+        await transaction.commit();
+    } catch (error) {
+        await transaction.rollback();
+        logger.error("Error saving manga chapters:", error);
+        throw error;
     }
 }
 

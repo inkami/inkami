@@ -70,8 +70,13 @@ export async function scanLibrary(
 
 /**
  * Scans a single manga directory for cover and chapters.
+ *
+ * @param mangaPath - The path to the manga directory.
+ * @param mangaName - The name of the manga.
+ * @param libraryPath - The path to the manga library.
+ * @param concurrencyLimit - The maximum number of concurrent scans for chapters.
  */
-async function scanManga(
+export async function scanManga(
     mangaPath: string,
     mangaName: string,
     libraryPath: string,

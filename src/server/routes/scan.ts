@@ -1,18 +1,23 @@
 import express from "express";
-import { scanLibrary } from "../features/libraryScanner.js";
+import { scanLibrary, scanManga } from "../features/libraryScanner.js";
 import { dataPath } from "../util/paths.js";
-import { saveScannedLibrary } from "../features/librarySaver.js";
+import {
+    saveMangaChapters,
+    saveScannedLibrary,
+} from "../features/librarySaver.js";
 import logger from "../util/logging/logger.js";
 import { authenticate } from "../middleware/authenticateToken.js";
 import { requireRole } from "../middleware/requireRole.js";
 import cache from "../util/cache.js";
+import { Mangas } from "../db/index.js";
+import path from "path";
 
 const router = express.Router();
 
 router.use(authenticate());
 router.use(requireRole("admin"));
 
-router.get("/initscan", async (req, res) => {
+router.get("/fullscan", async (req, res) => {
     try {
         const concurrencyLimit = 5;
 
@@ -79,6 +84,54 @@ router.get("/dryrun", async (req, res) => {
     } catch (error) {
         logger.error("Error during dry run scan:", error);
         res.status(500).json({ error: "Failed to perform dry run scan." });
+    }
+});
+
+router.get("/mangas/:mangaid", async (req, res) => {
+    try {
+        const concurrencyLimit = 5;
+
+        const mangaid = req.params.mangaid;
+        const manga = await Mangas.findOne({
+            where: { id: mangaid },
+        });
+
+        if (!manga) {
+            return res.status(404).json({ error: "Manga not found." });
+        }
+
+        logger.info(`Starting scan of manga: ${req.params.mangaid}`);
+
+        const start = new Date();
+        const scanResult = await scanManga(
+            path.join(dataPath, manga.getDataValue("title")),
+            manga.getDataValue("title"),
+            dataPath,
+            concurrencyLimit
+        );
+
+        if (!scanResult) {
+            return res.status(404).json({ error: "No chapters found." });
+        }
+
+        await saveMangaChapters(manga.getDataValue("id"), scanResult.chapters);
+
+        const timeElapsed = new Date().getTime() - start.getTime();
+        logger.info(
+            `Scan of manga ${req.params.mangaid} completed in ${timeElapsed}ms.`
+        );
+
+        cache.del("manga:" + mangaid);
+
+        res.json({
+            success: true,
+            foundChapters: scanResult.chapters.length,
+            timeElapsed: `${timeElapsed}ms`,
+            manga: scanResult,
+        });
+    } catch (error) {
+        logger.error("Error while scanning manga:", error);
+        res.status(500).json({ error: "Failed to scan manga." });
     }
 });
 

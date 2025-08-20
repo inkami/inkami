@@ -1,6 +1,6 @@
 import { useParams } from "react-router";
 import Header from "../../layout/Header";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MangaWithChapterCount } from "../../../../common/interfaces/MangaAttributes";
 import ChaptersDisplay from "./ChaptersDisplay";
 import { ChapterAttributesWithProgress } from "../../../../common/interfaces/ChapterAttributes";
@@ -16,7 +16,9 @@ import Page from "../Page";
 
 const MangaPage = () => {
     const { mangaid } = useParams<{ mangaid: string }>();
+    const queryClient = useQueryClient();
     const [showEditMetadataModal, setShowEditMetadataModal] = useState(false);
+    const [isRescanLoading, setIsRescanLoading] = useState(false);
 
     if (!mangaid) return <p>Error: Manga ID is required.</p>;
 
@@ -87,6 +89,27 @@ const MangaPage = () => {
               }
             : null;
 
+    const handleRescan = async () => {
+        setIsRescanLoading(true);
+        try {
+            const res = await fetch(`/api/scans/mangas/${mangaid}`, {
+                method: "GET",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+            });
+
+            if (!res.ok) throw new Error("Failed to trigger rescan");
+
+            await queryClient.invalidateQueries({
+                queryKey: ["mangaChapters", mangaid],
+            });
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setIsRescanLoading(false);
+        }
+    };
+
     console.log("Manga data:", mangaData);
 
     return (
@@ -110,6 +133,8 @@ const MangaPage = () => {
                             showEditMetadataModal={() =>
                                 setShowEditMetadataModal(true)
                             }
+                            onRescanClick={handleRescan}
+                            isRescanLoading={isRescanLoading}
                         />
                         <div className="flex items-center gap-3">
                             <div className="grow h-0.5 my-9 bg-border rounded" />
