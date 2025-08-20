@@ -111,12 +111,12 @@ const ChapterComponent: FC<{
                 to={`/reader/${chapter.id}?startPage=${
                     chapter.current_page || 0
                 }`}
-                className="relative w-32 h-48 mb-2 rounded-md border-2 border-transparent group-hover:border-border transition-colors duration-100 block overflow-hidden"
+                className="relative w-full aspect-[2/3] mb-2 rounded-md border-2 border-transparent group-hover:border-border transition-colors duration-100 block overflow-hidden"
             >
                 <img
                     src={`/api/chapters/${chapter.id}/images/0`}
                     alt={`Cover for chapter ${chapter.chapter_number}`}
-                    className="w-32 h-48 object-cover rounded-md transition-transform duration-300 ease-out group-hover:scale-105"
+                    className="w-full h-full object-cover rounded-md transition-transform duration-300 ease-out group-hover:scale-105"
                     loading="lazy"
                 />
 
@@ -238,7 +238,7 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
                                         <h2 className="text-2xl font-bold mb-3">
                                             Volume {volume}
                                         </h2>
-                                        <div className="flex flex-wrap gap-5">
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
                                             {volumeChapters.map((chapter) => (
                                                 <ChapterComponent
                                                     mangaId={mangaId}
@@ -255,7 +255,7 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
                                     <h2 className="text-2xl font-bold mb-3">
                                         Standalone Chapters
                                     </h2>
-                                    <div className="flex flex-wrap gap-5">
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
                                         {chapters
                                             .filter(
                                                 (chapter) =>
@@ -274,7 +274,7 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
                             )}
                         </div>
                     ) : (
-                        <div className="flex flex-wrap gap-5 mb-6">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-5 mb-6">
                             {chapters.map((chapter) => (
                                 <ChapterComponent
                                     mangaId={mangaId}
