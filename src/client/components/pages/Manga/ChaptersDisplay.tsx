@@ -139,29 +139,29 @@ const ChapterComponent: FC<{
                     align="right"
                     popoverClassName=""
                 >
-                    <div className="card flex flex-col gap-1 py-0">
+                    <div className="bg-card flex flex-col gap-1 py-0">
                         <a
                             href={`/api/chapters/${chapter.id}/download`}
                             download
-                            className="btn bg-transparent justify-start hover:bg-secondary"
+                            className="btn bg-transparent justify-start text-foreground shadow-none hover:bg-secondary"
                         >
                             <Download /> Download Chapter
                         </a>
                         <button
-                            className="btn bg-transparent justify-start -mt-1 hover:bg-secondary"
+                            className="btn bg-transparent justify-start text-foreground shadow-none -mt-1 hover:bg-secondary"
                             onClick={handleMarkAsRead}
                         >
                             <BookCheck /> Mark as read
                         </button>
                         <button
-                            className="btn bg-transparent justify-start -mt-1 hover:bg-secondary"
+                            className="btn bg-transparent justify-start text-foreground shadow-none -mt-1 hover:bg-secondary"
                             onClick={handleMarkAsUnread}
                         >
                             <BookX /> Mark as unread
                         </button>
                         {user && user.role === "admin" && (
                             <button
-                                className="btn bg-transparent justify-start -mt-1 hover:bg-secondary"
+                                className="btn bg-transparent justify-start text-foreground shadow-none -mt-1 hover:bg-secondary"
                                 disabled
                             >
                                 <Pen /> Edit Metadata
