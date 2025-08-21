@@ -10,6 +10,9 @@ import sharp from "sharp";
 import archiver from "archiver";
 import { authenticate } from "../middleware/authenticateToken.js";
 import cache from "../util/cache.js";
+import { requireRole } from "../middleware/requireRole.js";
+import { ChapterType } from "../../common/interfaces/ChapterAttributes.js";
+import { deleteFirstImage } from "../features/deleteFirstImage.js";
 
 const router = express.Router();
 
@@ -166,6 +169,57 @@ router.get(
             });
         } catch (error) {
             logger.error("Error fetching chapter reader data:", error);
+            res.status(500).json({ error: "Internal Server Error" });
+        }
+    }
+);
+
+router.delete(
+    "/:chapterId/firstpage",
+    authenticate(),
+    requireRole("admin"),
+    async (req: Request, res: Response) => {
+        try {
+            const chapterId = parseInt(req.params.chapterId, 10);
+            if (isNaN(chapterId)) {
+                return res.status(400).json({ error: "Invalid chapter ID" });
+            }
+
+            const chapter = await Chapters.findByPk(chapterId);
+            if (!chapter) {
+                return res.status(404).json({ error: "Chapter not found" });
+            }
+
+            const chapterPath = path.join(
+                dataPath,
+                chapter.getDataValue("file_path")
+            );
+
+            if (!fs.existsSync(chapterPath)) {
+                return res
+                    .status(404)
+                    .json({ error: "Chapter file not found" });
+            }
+
+            const chapterType: ChapterType = chapter.getDataValue("type");
+
+            await deleteFirstImage(
+                chapterId.toString(),
+                chapterPath,
+                chapterType
+            );
+
+            res.json({ message: "First page deleted successfully" });
+        } catch (error) {
+            if (
+                error instanceof Error &&
+                error.message.includes("No image files found")
+            ) {
+                return res
+                    .status(404)
+                    .json({ error: "No images found in chapter" });
+            }
+            logger.error("Error deleting first page of chapter:", error);
             res.status(500).json({ error: "Internal Server Error" });
         }
     }

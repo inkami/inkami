@@ -39,10 +39,12 @@ const Modal: FC<ModalProps> = ({ isOpen, onClose, children, title }) => {
         <div
             className="fixed inset-0 z-50 p-4 flex items-center justify-center bg-black/75"
             onClick={handleOverlayClick}
+            style={{ pointerEvents: "auto" }}
         >
             <div
                 ref={modalRef}
                 className="card rounded-lg p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto custom-scrollbar"
+                style={{ pointerEvents: "auto" }}
             >
                 {title && (
                     <div className="flex justify-between items-center">
