@@ -8,6 +8,7 @@ import Reader from "./components/pages/Reader/Reader";
 import RegisterPage from "./components/pages/Register/RegisterPage";
 import LoginPage from "./components/pages/Login/LoginPage";
 import ProtectedRoute from "./components/pages/ProtectedRoute";
+import DashboardPage from "./components/pages/Dashboard/DashboardPage";
 
 const queryClient = new QueryClient();
 
@@ -41,6 +42,14 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
                     element={
                         <ProtectedRoute>
                             <Reader />
+                        </ProtectedRoute>
+                    }
+                />
+                <Route
+                    path="/dashboard"
+                    element={
+                        <ProtectedRoute>
+                            <DashboardPage />
                         </ProtectedRoute>
                     }
                 />
