@@ -1,110 +1,104 @@
-import express, { Request, Response } from "express";
-import { body, validationResult } from "express-validator";
-import { ChapterProgress, ReadingStates, sequelize } from "../db/index.js";
-import logger from "../util/logging/logger.js";
-import { authenticate } from "../middleware/authenticateToken.js";
-import { QueryTypes } from "sequelize";
+import express, { Request, Response } from 'express';
+import { body, validationResult } from 'express-validator';
+import { ChapterProgress, ReadingStates, sequelize } from '../db/index.js';
+import logger from '../util/logging/logger.js';
+import { authenticate } from '../middleware/authenticateToken.js';
+import { QueryTypes } from 'sequelize';
 
 const readingRouter = express.Router();
 
 readingRouter.use(authenticate());
 
-readingRouter.get(
-    "/readingState/:mangaId",
-    async (req: Request, res: Response) => {
-        try {
-            const mangaId = parseInt(req.params.mangaId, 10);
-            if (isNaN(mangaId)) {
-                return res.status(400).json({
-                    error: "Invalid manga ID",
-                });
-            }
-
-            const userId = (req as any).user.id;
-
-            if (userId === undefined || userId === null) {
-                return res.status(401).json({
-                    error: "User not authenticated",
-                });
-            }
-
-            const readingState = await ReadingStates.findOne({
-                where: {
-                    manga_id: mangaId,
-                    user_id: userId,
-                },
+readingRouter.get('/readingState/:mangaId', async (req: Request, res: Response) => {
+    try {
+        const mangaId = parseInt(req.params.mangaId, 10);
+        if (isNaN(mangaId)) {
+            return res.status(400).json({
+                error: 'Invalid manga ID',
             });
-
-            if (!readingState) {
-                return res.status(404).json({
-                    error: "Reading state not found",
-                });
-            }
-
-            return res.json(readingState.toJSON());
-        } catch (error) {
-            logger.error("Error fetching reading state:", error);
-            res.status(500).json({ error: "Internal Server Error" });
         }
-    }
-);
 
-readingRouter.delete(
-    "/readingState/:mangaId",
-    async (req: Request, res: Response) => {
-        try {
-            const mangaId = parseInt(req.params.mangaId, 10);
-            if (isNaN(mangaId)) {
-                return res.status(400).json({
-                    error: "Invalid manga ID",
-                });
-            }
+        const userId = (req as any).user.id;
 
-            const userId = (req as any).user.id;
-
-            if (userId === undefined || userId === null) {
-                return res.status(401).json({
-                    error: "User not authenticated",
-                });
-            }
-
-            const deletedCount = await ReadingStates.destroy({
-                where: {
-                    manga_id: mangaId,
-                    user_id: userId,
-                },
+        if (userId === undefined || userId === null) {
+            return res.status(401).json({
+                error: 'User not authenticated',
             });
-
-            if (deletedCount === 0) {
-                return res.status(404).json({
-                    error: "Reading state not found",
-                });
-            }
-
-            return res.json({
-                message: "Reading state deleted successfully",
-            });
-        } catch (error) {
-            logger.error("Error deleting reading state:", error);
-            res.status(500).json({ error: "Internal Server Error" });
         }
+
+        const readingState = await ReadingStates.findOne({
+            where: {
+                manga_id: mangaId,
+                user_id: userId,
+            },
+        });
+
+        if (!readingState) {
+            return res.status(404).json({
+                error: 'Reading state not found',
+            });
+        }
+
+        return res.json(readingState.toJSON());
+    } catch (error) {
+        logger.error('Error fetching reading state:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
     }
-);
+});
+
+readingRouter.delete('/readingState/:mangaId', async (req: Request, res: Response) => {
+    try {
+        const mangaId = parseInt(req.params.mangaId, 10);
+        if (isNaN(mangaId)) {
+            return res.status(400).json({
+                error: 'Invalid manga ID',
+            });
+        }
+
+        const userId = (req as any).user.id;
+
+        if (userId === undefined || userId === null) {
+            return res.status(401).json({
+                error: 'User not authenticated',
+            });
+        }
+
+        const deletedCount = await ReadingStates.destroy({
+            where: {
+                manga_id: mangaId,
+                user_id: userId,
+            },
+        });
+
+        if (deletedCount === 0) {
+            return res.status(404).json({
+                error: 'Reading state not found',
+            });
+        }
+
+        return res.json({
+            message: 'Reading state deleted successfully',
+        });
+    } catch (error) {
+        logger.error('Error deleting reading state:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
 
 readingRouter.put(
-    "/readingState",
+    '/readingState',
     [
-        body("mangaId").isInt().withMessage("Manga ID must be an integer"),
-        body("lastReadChapterId")
+        body('mangaId').isInt().withMessage('Manga ID must be an integer'),
+        body('lastReadChapterId')
             .isInt()
-            .withMessage("Last read chapter ID must be an integer if provided"),
+            .withMessage('Last read chapter ID must be an integer if provided'),
     ],
     async (req: Request, res: Response) => {
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {
                 return res.status(400).json({
-                    status: "error",
+                    status: 'error',
                     message: errors.array(),
                 });
             }
@@ -115,7 +109,7 @@ readingRouter.put(
 
             if (userId === undefined || userId === null) {
                 return res.status(401).json({
-                    error: "User not authenticated",
+                    error: 'User not authenticated',
                 });
             }
 
@@ -126,70 +120,65 @@ readingRouter.put(
             });
 
             return res.json({
-                message: "Reading state saved successfully",
+                message: 'Reading state saved successfully',
                 data: { mangaId, userId, lastReadChapterId },
             });
         } catch (error) {
-            logger.error("Error saving reading state:", error);
-            res.status(500).json({ error: "Internal Server Error" });
+            logger.error('Error saving reading state:', error);
+            res.status(500).json({ error: 'Internal Server Error' });
         }
     }
 );
 
-readingRouter.get(
-    "/chapterProgress/:chapterId",
-    async (req: Request, res: Response) => {
-        try {
-            const chapterId = parseInt(req.params.chapterId, 10);
-            if (isNaN(chapterId)) {
-                return res.status(400).json({
-                    error: "Invalid chapter ID",
-                });
-            }
-
-            const userId = (req as any).user.id;
-
-            if (userId === undefined || userId === null) {
-                return res.status(401).json({
-                    error: "User not authenticated",
-                });
-            }
-
-            const chapterProgress = await ChapterProgress.findOne({
-                where: {
-                    chapter_id: chapterId,
-                    user_id: userId,
-                },
+readingRouter.get('/chapterProgress/:chapterId', async (req: Request, res: Response) => {
+    try {
+        const chapterId = parseInt(req.params.chapterId, 10);
+        if (isNaN(chapterId)) {
+            return res.status(400).json({
+                error: 'Invalid chapter ID',
             });
-
-            if (!chapterProgress) {
-                return res.status(404).json({
-                    error: "Chapter progress not found",
-                });
-            }
-
-            return res.json(chapterProgress.toJSON());
-        } catch (error) {
-            logger.error("Error fetching chapter progress:", error);
-            res.status(500).json({ error: "Internal Server Error" });
         }
+
+        const userId = (req as any).user.id;
+
+        if (userId === undefined || userId === null) {
+            return res.status(401).json({
+                error: 'User not authenticated',
+            });
+        }
+
+        const chapterProgress = await ChapterProgress.findOne({
+            where: {
+                chapter_id: chapterId,
+                user_id: userId,
+            },
+        });
+
+        if (!chapterProgress) {
+            return res.status(404).json({
+                error: 'Chapter progress not found',
+            });
+        }
+
+        return res.json(chapterProgress.toJSON());
+    } catch (error) {
+        logger.error('Error fetching chapter progress:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
     }
-);
+});
 
 readingRouter.put(
-    "/chapterProgress",
+    '/chapterProgress',
     [
-        body("chapterId").isInt().withMessage("Chapter ID must be an integer"),
-        body("currentPage")
-            .isInt()
-            .withMessage("Current page must be an integer"),
+        body('chapterId').isInt().withMessage('Chapter ID must be an integer'),
+        body('currentPage').isInt().withMessage('Current page must be an integer'),
     ],
     async (req: Request, res: Response) => {
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {
                 return res.status(400).json({
-                    status: "error",
+                    status: 'error',
                     message: errors.array(),
                 });
             }
@@ -200,7 +189,7 @@ readingRouter.put(
 
             if (userId === undefined || userId === null) {
                 return res.status(401).json({
-                    error: "User not authenticated",
+                    error: 'User not authenticated',
                 });
             }
 
@@ -211,12 +200,12 @@ readingRouter.put(
             });
 
             return res.json({
-                message: "Chapter progress saved successfully",
+                message: 'Chapter progress saved successfully',
                 data: { chapterId, userId, currentPage },
             });
         } catch (error) {
-            logger.error("Error saving chapter progress:", error);
-            res.status(500).json({ error: "Internal Server Error" });
+            logger.error('Error saving chapter progress:', error);
+            res.status(500).json({ error: 'Internal Server Error' });
         }
     }
 );
@@ -253,17 +242,13 @@ LIMIT 6;`,
     }[];
 }
 
-readingRouter.get("/continueReading", async (req: Request, res: Response) => {
+readingRouter.get('/continueReading', async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user.id;
 
-        if (
-            userId === undefined ||
-            userId === null ||
-            typeof userId !== "number"
-        ) {
+        if (userId === undefined || userId === null || typeof userId !== 'number') {
             return res.status(401).json({
-                error: "User not authenticated",
+                error: 'User not authenticated',
             });
         }
 
@@ -271,14 +256,14 @@ readingRouter.get("/continueReading", async (req: Request, res: Response) => {
 
         if (continueData.length === 0) {
             return res.status(404).json({
-                message: "No recent reading progress found",
+                message: 'No recent reading progress found',
             });
         }
 
         return res.json(continueData);
     } catch (error) {
-        logger.error("Error fetching continue reading:", error);
-        res.status(500).json({ error: "Internal Server Error" });
+        logger.error('Error fetching continue reading:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 

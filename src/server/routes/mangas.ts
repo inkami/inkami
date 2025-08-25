@@ -1,25 +1,25 @@
-import express, { Request, Response } from "express";
-import { ChapterProgress, Chapters, Mangas } from "../db/index.js";
-import logger from "../util/logging/logger.js";
-import { col, fn } from "sequelize";
-import { body, validationResult } from "express-validator";
-import { authenticate } from "../middleware/authenticateToken.js";
-import { requireRole } from "../middleware/requireRole.js";
-import cache from "../util/cache.js";
+import express, { Request, Response } from 'express';
+import { ChapterProgress, Chapters, Mangas } from '../db/index.js';
+import logger from '../util/logging/logger.js';
+import { col, fn } from 'sequelize';
+import { body, validationResult } from 'express-validator';
+import { authenticate } from '../middleware/authenticateToken.js';
+import { requireRole } from '../middleware/requireRole.js';
+import cache from '../util/cache.js';
 
 const router = express.Router();
 
 router.use(authenticate());
 
-router.get("/", async (req, res) => {
+router.get('/', async (req, res) => {
     try {
-        const cacheKey = "mangas_list";
+        const cacheKey = 'mangas_list';
         const cachedData = cache.get(cacheKey);
         if (cachedData) return res.json(cachedData);
 
         const mangas = await Mangas.findAll({
             attributes: {
-                include: [[fn("COUNT", col("Chapters.id")), "chapterCount"]],
+                include: [[fn('COUNT', col('Chapters.id')), 'chapterCount']],
             },
             include: [
                 {
@@ -27,18 +27,18 @@ router.get("/", async (req, res) => {
                     attributes: [],
                 },
             ],
-            group: ["Mangas.id"],
+            group: ['Mangas.id'],
         });
 
         cache.set(cacheKey, mangas);
         res.json(mangas);
     } catch (error) {
-        logger.error("Error fetching mangas:", error);
-        res.status(500).json({ error: "Internal Server Error" });
+        logger.error('Error fetching mangas:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
-router.get("/:mangaId", async (req, res) => {
+router.get('/:mangaId', async (req, res) => {
     try {
         const mangaId = req.params.mangaId;
         const cacheKey = `manga:${mangaId}`;
@@ -48,7 +48,7 @@ router.get("/:mangaId", async (req, res) => {
 
         const manga = await Mangas.findByPk(mangaId);
         if (!manga) {
-            return res.status(404).json({ error: "Manga not found" });
+            return res.status(404).json({ error: 'Manga not found' });
         }
 
         const chapterCount = await Chapters.count({
@@ -60,37 +60,33 @@ router.get("/:mangaId", async (req, res) => {
 
         res.json(response);
     } catch (error) {
-        logger.error("Error fetching manga:", error);
-        res.status(500).json({ error: "Internal Server Error" });
+        logger.error('Error fetching manga:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
 router.patch(
-    "/:mangaId",
-    requireRole("admin"),
+    '/:mangaId',
+    requireRole('admin'),
     [
-        body("title").optional().isString().trim(),
-        body("alt_title").optional().isString().trim(),
-        body("description").optional().isString().trim(),
-        body("artist").optional().isString().trim(),
-        body("author").optional().isString().trim(),
-        body("tags").optional().isString().trim(),
-        body("content_rating")
-            .optional()
-            .isIn(["safe", "suggestive", "erotica", "pornographic"]),
-        body("nsfw").optional().isBoolean(),
-        body("status")
-            .optional()
-            .isIn(["ongoing", "completed", "hiatus", "cancelled"]),
-        body("language").optional().isString().trim(),
-        body("cover").optional().isString().trim(),
+        body('title').optional().isString().trim(),
+        body('alt_title').optional().isString().trim(),
+        body('description').optional().isString().trim(),
+        body('artist').optional().isString().trim(),
+        body('author').optional().isString().trim(),
+        body('tags').optional().isString().trim(),
+        body('content_rating').optional().isIn(['safe', 'suggestive', 'erotica', 'pornographic']),
+        body('nsfw').optional().isBoolean(),
+        body('status').optional().isIn(['ongoing', 'completed', 'hiatus', 'cancelled']),
+        body('language').optional().isString().trim(),
+        body('cover').optional().isString().trim(),
     ],
     async (req: Request, res: Response) => {
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {
                 return res.status(400).json({
-                    status: "error",
+                    status: 'error',
                     message: errors.array(),
                 });
             }
@@ -98,33 +94,32 @@ router.patch(
             const mangaId = req.params.mangaId;
             const manga = await Mangas.findByPk(mangaId);
             if (!manga) {
-                return res.status(404).json({ error: "Manga not found" });
+                return res.status(404).json({ error: 'Manga not found' });
             }
 
             const updatableFields = [
-                "title",
-                "alt_title",
-                "description",
-                "artist",
-                "author",
-                "tags",
-                "content_rating",
-                "nsfw",
-                "status",
-                "language",
-                "cover",
+                'title',
+                'alt_title',
+                'description',
+                'artist',
+                'author',
+                'tags',
+                'content_rating',
+                'nsfw',
+                'status',
+                'language',
+                'cover',
             ];
 
             const updateData: Record<string, any> = {};
             for (const field of updatableFields) {
                 if (req.body[field] !== undefined) {
                     const value =
-                        typeof req.body[field] === "string" &&
-                        req.body[field].trim() === ""
+                        typeof req.body[field] === 'string' && req.body[field].trim() === ''
                             ? null
                             : req.body[field];
-                    if (field === "title") {
-                        updateData["display_title"] = value;
+                    if (field === 'title') {
+                        updateData['display_title'] = value;
                     } else {
                         updateData[field] = value;
                     }
@@ -137,27 +132,27 @@ router.patch(
                 `${(req as any).user.username} (${
                     (req as any).user.id
                 }) udpated manga metadata for ${mangaId} (${
-                    updateData.title || manga.getDataValue("title")
+                    updateData.title || manga.getDataValue('title')
                 })`
             );
 
             cache.del(`manga:${mangaId}`);
-            cache.del("mangas_list");
+            cache.del('mangas_list');
 
-            return res.json({ status: "success", data: manga });
+            return res.json({ status: 'success', data: manga });
         } catch (error) {
-            logger.error("Error updating manga:", error);
-            res.status(500).json({ error: "Internal Server Error" });
+            logger.error('Error updating manga:', error);
+            res.status(500).json({ error: 'Internal Server Error' });
         }
     }
 );
 
-router.delete("/:mangaId", requireRole("admin"), async (req, res) => {
+router.delete('/:mangaId', requireRole('admin'), async (req, res) => {
     try {
         const mangaId = req.params.mangaId;
         const manga = await Mangas.findByPk(mangaId);
-        if (!manga) return res.status(404).json({ error: "Manga not found" });
-        const mangaTitle = manga.getDataValue("title");
+        if (!manga) return res.status(404).json({ error: 'Manga not found' });
+        const mangaTitle = manga.getDataValue('title');
 
         await Chapters.destroy({ where: { manga_id: mangaId } });
         await Mangas.destroy({ where: { id: mangaId } });
@@ -169,37 +164,35 @@ router.delete("/:mangaId", requireRole("admin"), async (req, res) => {
         );
 
         cache.del(`manga:${mangaId}`);
-        cache.del("mangas_list");
+        cache.del('mangas_list');
 
-        res.json({ message: "Manga deleted successfully" });
+        res.json({ message: 'Manga deleted successfully' });
     } catch (error) {
-        logger.error("Error deleting manga:", error);
-        res.status(500).json({ error: "Internal Server Error" });
+        logger.error('Error deleting manga:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
-router.get("/:mangaId/chapters", async (req: Request, res: Response) => {
+router.get('/:mangaId/chapters', async (req: Request, res: Response) => {
     try {
         const mangaId = req.params.mangaId;
         const userId = (req as any).user.id;
 
         const chapters = await Chapters.findAll({
             where: { manga_id: mangaId },
-            order: [["chapter_number", "ASC"]],
+            order: [['chapter_number', 'ASC']],
             include: [
                 {
                     model: ChapterProgress,
                     where: { user_id: userId },
                     required: false,
-                    attributes: ["current_page"],
+                    attributes: ['current_page'],
                 },
             ],
         });
 
         if (!chapters || chapters.length === 0) {
-            return res
-                .status(404)
-                .json({ error: "No chapters found for this manga" });
+            return res.status(404).json({ error: 'No chapters found for this manga' });
         }
 
         const result = chapters.map((chapter: any) => ({
@@ -217,8 +210,8 @@ router.get("/:mangaId/chapters", async (req: Request, res: Response) => {
 
         res.json(result);
     } catch (error) {
-        logger.error("Error fetching manga chapters:", error);
-        res.status(500).json({ error: "Internal Server Error" });
+        logger.error('Error fetching manga chapters:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
