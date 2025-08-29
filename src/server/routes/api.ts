@@ -1,52 +1,54 @@
-import express, { Request, Response } from "express";
-import scanRouter from "./scan.js";
-import mangaRouter from "./mangas.js";
-import chaptersRouter from "./chapters.js";
-import { fetchMetadata } from "../features/metadataFetcher.js";
-import logger from "../util/logging/logger.js";
-import { authenticate } from "../middleware/authenticateToken.js";
-import { requireRole } from "../middleware/requireRole.js";
-import userRouter from "./users.js";
-import readingRouter from "./reading.js";
+import express, { Request, Response } from 'express';
+import scanRouter from './scan.js';
+import mangaRouter from './mangas.js';
+import chaptersRouter from './chapters.js';
+import { fetchMetadata } from '../features/metadataFetcher.js';
+import logger from '../util/logging/logger.js';
+import { authenticate } from '../middleware/authenticateToken.js';
+import { requireRole } from '../middleware/requireRole.js';
+import userRouter from './users.js';
+import readingRouter from './reading.js';
+import activityRouter from './activities.js';
 
 const router = express.Router();
 
-router.get("/status", (req, res) => {
-    res.json({ status: "ok" });
+router.get('/status', (req, res) => {
+    res.json({ status: 'ok' });
 });
 
-router.use("/scans", scanRouter);
-router.use("/mangas", mangaRouter);
-router.use("/chapters", chaptersRouter);
-router.use("/users", userRouter);
-router.use("/reading", readingRouter);
+router.use('/scans', scanRouter);
+router.use('/mangas', mangaRouter);
+router.use('/chapters', chaptersRouter);
+router.use('/users', userRouter);
+router.use('/reading', readingRouter);
+router.use('/activities', activityRouter);
 
 router.get(
-    "/fetchmetadata",
+    '/fetchmetadata',
     authenticate(),
-    requireRole("admin"),
+    requireRole('admin'),
     async (req: Request, res: Response) => {
         try {
             const title = req.query.title as string;
             if (!title) {
                 return res.status(400).json({
-                    error: "Bad Request",
-                    message: "Title query parameter is required.",
+                    error: 'Bad Request',
+                    message: 'Title query parameter is required.',
                 });
             }
 
             const data = await fetchMetadata(title);
             if (!data) {
                 return res.status(404).json({
-                    error: "Not Found",
+                    error: 'Not Found',
                     message: `No metadata found for title: ${title}`,
                 });
             }
             res.json(data);
         } catch (error) {
-            logger.error("Error fetching metadata:", error);
+            logger.error('Error fetching metadata:', error);
             res.status(500).json({
-                error: "Internal Server Error",
+                error: 'Internal Server Error',
                 message: `Failed to fetch metadata for title: ${req.query.title}`,
             });
         }
@@ -55,8 +57,8 @@ router.get(
 
 router.use((req, res) => {
     res.status(404).json({
-        error: "Not Found",
-        message: "The requested resource does not exist.",
+        error: 'Not Found',
+        message: 'The requested resource does not exist.',
     });
 });
 
