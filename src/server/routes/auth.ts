@@ -6,6 +6,7 @@ import logger from '../util/logging/logger.js';
 import crypto from 'crypto';
 import { db } from '../db/initDatabase.js';
 import { sequelize } from '../db/sequelize.js';
+import { createActivity } from '../features/activities.js';
 
 const authRouter = express.Router();
 
@@ -67,6 +68,14 @@ authRouter.post('/login', async (req, res) => {
 
         const pwdMatch = await bcrypt.compare(password, user.getDataValue('password'));
         if (!pwdMatch) {
+            const ipAddress = req.ip;
+            createActivity({
+                level: 'warning',
+                name: `Failed login attempt for user ${username}`,
+                overview: `IP Address: ${ipAddress}`,
+                type: 'AuthenticationFail',
+                userId: (req as any).user.id,
+            });
             return res.status(401).json({ error: 'Invalid password' });
         }
 

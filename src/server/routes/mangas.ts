@@ -6,6 +6,7 @@ import { authenticate } from '../middleware/authenticateToken.js';
 import { requireRole } from '../middleware/requireRole.js';
 import cache from '../util/cache.js';
 import { db } from '../db/initDatabase.js';
+import { createActivity } from '../features/activities.js';
 
 const router = express.Router();
 
@@ -136,6 +137,13 @@ router.patch(
                 })`
             );
 
+            createActivity({
+                level: 'info',
+                name: `Updated metadata for manga ${mangaId}`,
+                type: 'MetaDataUpdated',
+                userId: (req as any).user.id,
+            });
+
             cache.del(`manga:${mangaId}`);
             cache.del('mangas_list');
 
@@ -162,6 +170,13 @@ router.delete('/:mangaId', requireRole('admin'), async (req, res) => {
                 (req as any).user.id
             }) deleted manga with ID ${mangaId} (${mangaTitle})`
         );
+
+        createActivity({
+            level: 'info',
+            name: `Delete manga ${mangaId}`,
+            type: 'MetaDataDeleted',
+            userId: (req as any).user.id,
+        });
 
         cache.del(`manga:${mangaId}`);
         cache.del('mangas_list');

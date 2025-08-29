@@ -8,6 +8,7 @@ import { requireRole } from '../middleware/requireRole.js';
 import cache from '../util/cache.js';
 import path from 'path';
 import { db } from '../db/initDatabase.js';
+import { createActivity } from '../features/activities.js';
 
 const router = express.Router();
 
@@ -19,6 +20,13 @@ router.get('/fullscan', async (req, res) => {
         const concurrencyLimit = 5;
 
         logger.info('Starting scan of the library...');
+
+        createActivity({
+            level: 'info',
+            name: `Full scan started`,
+            type: 'FullScanStarted',
+            userId: (req as any).user.id,
+        });
 
         const start = new Date();
         const scannedLibrary = await scanLibrary(dataPath, concurrencyLimit);
@@ -35,6 +43,13 @@ router.get('/fullscan', async (req, res) => {
         );
 
         cache.del('mangas_list');
+
+        createActivity({
+            level: 'info',
+            name: `Full scan completed`,
+            type: 'FullScanCompleted',
+            userId: (req as any).user.id,
+        });
 
         res.json({
             success: true,

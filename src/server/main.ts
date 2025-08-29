@@ -9,6 +9,7 @@ import authRouter from './routes/auth.js';
 import cookieParser from 'cookie-parser';
 import { authenticate } from './middleware/authenticateToken.js';
 import { initDatabase } from './db/initDatabase.js';
+import { createActivity } from './features/activities.js';
 
 (async () => {
     await initDatabase();
@@ -34,6 +35,12 @@ import { initDatabase } from './db/initDatabase.js';
     app.use('/opds', authenticate(true), opdsRouter);
 
     app.use(authRouter);
+
+    createActivity({
+        level: 'info',
+        name: 'Server started',
+        type: 'ServerStart',
+    });
 
     ViteExpress.listen(app, PORT, () => logger.info(`Server is listening on port ${PORT}...`));
 })();

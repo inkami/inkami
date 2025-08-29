@@ -8,6 +8,7 @@ import { requireRole } from '../middleware/requireRole.js';
 import bcrypt from 'bcrypt';
 import { generateOpdsPassword } from './auth.js';
 import { db } from '../db/initDatabase.js';
+import { createActivity } from '../features/activities.js';
 
 const userRouter = express.Router();
 
@@ -138,6 +139,13 @@ userRouter.post(
                 max_content_rating,
             });
 
+            createActivity({
+                level: 'info',
+                name: `User "${username}" created`,
+                type: 'UserCreated',
+                userId: (req as any).user.id,
+            });
+
             const sanitizedUser = sanitizeUser(newUser.toJSON());
             return res.status(201).json(sanitizedUser);
         } catch (error) {
@@ -213,6 +221,13 @@ userRouter.patch(
                 }) updated user with ID ${id} (${sanitizedUser.username})`
             );
 
+            createActivity({
+                level: 'info',
+                name: `User "${username}" updated`,
+                type: 'UserUpdated',
+                userId: (req as any).user.id,
+            });
+
             return res.json(sanitizedUser);
         } catch (error) {
             logger.error('Error updating user:', error);
@@ -250,6 +265,13 @@ userRouter.delete(
             logger.info(
                 `${(req as any).user.username} (${(req as any).user.id}) deleted user with ID ${id}`
             );
+
+            createActivity({
+                level: 'info',
+                name: `User with ID ${id} deleted`,
+                type: 'UserDeleted',
+                userId: (req as any).user.id,
+            });
 
             return res.status(204).send();
         } catch (error) {

@@ -13,6 +13,7 @@ import { requireRole } from '../middleware/requireRole.js';
 import { ChapterType } from '../../common/interfaces/ChapterAttributes.js';
 import { deleteFirstImage } from '../features/deleteFirstImage.js';
 import { db } from '../db/initDatabase.js';
+import { createActivity } from '../features/activities.js';
 
 const router = express.Router();
 
@@ -168,6 +169,13 @@ router.delete(
             const chapterType: ChapterType = chapter.getDataValue('type');
 
             await deleteFirstImage(chapterId.toString(), chapterPath, chapterType);
+
+            createActivity({
+                level: 'warning',
+                name: `Deleted first page for chapter ${chapterId}`,
+                type: 'DeletedFirstPage',
+                userId: (req as any).user.id,
+            });
 
             res.json({ message: 'First page deleted successfully' });
         } catch (error) {
