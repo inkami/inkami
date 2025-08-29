@@ -2,6 +2,14 @@
 
 An open source manga server and reader.
 
+## Table of Content
+
+-   [OPDS Support](#opds-support)
+    -   [Authentication](#authentication)
+    -   [OPDS v1.2](#opds-v12)
+    -   [OPDS v2](#opds-v2)
+-   [License](#license)
+
 ## OPDS Support
 
 Inkami supports the OPDS standard, allowing it to work with most reader applications.
@@ -28,3 +36,8 @@ The OPDS v1.2 feed also implements the [OPDS Page Streaming Extension 1.2](https
 ### OPDS v2
 
 Support for OPDS v2 is planned and will be available soon.
+
+## License
+
+This project is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).  
+See the [LICENSE](./LICENSE) file for details.
