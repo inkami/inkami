@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
-import { UserRole } from "../../common/interfaces/UserAttributes";
+import { useQuery } from '@tanstack/react-query';
+import { UserRole } from '../../common/interfaces/UserAttributes';
+import { apiFetch } from '../auth/apiFetch';
 
 export type CurrentUser = {
     id: number;
@@ -8,23 +9,20 @@ export type CurrentUser = {
     profile_picture: string | null;
 };
 
-const fetchMe = async (): Promise<CurrentUser> => {
-    const res = await fetch("/api/users/me", { credentials: "include" });
-    if (!res.ok) throw new Error("Not authenticated");
-
-    const data = await res.json();
+async function fetchMe(): Promise<CurrentUser> {
+    const data = await apiFetch<any>('/api/users/me');
 
     return {
         id: data.id,
-        username: data.username || "User",
-        role: data.role === "admin" ? "admin" : "user",
-        profile_picture: data.profile_picture || null,
+        username: data.username || 'User',
+        role: data.role === 'admin' ? 'admin' : ('user' as UserRole),
+        profile_picture: data.profile_picture ?? null,
     };
-};
+}
 
 export const useCurrentUser = () => {
     return useQuery({
-        queryKey: ["me"],
+        queryKey: ['me'],
         queryFn: fetchMe,
         retry: false,
         staleTime: 1000 * 60 * 5, // 5 minutes cache

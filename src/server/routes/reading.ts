@@ -254,12 +254,6 @@ readingRouter.get('/continueReading', async (req: Request, res: Response) => {
 
         const continueData = await getContinueReading(userId);
 
-        if (continueData.length === 0) {
-            return res.status(404).json({
-                message: 'No recent reading progress found',
-            });
-        }
-
         return res.json(continueData);
     } catch (error) {
         logger.error('Error fetching continue reading:', error);

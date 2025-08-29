@@ -1,21 +1,18 @@
-import { DataTypes, Sequelize } from "sequelize";
-import logger from "../util/logging/logger.js";
-import { dbPath } from "../util/paths.js";
-import { UserRoles } from "../../common/interfaces/UserAttributes.js";
-import {
-    ContentRatings,
-    MangaStatuses,
-} from "../../common/interfaces/MangaAttributes.js";
-import { ChapterTypes } from "../../common/interfaces/ChapterAttributes.js";
+import { DataTypes, Sequelize } from 'sequelize';
+import logger from '../util/logging/logger.js';
+import { dbPath } from '../util/paths.js';
+import { UserRoles } from '../../common/interfaces/UserAttributes.js';
+import { ContentRatings, MangaStatuses } from '../../common/interfaces/MangaAttributes.js';
+import { ChapterTypes } from '../../common/interfaces/ChapterAttributes.js';
 
 export const sequelize = new Sequelize({
-    dialect: "sqlite",
+    dialect: 'sqlite',
     storage: dbPath,
     logging: (msg) => logger.debug(`[DB] ${msg}`),
 });
 
 export const Mangas = sequelize.define(
-    "Mangas",
+    'Mangas',
     {
         id: {
             type: DataTypes.INTEGER,
@@ -79,15 +76,15 @@ export const Mangas = sequelize.define(
         reading_direction: {
             type: DataTypes.ENUM,
             allowNull: true,
-            values: ["ltr", "rtl"],
-            defaultValue: "rtl",
+            values: ['ltr', 'rtl'],
+            defaultValue: 'rtl',
         },
     },
-    { timestamps: true, createdAt: "created_at", updatedAt: "updated_at" }
+    { timestamps: true, createdAt: 'created_at', updatedAt: 'updated_at' }
 );
 
 export const Chapters = sequelize.define(
-    "Chapters",
+    'Chapters',
     {
         id: {
             type: DataTypes.INTEGER,
@@ -98,8 +95,8 @@ export const Chapters = sequelize.define(
             type: DataTypes.INTEGER,
             allowNull: false,
             references: {
-                model: "Mangas",
-                key: "id",
+                model: 'Mangas',
+                key: 'id',
             },
         },
         volume_number: {
@@ -135,18 +132,18 @@ export const Chapters = sequelize.define(
     },
     {
         timestamps: true,
-        createdAt: "created_at",
-        updatedAt: "updated_at",
+        createdAt: 'created_at',
+        updatedAt: 'updated_at',
         indexes: [
             {
-                fields: ["manga_id", "chapter_number"],
+                fields: ['manga_id', 'chapter_number'],
             },
         ],
     }
 );
 
 export const Users = sequelize.define(
-    "Users",
+    'Users',
     {
         id: {
             type: DataTypes.INTEGER,
@@ -176,32 +173,107 @@ export const Users = sequelize.define(
             type: DataTypes.ENUM,
             allowNull: false,
             values: UserRoles,
-            defaultValue: "user",
+            defaultValue: 'user',
         },
         max_content_rating: {
             type: DataTypes.ENUM,
             allowNull: false,
             values: ContentRatings,
-            defaultValue: "pornographic",
+            defaultValue: 'pornographic',
         },
     },
     {
         timestamps: true,
-        createdAt: "created_at",
-        updatedAt: "updated_at",
+        createdAt: 'created_at',
+        updatedAt: 'updated_at',
+    }
+);
+
+export const RefreshTokens = sequelize.define(
+    'RefreshTokens',
+    {
+        id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true,
+        },
+        user_id: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            references: {
+                model: 'Users',
+                key: 'id',
+            },
+        },
+        token_hash: {
+            type: DataTypes.STRING,
+            allowNull: false,
+            unique: true,
+        },
+        user_agent: {
+            type: DataTypes.STRING,
+            allowNull: false,
+        },
+        ip: {
+            type: DataTypes.STRING,
+            allowNull: false,
+        },
+        issued_at: {
+            type: DataTypes.DATE,
+            allowNull: false,
+        },
+        expires_at: {
+            type: DataTypes.DATE,
+            allowNull: false,
+        },
+        parent_id: {
+            type: DataTypes.INTEGER,
+            allowNull: true,
+            references: {
+                model: 'RefreshTokens',
+                key: 'id',
+            },
+        },
+        child_id: {
+            type: DataTypes.INTEGER,
+            allowNull: true,
+            references: {
+                model: 'RefreshTokens',
+                key: 'id',
+            },
+        },
+        consumed_at: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
+        revoked_at: {
+            type: DataTypes.DATE,
+            allowNull: true,
+        },
+    },
+    {
+        timestamps: true,
+        createdAt: 'created_at',
+        updatedAt: 'updated_at',
+        indexes: [
+            {
+                unique: true,
+                fields: ['token_hash'],
+            },
+        ],
     }
 );
 
 export const ReadingStates = sequelize.define(
-    "ReadingStates",
+    'ReadingStates',
     {
         user_id: {
             type: DataTypes.INTEGER,
             allowNull: false,
             primaryKey: true,
             references: {
-                model: "Users",
-                key: "id",
+                model: 'Users',
+                key: 'id',
             },
         },
         manga_id: {
@@ -209,36 +281,36 @@ export const ReadingStates = sequelize.define(
             allowNull: false,
             primaryKey: true,
             references: {
-                model: "Mangas",
-                key: "id",
+                model: 'Mangas',
+                key: 'id',
             },
         },
         last_read_chapter_id: {
             type: DataTypes.INTEGER,
             allowNull: true,
             references: {
-                model: "Chapters",
-                key: "id",
+                model: 'Chapters',
+                key: 'id',
             },
         },
     },
-    { timestamps: true, createdAt: "created_at", updatedAt: "updated_at" }
+    { timestamps: true, createdAt: 'created_at', updatedAt: 'updated_at' }
 );
 
 export const ChapterProgress = sequelize.define(
-    "ChapterProgress",
+    'ChapterProgress',
     {
         user_id: {
             type: DataTypes.INTEGER,
             allowNull: false,
             primaryKey: true,
-            references: { model: "Users", key: "id" },
+            references: { model: 'Users', key: 'id' },
         },
         chapter_id: {
             type: DataTypes.INTEGER,
             allowNull: false,
             primaryKey: true,
-            references: { model: "Chapters", key: "id" },
+            references: { model: 'Chapters', key: 'id' },
         },
         current_page: {
             type: DataTypes.INTEGER,
@@ -247,86 +319,86 @@ export const ChapterProgress = sequelize.define(
         },
     },
     {
-        tableName: "ChapterProgress",
+        tableName: 'ChapterProgress',
         timestamps: true,
-        createdAt: "created_at",
-        updatedAt: "updated_at",
+        createdAt: 'created_at',
+        updatedAt: 'updated_at',
     }
 );
 
 Mangas.hasMany(Chapters, {
-    foreignKey: "manga_id",
-    onDelete: "CASCADE",
-    onUpdate: "CASCADE",
+    foreignKey: 'manga_id',
+    onDelete: 'CASCADE',
+    onUpdate: 'CASCADE',
 });
 Chapters.belongsTo(Mangas, {
-    foreignKey: "manga_id",
-    onDelete: "CASCADE",
-    onUpdate: "CASCADE",
+    foreignKey: 'manga_id',
+    onDelete: 'CASCADE',
+    onUpdate: 'CASCADE',
 });
 
 Users.hasMany(ReadingStates, {
-    foreignKey: "user_id",
-    onDelete: "CASCADE",
-    onUpdate: "CASCADE",
+    foreignKey: 'user_id',
+    onDelete: 'CASCADE',
+    onUpdate: 'CASCADE',
 });
 ReadingStates.belongsTo(Users, {
-    foreignKey: "user_id",
-    onDelete: "CASCADE",
-    onUpdate: "CASCADE",
+    foreignKey: 'user_id',
+    onDelete: 'CASCADE',
+    onUpdate: 'CASCADE',
 });
 
 Mangas.hasMany(ReadingStates, {
-    foreignKey: "manga_id",
-    onDelete: "CASCADE",
-    onUpdate: "CASCADE",
+    foreignKey: 'manga_id',
+    onDelete: 'CASCADE',
+    onUpdate: 'CASCADE',
 });
 ReadingStates.belongsTo(Mangas, {
-    foreignKey: "manga_id",
-    onDelete: "CASCADE",
-    onUpdate: "CASCADE",
+    foreignKey: 'manga_id',
+    onDelete: 'CASCADE',
+    onUpdate: 'CASCADE',
 });
 
 Chapters.hasMany(ReadingStates, {
-    foreignKey: "last_read_chapter_id",
-    onDelete: "SET NULL",
-    onUpdate: "CASCADE",
+    foreignKey: 'last_read_chapter_id',
+    onDelete: 'SET NULL',
+    onUpdate: 'CASCADE',
 });
 ReadingStates.belongsTo(Chapters, {
-    foreignKey: "last_read_chapter_id",
-    onDelete: "SET NULL",
-    onUpdate: "CASCADE",
+    foreignKey: 'last_read_chapter_id',
+    onDelete: 'SET NULL',
+    onUpdate: 'CASCADE',
 });
 
 Users.hasMany(ChapterProgress, {
-    foreignKey: "user_id",
-    onDelete: "CASCADE",
-    onUpdate: "CASCADE",
+    foreignKey: 'user_id',
+    onDelete: 'CASCADE',
+    onUpdate: 'CASCADE',
 });
 ChapterProgress.belongsTo(Users, {
-    foreignKey: "user_id",
-    onDelete: "CASCADE",
-    onUpdate: "CASCADE",
+    foreignKey: 'user_id',
+    onDelete: 'CASCADE',
+    onUpdate: 'CASCADE',
 });
 
 Chapters.hasMany(ChapterProgress, {
-    foreignKey: "chapter_id",
-    onDelete: "CASCADE",
-    onUpdate: "CASCADE",
+    foreignKey: 'chapter_id',
+    onDelete: 'CASCADE',
+    onUpdate: 'CASCADE',
 });
 ChapterProgress.belongsTo(Chapters, {
-    foreignKey: "chapter_id",
-    onDelete: "CASCADE",
-    onUpdate: "CASCADE",
+    foreignKey: 'chapter_id',
+    onDelete: 'CASCADE',
+    onUpdate: 'CASCADE',
 });
 
 try {
     await sequelize.authenticate();
-    logger.info("Connection has been established successfully.");
+    logger.info('Connection has been established successfully.');
 } catch (error) {
-    logger.error("Unable to connect to the database:", error);
+    logger.error('Unable to connect to the database:', error);
 }
 
 sequelize.sync({ alter: false }).then(() => {
-    logger.info("Tables created or updated.");
+    logger.info('Tables created or updated.');
 });

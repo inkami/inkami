@@ -4,6 +4,7 @@ import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
 import { FC, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, User, UserPlus } from 'lucide-react';
+import { useApiQuery } from '../../../util/rq';
 
 interface UserDisplayProps {
     user: SanitizedUserAttributes;
@@ -75,20 +76,7 @@ const UserManagementSection = () => {
         data: users,
         isLoading: usersLoading,
         error: usersError,
-    } = useQuery<SanitizedUserAttributes[]>({
-        queryKey: ['users'],
-        queryFn: async () => {
-            const res = await fetch('/api/users', {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                credentials: 'include',
-            });
-            if (!res.ok) throw new Error('Network response was not ok');
-            return res.json();
-        },
-    });
+    } = useApiQuery<SanitizedUserAttributes[]>(['users'], '/api/users');
 
     return (
         <section>

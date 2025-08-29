@@ -1,103 +1,139 @@
-import { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
-import { JWT_SECRET } from "../util/env.js";
-import { Users } from "../db/index.js";
-import crypto from "crypto";
+import { Request, Response, NextFunction } from 'express';
+import jwt, { JwtPayload } from 'jsonwebtoken';
+import { JWT_SECRET } from '../util/env.js';
+import { Users } from '../db/index.js';
+import crypto from 'crypto';
+import logger from '../util/logging/logger.js';
 
-const API_KEYS = (process.env.API_KEYS as string)
-    .split(",")
-    .map((key) => key.trim());
+const API_KEYS = (process.env.API_KEYS as string).split(',').map((key) => key.trim());
 
-function verifyJwtAsync(token: string, secret: string): Promise<any> {
+const TOKEN_ISSUER = 'Inkami';
+const TOKEN_AUDIENCE = 'inkami-api';
+
+const JWT_VERIFY_OPTS = {
+    algorithm: 'HS256',
+    issuer: TOKEN_ISSUER,
+    audience: TOKEN_AUDIENCE,
+    clockTolerance: 5, // seconds of skew
+};
+
+type AccessClaims = JwtPayload & {
+    id: string;
+    username?: string;
+    role?: string;
+    token_use?: 'access';
+};
+
+function verifyJwtAsync<T = any>(token: string, secret: string): Promise<T> {
     return new Promise((resolve, reject) => {
-        jwt.verify(token, secret, (err, decoded) => {
+        jwt.verify(token, secret, JWT_VERIFY_OPTS, (err, decoded) => {
             if (err) return reject(err);
-            resolve(decoded);
+            resolve(decoded as T);
         });
     });
+}
+
+/**
+ * Compares two buffers for equality in a timing-safe manner.
+ * @param a The first buffer.
+ * @param b The second buffer.
+ * @returns True if the buffers are equal, false otherwise.
+ */
+function safeEqual(a: Buffer, b: Buffer) {
+    if (a.length !== b.length) {
+        const dummy = crypto.randomBytes(Math.max(a.length, b.length));
+        crypto.timingSafeEqual(
+            Buffer.concat([a, Buffer.alloc(dummy.length - a.length)]),
+            Buffer.concat([dummy, Buffer.alloc(a.length ? 0 : 1)])
+        );
+        return false;
+    }
+    return crypto.timingSafeEqual(a, b);
 }
 
 async function validateOpdsUser(username: string, password: string) {
     const user = await Users.findOne({
         where: { username },
-        attributes: ["id", "username", "role", "opds_password"],
+        attributes: ['id', 'username', 'role', 'opds_password'],
     });
-
     if (!user) return null;
 
-    const storedPassword = user.getDataValue("opds_password");
-
-    const passwordsMatch = crypto.timingSafeEqual(
-        Buffer.from(password),
-        Buffer.from(storedPassword)
-    );
-
+    const storedPassword = user.getDataValue('opds_password') ?? '';
+    const passwordsMatch = safeEqual(Buffer.from(password), Buffer.from(storedPassword));
     if (!passwordsMatch) return null;
 
     return {
-        id: user.getDataValue("id"),
-        username: user.getDataValue("username"),
-        role: user.getDataValue("role"),
+        id: user.getDataValue('id'),
+        username: user.getDataValue('username'),
+        role: user.getDataValue('role'),
     };
 }
 
 export function authenticate(allowBasicAuth: boolean = false) {
     return async (req: Request, res: Response, next: NextFunction) => {
         try {
-            const authHeader = req.headers["authorization"];
-            const bearerToken = authHeader?.startsWith("Bearer ")
-                ? authHeader.split(" ")[1]
-                : null;
+            const authHeader = req.headers['authorization'] ?? '';
+            const apiKeyHeader = req.headers['x-api-key'];
 
-            const cookieToken = (req as any).cookies?.token;
-            const token = bearerToken || cookieToken;
-
-            // API Key authentication
-            if (token && API_KEYS.includes(token)) {
+            // 1) API key auth (from dedicated header)
+            if (typeof apiKeyHeader === 'string' && API_KEYS.includes(apiKeyHeader)) {
                 (req as any).user = {
-                    apiKey: token,
+                    apiKey: apiKeyHeader,
                     id: 0,
-                    username: "apikey",
-                    role: "admin",
+                    username: 'apikey',
+                    role: 'admin',
                 };
                 return next();
             }
 
-            // JWT authentication
-            if (token) {
+            // 2) Bearer access token (prefer header; avoid cookie here to reduce CSRF risk)
+            let accessToken: string | null = null;
+            if (authHeader.startsWith('Bearer ')) {
+                accessToken = authHeader.slice('Bearer '.length).trim();
+            } else {
+                const cookieToken = (req as any).cookies?.token as string | undefined;
+                accessToken = cookieToken ?? null;
+            }
+
+            if (accessToken) {
                 try {
-                    const decoded = await verifyJwtAsync(token, JWT_SECRET);
+                    const decoded = await verifyJwtAsync<AccessClaims>(accessToken, JWT_SECRET);
+
+                    if (decoded.token_use && decoded.token_use !== 'access') {
+                        return res.sendStatus(403);
+                    }
+
                     (req as any).user = decoded;
                     return next();
-                } catch {
-                    return res.sendStatus(403);
+                } catch (err) {
+                    const message = err instanceof Error ? err.message : 'Unknown error';
+                    logger.warn('JWT verification error:', message);
+                    return res.sendStatus(401);
                 }
             }
 
-            // Basic authentication for OPDS
-            if (allowBasicAuth && authHeader?.startsWith("Basic ")) {
-                const base64Credentials = authHeader.split(" ")[1];
-                const credentials = Buffer.from(
-                    base64Credentials,
-                    "base64"
-                ).toString("ascii");
-                const [username, password] = credentials.split(":");
+            // 3) Optional Basic auth (OPDS endpoints only)
+            if (allowBasicAuth && authHeader.startsWith('Basic ')) {
+                const base64Credentials = authHeader.slice('Basic '.length).trim();
+                const ascii = Buffer.from(base64Credentials, 'base64').toString('ascii');
+                const sep = ascii.indexOf(':');
+                const username = sep >= 0 ? ascii.slice(0, sep) : '';
+                const password = sep >= 0 ? ascii.slice(sep + 1) : '';
 
                 const user = await validateOpdsUser(username, password);
-
                 if (!user) {
-                    res.setHeader("WWW-Authenticate", 'Basic realm="OPDS"');
+                    res.setHeader('WWW-Authenticate', 'Basic realm="OPDS"');
                     return res.sendStatus(401);
                 }
-
                 (req as any).user = user;
                 return next();
             }
 
+            // No credentials
             return res.sendStatus(401);
         } catch (err) {
-            console.error("Authentication error:", err);
-            return res.status(500).json({ error: "Internal Server Error" });
+            console.error('Authentication error:', err);
+            return res.status(500).json({ error: 'Internal Server Error' });
         }
     };
 }

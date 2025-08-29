@@ -11,42 +11,19 @@ import { CircleQuestionMark } from 'lucide-react';
 import Page from '../Page';
 import { ContinueReadingData } from '../../../../common/interfaces/ContinueReadingData';
 import ContinueReadingSection from './ContinueReadingSection';
+import { useApiQuery } from '../../../util/rq';
 
 function Main() {
-    const { data, isLoading, error } = useQuery<MangaWithChapterCount[]>({
-        queryKey: ['mangas'],
-        queryFn: async () => {
-            const res = await fetch('/api/mangas', {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                credentials: 'include',
-            });
-            if (!res.ok) throw new Error('Network response was not ok');
-            return res.json();
-        },
-    });
+    const { data, isLoading, error } = useApiQuery<MangaWithChapterCount[]>(
+        ['mangas'],
+        '/api/mangas'
+    );
 
     const {
         data: continueData,
         isLoading: continueLoading,
         error: continueError,
-    } = useQuery<ContinueReadingData[]>({
-        queryKey: ['continueReading'],
-        queryFn: async () => {
-            const res = await fetch('/api/reading/continueReading', {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                credentials: 'include',
-            });
-            if (res.status === 404) return [];
-            if (!res.ok) throw new Error('Network response was not ok');
-            return res.json();
-        },
-    });
+    } = useApiQuery<ContinueReadingData[]>(['continueReading'], '/api/reading/continueReading');
 
     const [status, setStatus] = useState('all');
     const [sortBy, setSortBy] = useState('title');

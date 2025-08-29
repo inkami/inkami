@@ -1,140 +1,293 @@
-import express from "express";
-import { Users } from "../db/index.js";
-import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
-import { JWT_SECRET } from "../util/env.js";
-import logger from "../util/logging/logger.js";
-import crypto from "crypto";
+import express from 'express';
+import { RefreshTokens, sequelize, Users } from '../db/index.js';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import { JWT_SECRET } from '../util/env.js';
+import logger from '../util/logging/logger.js';
+import crypto from 'crypto';
 
 const authRouter = express.Router();
 
-export function generateOpdsPassword(): string {
-    return crypto.randomBytes(16).toString("hex");
+function makeOpaqueToken(bytes: number = 32) {
+    return crypto.randomBytes(bytes).toString('base64url');
 }
 
-authRouter.get("/login", async (req, res, next) => {
+function sha256(str: string) {
+    return crypto.createHash('sha256').update(str).digest('hex');
+}
+
+export function generateOpdsPassword(): string {
+    return crypto.randomBytes(16).toString('hex');
+}
+
+const ACCESS_TTL_SECONDS = 10 * 60;
+const REFRESH_TTL_DAYS = 45;
+
+const TOKEN_ISSUER = 'Inkami';
+const TOKEN_AUDIENCE = 'inkami-api';
+
+const SECURE_COOKIE = false;
+
+authRouter.get('/login', async (req, res, next) => {
     try {
         if (req.cookies.token) {
             const decoded = jwt.verify(req.cookies.token, JWT_SECRET);
-            if (decoded) return res.redirect("/");
+            if (decoded) return res.redirect('/');
         }
 
         const firstUser = await Users.findOne();
-        if (!firstUser) return res.redirect("/register");
+        if (!firstUser) return res.redirect('/register');
 
         next();
     } catch (error) {
-        logger.error("Error in login route:", error);
+        logger.error('Error in login route:', error);
         next(error);
     }
 });
 
-authRouter.post("/login", async (req, res) => {
+authRouter.post('/login', async (req, res) => {
     const { username, password } = req.body;
 
     try {
         if (!username || !password) {
             return res.status(400).json({
-                error: "Username and password are required",
+                error: 'Username and password are required',
             });
         }
 
         const user = await Users.findOne({
             where: { username },
-            attributes: [
-                "id",
-                "username",
-                "password",
-                "role",
-                "profile_picture",
-            ],
+            attributes: ['id', 'username', 'password', 'role', 'profile_picture'],
         });
 
         if (!user) {
-            return res.status(401).json({ error: "Unknown user" });
+            return res.status(401).json({ error: 'Unknown user' });
         }
 
-        const pwdMatch = await bcrypt.compare(
-            password,
-            user.getDataValue("password")
-        );
+        const pwdMatch = await bcrypt.compare(password, user.getDataValue('password'));
         if (!pwdMatch) {
-            return res.status(401).json({ error: "Invalid password" });
+            return res.status(401).json({ error: 'Invalid password' });
         }
 
-        const token = jwt.sign(
+        const accessToken = jwt.sign(
             {
-                id: user.getDataValue("id"),
-                username: user.getDataValue("username"),
-                role: user.getDataValue("role"),
-                profile_picture: user.getDataValue("profile_picture"),
+                id: user.getDataValue('id'),
+                username: user.getDataValue('username'),
+                role: user.getDataValue('role'),
+                profile_picture: user.getDataValue('profile_picture'),
             },
             JWT_SECRET,
-            { expiresIn: "30d" }
+            {
+                expiresIn: ACCESS_TTL_SECONDS,
+                issuer: TOKEN_ISSUER,
+                audience: TOKEN_AUDIENCE,
+                algorithm: 'HS256',
+            }
         );
 
-        res.cookie("token", token, {
-            httpOnly: true,
-            secure: false,
-            sameSite: "lax",
-            maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+        const rtPlain = makeOpaqueToken(32);
+        const rtHash = sha256(rtPlain);
+
+        const now = new Date();
+        const expiresAt = new Date(now.getTime() + REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000);
+
+        const rtRecord = await RefreshTokens.create({
+            user_id: user.getDataValue('id'),
+            token_hash: rtHash,
+            issued_at: now,
+            expires_at: expiresAt,
+            user_agent: req.headers['user-agent'] || '',
+            ip: req.ip || '',
+            parent_id: null,
+            child_id: null,
+            consumed_at: null,
+            revoked_at: null,
         });
 
-        return res.json({ message: "Login successful" });
+        res.cookie('token', accessToken, {
+            httpOnly: true,
+            secure: SECURE_COOKIE,
+            sameSite: 'lax',
+            maxAge: ACCESS_TTL_SECONDS * 1000,
+        });
+
+        res.cookie('refreshToken', rtPlain, {
+            httpOnly: true,
+            secure: SECURE_COOKIE,
+            sameSite: 'lax',
+            maxAge: REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000,
+            path: '/auth/refresh',
+        });
+
+        return res.json({ message: 'Login successful' });
     } catch (error) {
-        logger.error("Login error:", error);
-        return res.status(500).json({ error: "Internal server error" });
+        logger.error('Login error:', error);
+        return res.status(500).json({ error: 'Internal server error' });
     }
 });
 
-authRouter.get("/logout", (req, res) => {
-    res.clearCookie("token", {
+authRouter.post('/auth/refresh', async (req, res) => {
+    const rtPlain = req.cookies?.refreshToken;
+    if (!rtPlain) return res.status(401).json({ error: 'Missing refresh token' });
+
+    const rtHash = sha256(rtPlain);
+    const rt = await RefreshTokens.findOne({ where: { token_hash: rtHash } });
+
+    if (!rt) return res.status(401).json({ error: 'Invalid refresh token' });
+
+    const now = new Date();
+    if (rt.getDataValue('expires_at') <= now || rt.getDataValue('revoked_at')) {
+        return res.status(401).json({ error: 'Refresh token expired or revoked' });
+    }
+
+    if (rt.getDataValue('consumed_at')) {
+        await revokeTokenFamily(rt.getDataValue('id'));
+        res.clearCookie('refreshToken');
+        return res.status(401).json({ error: 'Refresh token reuse detected' });
+    }
+
+    const newRtPlain = makeOpaqueToken(32);
+    const newRtHash = sha256(newRtPlain);
+    const newExpiresAt = new Date(now.getTime() + REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000);
+
+    const t = await sequelize.transaction();
+    try {
+        await rt.update({ consumed_at: now }, { transaction: t });
+        const newRt = (
+            await RefreshTokens.create(
+                {
+                    user_id: rt.getDataValue('user_id'),
+                    token_hash: newRtHash,
+                    issued_at: now,
+                    expires_at: newExpiresAt,
+                    user_agent: req.headers['user-agent'] || '',
+                    ip: req.ip || '',
+                    parent_id: rt.getDataValue('id'),
+                    child_id: null,
+                    consumed_at: null,
+                    revoked_at: null,
+                },
+                { transaction: t }
+            )
+        )?.toJSON();
+        await rt.update({ child_id: newRt.id }, { transaction: t });
+        await t.commit();
+
+        const user = await Users.findOne({
+            where: { id: rt.getDataValue('user_id') },
+            attributes: ['id', 'username', 'role', 'profile_picture'],
+        });
+
+        if (!user) {
+            logger.error('User not found:', rt.getDataValue('user_id'));
+            return res.status(401).json({ error: 'Invalid user' });
+        }
+
+        const accessToken = jwt.sign(
+            {
+                id: user.getDataValue('id'),
+                username: user.getDataValue('username'),
+                role: user.getDataValue('role'),
+                profile_picture: user.getDataValue('profile_picture'),
+            },
+            JWT_SECRET,
+            {
+                expiresIn: ACCESS_TTL_SECONDS,
+                issuer: TOKEN_ISSUER,
+                audience: TOKEN_AUDIENCE,
+                algorithm: 'HS256',
+            }
+        );
+
+        res.cookie('token', accessToken, {
+            httpOnly: true,
+            secure: SECURE_COOKIE,
+            sameSite: 'lax',
+            maxAge: ACCESS_TTL_SECONDS * 1000,
+        });
+        res.cookie('refreshToken', newRtPlain, {
+            httpOnly: true,
+            secure: SECURE_COOKIE,
+            sameSite: 'lax',
+            maxAge: REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000,
+            path: '/auth/refresh',
+        });
+
+        return res.json({ message: 'Refreshed' });
+    } catch (e) {
+        await t.rollback();
+        logger.error('Refresh error:', e);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+async function revokeTokenFamily(tokenId: number) {
+    let current = (await RefreshTokens.findByPk(tokenId))?.toJSON();
+    const now = new Date();
+    while (current) {
+        if (!current.revoked_at) {
+            await RefreshTokens.update({ revoked_at: now }, { where: { id: current.id } });
+        }
+        if (!current.child_id) break;
+        current = (await RefreshTokens.findByPk(current.child_id))?.toJSON();
+    }
+}
+
+authRouter.get('/logout', async (req, res) => {
+    const rtPlain = req.cookies?.refreshToken;
+    if (rtPlain) {
+        const rtHash = sha256(rtPlain);
+        const rt = await RefreshTokens.findOne({ where: { token_hash: rtHash } });
+        if (rt && !rt.getDataValue('revoked_at')) await rt.update({ revoked_at: new Date() });
+    }
+    res.clearCookie('token', {
         httpOnly: true,
-        secure: false,
-        sameSite: "lax",
+        secure: SECURE_COOKIE,
+        sameSite: 'lax',
     });
-    return res.redirect("/login");
+    res.clearCookie('refreshToken', {
+        httpOnly: true,
+        secure: SECURE_COOKIE,
+        sameSite: 'lax',
+    });
+    res.redirect('/login');
 });
 
 // Register route should only work if there are no users yet to create first admin user
-authRouter.post("/register", async (req, res) => {
+authRouter.post('/register', async (req, res) => {
     const firstUser = await Users.findOne();
 
     if (firstUser) {
-        return res.status(400).json({ error: "A user already exists." });
+        return res.status(400).json({ error: 'A user already exists.' });
     }
 
     const { username, password, repeatPassword } = req.body;
 
     if (!username || !password || !repeatPassword) {
-        return res.status(400).json({ error: "All fields are required." });
+        return res.status(400).json({ error: 'All fields are required.' });
     }
 
     if (password !== repeatPassword) {
-        return res.status(400).json({ error: "Passwords do not match." });
+        return res.status(400).json({ error: 'Passwords do not match.' });
     }
 
     if (!/^[a-zA-Z0-9_]+$/.test(username)) {
         return res.status(400).json({
-            error: "Username can only contain alphanumeric characters and underscores.",
+            error: 'Username can only contain alphanumeric characters and underscores.',
         });
     }
 
     if (username.length < 1) {
-        return res
-            .status(400)
-            .json({ error: "Username must be at least 1 character long." });
+        return res.status(400).json({ error: 'Username must be at least 1 character long.' });
     }
 
     if (password.length < 3) {
-        return res
-            .status(400)
-            .json({ error: "Password must be at least 3 characters long." });
+        return res.status(400).json({ error: 'Password must be at least 3 characters long.' });
     }
 
     const existingUser = await Users.findOne({ where: { username } });
     if (existingUser) {
-        return res.status(400).json({ error: "Username already exists." });
+        return res.status(400).json({ error: 'Username already exists.' });
     }
 
     try {
@@ -146,19 +299,19 @@ authRouter.post("/register", async (req, res) => {
             username,
             password: hashedPassword,
             opds_password: opdsPassword,
-            role: "admin",
+            role: 'admin',
         });
 
         return res.status(201).json({
-            message: "User registered successfully.",
+            message: 'User registered successfully.',
             user: {
-                id: newUser.getDataValue("id"),
-                username: newUser.getDataValue("username"),
+                id: newUser.getDataValue('id'),
+                username: newUser.getDataValue('username'),
             },
         });
     } catch (error) {
-        logger.error("Error creating user:", error);
-        return res.status(500).json({ error: "Internal server error." });
+        logger.error('Error creating user:', error);
+        return res.status(500).json({ error: 'Internal server error.' });
     }
 });
 

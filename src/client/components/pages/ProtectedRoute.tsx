@@ -1,15 +1,13 @@
-import { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Navigate } from "react-router";
+import { ReactNode, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Navigate } from 'react-router';
+import { apiFetch } from '../../auth/apiFetch';
+import { Loader2 } from 'lucide-react';
 
 const fetchMe = async () => {
-    const res = await fetch("/api/users/me", {
-        credentials: "include",
-    });
-    if (!res.ok) {
-        throw new Error("Not authenticated");
-    }
-    return res.json();
+    const data = await apiFetch<any>('/api/users/me');
+    if (!data) throw new Error('Not authenticated');
+    return data;
 };
 
 interface ProtectedRouteProps {
@@ -24,13 +22,28 @@ export default function ProtectedRoute({
     requiredRole,
 }: ProtectedRouteProps) {
     const { data, isLoading, isError } = useQuery({
-        queryKey: ["me"],
+        queryKey: ['me'],
         queryFn: fetchMe,
-        retry: false,
+        retry: 1,
+        refetchInterval: 5000000,
     });
 
+    const [showSpinner, setShowSpinner] = useState(false);
+
+    useEffect(() => {
+        let timer = setTimeout(() => {
+            setShowSpinner(true);
+        }, 500);
+
+        return () => clearTimeout(timer);
+    }, [isLoading]);
+
     if (isLoading) {
-        return <div></div>;
+        return (
+            <div className="flex items-center justify-center h-full w-full">
+                {showSpinner && <Loader2 className="animate-spin h-8 w-8" />}
+            </div>
+        );
     }
 
     if (isError || !data) {
