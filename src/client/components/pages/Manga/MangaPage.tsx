@@ -25,7 +25,7 @@ const MangaPage = () => {
         data: mangaData,
         isLoading: mangaDataLoading,
         error: mangaDataError,
-    } = useApiQuery<MangaWithChapterCount>(['manga', mangaid], '/api/mangas/');
+    } = useApiQuery<MangaWithChapterCount>(['manga', mangaid], '/api/mangas/' + mangaid);
 
     const {
         data: mangaChapters,

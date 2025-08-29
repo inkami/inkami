@@ -21,8 +21,8 @@ export async function apiFetch<T>(
 
     if (res.status !== 401) {
         if (!res.ok) {
-            const text = await res.text().catch(() => '');
-            throw new Error(text || res.statusText);
+            const text = await res.json().catch(() => '');
+            throw new Error(text?.error || res.statusText);
         }
         return (await parseBody<T>(res))!;
     }
@@ -47,8 +47,8 @@ export async function apiFetch<T>(
     });
 
     if (!res2.ok) {
-        const text = await res2.text().catch(() => '');
-        throw new Error(text || res2.statusText);
+        const text = await res.json().catch(() => '');
+        throw new Error(text?.error || res.statusText);
     }
 
     return (await parseBody<T>(res2))!;
