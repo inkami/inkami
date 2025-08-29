@@ -1,6 +1,6 @@
-import { User } from 'lucide-react';
 import { Link } from 'react-router';
 import { useCurrentUser } from '../../hooks/useCurrentUser';
+import ProfilePicture from '../common/ProfilePicture';
 
 const Header = () => {
     const { data: user, isLoading, isError } = useCurrentUser();
@@ -23,17 +23,11 @@ const Header = () => {
                         {user && !isLoading && !isError ? (
                             <Link to="/dashboard" className="flex items-center gap-3 text-base">
                                 {user.username || 'User'}
-                                {user.profile_picture ? (
-                                    <img
-                                        src={user.profile_picture}
-                                        alt="Profile"
-                                        className="w-8 h-8 rounded-full"
-                                    />
-                                ) : (
-                                    <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center">
-                                        <User className="text-gray-600 w-5 h-5" />
-                                    </div>
-                                )}
+                                <ProfilePicture
+                                    profile_picture={user.profile_picture}
+                                    username={user.username}
+                                    height={8}
+                                />
                             </Link>
                         ) : (
                             <Link to="/login" className="text-lg font-semibold hover:underline">

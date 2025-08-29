@@ -5,13 +5,15 @@ import { LoadingDisplay } from '../../common/LoadingDisplay';
 import Header from '../../layout/Header';
 import { ReactNode, useState } from 'react';
 import UserManagementSection from './UserManagementSection';
+import ActivitySection from './ActivitySection';
+import ProfilePicture from '../../common/ProfilePicture';
 
 type Tab =
     | 'user_general'
     | 'user_api_keys'
-    | 'user_activity'
     | 'server_settings'
     | 'server_users'
+    | 'server_activity'
     | 'server_stats';
 
 interface TabEntry {
@@ -60,15 +62,6 @@ const DashboardPage = () => {
                 </>
             ),
         },
-        {
-            id: 'user_activity',
-            label: (
-                <>
-                    <Activity />
-                    Activity
-                </>
-            ),
-        },
     ];
 
     const serverTabs: TabEntry[] = [
@@ -91,6 +84,15 @@ const DashboardPage = () => {
             ),
         },
         {
+            id: 'server_activity',
+            label: (
+                <>
+                    <Activity />
+                    Activity
+                </>
+            ),
+        },
+        {
             id: 'server_stats',
             label: (
                 <>
@@ -107,17 +109,11 @@ const DashboardPage = () => {
             <div className="flex flex-col md:flex-row gap-12 mb-6">
                 <nav className="flex flex-col gap-3 w-full md:w-min md:min-w-50">
                     <div className="flex items-center gap-3 pb-3 border-b-2 border-border">
-                        {user.profile_picture ? (
-                            <img
-                                src={user.profile_picture}
-                                alt="Profile"
-                                className="w-8 h-8 rounded-full"
-                            />
-                        ) : (
-                            <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center">
-                                <User className="text-gray-600 w-5 h-5" />
-                            </div>
-                        )}
+                        <ProfilePicture
+                            profile_picture={user.profile_picture}
+                            username={user.username}
+                            height={8}
+                        />
                         {user.username || 'User'}
                     </div>
                     <div className="flex flex-col gap-2">
@@ -171,11 +167,6 @@ const DashboardPage = () => {
                             API Keys
                         </h2>
                     )}
-                    {selectedTab === 'user_activity' && (
-                        <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 border-border w-full">
-                            Activity
-                        </h2>
-                    )}
                     {selectedTab === 'server_settings' && user.role === 'admin' && (
                         <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 border-border w-full">
                             Settings
@@ -183,6 +174,9 @@ const DashboardPage = () => {
                     )}
                     {selectedTab === 'server_users' && user.role === 'admin' && (
                         <UserManagementSection />
+                    )}
+                    {selectedTab === 'server_activity' && user.role === 'admin' && (
+                        <ActivitySection />
                     )}
                     {selectedTab === 'server_stats' && user.role === 'admin' && (
                         <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 border-border w-full">

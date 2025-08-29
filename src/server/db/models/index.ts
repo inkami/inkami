@@ -89,5 +89,19 @@ export function initModels(sequelize: Sequelize): DbModels {
         onUpdate: 'CASCADE',
     });
 
+    Activities.belongsTo(Users, {
+        foreignKey: 'user_id',
+        as: 'user',
+        onDelete: 'SET NULL',
+        onUpdate: 'CASCADE',
+    });
+
+    Users.hasMany(Activities, {
+        foreignKey: 'user_id',
+        as: 'activities',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+    });
+
     return { Mangas, Chapters, Users, RefreshTokens, ReadingStates, ChapterProgress, Activities };
 }

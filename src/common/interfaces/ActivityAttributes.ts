@@ -43,3 +43,11 @@ export interface ActivityAttributes {
     created_at: Date;
     updated_at: Date;
 }
+
+export interface ActivityAttributesWithUser extends ActivityAttributes {
+    user: {
+        id: number;
+        username: string;
+        profile_picture: string | null;
+    };
+}

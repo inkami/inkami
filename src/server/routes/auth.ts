@@ -74,7 +74,6 @@ authRouter.post('/login', async (req, res) => {
                 name: `Failed login attempt for user ${username}`,
                 overview: `IP Address: ${ipAddress}`,
                 type: 'AuthenticationFail',
-                userId: (req as any).user.id,
             });
             return res.status(401).json({ error: 'Invalid password' });
         }
