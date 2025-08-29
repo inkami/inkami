@@ -2,7 +2,7 @@
 
 An open source manga server and reader.
 
-## Table of Content
+## Table of Contents
 
 -   [OPDS Support](#opds-support)
     -   [Authentication](#authentication)
