@@ -1,6 +1,5 @@
 import express, { Request, Response } from 'express';
 import { authenticate } from '../middleware/authenticateToken.js';
-import { Users } from '../db/index.js';
 import { sanitizeUser, UserRoles } from '../../common/interfaces/UserAttributes.js';
 import { body, validationResult } from 'express-validator';
 import { ContentRatings } from '../../common/interfaces/MangaAttributes.js';
@@ -8,6 +7,7 @@ import logger from '../util/logging/logger.js';
 import { requireRole } from '../middleware/requireRole.js';
 import bcrypt from 'bcrypt';
 import { generateOpdsPassword } from './auth.js';
+import { db } from '../db/initDatabase.js';
 
 const userRouter = express.Router();
 
@@ -25,7 +25,7 @@ userRouter.get('/me', authenticate(), async (req: Request, res: Response) => {
 
 userRouter.get('/', authenticate(), requireRole('admin'), async (req: Request, res: Response) => {
     try {
-        const users = await Users.findAll();
+        const users = await db.Users.findAll();
 
         const sanitizedUsers = users.map((user) => sanitizeUser(user.toJSON()));
 
@@ -49,7 +49,7 @@ userRouter.get('/:id', authenticate(), async (req: Request, res: Response) => {
             return res.status(403).json({ error: 'Forbidden' });
         }
 
-        const userData = await Users.findOne({
+        const userData = await db.Users.findOne({
             where: { id },
         });
 
@@ -117,7 +117,7 @@ userRouter.post(
                 });
             }
 
-            const existingUser = await Users.findOne({
+            const existingUser = await db.Users.findOne({
                 where: { username },
             });
 
@@ -129,7 +129,7 @@ userRouter.post(
 
             const opdsPassword = generateOpdsPassword();
 
-            const newUser = await Users.create({
+            const newUser = await db.Users.create({
                 username,
                 password: hashedPassword,
                 opds_password: opdsPassword,
@@ -195,7 +195,7 @@ userRouter.patch(
             if (role) updateData.role = role;
             if (max_content_rating) updateData.max_content_rating = max_content_rating;
 
-            const [updatedCount, updatedUsers] = await Users.update(updateData, {
+            const [updatedCount, updatedUsers] = await db.Users.update(updateData, {
                 where: { id },
                 returning: true,
             });
@@ -239,7 +239,7 @@ userRouter.delete(
                 return res.status(400).json({ error: 'Cannot delete self' });
             }
 
-            const deletedCount = await Users.destroy({
+            const deletedCount = await db.Users.destroy({
                 where: { id },
             });
 

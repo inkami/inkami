@@ -1,9 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt, { JwtPayload } from 'jsonwebtoken';
 import { JWT_SECRET } from '../util/env.js';
-import { Users } from '../db/index.js';
 import crypto from 'crypto';
 import logger from '../util/logging/logger.js';
+import { db } from '../db/initDatabase.js';
 
 const API_KEYS = (process.env.API_KEYS as string).split(',').map((key) => key.trim());
 
@@ -52,7 +52,7 @@ function safeEqual(a: Buffer, b: Buffer) {
 }
 
 async function validateOpdsUser(username: string, password: string) {
-    const user = await Users.findOne({
+    const user = await db.Users.findOne({
         where: { username },
         attributes: ['id', 'username', 'role', 'opds_password'],
     });

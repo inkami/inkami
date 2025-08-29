@@ -1,13 +1,10 @@
-import pLimit from "p-limit";
-import { ContentRating } from "../../common/interfaces/MangaAttributes.js";
-import { sequelize, Mangas, Chapters } from "../db/index.js";
-import logger from "../util/logging/logger.js";
-import {
-    ScannedChapter,
-    ScannedLibrary,
-    ScannedManga,
-} from "./libraryScanner.js";
-import { fetchMetadata, MangaMetadata } from "./metadataFetcher.js";
+import pLimit from 'p-limit';
+import { ContentRating } from '../../common/interfaces/MangaAttributes.js';
+import logger from '../util/logging/logger.js';
+import { ScannedChapter, ScannedLibrary, ScannedManga } from './libraryScanner.js';
+import { fetchMetadata, MangaMetadata } from './metadataFetcher.js';
+import { sequelize } from '../db/sequelize.js';
+import { db } from '../db/initDatabase.js';
 
 type FetchAllResult = {
     manga: ScannedManga;
@@ -19,14 +16,8 @@ type FetchAllResult = {
  * @param scannedLibrary The scanned library object containing manga and chapters to save.
  * @param concurrency The number of concurrent operations to perform when fetching metadata.
  */
-export async function saveScannedLibrary(
-    scannedLibrary: ScannedLibrary,
-    concurrency: number = 5
-) {
-    const mangaMetadataResults = await fetchAllMetadata(
-        scannedLibrary.mangas,
-        concurrency
-    );
+export async function saveScannedLibrary(scannedLibrary: ScannedLibrary, concurrency: number = 5) {
+    const mangaMetadataResults = await fetchAllMetadata(scannedLibrary.mangas, concurrency);
 
     await saveMangasAndChapters(mangaMetadataResults);
 }
@@ -62,22 +53,14 @@ async function saveMangasAndChapters(mangaMetadataResults: FetchAllResult) {
 
     try {
         for (const { manga, metadata } of mangaMetadataResults) {
-            const existingManga = await findOrCreateManga(
-                manga,
-                metadata,
-                transaction
-            );
-            await saveChapters(
-                manga.chapters,
-                existingManga.getDataValue("id"),
-                transaction
-            );
+            const existingManga = await findOrCreateManga(manga, metadata, transaction);
+            await saveChapters(manga.chapters, existingManga.getDataValue('id'), transaction);
         }
 
         await transaction.commit();
     } catch (error) {
         await transaction.rollback();
-        logger.error("Error saving scanned library:", error);
+        logger.error('Error saving scanned library:', error);
         throw error;
     }
 }
@@ -93,20 +76,20 @@ async function findOrCreateManga(
     metadata: MangaMetadata | null,
     transaction: any
 ) {
-    let existingManga = await Mangas.findOne({
+    let existingManga = await db.Mangas.findOne({
         where: { title: manga.name },
         transaction,
     });
 
     if (!existingManga) {
-        existingManga = await Mangas.create(
+        existingManga = await db.Mangas.create(
             {
                 title: manga.name,
                 cover: manga.coverPath,
                 author: metadata?.author || null,
                 artist: metadata?.artist || null,
                 description: metadata?.description || null,
-                tags: metadata?.tags?.join(",") || null,
+                tags: metadata?.tags?.join(',') || null,
                 status: metadata?.status || null,
                 content_rating: metadata?.contentRating || null,
                 nsfw: isContentRatingNSFW(metadata?.contentRating),
@@ -124,22 +107,16 @@ async function findOrCreateManga(
  * @param mangaId The ID of the manga to which the chapters belong.
  * @param transaction The database transaction to use for the operation.
  */
-async function saveChapters(
-    chapters: ScannedChapter[],
-    mangaId: number,
-    transaction: any
-) {
+async function saveChapters(chapters: ScannedChapter[], mangaId: number, transaction: any) {
     for (const chapter of chapters) {
-        const existingChapter = await Chapters.findOne({
+        const existingChapter = await db.Chapters.findOne({
             where: { file_path: chapter.path },
             transaction,
         });
 
         if (!existingChapter) {
             if (isNaN(chapter.chapterNumber)) {
-                logger.warn(
-                    `Skipping chapter with non-numeric chapter number: ${chapter.name}`
-                );
+                logger.warn(`Skipping chapter with non-numeric chapter number: ${chapter.name}`);
                 continue;
             }
 
@@ -147,7 +124,7 @@ async function saveChapters(
                 ? `Vol. ${chapter.volumeNumber} Ch. ${chapter.chapterNumber}`
                 : `Ch. ${chapter.chapterNumber}`;
 
-            await Chapters.create(
+            await db.Chapters.create(
                 {
                     manga_id: mangaId,
                     volume_number: chapter.volumeNumber ?? null,
@@ -168,10 +145,7 @@ async function saveChapters(
  * @param mangaId The ID of the manga to which the chapters belong.
  * @param chapters The array of scanned chapters to save.
  */
-export async function saveMangaChapters(
-    mangaId: number,
-    chapters: ScannedChapter[]
-) {
+export async function saveMangaChapters(mangaId: number, chapters: ScannedChapter[]) {
     const transaction = await sequelize.transaction();
 
     try {
@@ -180,12 +154,12 @@ export async function saveMangaChapters(
         await transaction.commit();
     } catch (error) {
         await transaction.rollback();
-        logger.error("Error saving manga chapters:", error);
+        logger.error('Error saving manga chapters:', error);
         throw error;
     }
 }
 
 function isContentRatingNSFW(contentRating?: ContentRating | null): boolean {
     if (!contentRating) return false;
-    return contentRating === "pornographic" || contentRating === "erotica";
+    return contentRating === 'pornographic' || contentRating === 'erotica';
 }

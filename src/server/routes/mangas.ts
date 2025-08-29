@@ -1,11 +1,11 @@
 import express, { Request, Response } from 'express';
-import { ChapterProgress, Chapters, Mangas } from '../db/index.js';
 import logger from '../util/logging/logger.js';
 import { col, fn } from 'sequelize';
 import { body, validationResult } from 'express-validator';
 import { authenticate } from '../middleware/authenticateToken.js';
 import { requireRole } from '../middleware/requireRole.js';
 import cache from '../util/cache.js';
+import { db } from '../db/initDatabase.js';
 
 const router = express.Router();
 
@@ -17,13 +17,13 @@ router.get('/', async (req, res) => {
         const cachedData = cache.get(cacheKey);
         if (cachedData) return res.json(cachedData);
 
-        const mangas = await Mangas.findAll({
+        const mangas = await db.Mangas.findAll({
             attributes: {
                 include: [[fn('COUNT', col('Chapters.id')), 'chapterCount']],
             },
             include: [
                 {
-                    model: Chapters,
+                    model: db.Chapters,
                     attributes: [],
                 },
             ],
@@ -46,12 +46,12 @@ router.get('/:mangaId', async (req, res) => {
         const cachedData = cache.get(cacheKey);
         if (cachedData) return res.json(cachedData);
 
-        const manga = await Mangas.findByPk(mangaId);
+        const manga = await db.Mangas.findByPk(mangaId);
         if (!manga) {
             return res.status(404).json({ error: 'Manga not found' });
         }
 
-        const chapterCount = await Chapters.count({
+        const chapterCount = await db.Chapters.count({
             where: { manga_id: mangaId },
         });
 
@@ -92,7 +92,7 @@ router.patch(
             }
 
             const mangaId = req.params.mangaId;
-            const manga = await Mangas.findByPk(mangaId);
+            const manga = await db.Mangas.findByPk(mangaId);
             if (!manga) {
                 return res.status(404).json({ error: 'Manga not found' });
             }
@@ -150,12 +150,12 @@ router.patch(
 router.delete('/:mangaId', requireRole('admin'), async (req, res) => {
     try {
         const mangaId = req.params.mangaId;
-        const manga = await Mangas.findByPk(mangaId);
+        const manga = await db.Mangas.findByPk(mangaId);
         if (!manga) return res.status(404).json({ error: 'Manga not found' });
         const mangaTitle = manga.getDataValue('title');
 
-        await Chapters.destroy({ where: { manga_id: mangaId } });
-        await Mangas.destroy({ where: { id: mangaId } });
+        await db.Chapters.destroy({ where: { manga_id: mangaId } });
+        await db.Mangas.destroy({ where: { id: mangaId } });
 
         logger.info(
             `${(req as any).user.username} (${
@@ -178,12 +178,12 @@ router.get('/:mangaId/chapters', async (req: Request, res: Response) => {
         const mangaId = req.params.mangaId;
         const userId = (req as any).user.id;
 
-        const chapters = await Chapters.findAll({
+        const chapters = await db.Chapters.findAll({
             where: { manga_id: mangaId },
             order: [['chapter_number', 'ASC']],
             include: [
                 {
-                    model: ChapterProgress,
+                    model: db.ChapterProgress,
                     where: { user_id: userId },
                     required: false,
                     attributes: ['current_page'],

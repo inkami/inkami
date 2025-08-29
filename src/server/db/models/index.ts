@@ -1,0 +1,90 @@
+import type { Sequelize, ModelStatic, Model } from 'sequelize';
+
+import { defineManga } from './Mangas.js';
+import { defineChapter } from './Chapters.js';
+import { defineUser } from './Users.js';
+import { defineRefreshToken } from './RefreshTokens.js';
+import { defineReadingState } from './ReadingStates.js';
+import { defineChapterProgress } from './ChapterProgress.js';
+
+export type DbModels = {
+    Mangas: ModelStatic<Model>;
+    Chapters: ModelStatic<Model>;
+    Users: ModelStatic<Model>;
+    RefreshTokens: ModelStatic<Model>;
+    ReadingStates: ModelStatic<Model>;
+    ChapterProgress: ModelStatic<Model>;
+};
+
+export function initModels(sequelize: Sequelize): DbModels {
+    const Mangas = defineManga(sequelize);
+    const Chapters = defineChapter(sequelize);
+    const Users = defineUser(sequelize);
+    const RefreshTokens = defineRefreshToken(sequelize);
+    const ReadingStates = defineReadingState(sequelize);
+    const ChapterProgress = defineChapterProgress(sequelize);
+
+    Mangas.hasMany(Chapters, { foreignKey: 'manga_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Chapters.belongsTo(Mangas, {
+        foreignKey: 'manga_id',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+    });
+
+    Users.hasMany(ReadingStates, {
+        foreignKey: 'user_id',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+    });
+    ReadingStates.belongsTo(Users, {
+        foreignKey: 'user_id',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+    });
+
+    Mangas.hasMany(ReadingStates, {
+        foreignKey: 'manga_id',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+    });
+    ReadingStates.belongsTo(Mangas, {
+        foreignKey: 'manga_id',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+    });
+
+    Chapters.hasMany(ReadingStates, {
+        foreignKey: 'last_read_chapter_id',
+        onDelete: 'SET NULL',
+        onUpdate: 'CASCADE',
+    });
+    ReadingStates.belongsTo(Chapters, {
+        foreignKey: 'last_read_chapter_id',
+        onDelete: 'SET NULL',
+        onUpdate: 'CASCADE',
+    });
+
+    Users.hasMany(ChapterProgress, {
+        foreignKey: 'user_id',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+    });
+    ChapterProgress.belongsTo(Users, {
+        foreignKey: 'user_id',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+    });
+
+    Chapters.hasMany(ChapterProgress, {
+        foreignKey: 'chapter_id',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+    });
+    ChapterProgress.belongsTo(Chapters, {
+        foreignKey: 'chapter_id',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+    });
+
+    return { Mangas, Chapters, Users, RefreshTokens, ReadingStates, ChapterProgress };
+}

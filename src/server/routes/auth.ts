@@ -1,10 +1,11 @@
 import express from 'express';
-import { RefreshTokens, sequelize, Users } from '../db/index.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { JWT_SECRET } from '../util/env.js';
 import logger from '../util/logging/logger.js';
 import crypto from 'crypto';
+import { db } from '../db/initDatabase.js';
+import { sequelize } from '../db/sequelize.js';
 
 const authRouter = express.Router();
 
@@ -35,7 +36,7 @@ authRouter.get('/login', async (req, res, next) => {
             if (decoded) return res.redirect('/');
         }
 
-        const firstUser = await Users.findOne();
+        const firstUser = await db.Users.findOne();
         if (!firstUser) return res.redirect('/register');
 
         next();
@@ -55,7 +56,7 @@ authRouter.post('/login', async (req, res) => {
             });
         }
 
-        const user = await Users.findOne({
+        const user = await db.Users.findOne({
             where: { username },
             attributes: ['id', 'username', 'password', 'role', 'profile_picture'],
         });
@@ -91,7 +92,7 @@ authRouter.post('/login', async (req, res) => {
         const now = new Date();
         const expiresAt = new Date(now.getTime() + REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000);
 
-        const rtRecord = await RefreshTokens.create({
+        const rtRecord = await db.RefreshTokens.create({
             user_id: user.getDataValue('id'),
             token_hash: rtHash,
             issued_at: now,
@@ -131,7 +132,7 @@ authRouter.post('/auth/refresh', async (req, res) => {
     if (!rtPlain) return res.status(401).json({ error: 'Missing refresh token' });
 
     const rtHash = sha256(rtPlain);
-    const rt = await RefreshTokens.findOne({ where: { token_hash: rtHash } });
+    const rt = await db.RefreshTokens.findOne({ where: { token_hash: rtHash } });
 
     if (!rt) return res.status(401).json({ error: 'Invalid refresh token' });
 
@@ -154,7 +155,7 @@ authRouter.post('/auth/refresh', async (req, res) => {
     try {
         await rt.update({ consumed_at: now }, { transaction: t });
         const newRt = (
-            await RefreshTokens.create(
+            await db.RefreshTokens.create(
                 {
                     user_id: rt.getDataValue('user_id'),
                     token_hash: newRtHash,
@@ -173,7 +174,7 @@ authRouter.post('/auth/refresh', async (req, res) => {
         await rt.update({ child_id: newRt.id }, { transaction: t });
         await t.commit();
 
-        const user = await Users.findOne({
+        const user = await db.Users.findOne({
             where: { id: rt.getDataValue('user_id') },
             attributes: ['id', 'username', 'role', 'profile_picture'],
         });
@@ -222,14 +223,14 @@ authRouter.post('/auth/refresh', async (req, res) => {
 });
 
 async function revokeTokenFamily(tokenId: number) {
-    let current = (await RefreshTokens.findByPk(tokenId))?.toJSON();
+    let current = (await db.RefreshTokens.findByPk(tokenId))?.toJSON();
     const now = new Date();
     while (current) {
         if (!current.revoked_at) {
-            await RefreshTokens.update({ revoked_at: now }, { where: { id: current.id } });
+            await db.RefreshTokens.update({ revoked_at: now }, { where: { id: current.id } });
         }
         if (!current.child_id) break;
-        current = (await RefreshTokens.findByPk(current.child_id))?.toJSON();
+        current = (await db.RefreshTokens.findByPk(current.child_id))?.toJSON();
     }
 }
 
@@ -237,7 +238,7 @@ authRouter.get('/logout', async (req, res) => {
     const rtPlain = req.cookies?.refreshToken;
     if (rtPlain) {
         const rtHash = sha256(rtPlain);
-        const rt = await RefreshTokens.findOne({ where: { token_hash: rtHash } });
+        const rt = await db.RefreshTokens.findOne({ where: { token_hash: rtHash } });
         if (rt && !rt.getDataValue('revoked_at')) await rt.update({ revoked_at: new Date() });
     }
     res.clearCookie('token', {
@@ -255,7 +256,7 @@ authRouter.get('/logout', async (req, res) => {
 
 // Register route should only work if there are no users yet to create first admin user
 authRouter.post('/register', async (req, res) => {
-    const firstUser = await Users.findOne();
+    const firstUser = await db.Users.findOne();
 
     if (firstUser) {
         return res.status(400).json({ error: 'A user already exists.' });
@@ -285,7 +286,7 @@ authRouter.post('/register', async (req, res) => {
         return res.status(400).json({ error: 'Password must be at least 3 characters long.' });
     }
 
-    const existingUser = await Users.findOne({ where: { username } });
+    const existingUser = await db.Users.findOne({ where: { username } });
     if (existingUser) {
         return res.status(400).json({ error: 'Username already exists.' });
     }
@@ -295,7 +296,7 @@ authRouter.post('/register', async (req, res) => {
 
         const opdsPassword = generateOpdsPassword();
 
-        const newUser = await Users.create({
+        const newUser = await db.Users.create({
             username,
             password: hashedPassword,
             opds_password: opdsPassword,

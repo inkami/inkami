@@ -1,27 +1,24 @@
-import express from "express";
-import { scanLibrary, scanManga } from "../features/libraryScanner.js";
-import { dataPath } from "../util/paths.js";
-import {
-    saveMangaChapters,
-    saveScannedLibrary,
-} from "../features/librarySaver.js";
-import logger from "../util/logging/logger.js";
-import { authenticate } from "../middleware/authenticateToken.js";
-import { requireRole } from "../middleware/requireRole.js";
-import cache from "../util/cache.js";
-import { Mangas } from "../db/index.js";
-import path from "path";
+import express from 'express';
+import { scanLibrary, scanManga } from '../features/libraryScanner.js';
+import { dataPath } from '../util/paths.js';
+import { saveMangaChapters, saveScannedLibrary } from '../features/librarySaver.js';
+import logger from '../util/logging/logger.js';
+import { authenticate } from '../middleware/authenticateToken.js';
+import { requireRole } from '../middleware/requireRole.js';
+import cache from '../util/cache.js';
+import path from 'path';
+import { db } from '../db/initDatabase.js';
 
 const router = express.Router();
 
 router.use(authenticate());
-router.use(requireRole("admin"));
+router.use(requireRole('admin'));
 
-router.get("/fullscan", async (req, res) => {
+router.get('/fullscan', async (req, res) => {
     try {
         const concurrencyLimit = 5;
 
-        logger.info("Starting scan of the library...");
+        logger.info('Starting scan of the library...');
 
         const start = new Date();
         const scannedLibrary = await scanLibrary(dataPath, concurrencyLimit);
@@ -37,7 +34,7 @@ router.get("/fullscan", async (req, res) => {
             `Initial scan completed. Found ${scannedLibrary.mangas.length} mangas and ${foundChapters} chapters in ${timeElapsed}ms.`
         );
 
-        cache.del("mangas_list");
+        cache.del('mangas_list');
 
         res.json({
             success: true,
@@ -46,20 +43,16 @@ router.get("/fullscan", async (req, res) => {
             timeElapsed: `${timeElapsed}ms`,
         });
     } catch (error) {
-        logger.error("Error during initial scan:", error);
-        res.status(500).json({ error: "Failed to perform initial scan." });
+        logger.error('Error during initial scan:', error);
+        res.status(500).json({ error: 'Failed to perform initial scan.' });
     }
 });
 
-router.get("/dryrun", async (req, res) => {
+router.get('/dryrun', async (req, res) => {
     try {
-        const plimit = req.query.concurrency
-            ? parseInt(req.query.concurrency as string, 10)
-            : 5;
+        const plimit = req.query.concurrency ? parseInt(req.query.concurrency as string, 10) : 5;
 
-        logger.info(
-            `Starting dry run scan of the library with concurrency limit: ${plimit}`
-        );
+        logger.info(`Starting dry run scan of the library with concurrency limit: ${plimit}`);
 
         const start = new Date();
         const scannedLibrary = await scanLibrary(dataPath, plimit);
@@ -82,46 +75,44 @@ router.get("/dryrun", async (req, res) => {
             mangas: scannedLibrary.mangas,
         });
     } catch (error) {
-        logger.error("Error during dry run scan:", error);
-        res.status(500).json({ error: "Failed to perform dry run scan." });
+        logger.error('Error during dry run scan:', error);
+        res.status(500).json({ error: 'Failed to perform dry run scan.' });
     }
 });
 
-router.get("/mangas/:mangaid", async (req, res) => {
+router.get('/mangas/:mangaid', async (req, res) => {
     try {
         const concurrencyLimit = 5;
 
         const mangaid = req.params.mangaid;
-        const manga = await Mangas.findOne({
+        const manga = await db.Mangas.findOne({
             where: { id: mangaid },
         });
 
         if (!manga) {
-            return res.status(404).json({ error: "Manga not found." });
+            return res.status(404).json({ error: 'Manga not found.' });
         }
 
         logger.info(`Starting scan of manga: ${req.params.mangaid}`);
 
         const start = new Date();
         const scanResult = await scanManga(
-            path.join(dataPath, manga.getDataValue("title")),
-            manga.getDataValue("title"),
+            path.join(dataPath, manga.getDataValue('title')),
+            manga.getDataValue('title'),
             dataPath,
             concurrencyLimit
         );
 
         if (!scanResult) {
-            return res.status(404).json({ error: "No chapters found." });
+            return res.status(404).json({ error: 'No chapters found.' });
         }
 
-        await saveMangaChapters(manga.getDataValue("id"), scanResult.chapters);
+        await saveMangaChapters(manga.getDataValue('id'), scanResult.chapters);
 
         const timeElapsed = new Date().getTime() - start.getTime();
-        logger.info(
-            `Scan of manga ${req.params.mangaid} completed in ${timeElapsed}ms.`
-        );
+        logger.info(`Scan of manga ${req.params.mangaid} completed in ${timeElapsed}ms.`);
 
-        cache.del("manga:" + mangaid);
+        cache.del('manga:' + mangaid);
 
         res.json({
             success: true,
@@ -130,8 +121,8 @@ router.get("/mangas/:mangaid", async (req, res) => {
             manga: scanResult,
         });
     } catch (error) {
-        logger.error("Error while scanning manga:", error);
-        res.status(500).json({ error: "Failed to scan manga." });
+        logger.error('Error while scanning manga:', error);
+        res.status(500).json({ error: 'Failed to scan manga.' });
     }
 });
 

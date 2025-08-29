@@ -1,9 +1,10 @@
 import express, { Request, Response } from 'express';
 import { body, validationResult } from 'express-validator';
-import { ChapterProgress, ReadingStates, sequelize } from '../db/index.js';
 import logger from '../util/logging/logger.js';
 import { authenticate } from '../middleware/authenticateToken.js';
 import { QueryTypes } from 'sequelize';
+import { db } from '../db/initDatabase.js';
+import { sequelize } from '../db/sequelize.js';
 
 const readingRouter = express.Router();
 
@@ -26,7 +27,7 @@ readingRouter.get('/readingState/:mangaId', async (req: Request, res: Response) 
             });
         }
 
-        const readingState = await ReadingStates.findOne({
+        const readingState = await db.ReadingStates.findOne({
             where: {
                 manga_id: mangaId,
                 user_id: userId,
@@ -63,7 +64,7 @@ readingRouter.delete('/readingState/:mangaId', async (req: Request, res: Respons
             });
         }
 
-        const deletedCount = await ReadingStates.destroy({
+        const deletedCount = await db.ReadingStates.destroy({
             where: {
                 manga_id: mangaId,
                 user_id: userId,
@@ -113,7 +114,7 @@ readingRouter.put(
                 });
             }
 
-            await ReadingStates.upsert({
+            await db.ReadingStates.upsert({
                 manga_id: mangaId,
                 user_id: userId,
                 last_read_chapter_id: lastReadChapterId || null,
@@ -147,7 +148,7 @@ readingRouter.get('/chapterProgress/:chapterId', async (req: Request, res: Respo
             });
         }
 
-        const chapterProgress = await ChapterProgress.findOne({
+        const chapterProgress = await db.ChapterProgress.findOne({
             where: {
                 chapter_id: chapterId,
                 user_id: userId,
@@ -193,7 +194,7 @@ readingRouter.put(
                 });
             }
 
-            await ChapterProgress.upsert({
+            await db.ChapterProgress.upsert({
                 chapter_id: chapterId,
                 user_id: userId,
                 current_page: currentPage,
