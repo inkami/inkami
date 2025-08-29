@@ -1,9 +1,9 @@
-import { FC, JSX } from "react";
+import { FC, JSX } from 'react';
 import {
     ContentRating,
     MangaWithChapterCount,
-} from "../../../../common/interfaces/MangaAttributes";
-import { getCoverURL } from "../../../util/coverImage";
+} from '../../../../common/interfaces/MangaAttributes';
+import { getCoverURL } from '../../../util/coverImage';
 import {
     BookOpenText,
     Brush,
@@ -18,11 +18,11 @@ import {
     ScanSearch,
     Smile,
     TriangleAlert,
-} from "lucide-react";
-import NoImage from "../../icons/NoImage";
-import { ReadingStateAttributes } from "../../../../common/interfaces/ReadingStateAttributes";
-import { Link } from "react-router";
-import { useCurrentUser } from "../../../hooks/useCurrentUser";
+} from 'lucide-react';
+import NoImage from '../../icons/NoImage';
+import { ReadingStateAttributes } from '../../../../common/interfaces/ReadingStateAttributes';
+import { Link } from 'react-router';
+import { useCurrentUser } from '../../../hooks/useCurrentUser';
 
 export interface EnhancedReadingState extends ReadingStateAttributes {
     current_page: number;
@@ -45,18 +45,18 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
 }) => {
     const { data: user } = useCurrentUser();
 
-    const warningTags = ["suggestive"];
+    const warningTags = ['suggestive'];
     const alertTags = [
-        "pornographic",
-        "explicit",
-        "hentai",
-        "doujinshi",
-        "ecchi",
-        "nsfw",
-        "gore",
-        "sexual violence",
-        "sexual content",
-        "sexual",
+        'pornographic',
+        'explicit',
+        'hentai',
+        'doujinshi',
+        'ecchi',
+        'nsfw',
+        'gore',
+        'sexual violence',
+        'sexual content',
+        'sexual',
     ];
 
     const contentRatingIconMap: Record<ContentRating, JSX.Element> = {
@@ -69,16 +69,13 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
     // alrt tags first, then warning tags, then others
     const sortedTags = manga.tags
         ? manga.tags
-              .split(",")
+              .split(',')
               .map((tag) => tag.trim().toLowerCase())
               .sort((a, b) => {
-                  if (alertTags.includes(a) && !alertTags.includes(b))
-                      return -1;
+                  if (alertTags.includes(a) && !alertTags.includes(b)) return -1;
                   if (!alertTags.includes(a) && alertTags.includes(b)) return 1;
-                  if (warningTags.includes(a) && !warningTags.includes(b))
-                      return -1;
-                  if (!warningTags.includes(a) && warningTags.includes(b))
-                      return 1;
+                  if (warningTags.includes(a) && !warningTags.includes(b)) return -1;
+                  if (!warningTags.includes(a) && warningTags.includes(b)) return 1;
                   return a.localeCompare(b);
               })
         : [];
@@ -89,7 +86,7 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                 {manga.cover ? (
                     <img
                         src={getCoverURL(manga.id, manga.cover)}
-                        alt={manga.title + " cover image"}
+                        alt={manga.title + ' cover image'}
                         className="aspect-2/3 w-50 object-cover rounded-md"
                     />
                 ) : (
@@ -111,12 +108,10 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                                 <span
                                     className={
                                         warningTags.includes(tag.toLowerCase())
-                                            ? "badge bg-orange-400"
-                                            : alertTags.includes(
-                                                  tag.toLowerCase()
-                                              )
-                                            ? "badge-destructive"
-                                            : "badge-secondary"
+                                            ? 'badge bg-orange-400'
+                                            : alertTags.includes(tag.toLowerCase())
+                                            ? 'badge-destructive'
+                                            : 'badge-secondary'
                                     }
                                     key={index}
                                 >
@@ -125,36 +120,26 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                             ))}
                     </div>
                     {manga.description && (
-                        <p className="text-muted-foreground line-clamp-3">
-                            {manga.description}
-                        </p>
+                        <p className="text-muted-foreground line-clamp-3">{manga.description}</p>
                     )}
                     {manga.content_rating && (
                         <div
                             className={
-                                "flex items-center gap-2 mt-3 rating-" +
-                                manga.content_rating
+                                'flex items-center gap-2 mt-3 rating-' + manga.content_rating
                             }
                         >
                             {contentRatingIconMap[manga.content_rating]}
-                            {manga.content_rating[0].toUpperCase() +
-                                manga.content_rating.slice(1)}
+                            {manga.content_rating[0].toUpperCase() + manga.content_rating.slice(1)}
                         </div>
                     )}
                     {manga.author && (
-                        <div
-                            className="flex items-center gap-2 mt-3"
-                            title="Author"
-                        >
+                        <div className="flex items-center gap-2 mt-3" title="Author">
                             <NotebookPen className="h-4 w-4" />
                             <span>{manga.author}</span>
                         </div>
                     )}
                     {manga.artist && (
-                        <div
-                            className="flex items-center gap-2 mt-3"
-                            title="Artist"
-                        >
+                        <div className="flex items-center gap-2 mt-3" title="Artist">
                             <Brush className="h-4 w-4" />
                             <span>{manga.artist}</span>
                         </div>
@@ -163,7 +148,7 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                         <BookOpenText className="h-4 w-4" />
                         <span>
                             {manga.chapterCount} Chapter
-                            {manga.chapterCount > 1 ? "s" : ""}
+                            {manga.chapterCount > 1 ? 's' : ''}
                         </span>
                     </div>
                 </div>
@@ -182,12 +167,9 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                     <Grid2X2Plus />
                     Add to Collection
                 </button>
-                {user && user.role === "admin" && (
+                {user && user.role === 'admin' && (
                     <>
-                        <button
-                            className="btn btn-secondary"
-                            onClick={showEditMetadataModal}
-                        >
+                        <button className="btn btn-secondary" onClick={showEditMetadataModal}>
                             <Pen />
                             Edit Metadata
                         </button>

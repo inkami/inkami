@@ -1,5 +1,5 @@
-import { OctagonAlert } from "lucide-react";
-import { ReactNode } from "react";
+import { OctagonAlert } from 'lucide-react';
+import { ReactNode } from 'react';
 
 export interface ErrorDisplayProps {
     className?: string;
@@ -9,14 +9,14 @@ export interface ErrorDisplayProps {
 }
 
 export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({
-    className = "py-9",
+    className = 'py-9',
     message,
     error,
     icon,
 }) => (
     <div
         className={
-            "flex flex-col justify-center items-center w-full gap-3 text-lg text-center " +
+            'flex flex-col justify-center items-center w-full gap-3 text-lg text-center ' +
             className
         }
     >

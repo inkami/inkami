@@ -11,7 +11,7 @@ import { CircleQuestionMark } from 'lucide-react';
 import Page from '../Page';
 import { ContinueReadingData } from '../../../../common/interfaces/ContinueReadingData';
 import ContinueReadingSection from './ContinueReadingSection';
-import { useApiQuery } from '../../../util/rq';
+import { useApiQuery } from '../../../hooks/rq';
 
 function Main() {
     const { data, isLoading, error } = useApiQuery<MangaWithChapterCount[]>(

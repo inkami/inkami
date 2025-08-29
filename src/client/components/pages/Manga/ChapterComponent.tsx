@@ -1,37 +1,29 @@
-import { Link } from "react-router";
-import Modal from "../../common/Modal";
-import Popover from "../../common/Popover";
-import {
-    BookCheck,
-    BookX,
-    Download,
-    EllipsisVertical,
-    FileMinus2,
-    Pen,
-} from "lucide-react";
-import { ButtonHTMLAttributes, FC, forwardRef, useState } from "react";
-import { ChapterAttributesWithProgress } from "../../../../common/interfaces/ChapterAttributes";
-import { useCurrentUser } from "../../../hooks/useCurrentUser";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from 'react-router';
+import Modal from '../../common/Modal';
+import Popover from '../../common/Popover';
+import { BookCheck, BookX, Download, EllipsisVertical, FileMinus2, Pen } from 'lucide-react';
+import { ButtonHTMLAttributes, FC, forwardRef, useState } from 'react';
+import { ChapterAttributesWithProgress } from '../../../../common/interfaces/ChapterAttributes';
+import { useCurrentUser } from '../../../hooks/useCurrentUser';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-const ChapterOptionsButton = forwardRef<
-    HTMLButtonElement,
-    ButtonHTMLAttributes<HTMLButtonElement>
->((props, ref) => (
-    <button
-        ref={ref}
-        type="button"
-        onClick={(e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            alert("More options coming soon!");
-        }}
-        className="btn-sm-secondary  hover:bg-secondary"
-        {...props}
-    >
-        <EllipsisVertical />
-    </button>
-));
+const ChapterOptionsButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(
+    (props, ref) => (
+        <button
+            ref={ref}
+            type="button"
+            onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                alert('More options coming soon!');
+            }}
+            className="btn-sm-secondary  hover:bg-secondary"
+            {...props}
+        >
+            <EllipsisVertical />
+        </button>
+    )
+);
 
 const ChapterComponent: FC<{
     chapter: ChapterAttributesWithProgress;
@@ -40,20 +32,16 @@ const ChapterComponent: FC<{
     const { data: user } = useCurrentUser();
 
     const [popoverOpen, setPopoverOpen] = useState(false);
-    const [deleteFirstImageConfirmOpen, setDeleteFirstImageConfirmOpen] =
-        useState(false);
+    const [deleteFirstImageConfirmOpen, setDeleteFirstImageConfirmOpen] = useState(false);
 
     const queryClient = useQueryClient();
 
     const updateChapterProgress = useMutation({
-        mutationFn: async (data: {
-            chapterId: string;
-            currentPage: number;
-        }) => {
-            const response = await fetch("/api/reading/chapterProgress", {
-                method: "PUT",
+        mutationFn: async (data: { chapterId: string; currentPage: number }) => {
+            const response = await fetch('/api/reading/chapterProgress', {
+                method: 'PUT',
                 headers: {
-                    "Content-Type": "application/json",
+                    'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
                     chapterId: data.chapterId,
@@ -61,47 +49,44 @@ const ChapterComponent: FC<{
                 }),
             });
             if (!response.ok) {
-                throw new Error("Failed to update chapter progress");
+                throw new Error('Failed to update chapter progress');
             }
             return response.json();
         },
 
         onSuccess: () => {
             queryClient.invalidateQueries({
-                queryKey: ["mangaChapters", mangaId],
+                queryKey: ['mangaChapters', mangaId],
             });
         },
         onError: (err) => {
-            console.error("Failed to update chapter progress:", err);
-            alert("Failed to update chapter progress");
+            console.error('Failed to update chapter progress:', err);
+            alert('Failed to update chapter progress');
         },
     });
 
     const deleteFirstImage = useMutation({
         mutationFn: async (chapterId: string) => {
-            const response = await fetch(
-                `/api/chapters/${chapterId}/firstpage`,
-                {
-                    method: "DELETE",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    credentials: "include",
-                }
-            );
+            const response = await fetch(`/api/chapters/${chapterId}/firstpage`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+            });
             if (!response.ok) {
-                throw new Error("Failed to delete first image");
+                throw new Error('Failed to delete first image');
             }
             return response.json();
         },
         onSuccess: () => {
             queryClient.invalidateQueries({
-                queryKey: ["mangaChapters", mangaId],
+                queryKey: ['mangaChapters', mangaId],
             });
         },
         onError: (err) => {
-            console.error("Failed to delete first image:", err);
-            alert("Failed to delete first image");
+            console.error('Failed to delete first image:', err);
+            alert('Failed to delete first image');
         },
     });
 
@@ -131,15 +116,11 @@ const ChapterComponent: FC<{
         <>
             <div className="flex flex-col items-center group relative">
                 <Link
-                    to={`/reader/${chapter.id}?startPage=${
-                        chapter.current_page || 0
-                    }`}
+                    to={`/reader/${chapter.id}?startPage=${chapter.current_page || 0}`}
                     className="relative w-full aspect-[2/3] mb-2 rounded-md border-2 border-transparent group-hover:border-border transition-colors duration-100 block overflow-hidden"
                 >
                     <img
-                        src={`/api/chapters/${
-                            chapter.id
-                        }/images/0?ts=${Date.now()}`}
+                        src={`/api/chapters/${chapter.id}/images/0?ts=${Date.now()}`}
                         alt={`Cover for chapter ${chapter.chapter_number}`}
                         className="w-full h-full object-cover rounded-md transition-transform duration-300 ease-out group-hover:scale-105"
                         loading="lazy"
@@ -184,16 +165,14 @@ const ChapterComponent: FC<{
                             >
                                 <BookX /> Mark as unread
                             </button>
-                            {user && user.role === "admin" && (
+                            {user && user.role === 'admin' && (
                                 <>
                                     <button
                                         className="btn bg-transparent justify-start
                                     text-foreground shadow-none -mt-1
                                     hover:bg-secondary"
                                         onClick={() => {
-                                            setDeleteFirstImageConfirmOpen(
-                                                true
-                                            );
+                                            setDeleteFirstImageConfirmOpen(true);
                                             setPopoverOpen(false);
                                         }}
                                     >
@@ -213,17 +192,15 @@ const ChapterComponent: FC<{
                 </div>
 
                 <Link
-                    to={`/reader/${chapter.id}?startPage=${
-                        chapter.current_page || 0
-                    }`}
+                    to={`/reader/${chapter.id}?startPage=${chapter.current_page || 0}`}
                     className="text-lg font-semibold"
                 >
-                    {chapter.title || "Untitled Chapter"}
+                    {chapter.title || 'Untitled Chapter'}
                 </Link>
                 <p className="text-sm text-muted-foreground">
                     {chapter.chapter_number
                         ? `Chapter ${chapter.chapter_number}`
-                        : "No chapter number"}
+                        : 'No chapter number'}
                 </p>
             </div>
             {deleteFirstImageConfirmOpen && (
@@ -231,20 +208,15 @@ const ChapterComponent: FC<{
                     isOpen={deleteFirstImageConfirmOpen}
                     onClose={() => setDeleteFirstImageConfirmOpen(false)}
                 >
-                    <h2 className="text-xl font-semibold">
-                        Confirm Delete First Image
-                    </h2>
+                    <h2 className="text-xl font-semibold">Confirm Delete First Image</h2>
                     <p>
-                        Are you sure you want to delete the first image of this
-                        chapter? This will effect your local files and cannot be
-                        undone.
+                        Are you sure you want to delete the first image of this chapter? This will
+                        effect your local files and cannot be undone.
                     </p>
                     <div className="flex justify-end gap-2">
                         <button
                             className="btn bg-secondary"
-                            onClick={() =>
-                                setDeleteFirstImageConfirmOpen(false)
-                            }
+                            onClick={() => setDeleteFirstImageConfirmOpen(false)}
                         >
                             Cancel
                         </button>

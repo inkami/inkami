@@ -1,6 +1,6 @@
-import { User } from "lucide-react";
-import { Link } from "react-router";
-import { useCurrentUser } from "../../hooks/useCurrentUser";
+import { User } from 'lucide-react';
+import { Link } from 'react-router';
+import { useCurrentUser } from '../../hooks/useCurrentUser';
 
 const Header = () => {
     const { data: user, isLoading, isError } = useCurrentUser();
@@ -13,23 +13,16 @@ const Header = () => {
 
                 <div className="flex justify-between items-center relative z-10">
                     <Link
-                        to={"/"}
+                        to={'/'}
                         className="flex items-center gap-1 text-xl md:text-3xl font-bold"
                     >
-                        <img
-                            src="/logo.svg"
-                            alt="Inkami Logo"
-                            className="h-8 md:h-12"
-                        />
+                        <img src="/logo.svg" alt="Inkami Logo" className="h-8 md:h-12" />
                         Inkami
                     </Link>
                     <nav className="space-x-4 flex items-center">
                         {user && !isLoading && !isError ? (
-                            <Link
-                                to="/dashboard"
-                                className="flex items-center gap-3 text-base"
-                            >
-                                {user.username || "User"}
+                            <Link to="/dashboard" className="flex items-center gap-3 text-base">
+                                {user.username || 'User'}
                                 {user.profile_picture ? (
                                     <img
                                         src={user.profile_picture}
@@ -43,10 +36,7 @@ const Header = () => {
                                 )}
                             </Link>
                         ) : (
-                            <Link
-                                to="/login"
-                                className="text-lg font-semibold hover:underline"
-                            >
+                            <Link to="/login" className="text-lg font-semibold hover:underline">
                                 Login
                             </Link>
                         )}

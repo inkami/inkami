@@ -1,12 +1,11 @@
-import { FC, useState } from "react";
+import { FC, useState } from 'react';
 import {
     ContentRating,
     MangaStatus,
     MangaWithChapterCount,
-} from "../../../../common/interfaces/MangaAttributes";
-import Modal from "../../common/Modal";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router";
+} from '../../../../common/interfaces/MangaAttributes';
+import Modal from '../../common/Modal';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 interface EditMetaDataModalProps {
     manga: MangaWithChapterCount;
@@ -14,29 +13,23 @@ interface EditMetaDataModalProps {
     onClose: () => void;
 }
 
-const EditMetaDataModal: FC<EditMetaDataModalProps> = ({
-    manga,
-    isOpen,
-    onClose,
-}) => {
-    const [activeTab, setActiveTab] = useState("general");
+const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose }) => {
+    const [activeTab, setActiveTab] = useState('general');
 
-    const [title, setTitle] = useState(manga.display_title || "");
-    const [altTitle, setAltTitle] = useState(manga.alt_title || "");
-    const [description, setDescription] = useState(manga.description || "");
-    const [author, setAuthor] = useState(manga.author || "");
-    const [artist, setArtist] = useState(manga.artist || "");
+    const [title, setTitle] = useState(manga.display_title || '');
+    const [altTitle, setAltTitle] = useState(manga.alt_title || '');
+    const [description, setDescription] = useState(manga.description || '');
+    const [author, setAuthor] = useState(manga.author || '');
+    const [artist, setArtist] = useState(manga.artist || '');
 
-    const [tags, setTags] = useState(manga.tags || "");
+    const [tags, setTags] = useState(manga.tags || '');
     const [contentRating, setContentRating] = useState<ContentRating>(
-        manga.content_rating || "safe"
+        manga.content_rating || 'safe'
     );
     const [nsfw, setNsfw] = useState(manga.nsfw || false);
-    const [status, setStatus] = useState<MangaStatus>(
-        manga.status || "ongoing"
-    );
-    const [language, setLanguage] = useState(manga.language || "");
-    const [cover, setCover] = useState(manga.cover || "");
+    const [status, setStatus] = useState<MangaStatus>(manga.status || 'ongoing');
+    const [language, setLanguage] = useState(manga.language || '');
+    const [cover, setCover] = useState(manga.cover || '');
 
     const updateManga = async ({
         mangaId,
@@ -46,29 +39,28 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({
         data: Partial<MangaWithChapterCount>;
     }) => {
         const res = await fetch(`/api/mangas/${mangaId}`, {
-            method: "PATCH",
+            method: 'PATCH',
             headers: {
-                "Content-Type": "application/json",
+                'Content-Type': 'application/json',
             },
             body: JSON.stringify(data),
         });
         if (!res.ok)
-            throw new Error("Failed to update manga", {
+            throw new Error('Failed to update manga', {
                 cause: await res.json(),
             });
         return res.json();
     };
 
     const queryClient = useQueryClient();
-    const navigate = useNavigate();
 
     const mutation = useMutation({
         mutationFn: updateManga,
         onMutate: async ({ mangaId, data }) => {
-            await queryClient.cancelQueries({ queryKey: ["manga", mangaId] });
-            const previousManga = queryClient.getQueryData(["manga", mangaId]);
+            await queryClient.cancelQueries({ queryKey: ['manga', mangaId] });
+            const previousManga = queryClient.getQueryData(['manga', mangaId]);
 
-            queryClient.setQueryData(["manga", mangaId], (old: any) => {
+            queryClient.setQueryData(['manga', mangaId], (old: any) => {
                 return {
                     ...old,
                     ...data,
@@ -78,10 +70,7 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({
         },
         onError: (err, variables, context) => {
             if (context?.previousManga) {
-                queryClient.setQueryData(
-                    ["manga", variables.mangaId],
-                    context.previousManga
-                );
+                queryClient.setQueryData(['manga', variables.mangaId], context.previousManga);
             }
         },
         onSuccess: (data, variables) => {
@@ -89,23 +78,23 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({
         },
         onSettled: (data, error, variables) => {
             queryClient.invalidateQueries({
-                queryKey: ["manga", variables.mangaId],
+                queryKey: ['manga', variables.mangaId],
             });
         },
     });
 
     const sections = [
         {
-            id: "general",
-            label: "General",
+            id: 'general',
+            label: 'General',
         },
         {
-            id: "tags-content",
-            label: "Tags & Content",
+            id: 'tags-content',
+            label: 'Tags & Content',
         },
         {
-            id: "cover",
-            label: "Cover",
+            id: 'cover',
+            label: 'Cover',
         },
     ];
 
@@ -132,11 +121,7 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({
                 }}
             >
                 <div className="tabs w-full">
-                    <nav
-                        role="tablist"
-                        aria-orientation="horizontal"
-                        className="w-full mb-6"
-                    >
+                    <nav role="tablist" aria-orientation="horizontal" className="w-full mb-6">
                         {sections.map((section) => (
                             <button
                                 key={section.id}
@@ -159,11 +144,9 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({
                         id={`tabpanel-${section.id}`}
                         role="tabpanel"
                         aria-labelledby={`tab-${section.id}`}
-                        className={`grid gap-6 ${
-                            activeTab === section.id ? "block" : "hidden"
-                        }`}
+                        className={`grid gap-6 ${activeTab === section.id ? 'block' : 'hidden'}`}
                     >
-                        {section.id === "general" && (
+                        {section.id === 'general' && (
                             <div className="form grid gap-6">
                                 <div className="flex flex-col md:flex-row gap-3">
                                     <div className="grid gap-3 grow">
@@ -173,37 +156,27 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({
                                             id="title"
                                             defaultValue={title}
                                             placeholder={manga.title}
-                                            onChange={(e) =>
-                                                setTitle(e.target.value)
-                                            }
+                                            onChange={(e) => setTitle(e.target.value)}
                                         />
                                     </div>
                                     <div className="grid gap-3 grow">
-                                        <label htmlFor="alttitle">
-                                            Alternative Title
-                                        </label>
+                                        <label htmlFor="alttitle">Alternative Title</label>
                                         <input
                                             type="text"
                                             id="alttitle"
                                             placeholder="e.g. Japanese Title"
                                             defaultValue={altTitle}
-                                            onChange={(e) =>
-                                                setAltTitle(e.target.value)
-                                            }
+                                            onChange={(e) => setAltTitle(e.target.value)}
                                         />
                                     </div>
                                 </div>
                                 <div className="grid gap-3">
-                                    <label htmlFor="description">
-                                        Description
-                                    </label>
+                                    <label htmlFor="description">Description</label>
                                     <textarea
                                         id="description"
                                         className="textarea textarea-bordered w-full custom-scrollbar max-h-100"
                                         placeholder="Description"
-                                        onChange={(e) =>
-                                            setDescription(e.target.value)
-                                        }
+                                        onChange={(e) => setDescription(e.target.value)}
                                         rows={5}
                                         defaultValue={description}
                                     />
@@ -215,12 +188,8 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({
                                             type="text"
                                             id="author"
                                             defaultValue={author}
-                                            placeholder={
-                                                manga.author || "Author Name"
-                                            }
-                                            onChange={(e) =>
-                                                setAuthor(e.target.value)
-                                            }
+                                            placeholder={manga.author || 'Author Name'}
+                                            onChange={(e) => setAuthor(e.target.value)}
                                         />
                                     </div>
                                     <div className="grid gap-3 grow">
@@ -228,61 +197,41 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({
                                         <input
                                             type="text"
                                             id="artist"
-                                            placeholder={
-                                                manga.artist || "Artist Name"
-                                            }
+                                            placeholder={manga.artist || 'Artist Name'}
                                             defaultValue={artist}
-                                            onChange={(e) =>
-                                                setArtist(e.target.value)
-                                            }
+                                            onChange={(e) => setArtist(e.target.value)}
                                         />
                                     </div>
                                 </div>
                             </div>
                         )}
-                        {section.id === "tags-content" && (
+                        {section.id === 'tags-content' && (
                             <div className="form grid gap-6">
                                 <div className="grid gap-3">
                                     <label htmlFor="tags">Tags</label>
                                     <input
                                         type="text"
                                         id="tags"
-                                        placeholder={
-                                            manga.tags ||
-                                            "e.g. Action,Adventure,Fantasy"
-                                        }
+                                        placeholder={manga.tags || 'e.g. Action,Adventure,Fantasy'}
                                         defaultValue={tags}
-                                        onChange={(e) =>
-                                            setTags(e.target.value)
-                                        }
+                                        onChange={(e) => setTags(e.target.value)}
                                     />
                                 </div>
                                 <div className="flex flex-col md:flex-row gap-3 w-full">
                                     <div className="grid gap-3 grow">
-                                        <label htmlFor="content-rating">
-                                            Content Rating
-                                        </label>
+                                        <label htmlFor="content-rating">Content Rating</label>
                                         <select
                                             className="select w-full"
                                             id="content-rating"
                                             defaultValue={contentRating}
                                             onChange={(e) =>
-                                                setContentRating(
-                                                    e.target
-                                                        .value as ContentRating
-                                                )
+                                                setContentRating(e.target.value as ContentRating)
                                             }
                                         >
                                             <option value="safe">Safe</option>
-                                            <option value="suggestive">
-                                                Suggestive
-                                            </option>
-                                            <option value="erotica">
-                                                Erotica
-                                            </option>
-                                            <option value="pornographic">
-                                                Pornographic
-                                            </option>
+                                            <option value="suggestive">Suggestive</option>
+                                            <option value="erotica">Erotica</option>
+                                            <option value="pornographic">Pornographic</option>
                                         </select>
                                     </div>
                                     <div className="grid gap-3 grow">
@@ -290,12 +239,8 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({
                                         <select
                                             className="select w-full"
                                             id="nsfw"
-                                            defaultValue={nsfw ? "yes" : "no"}
-                                            onChange={(e) =>
-                                                setNsfw(
-                                                    e.target.value === "yes"
-                                                )
-                                            }
+                                            defaultValue={nsfw ? 'yes' : 'no'}
+                                            onChange={(e) => setNsfw(e.target.value === 'yes')}
                                         >
                                             <option value="yes">Yes</option>
                                             <option value="no">No</option>
@@ -309,13 +254,10 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({
                                             type="text"
                                             id="lang"
                                             placeholder={
-                                                manga.language ||
-                                                "e.g. English, de, jp-JP"
+                                                manga.language || 'e.g. English, de, jp-JP'
                                             }
                                             defaultValue={language}
-                                            onChange={(e) =>
-                                                setLanguage(e.target.value)
-                                            }
+                                            onChange={(e) => setLanguage(e.target.value)}
                                         />
                                     </div>
                                     <div className="grid gap-3 grow">
@@ -325,30 +267,19 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({
                                             id="status"
                                             defaultValue={status}
                                             onChange={(e) =>
-                                                setStatus(
-                                                    e.target
-                                                        .value as MangaStatus
-                                                )
+                                                setStatus(e.target.value as MangaStatus)
                                             }
                                         >
-                                            <option value="ongoing">
-                                                Ongoing
-                                            </option>
-                                            <option value="completed">
-                                                Completed
-                                            </option>
-                                            <option value="hiatus">
-                                                Hiatus
-                                            </option>
-                                            <option value="cancelled">
-                                                Cancelled
-                                            </option>
+                                            <option value="ongoing">Ongoing</option>
+                                            <option value="completed">Completed</option>
+                                            <option value="hiatus">Hiatus</option>
+                                            <option value="cancelled">Cancelled</option>
                                         </select>
                                     </div>
                                 </div>
                             </div>
                         )}
-                        {section.id === "cover" && (
+                        {section.id === 'cover' && (
                             <div className="form grid gap-6">
                                 <div className="grid gap-3">
                                     <label htmlFor="tags">Cover</label>
@@ -357,32 +288,20 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({
                                         id="tags"
                                         placeholder={
                                             manga.cover ||
-                                            "e.g. https://example.com/cover.jpg, /path/to/cover.jpg"
+                                            'e.g. https://example.com/cover.jpg, /path/to/cover.jpg'
                                         }
                                         defaultValue={cover}
-                                        onChange={(e) =>
-                                            setCover(e.target.value)
-                                        }
+                                        onChange={(e) => setCover(e.target.value)}
                                     />
                                 </div>
                             </div>
                         )}
                         <div className="flex items-center justify-end gap-3">
-                            <button
-                                type="button"
-                                className="btn-ghost"
-                                onClick={onClose}
-                            >
+                            <button type="button" className="btn-ghost" onClick={onClose}>
                                 Cancel
                             </button>
-                            <button
-                                className="btn"
-                                type="submit"
-                                disabled={mutation.isPending}
-                            >
-                                {mutation.isPending
-                                    ? "Saving..."
-                                    : "Save Changes"}
+                            <button className="btn" type="submit" disabled={mutation.isPending}>
+                                {mutation.isPending ? 'Saving...' : 'Save Changes'}
                             </button>
                         </div>
                     </div>

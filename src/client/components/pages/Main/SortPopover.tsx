@@ -1,29 +1,23 @@
-import { ButtonHTMLAttributes, FC, forwardRef, useState } from "react";
-import Popover from "../../common/Popover";
-import { ArrowDownUp } from "lucide-react";
+import { ButtonHTMLAttributes, FC, forwardRef, useState } from 'react';
+import Popover from '../../common/Popover';
+import { ArrowDownUp } from 'lucide-react';
 
 interface SortPopoverProps {
     sortBy: string;
     setSortBy: (value: string) => void;
-    sortOrder: "asc" | "desc";
-    setSortOrder: (value: "asc" | "desc") => void;
+    sortOrder: 'asc' | 'desc';
+    setSortOrder: (value: 'asc' | 'desc') => void;
 }
 
-const SortByButton = forwardRef<
-    HTMLButtonElement,
-    ButtonHTMLAttributes<HTMLButtonElement>
->((props, ref) => (
-    <button ref={ref} type="button" className="btn-outline" {...props}>
-        <ArrowDownUp />
-    </button>
-));
+const SortByButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(
+    (props, ref) => (
+        <button ref={ref} type="button" className="btn-outline" {...props}>
+            <ArrowDownUp />
+        </button>
+    )
+);
 
-const SortPopover: FC<SortPopoverProps> = ({
-    sortBy,
-    setSortBy,
-    sortOrder,
-    setSortOrder,
-}) => {
+const SortPopover: FC<SortPopoverProps> = ({ sortBy, setSortBy, sortOrder, setSortOrder }) => {
     const [popoverOpen, setPopoverOpen] = useState(false);
 
     return (
@@ -42,8 +36,8 @@ const SortPopover: FC<SortPopoverProps> = ({
                             name="sortBy"
                             value="title"
                             className="input"
-                            checked={sortBy === "title"}
-                            onChange={() => setSortBy("title")}
+                            checked={sortBy === 'title'}
+                            onChange={() => setSortBy('title')}
                         />
                         Title
                     </label>
@@ -53,8 +47,8 @@ const SortPopover: FC<SortPopoverProps> = ({
                             name="sortBy"
                             value="chapterCount"
                             className="input"
-                            checked={sortBy === "chapterCount"}
-                            onChange={() => setSortBy("chapterCount")}
+                            checked={sortBy === 'chapterCount'}
+                            onChange={() => setSortBy('chapterCount')}
                         />
                         Chapter Count
                     </label>
@@ -64,8 +58,8 @@ const SortPopover: FC<SortPopoverProps> = ({
                             name="sortBy"
                             value="lastUpdated"
                             className="input"
-                            checked={sortBy === "lastUpdated"}
-                            onChange={() => setSortBy("lastUpdated")}
+                            checked={sortBy === 'lastUpdated'}
+                            onChange={() => setSortBy('lastUpdated')}
                         />
                         Last Updated
                     </label>
@@ -78,8 +72,8 @@ const SortPopover: FC<SortPopoverProps> = ({
                             name="sortOrder"
                             value="default"
                             className="input"
-                            checked={sortOrder === "asc"}
-                            onChange={() => setSortOrder("asc")}
+                            checked={sortOrder === 'asc'}
+                            onChange={() => setSortOrder('asc')}
                         />
                         Ascending
                     </label>
@@ -89,8 +83,8 @@ const SortPopover: FC<SortPopoverProps> = ({
                             name="sortOrder"
                             value="comfortable"
                             className="input"
-                            checked={sortOrder === "desc"}
-                            onChange={() => setSortOrder("desc")}
+                            checked={sortOrder === 'desc'}
+                            onChange={() => setSortOrder('desc')}
                         />
                         Descending
                     </label>

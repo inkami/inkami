@@ -1,18 +1,17 @@
-import { useParams } from "react-router";
-import Header from "../../layout/Header";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MangaWithChapterCount } from "../../../../common/interfaces/MangaAttributes";
-import ChaptersDisplay from "./ChaptersDisplay";
-import { ChapterAttributesWithProgress } from "../../../../common/interfaces/ChapterAttributes";
-import MangaDetailsDisplay, {
-    EnhancedReadingState,
-} from "./MangaDetailsDisplay";
-import { useState } from "react";
-import EditMetaDataModal from "./EditMetaDataModal";
-import { ReadingStateAttributes } from "../../../../common/interfaces/ReadingStateAttributes";
-import { LoadingDisplay } from "../../common/LoadingDisplay";
-import { ErrorDisplay } from "../../common/ErrorDisplay";
-import Page from "../Page";
+import { useParams } from 'react-router';
+import Header from '../../layout/Header';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { MangaWithChapterCount } from '../../../../common/interfaces/MangaAttributes';
+import ChaptersDisplay from './ChaptersDisplay';
+import { ChapterAttributesWithProgress } from '../../../../common/interfaces/ChapterAttributes';
+import MangaDetailsDisplay, { EnhancedReadingState } from './MangaDetailsDisplay';
+import { useState } from 'react';
+import EditMetaDataModal from './EditMetaDataModal';
+import { ReadingStateAttributes } from '../../../../common/interfaces/ReadingStateAttributes';
+import { LoadingDisplay } from '../../common/LoadingDisplay';
+import { ErrorDisplay } from '../../common/ErrorDisplay';
+import Page from '../Page';
+import { useApiQuery } from '../../../hooks/rq';
 
 const MangaPage = () => {
     const { mangaid } = useParams<{ mangaid: string }>();
@@ -26,55 +25,24 @@ const MangaPage = () => {
         data: mangaData,
         isLoading: mangaDataLoading,
         error: mangaDataError,
-    } = useQuery<MangaWithChapterCount>({
-        queryKey: ["manga", mangaid],
-        queryFn: async () => {
-            const res = await fetch("/api/mangas/" + mangaid, {
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                credentials: "include",
-            });
-            if (res.status === 404) return null;
-            if (!res.ok) throw new Error("Network response was not ok");
-            return res.json();
-        },
-    });
+    } = useApiQuery<MangaWithChapterCount>(['manga', mangaid], '/api/mangas/');
 
     const {
         data: mangaChapters,
         isLoading: mangaChaptersLoading,
         error: mangaChaptersError,
-    } = useQuery<ChapterAttributesWithProgress[]>({
-        queryKey: ["mangaChapters", mangaid],
-        queryFn: async () => {
-            const res = await fetch("/api/mangas/" + mangaid + "/chapters", {
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                credentials: "include",
-            });
-            if (res.status === 404) return null;
-            if (!res.ok) throw new Error("Network response was not ok");
-            return res.json();
-        },
-    });
+    } = useApiQuery<ChapterAttributesWithProgress[]>(
+        ['mangaChapters', mangaid],
+        '/api/mangas/' + mangaid + '/chapters'
+    );
 
-    const { data: readingState } = useQuery<ReadingStateAttributes>({
-        queryKey: ["readingState", mangaid],
-        queryFn: async () => {
-            const res = await fetch(`/api/reading/readingState/${mangaid}`, {
-                headers: { "Content-Type": "application/json" },
-                credentials: "include",
-            });
-            if (res.status === 404) return null;
-            if (!res.ok) throw new Error("Failed to fetch reading state");
-            return res.json();
-        },
-    });
+    const { data: readingState } = useApiQuery<ReadingStateAttributes>(
+        ['readingState', mangaid],
+        `/api/reading/readingState/${mangaid}`
+    );
 
     const [groupVolumes, setGroupVolumes] = useState(
-        localStorage.getItem("groupVolumes." + mangaid) === "true"
+        localStorage.getItem('groupVolumes.' + mangaid) === 'true'
     );
 
     const enhancedReadingState: EnhancedReadingState | null =
@@ -83,8 +51,7 @@ const MangaPage = () => {
                   ...readingState,
                   current_page:
                       mangaChapters.find(
-                          (chapter) =>
-                              chapter.id === readingState.last_read_chapter_id
+                          (chapter) => chapter.id === readingState.last_read_chapter_id
                       )?.current_page || 0,
               }
             : null;
@@ -93,15 +60,15 @@ const MangaPage = () => {
         setIsRescanLoading(true);
         try {
             const res = await fetch(`/api/scans/mangas/${mangaid}`, {
-                method: "GET",
-                headers: { "Content-Type": "application/json" },
-                credentials: "include",
+                method: 'GET',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
             });
 
-            if (!res.ok) throw new Error("Failed to trigger rescan");
+            if (!res.ok) throw new Error('Failed to trigger rescan');
 
             await queryClient.invalidateQueries({
-                queryKey: ["mangaChapters", mangaid],
+                queryKey: ['mangaChapters', mangaid],
             });
         } catch (err) {
             console.error(err);
@@ -110,29 +77,22 @@ const MangaPage = () => {
         }
     };
 
-    console.log("Manga data:", mangaData);
+    console.log('Manga data:', mangaData);
 
     return (
-        <Page title={mangaData ? mangaData.title : "Loading Manga Details"}>
+        <Page title={mangaData ? mangaData.title : 'Loading Manga Details'}>
             <Header />
             <main>
                 {mangaDataLoading && (
-                    <LoadingDisplay
-                        message="Loading manga details..."
-                        className="py-9"
-                    />
+                    <LoadingDisplay message="Loading manga details..." className="py-9" />
                 )}
-                {mangaDataError && (
-                    <ErrorDisplay error={mangaDataError} className="py-9" />
-                )}
+                {mangaDataError && <ErrorDisplay error={mangaDataError} className="py-9" />}
                 {mangaData && !mangaDataLoading && !mangaDataError && (
                     <>
                         <MangaDetailsDisplay
                             manga={mangaData}
                             readingState={enhancedReadingState || null}
-                            showEditMetadataModal={() =>
-                                setShowEditMetadataModal(true)
-                            }
+                            showEditMetadataModal={() => setShowEditMetadataModal(true)}
                             onRescanClick={handleRescan}
                             isRescanLoading={isRescanLoading}
                         />
@@ -148,7 +108,7 @@ const MangaPage = () => {
                                     onChange={(e) => {
                                         setGroupVolumes(e.target.checked);
                                         localStorage.setItem(
-                                            "groupVolumes." + mangaid,
+                                            'groupVolumes.' + mangaid,
                                             e.target.checked.toString()
                                         );
                                     }}

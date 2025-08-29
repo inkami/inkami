@@ -1,8 +1,8 @@
-import { FC } from "react";
-import { MangaWithChapterCount } from "../../../../common/interfaces/MangaAttributes";
-import { Link } from "react-router";
-import { getCoverURL } from "../../../util/coverImage";
-import NoImage from "../../icons/NoImage";
+import { FC } from 'react';
+import { MangaWithChapterCount } from '../../../../common/interfaces/MangaAttributes';
+import { Link } from 'react-router';
+import { getCoverURL } from '../../../util/coverImage';
+import NoImage from '../../icons/NoImage';
 
 interface MangasDisplayProps {
     mangas: MangaWithChapterCount[];
@@ -26,18 +26,14 @@ const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
                             <>
                                 <img
                                     src={getCoverURL(manga.id, manga.cover)}
-                                    alt={
-                                        (manga.display_title || manga.title) +
-                                        " cover"
-                                    }
+                                    alt={(manga.display_title || manga.title) + ' cover'}
                                     onError={(e) => {
                                         console.error(
-                                            "Failed to load cover image for manga",
+                                            'Failed to load cover image for manga',
                                             manga.id
                                         );
-                                        e.currentTarget.src = "/noImage.svg";
-                                        e.currentTarget.alt =
-                                            "Placeholder cover image";
+                                        e.currentTarget.src = '/noImage.svg';
+                                        e.currentTarget.alt = 'Placeholder cover image';
                                     }}
                                     className="w-full h-full object-cover rounded-md 
                                            transition-transform duration-300 ease-out group-hover:scale-105"
@@ -54,10 +50,8 @@ const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
                     </span>
                     <span className="text-sm text-muted-foreground line-clamp-1">
                         {manga.chapterCount > 0
-                            ? `${manga.chapterCount} chapter${
-                                  manga.chapterCount > 1 ? "s" : ""
-                              }`
-                            : "No chapters available"}
+                            ? `${manga.chapterCount} chapter${manga.chapterCount > 1 ? 's' : ''}`
+                            : 'No chapters available'}
                     </span>
                 </Link>
             ))}

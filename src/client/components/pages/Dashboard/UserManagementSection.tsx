@@ -4,7 +4,7 @@ import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
 import { FC, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, User, UserPlus } from 'lucide-react';
-import { useApiQuery } from '../../../util/rq';
+import { useApiQuery } from '../../../hooks/rq';
 
 interface UserDisplayProps {
     user: SanitizedUserAttributes;

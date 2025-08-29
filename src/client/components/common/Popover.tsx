@@ -1,20 +1,12 @@
-import React, {
-    useState,
-    useRef,
-    useEffect,
-    ReactNode,
-    ButtonHTMLAttributes,
-    FC,
-} from "react";
+import React, { useState, useRef, useEffect, ReactNode, ButtonHTMLAttributes, FC } from 'react';
 
 interface PopoverProps {
     ButtonComponent: React.ForwardRefExoticComponent<
-        ButtonHTMLAttributes<HTMLButtonElement> &
-            React.RefAttributes<HTMLButtonElement>
+        ButtonHTMLAttributes<HTMLButtonElement> & React.RefAttributes<HTMLButtonElement>
     >;
     buttonProps?: ButtonHTMLAttributes<HTMLButtonElement>;
     children: ReactNode;
-    align?: "left" | "right" | "center";
+    align?: 'left' | 'right' | 'center';
     popoverClassName?: string;
     open: boolean;
     setOpen: (open: boolean) => void;
@@ -24,7 +16,7 @@ const Popover: FC<PopoverProps> = ({
     ButtonComponent,
     buttonProps = {},
     children,
-    align = "left",
+    align = 'left',
     popoverClassName,
     open,
     setOpen,
@@ -52,7 +44,7 @@ const Popover: FC<PopoverProps> = ({
         }
 
         function handleKeyDown(event: KeyboardEvent) {
-            if (event.key === "Escape") {
+            if (event.key === 'Escape') {
                 closePopover();
             }
         }
@@ -64,19 +56,19 @@ const Popover: FC<PopoverProps> = ({
         }
 
         if (open) {
-            document.addEventListener("click", handleClickOutside);
-            document.addEventListener("keydown", handleKeyDown);
+            document.addEventListener('click', handleClickOutside);
+            document.addEventListener('keydown', handleKeyDown);
             document.addEventListener(
-                "basecoat:popover",
+                'basecoat:popover',
                 handleCustomPopoverEvent as EventListener
             );
         }
 
         return () => {
-            document.removeEventListener("click", handleClickOutside);
-            document.removeEventListener("keydown", handleKeyDown);
+            document.removeEventListener('click', handleClickOutside);
+            document.removeEventListener('keydown', handleKeyDown);
             document.removeEventListener(
-                "basecoat:popover",
+                'basecoat:popover',
                 handleCustomPopoverEvent as EventListener
             );
         };
@@ -88,29 +80,26 @@ const Popover: FC<PopoverProps> = ({
         } else {
             setOpen(true);
             document.dispatchEvent(
-                new CustomEvent("basecoat:popover", {
+                new CustomEvent('basecoat:popover', {
                     detail: { source: popoverRef.current },
                 })
             );
         }
     };
 
-    let leftAlign = "0";
-    let transform = "translateX(0)";
-    if (align === "center") {
-        leftAlign = "50%";
-        transform = "translateX(-50%)";
+    let leftAlign = '0';
+    let transform = 'translateX(0)';
+    if (align === 'center') {
+        leftAlign = '50%';
+        transform = 'translateX(-50%)';
     }
-    if (align === "right") {
-        leftAlign = "100%";
-        transform = "translateX(-100%)";
+    if (align === 'right') {
+        leftAlign = '100%';
+        transform = 'translateX(-100%)';
     }
 
     return (
-        <div
-            className={popoverClassName || "popover relative inline-block "}
-            ref={popoverRef}
-        >
+        <div className={popoverClassName || 'popover relative inline-block '} ref={popoverRef}>
             <ButtonComponent
                 {...buttonProps}
                 aria-expanded={open}

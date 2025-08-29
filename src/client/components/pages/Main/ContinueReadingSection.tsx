@@ -1,6 +1,6 @@
-import { FC } from "react";
-import { ContinueReadingData } from "../../../../common/interfaces/ContinueReadingData";
-import { Link } from "react-router";
+import { FC } from 'react';
+import { ContinueReadingData } from '../../../../common/interfaces/ContinueReadingData';
+import { Link } from 'react-router';
 
 interface ContinueReadingSectionProps {
     data: ContinueReadingData[];
@@ -15,9 +15,7 @@ const ChapterCard: FC<{ chapter: ContinueReadingData }> = ({ chapter }) => {
     return (
         <div className="flex flex-col items-center group relative">
             <Link
-                to={`/reader/${chapter.chapter_id}?startPage=${
-                    chapter.current_page || 0
-                }`}
+                to={`/reader/${chapter.chapter_id}?startPage=${chapter.current_page || 0}`}
                 className="relative w-full aspect-[2/3] mb-2 rounded-md border-2 border-transparent group-hover:border-border transition-colors duration-100 block overflow-hidden"
             >
                 <img
@@ -40,17 +38,13 @@ const ChapterCard: FC<{ chapter: ContinueReadingData }> = ({ chapter }) => {
             </Link>
 
             <Link
-                to={`/reader/${chapter.chapter_id}?startPage=${
-                    chapter.current_page || 0
-                }`}
+                to={`/reader/${chapter.chapter_id}?startPage=${chapter.current_page || 0}`}
                 className="text-lg font-semibold"
             >
-                {chapter.chapter_title || "Untitled Chapter"}
+                {chapter.chapter_title || 'Untitled Chapter'}
             </Link>
             <p className="text-sm text-muted-foreground">
-                {chapter.chapter_number
-                    ? `Chapter ${chapter.chapter_number}`
-                    : "No chapter number"}
+                {chapter.chapter_number ? `Chapter ${chapter.chapter_number}` : 'No chapter number'}
             </p>
         </div>
     );

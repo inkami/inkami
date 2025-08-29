@@ -1,44 +1,43 @@
-import { ButtonHTMLAttributes, FC, forwardRef, useState } from "react";
-import Popover from "../../common/Popover";
-import { Funnel } from "lucide-react";
+import { ButtonHTMLAttributes, FC, forwardRef, useState } from 'react';
+import Popover from '../../common/Popover';
+import { Funnel } from 'lucide-react';
 
 interface FilterPopoverProps {
     filterBy: string;
     setFilterBy: (value: string) => void;
 }
 
-const FilterButton = forwardRef<
-    HTMLButtonElement,
-    ButtonHTMLAttributes<HTMLButtonElement>
->((props, ref) => (
-    <button ref={ref} type="button" className="btn-outline" {...props}>
-        <Funnel />
-    </button>
-));
+const FilterButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(
+    (props, ref) => (
+        <button ref={ref} type="button" className="btn-outline" {...props}>
+            <Funnel />
+        </button>
+    )
+);
 
 const FilterPopover: FC<FilterPopoverProps> = ({ filterBy, setFilterBy }) => {
     const [popoverOpen, setPopoverOpen] = useState(false);
 
     const filterable = [
         {
-            value: "all",
-            label: "All",
+            value: 'all',
+            label: 'All',
         },
         {
-            value: "completed",
-            label: "Completed",
+            value: 'completed',
+            label: 'Completed',
         },
         {
-            value: "ongoing",
-            label: "Ongoing",
+            value: 'ongoing',
+            label: 'Ongoing',
         },
         {
-            value: "hiatus",
-            label: "Hiatus",
+            value: 'hiatus',
+            label: 'Hiatus',
         },
         {
-            value: "cancelled",
-            label: "Cancelled",
+            value: 'cancelled',
+            label: 'Cancelled',
         },
     ];
 

@@ -1,7 +1,7 @@
-import { useEffect, useState, FC, useRef } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ReaderData } from "../../../../common/interfaces/ReaderData";
+import { useEffect, useState, FC, useRef } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ReaderData } from '../../../../common/interfaces/ReaderData';
 import {
     ArrowBigLeft,
     ArrowBigLeftDash,
@@ -10,8 +10,9 @@ import {
     ArrowLeft,
     Maximize,
     Minimize,
-} from "lucide-react";
-import Page from "../Page";
+} from 'lucide-react';
+import Page from '../Page';
+import { useApiQuery } from '../../../hooks/rq';
 
 interface MangaPage {
     page: number;
@@ -26,10 +27,8 @@ const Reader: FC = () => {
     const queryClient = useQueryClient();
 
     const searchParams = new URLSearchParams(location.search);
-    const startPageParam = searchParams.get("startPage");
-    const initialPage = startPageParam
-        ? Math.max(Number(startPageParam) - 1, 0)
-        : 0;
+    const startPageParam = searchParams.get('startPage');
+    const initialPage = startPageParam ? Math.max(Number(startPageParam) - 1, 0) : 0;
 
     const SAVE_INTERVAL = 5_000; // save every 5 seconds
     const lastSentPageRef = useRef<number>(initialPage);
@@ -40,24 +39,10 @@ const Reader: FC = () => {
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [cursorVisible, setCursorVisible] = useState(true);
 
-    const { data, isLoading, error } = useQuery<ReaderData>({
-        queryKey: ["readerdata", chapterid],
-        queryFn: async () => {
-            const res = await fetch(
-                "/api/chapters/" + chapterid + "/readerdata",
-                {
-                    method: "GET",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    credentials: "include",
-                }
-            );
-            if (res.status === 404) return null;
-            if (!res.ok) throw new Error("Network response was not ok");
-            return res.json();
-        },
-    });
+    const { data, isLoading, error } = useApiQuery<ReaderData>(
+        ['readerdata', chapterid],
+        '/api/chapters/' + chapterid + '/readerdata'
+    );
 
     const PAGE_BUFFER = 3;
 
@@ -70,28 +55,26 @@ const Reader: FC = () => {
                 console.log(
                     `Updating reading state: ${data.manga.id}, Chapter: ${data.chapter.id}`
                 );
-                await fetch("/api/reading/readingState", {
-                    method: "PUT",
+                await fetch('/api/reading/readingState', {
+                    method: 'PUT',
                     headers: {
-                        "Content-Type": "application/json",
+                        'Content-Type': 'application/json',
                     },
-                    credentials: "include",
+                    credentials: 'include',
                     body: JSON.stringify({
                         mangaId: data.manga.id,
                         lastReadChapterId: data.chapter.id,
                     }),
                 });
-                console.log(
-                    `Reading state updated: ${data.manga.id}, Chapter: ${data.chapter.id}`
-                );
+                console.log(`Reading state updated: ${data.manga.id}, Chapter: ${data.chapter.id}`);
             } catch (err) {
-                console.error("Failed to update reading state:", err);
+                console.error('Failed to update reading state:', err);
             }
         };
         updateReadingState();
 
         queryClient.invalidateQueries({
-            queryKey: ["continueReading"],
+            queryKey: ['continueReading'],
         });
     }, [data]);
 
@@ -103,15 +86,15 @@ const Reader: FC = () => {
             const deleteReadingState = async () => {
                 try {
                     await fetch(`/api/reading/readingState/${data.manga.id}`, {
-                        method: "DELETE",
+                        method: 'DELETE',
                         headers: {
-                            "Content-Type": "application/json",
+                            'Content-Type': 'application/json',
                         },
-                        credentials: "include",
+                        credentials: 'include',
                     });
-                    console.log("Reading state cleared.");
+                    console.log('Reading state cleared.');
                 } catch (err) {
-                    console.error("Failed to delete reading state:", err);
+                    console.error('Failed to delete reading state:', err);
                 }
             };
             deleteReadingState();
@@ -128,9 +111,9 @@ const Reader: FC = () => {
             ) {
                 const pageToSend = pendingPageRef.current;
                 fetch(`/api/reading/chapterProgress`, {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    credentials: "include",
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
                     body: JSON.stringify({
                         chapterId: data.chapter.id,
                         currentPage: pageToSend + 1,
@@ -140,14 +123,10 @@ const Reader: FC = () => {
                         lastSentPageRef.current = pageToSend;
                         pendingPageRef.current = null;
                         console.log(
-                            `Chapter progress updated: ${
-                                data.chapter.id
-                            }, Page: ${pageToSend + 1}`
+                            `Chapter progress updated: ${data.chapter.id}, Page: ${pageToSend + 1}`
                         );
                     })
-                    .catch((err) =>
-                        console.error("Failed to update chapter progress:", err)
-                    );
+                    .catch((err) => console.error('Failed to update chapter progress:', err));
             }
         }, SAVE_INTERVAL);
 
@@ -165,27 +144,22 @@ const Reader: FC = () => {
         if (!data) return;
 
         const handleBeforeUnload = () => {
-            const pageToSend =
-                pendingPageRef.current ?? lastSentPageRef.current;
+            const pageToSend = pendingPageRef.current ?? lastSentPageRef.current;
 
             if (currentPage === data.chapter.total_pages - 1) {
-                navigator.sendBeacon(
-                    `/api/reading/readingState/${data.manga.id}`,
-                    null
-                );
+                navigator.sendBeacon(`/api/reading/readingState/${data.manga.id}`, null);
             } else {
                 const body = JSON.stringify({
                     chapterId: data.chapter.id,
                     currentPage: pageToSend + 1,
                 });
-                const blob = new Blob([body], { type: "application/json" });
+                const blob = new Blob([body], { type: 'application/json' });
                 navigator.sendBeacon(`/api/reading/chapterProgress`, blob);
             }
         };
 
-        window.addEventListener("beforeunload", handleBeforeUnload);
-        return () =>
-            window.removeEventListener("beforeunload", handleBeforeUnload);
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
     }, [data, currentPage]);
 
     // Update visible pages based on current page and chapter data
@@ -193,10 +167,7 @@ const Reader: FC = () => {
         if (!data) return;
 
         const start = Math.max(currentPage - PAGE_BUFFER, 0);
-        const end = Math.min(
-            currentPage + PAGE_BUFFER,
-            data.chapter.total_pages - 1
-        );
+        const end = Math.min(currentPage + PAGE_BUFFER, data.chapter.total_pages - 1);
 
         const newVisiblePages = [];
         for (let i = start; i <= end; i++) {
@@ -215,21 +186,21 @@ const Reader: FC = () => {
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             switch (e.key) {
-                case "ArrowRight":
-                case "d":
+                case 'ArrowRight':
+                case 'd':
                     goPrev();
                     break;
-                case "ArrowLeft":
-                case "a":
+                case 'ArrowLeft':
+                case 'a':
                     goNext();
                     break;
-                case "Home":
+                case 'Home':
                     goToStart();
                     break;
-                case "End":
+                case 'End':
                     goToEnd();
                     break;
-                case "Escape":
+                case 'Escape':
                     const now = Date.now();
                     if (now - lastEscTime < ESC_THRESHOLD) {
                         if (!data) return;
@@ -238,7 +209,7 @@ const Reader: FC = () => {
                         setShowMenu((prev) => !prev);
                         lastEscTime = now;
                     }
-                case "f":
+                case 'f':
                     toggleFullscreen();
                     break;
                 default:
@@ -246,8 +217,8 @@ const Reader: FC = () => {
             }
         };
 
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
     }, [data]);
 
     const goPrev = () => {
@@ -261,9 +232,7 @@ const Reader: FC = () => {
     const goNext = () => {
         if (!data) return;
         setCurrentPage((prev) =>
-            prev < data.chapter.total_pages - 1
-                ? prev + 1
-                : data.chapter.total_pages - 1
+            prev < data.chapter.total_pages - 1 ? prev + 1 : data.chapter.total_pages - 1
         );
     };
 
@@ -296,18 +265,18 @@ const Reader: FC = () => {
 
         const mainEl = mainRef.current;
         if (mainEl) {
-            mainEl.addEventListener("touchstart", handleTouchStart, {
+            mainEl.addEventListener('touchstart', handleTouchStart, {
                 passive: true,
             });
-            mainEl.addEventListener("touchend", handleTouchEnd, {
+            mainEl.addEventListener('touchend', handleTouchEnd, {
                 passive: true,
             });
         }
 
         return () => {
             if (mainEl) {
-                mainEl.removeEventListener("touchstart", handleTouchStart);
-                mainEl.removeEventListener("touchend", handleTouchEnd);
+                mainEl.removeEventListener('touchstart', handleTouchStart);
+                mainEl.removeEventListener('touchend', handleTouchEnd);
             }
         };
     }, [goNext, goPrev]);
@@ -317,12 +286,9 @@ const Reader: FC = () => {
             setIsFullscreen(!!document.fullscreenElement);
         };
 
-        document.addEventListener("fullscreenchange", handleFullscreenChange);
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
         return () => {
-            document.removeEventListener(
-                "fullscreenchange",
-                handleFullscreenChange
-            );
+            document.removeEventListener('fullscreenchange', handleFullscreenChange);
         };
     }, []);
 
@@ -337,11 +303,11 @@ const Reader: FC = () => {
             }, 2_000);
         };
 
-        window.addEventListener("mousemove", handleMouseMove);
+        window.addEventListener('mousemove', handleMouseMove);
 
         return () => {
             clearTimeout(timeoutId);
-            window.removeEventListener("mousemove", handleMouseMove);
+            window.removeEventListener('mousemove', handleMouseMove);
         };
     }, []);
 
@@ -355,11 +321,11 @@ const Reader: FC = () => {
 
         if (!document.fullscreenElement) {
             mainRef.current.requestFullscreen().catch((err) => {
-                console.error("Failed to enter fullscreen:", err);
+                console.error('Failed to enter fullscreen:', err);
             });
         } else {
             document.exitFullscreen().catch((err) => {
-                console.error("Failed to exit fullscreen:", err);
+                console.error('Failed to exit fullscreen:', err);
             });
         }
     };
@@ -367,33 +333,31 @@ const Reader: FC = () => {
     return (
         <Page
             title={`${data.manga.title} - ${
-                data.chapter.volume_number
-                    ? "Vol. " + data.chapter.volume_number + " "
-                    : ""
+                data.chapter.volume_number ? 'Vol. ' + data.chapter.volume_number + ' ' : ''
             }Ch. ${data.chapter.chapter_number}`}
         >
             <main
                 ref={mainRef}
-                style={{ touchAction: "none" }}
+                style={{ touchAction: 'none' }}
                 className={`absolute top-0 left-0 w-full h-full flex items-center justify-center overflow-hidden ${
-                    cursorVisible ? "" : "cursor-none"
+                    cursorVisible ? '' : 'cursor-none'
                 }`}
             >
                 <button
                     className={`fixed left-0 h-full w-1/4 top-0 z-20 ${
-                        cursorVisible ? "" : "cursor-none"
+                        cursorVisible ? '' : 'cursor-none'
                     }`}
                     onClick={goNext}
                 />
                 <button
                     className={`fixed right-0 h-full w-1/4 top-0 z-20 ${
-                        cursorVisible ? "" : "cursor-none"
+                        cursorVisible ? '' : 'cursor-none'
                     }`}
                     onClick={goPrev}
                 />
                 <button
                     className={`fixed left-0 top-0 h-full w-full z-15 ${
-                        cursorVisible ? "" : "cursor-none"
+                        cursorVisible ? '' : 'cursor-none'
                     }`}
                     onClick={() => setShowMenu(!showMenu)}
                 />
@@ -407,13 +371,11 @@ const Reader: FC = () => {
                                     <ArrowLeft />
                                 </Link>
                                 <h1>
-                                    {data.manga.title} -{" "}
+                                    {data.manga.title} -{' '}
                                     {data.chapter.volume_number
-                                        ? "Vol. " +
-                                          data.chapter.volume_number +
-                                          " "
-                                        : " "}
-                                    {"Ch. " + data.chapter.chapter_number}
+                                        ? 'Vol. ' + data.chapter.volume_number + ' '
+                                        : ' '}
+                                    {'Ch. ' + data.chapter.chapter_number}
                                 </h1>
                             </div>
                             <div className="hidden md:flex items-center gap-3">
@@ -429,30 +391,17 @@ const Reader: FC = () => {
                                 className="md:mr-7 btn-ghost"
                             >
                                 <ArrowBigLeftDash />
-                                <span className="hidden md:inline">
-                                    Go to End
-                                </span>
+                                <span className="hidden md:inline">Go to End</span>
                             </button>
-                            <button
-                                title="Next Page"
-                                onClick={goNext}
-                                className="btn-ghost"
-                            >
+                            <button title="Next Page" onClick={goNext} className="btn-ghost">
                                 <ArrowBigLeft />
                                 <span className="hidden md:inline">Next</span>
                             </button>
                             <span>
-                                Page {currentPage + 1} of{" "}
-                                {data.chapter.total_pages}
+                                Page {currentPage + 1} of {data.chapter.total_pages}
                             </span>
-                            <button
-                                title="Previous Page"
-                                onClick={goPrev}
-                                className="btn-ghost"
-                            >
-                                <span className="hidden md:inline">
-                                    Previous
-                                </span>
+                            <button title="Previous Page" onClick={goPrev} className="btn-ghost">
+                                <span className="hidden md:inline">Previous</span>
                                 <ArrowBigRight />
                             </button>
                             <button
@@ -460,9 +409,7 @@ const Reader: FC = () => {
                                 onClick={goToStart}
                                 className="md:ml-7 btn-ghost"
                             >
-                                <span className="hidden md:inline">
-                                    Skip to Beginning
-                                </span>
+                                <span className="hidden md:inline">Skip to Beginning</span>
                                 <ArrowBigRightDash />
                             </button>
                         </div>
@@ -479,8 +426,8 @@ const Reader: FC = () => {
                         className={
                             `absolute max-h-full max-w-full object-contain transition-opacity duration-200 ` +
                             (page.page === currentPage
-                                ? "opacity-100"
-                                : "opacity-0 pointer-events-none")
+                                ? 'opacity-100'
+                                : 'opacity-0 pointer-events-none')
                         }
                     />
                 ))}

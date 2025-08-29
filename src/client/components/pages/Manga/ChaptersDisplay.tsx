@@ -1,8 +1,8 @@
-import { FC } from "react";
-import { ChapterAttributesWithProgress } from "../../../../common/interfaces/ChapterAttributes";
-import { LoadingDisplay } from "../../common/LoadingDisplay";
-import { ErrorDisplay } from "../../common/ErrorDisplay";
-import ChapterComponent from "./ChapterComponent";
+import { FC } from 'react';
+import { ChapterAttributesWithProgress } from '../../../../common/interfaces/ChapterAttributes';
+import { LoadingDisplay } from '../../common/LoadingDisplay';
+import { ErrorDisplay } from '../../common/ErrorDisplay';
+import ChapterComponent from './ChapterComponent';
 
 interface ChaptersDisplayProps {
     chapters: ChapterAttributesWithProgress[] | undefined;
@@ -28,20 +28,17 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
     }
 
     if (!chapters || chapters.length === 0) {
-        return <ErrorDisplay error={"No chapters available"} />;
+        return <ErrorDisplay error={'No chapters available'} />;
     }
 
     const volumes: number[] = Array.from(
         new Set(
-            chapters
-                .map((chapter) => chapter.volume_number)
-                .filter((v): v is number => v != null)
+            chapters.map((chapter) => chapter.volume_number).filter((v): v is number => v != null)
         )
     ).sort((a, b) => a - b);
 
     const standaloneChapters = chapters.filter(
-        (chapter) =>
-            chapter.volume_number == null || chapter.volume_number === undefined
+        (chapter) => chapter.volume_number == null || chapter.volume_number === undefined
     );
 
     return (
@@ -54,14 +51,11 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
                         <div className="flex flex-col gap-5 mb-6">
                             {volumes.map((volume) => {
                                 const volumeChapters = chapters.filter(
-                                    (chapter) =>
-                                        chapter.volume_number === volume
+                                    (chapter) => chapter.volume_number === volume
                                 );
                                 return (
                                     <div key={volume}>
-                                        <h2 className="text-2xl font-bold mb-3">
-                                            Volume {volume}
-                                        </h2>
+                                        <h2 className="text-2xl font-bold mb-3">Volume {volume}</h2>
                                         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-5">
                                             {volumeChapters.map((chapter) => (
                                                 <ChapterComponent
@@ -76,16 +70,10 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
                             })}
                             {standaloneChapters.length > 0 && (
                                 <div>
-                                    <h2 className="text-2xl font-bold mb-3">
-                                        Standalone Chapters
-                                    </h2>
+                                    <h2 className="text-2xl font-bold mb-3">Standalone Chapters</h2>
                                     <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-5">
                                         {chapters
-                                            .filter(
-                                                (chapter) =>
-                                                    chapter.volume_number ==
-                                                    null
-                                            )
+                                            .filter((chapter) => chapter.volume_number == null)
                                             .map((chapter) => (
                                                 <ChapterComponent
                                                     mangaId={mangaId}
