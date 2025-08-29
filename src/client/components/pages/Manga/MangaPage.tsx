@@ -5,7 +5,7 @@ import { MangaWithChapterCount } from '../../../../common/interfaces/MangaAttrib
 import ChaptersDisplay from './ChaptersDisplay';
 import { ChapterAttributesWithProgress } from '../../../../common/interfaces/ChapterAttributes';
 import MangaDetailsDisplay, { EnhancedReadingState } from './MangaDetailsDisplay';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import EditMetaDataModal from './EditMetaDataModal';
 import { ReadingStateAttributes } from '../../../../common/interfaces/ReadingStateAttributes';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
@@ -18,6 +18,9 @@ const MangaPage = () => {
     const queryClient = useQueryClient();
     const [showEditMetadataModal, setShowEditMetadataModal] = useState(false);
     const [isRescanLoading, setIsRescanLoading] = useState(false);
+
+    const openModal = useCallback(() => setShowEditMetadataModal(true), []);
+    const closeModal = useCallback(() => setShowEditMetadataModal(false), []);
 
     if (!mangaid) return <p>Error: Manga ID is required.</p>;
 
@@ -92,7 +95,7 @@ const MangaPage = () => {
                         <MangaDetailsDisplay
                             manga={mangaData}
                             readingState={enhancedReadingState || null}
-                            showEditMetadataModal={() => setShowEditMetadataModal(true)}
+                            showEditMetadataModal={openModal}
                             onRescanClick={handleRescan}
                             isRescanLoading={isRescanLoading}
                         />
@@ -126,7 +129,7 @@ const MangaPage = () => {
                         <EditMetaDataModal
                             manga={mangaData}
                             isOpen={showEditMetadataModal}
-                            onClose={() => setShowEditMetadataModal(false)}
+                            onClose={closeModal}
                         />
                     </>
                 )}

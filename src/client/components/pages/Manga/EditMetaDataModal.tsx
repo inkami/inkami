@@ -98,10 +98,13 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
         },
     ];
 
+    if (!isOpen) return null;
+
     return (
         <Modal isOpen={isOpen} onClose={onClose}>
             <form
-                onSubmit={() => {
+                onSubmit={(e) => {
+                    e.preventDefault();
                     mutation.mutate({
                         mangaId: manga.id.toString(),
                         data: {

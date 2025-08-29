@@ -1,4 +1,4 @@
-import { FC, JSX } from 'react';
+import { FC, JSX, memo } from 'react';
 import {
     ContentRating,
     MangaWithChapterCount,
@@ -197,4 +197,4 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
     );
 };
 
-export default MangaDetailsDisplay;
+export default memo(MangaDetailsDisplay);

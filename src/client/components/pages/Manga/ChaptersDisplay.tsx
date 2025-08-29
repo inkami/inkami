@@ -1,4 +1,4 @@
-import { FC } from 'react';
+import { FC, memo } from 'react';
 import { ChapterAttributesWithProgress } from '../../../../common/interfaces/ChapterAttributes';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
@@ -102,4 +102,4 @@ const ChaptersDisplay: FC<ChaptersDisplayProps> = ({
     );
 };
 
-export default ChaptersDisplay;
+export default memo(ChaptersDisplay);
