@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { useCurrentUser } from '../../hooks/useCurrentUser';
 import ProfilePicture from '../common/ProfilePicture';
+import ThemeToggle from '../common/ThemeToggle';
 
 const Header = () => {
     const { data: user, isLoading, isError } = useCurrentUser();
@@ -20,6 +21,7 @@ const Header = () => {
                         Inkami
                     </Link>
                     <nav className="space-x-4 flex items-center">
+                        <ThemeToggle />
                         {user && !isLoading && !isError ? (
                             <Link to="/dashboard" className="flex items-center gap-3 text-base">
                                 {user.username || 'User'}

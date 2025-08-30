@@ -1,13 +1,12 @@
 import { MangaWithChapterCount } from '../../../../common/interfaces/MangaAttributes';
 import Header from '../../layout/Header';
-import { useQuery } from '@tanstack/react-query';
 import MangasDisplay from './MangasDisplay';
 import { useState } from 'react';
 import SortPopover from './SortPopover';
 import FilterPopover from './FilterPopover';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
-import { CircleQuestionMark } from 'lucide-react';
+import { CircleQuestionMark, Glasses, Library, LibraryBig } from 'lucide-react';
 import Page from '../Page';
 import { ContinueReadingData } from '../../../../common/interfaces/ContinueReadingData';
 import ContinueReadingSection from './ContinueReadingSection';
@@ -63,8 +62,11 @@ function Main() {
             <Header />
             <main>
                 <section className="mb-9">
-                    <header className="mb-4 flex justify-between items-center">
-                        <h2 className="text-2xl font-bold">Continue Reading</h2>
+                    <header className="mb-4 flex justify-between items-center pb-3 border-b-2 divider-color">
+                        <h2 className="flex items-center gap-3 text-2xl font-bold">
+                            <Glasses className="h-7 w-7" />
+                            Continue Reading
+                        </h2>
                     </header>
                     {continueLoading && !continueError && (
                         <LoadingDisplay message="Loading chapters..." />
@@ -84,8 +86,11 @@ function Main() {
                         continueData.length > 0 && <ContinueReadingSection data={continueData} />}
                 </section>
                 <section className="mb-9">
-                    <header className="mb-4 flex justify-between items-center">
-                        <h2 className="text-2xl font-bold">Library</h2>
+                    <header className="mb-4 flex justify-between items-center pb-3 border-b-2 divider-color">
+                        <h2 className="flex items-center gap-3 text-2xl font-bold">
+                            <Library className="h-7 w-7" />
+                            Library
+                        </h2>
 
                         <div className="flex items-center gap-2">
                             <FilterPopover filterBy={status} setFilterBy={setStatus} />

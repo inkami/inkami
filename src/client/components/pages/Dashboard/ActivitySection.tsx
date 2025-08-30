@@ -151,7 +151,7 @@ const ActivitySection = () => {
 
     return (
         <section>
-            <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 border-border w-full">
+            <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
                 Activity
             </h2>
             {isLoading && <LoadingDisplay />}

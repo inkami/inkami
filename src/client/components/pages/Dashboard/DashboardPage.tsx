@@ -108,7 +108,7 @@ const DashboardPage = () => {
             <Header />
             <div className="flex flex-col md:flex-row gap-12 mb-6">
                 <nav className="flex flex-col gap-3 w-full md:w-min md:min-w-50">
-                    <div className="flex items-center gap-3 pb-3 border-b-2 border-border">
+                    <div className="flex items-center gap-3 pb-3 border-b-2 divider-color">
                         <ProfilePicture
                             profile_picture={user.profile_picture}
                             username={user.username}
@@ -137,7 +137,7 @@ const DashboardPage = () => {
 
                     {user.role === 'admin' && (
                         <>
-                            <div className="flex items-center gap-3 mt-6 pb-3 border-b-2 border-border">
+                            <div className="flex items-center gap-3 mt-6 pb-3 border-b-2 divider-color">
                                 <Server className="h-5 w-5" />
                                 Server
                             </div>
@@ -158,17 +158,17 @@ const DashboardPage = () => {
                 </nav>
                 <main className="grow">
                     {selectedTab === 'user_general' && (
-                        <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 border-border w-full">
+                        <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
                             General
                         </h2>
                     )}
                     {selectedTab === 'user_api_keys' && (
-                        <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 border-border w-full">
+                        <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
                             API Keys
                         </h2>
                     )}
                     {selectedTab === 'server_settings' && user.role === 'admin' && (
-                        <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 border-border w-full">
+                        <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
                             Settings
                         </h2>
                     )}
@@ -179,7 +179,7 @@ const DashboardPage = () => {
                         <ActivitySection />
                     )}
                     {selectedTab === 'server_stats' && user.role === 'admin' && (
-                        <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 border-border w-full">
+                        <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
                             Statistics
                         </h2>
                     )}
