@@ -169,6 +169,19 @@ export const openapiSpec = swaggerJSDoc({
                     },
                 },
 
+                ChapterReaderData: {
+                    type: 'object',
+                    properties: {
+                        chapter: {
+                            $ref: '#/components/schemas/Chapter',
+                        },
+                        manga: {
+                            $ref: '#/components/schemas/Manga',
+                        },
+                        nextChapterId: { type: 'integer' },
+                    },
+                },
+
                 Activity: {
                     type: 'object',
                     properties: {

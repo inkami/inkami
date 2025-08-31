@@ -17,6 +17,36 @@ import { createActivity } from '../../../features/activities.js';
 
 const router = express.Router();
 
+/**
+ * @openapi
+ * /chapters/{chapterId}:
+ *   get:
+ *     summary: Get chapter by ID
+ *     description: Retrieve a specific chapter by its ID.
+ *     tags: [Chapters]
+ *     parameters:
+ *       - in: path
+ *         name: chapterId
+ *         required: true
+ *         description: The ID of the chapter to retrieve
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Chapter found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Chapter'
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 router.get('/:chapterId', authenticate(), async (req: Request, res: Response) => {
     try {
         if (!req.params.chapterId) {
@@ -44,6 +74,41 @@ router.get('/:chapterId', authenticate(), async (req: Request, res: Response) =>
     }
 });
 
+/**
+ * @openapi
+ * /chapters/{chapterId}/download:
+ *   get:
+ *     summary: Download chapter by ID
+ *     description: Download a specific chapter by its ID.
+ *     tags: [Chapters]
+ *     parameters:
+ *       - in: path
+ *         name: chapterId
+ *         required: true
+ *         description: The ID of the chapter to download
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Chapter file found
+ *         content:
+ *           application/zip:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *           application/octet-stream:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 router.get('/:chapterId/download', authenticate(), async (req: Request, res: Response) => {
     try {
         if (!req.params.chapterId) {
@@ -104,6 +169,32 @@ router.get('/:chapterId/download', authenticate(), async (req: Request, res: Res
     }
 });
 
+/**
+ * @openapi
+ * /chapters/{chapterId}/readerdata:
+ *   get:
+ *     summary: Get chapter reader data
+ *     description: Get all the data about a chapter that the a manga reader might need.
+ *     tags: [Chapters, Reading]
+ *     parameters:
+ *       - in: path
+ *         name: chapterId
+ *         required: true
+ *         description: The ID of the chapter to fetch reader data for
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Chapter reader data found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ChapterReaderData'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 router.get('/:chapterId/readerdata', authenticate(), async (req: Request, res: Response) => {
     try {
         const chapterId = parseInt(req.params.chapterId, 10);
@@ -144,6 +235,32 @@ router.get('/:chapterId/readerdata', authenticate(), async (req: Request, res: R
     }
 });
 
+/**
+ * @openapi
+ * /chapters/{chapterId}/firstpage:
+ *   delete:
+ *     summary: Delete the first page of a chapter
+ *     description: Remove the first page image from a chapter
+ *     tags: [Chapters]
+ *     parameters:
+ *       - in: path
+ *         name: chapterId
+ *         required: true
+ *         description: The ID of the chapter to delete the first page from
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       204:
+ *         description: First page deleted successfully
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 router.delete(
     '/:chapterId/firstpage',
     authenticate(),
@@ -177,7 +294,7 @@ router.delete(
                 userId: (req as any).user.id,
             });
 
-            res.json({ message: 'First page deleted successfully' });
+            res.status(204).send();
         } catch (error) {
             if (error instanceof Error && error.message.includes('No image files found')) {
                 return res.status(404).json({ error: 'No images found in chapter' });
@@ -188,6 +305,47 @@ router.delete(
     }
 );
 
+/**
+ * @openapi
+ * /chapters/{chapterId}/images/{pageIndex}:
+ *   get:
+ *     summary: Get a specific page image of a chapter
+ *     description: Fetch a specific page image from a chapter by its ID and page index.
+ *     tags: [Chapters]
+ *     parameters:
+ *       - in: path
+ *         name: chapterId
+ *         required: true
+ *         description: The ID of the chapter to fetch the image from
+ *         schema:
+ *           type: integer
+ *       - in: path
+ *         name: pageIndex
+ *         required: true
+ *         description: The index of the page to fetch
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: format
+ *         required: false
+ *         description: The desired image format (e.g., jpeg, png)
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Page image fetched successfully
+ *         content:
+ *           image/jpeg:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 router.get(
     '/:chapterId/images/:pageIndex',
     authenticate(true),
