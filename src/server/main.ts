@@ -10,6 +10,8 @@ import cookieParser from 'cookie-parser';
 import { authenticate } from './middleware/authenticateToken.js';
 import { initDatabase } from './db/initDatabase.js';
 import { createActivity } from './features/activities.js';
+import { openapiSpec } from './docs.js';
+import swaggerUi from 'swagger-ui-express';
 
 (async () => {
     await initDatabase();
@@ -20,6 +22,9 @@ import { createActivity } from './features/activities.js';
     app.use(cookieParser());
     app.use(express.json());
     app.use(express.urlencoded({ extended: true }));
+
+    app.get('/openapi.json', (_req, res) => res.json(openapiSpec));
+    app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec));
 
     app.use(
         '/data',
