@@ -12,11 +12,30 @@ import { createActivity } from '../../../features/activities.js';
 
 const userRouter = express.Router();
 
+/**
+ * @openapi
+ * /users/me:
+ *   get:
+ *     summary: Get current user
+ *     description: Retrieve the currently authenticated user.
+ *     tags: [Users]
+ *     responses:
+ *       200:
+ *         description: Successful response
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Me'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 userRouter.get('/me', authenticate(), async (req: Request, res: Response) => {
     const user = (req as any).user;
 
     if (!user) {
-        return res.status(401).json({ error: 'Unauthorized' });
+        return res.status(401).send('Unauthorized');
     }
 
     let { id, username, role, profile_picture } = user;
@@ -24,6 +43,29 @@ userRouter.get('/me', authenticate(), async (req: Request, res: Response) => {
     return res.json({ id, username, role, profile_picture });
 });
 
+/**
+ * @openapi
+ * /users:
+ *   get:
+ *     summary: Get all users
+ *     description: Retrieve a list of all users.
+ *     tags: [Users]
+ *     responses:
+ *       200:
+ *         description: Successful response
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/User'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 userRouter.get('/', authenticate(), requireRole('admin'), async (req: Request, res: Response) => {
     try {
         const users = await db.Users.findAll();
@@ -37,6 +79,36 @@ userRouter.get('/', authenticate(), requireRole('admin'), async (req: Request, r
     }
 });
 
+/**
+ * @openapi
+ * /users/{id}:
+ *   get:
+ *     summary: Get user by ID
+ *     description: Retrieve a user by their ID.
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The ID of the user to retrieve.
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Successful response
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/User'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 userRouter.get('/:id', authenticate(), async (req: Request, res: Response) => {
     try {
         const user = (req as any).user;
@@ -67,6 +139,54 @@ userRouter.get('/:id', authenticate(), async (req: Request, res: Response) => {
     }
 });
 
+/**
+ * @openapi
+ * /users:
+ *   post:
+ *     summary: Create a new user
+ *     description: Create a new user with the provided details.
+ *     tags: [Users]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - username
+ *               - password
+ *             properties:
+ *               username:
+ *                 type: string
+ *                 example: 'alice'
+ *               password:
+ *                 type: string
+ *                 example: 'securepassword'
+ *               profile_picture:
+ *                 type: string
+ *                 format: uri
+ *                 nullable: true
+ *                 example: 'https://cdn.example.com/avatar.png'
+ *               role:
+ *                 $ref: '#/components/schemas/UserRole'
+ *               max_content_rating:
+ *                 $ref: '#/components/schemas/ContentRating'
+ *     responses:
+ *       201:
+ *         description: User created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/User'
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 userRouter.post(
     '/',
     authenticate(),
@@ -155,6 +275,36 @@ userRouter.post(
     }
 );
 
+/**
+ * @openapi
+ * /users/{id}:
+ *   patch:
+ *     summary: Update a user
+ *     description: Update a user's information
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The ID of the user to update
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/UserUpdateRequest'
+ *     responses:
+ *       '200':
+ *         description: User updated successfully
+ *       '400':
+ *         description: Invalid request
+ *       '404':
+ *         description: User not found
+ *       '500':
+ *         description: Internal server error
+ */
 userRouter.patch(
     '/:id',
     authenticate(),
@@ -236,6 +386,30 @@ userRouter.patch(
     }
 );
 
+/**
+ * @openapi
+ * /users/{id}:
+ *   delete:
+ *     summary: Delete a user
+ *     description: Deletes a user by ID
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The ID of the user to delete
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '204':
+ *         description: User deleted successfully
+ *       '400':
+ *         description: Invalid request
+ *       '404':
+ *         description: User not found
+ *       '500':
+ *         description: Internal server error
+ */
 userRouter.delete(
     '/:id',
     authenticate(),

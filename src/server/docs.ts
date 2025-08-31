@@ -76,6 +76,15 @@ export const openapiSpec = swaggerJSDoc({
                         max_content_rating: { $ref: '#/components/schemas/ContentRating' },
                     },
                 },
+                Me: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'integer' },
+                        username: { type: 'string' },
+                        profile_picture: { type: 'string', nullable: true },
+                        role: { $ref: '#/components/schemas/UserRole' },
+                    },
+                },
 
                 Manga: {
                     type: 'object',
@@ -223,8 +232,48 @@ export const openapiSpec = swaggerJSDoc({
                         manga: { $ref: '#/components/schemas/Manga' },
                     },
                 },
+
+                UserUpdateRequest: {
+                    type: 'object',
+                    required: [],
+                    properties: {
+                        username: {
+                            type: 'string',
+                            example: 'alice',
+                        },
+                        password: {
+                            type: 'string',
+                            example: 'securepassword',
+                        },
+                        profile_picture: {
+                            type: 'string',
+                            format: 'uri',
+                            nullable: true,
+                            example: 'https://cdn.example.com/avatar.png',
+                        },
+                        role: {
+                            $ref: '#/components/schemas/UserRole',
+                        },
+                        max_content_rating: {
+                            $ref: '#/components/schemas/ContentRating',
+                        },
+                    },
+                },
             },
             responses: {
+                400: {
+                    description: 'Bad Request',
+                    content: {
+                        'application/json': {
+                            schema: {
+                                type: 'object',
+                                properties: {
+                                    error: { type: 'string', example: 'Bad Request' },
+                                },
+                            },
+                        },
+                    },
+                },
                 401: {
                     description: 'Unauthorized',
                     content: {
@@ -278,20 +327,16 @@ export const openapiSpec = swaggerJSDoc({
         security: [{ api_key: [] }],
         tags: [
             {
-                name: 'Chapters',
-                description: 'Chapter related endpoints',
-            },
-            {
                 name: 'Mangas',
                 description: 'Manga related endpoints',
             },
             {
-                name: 'Reading',
-                description: 'Reading state related endpoints',
+                name: 'Chapters',
+                description: 'Chapter related endpoints',
             },
             {
-                name: 'Scan',
-                description: 'Scan related endpoints',
+                name: 'Reading',
+                description: 'Reading state related endpoints',
             },
             {
                 name: 'Users',
@@ -302,8 +347,8 @@ export const openapiSpec = swaggerJSDoc({
                 description: 'Activity related endpoints',
             },
             {
-                name: 'Auth',
-                description: 'Authentication related endpoints',
+                name: 'Scan',
+                description: 'Scan related endpoints',
             },
         ],
     },
