@@ -8,6 +8,7 @@ An open source manga server and reader.
     -   [Authentication](#authentication)
     -   [OPDS v1.2](#opds-v12)
     -   [OPDS v2](#opds-v2)
+-   [API Docs](#api-docs)
 -   [License](#license)
 
 ## OPDS Support
@@ -36,6 +37,18 @@ The OPDS v1.2 feed also implements the [OPDS Page Streaming Extension 1.2](https
 ### OPDS v2
 
 Support for OPDS v2 is planned and will be available soon.
+
+## API Docs
+
+Once your Inkami server is running, you can access the API documentation at:
+
+```
+http(s)://your-server(:52000)/api/docs/
+```
+
+This documentation always reflects the version of the server you’re currently using.
+
+For the latest Inkami release, you can also view the official API docs online at: https://inkami.org/docs/.
 
 ## License
 
