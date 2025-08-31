@@ -89,7 +89,7 @@ export const openapiSpec = swaggerJSDoc({
                 Manga: {
                     type: 'object',
                     properties: {
-                        id: { type: 'string' },
+                        id: { type: 'integer' },
                         title: { type: 'string' },
                         display_title: { type: 'string', nullable: true },
                         alt_title: { type: 'string', nullable: true },
@@ -349,6 +349,10 @@ export const openapiSpec = swaggerJSDoc({
             {
                 name: 'Scan',
                 description: 'Scan related endpoints',
+            },
+            {
+                name: 'Misc',
+                description: 'Miscellaneous endpoints',
             },
         ],
     },

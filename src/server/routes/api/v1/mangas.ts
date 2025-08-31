@@ -12,6 +12,27 @@ const router = express.Router();
 
 router.use(authenticate());
 
+/**
+ * @openapi
+ * /mangas:
+ *   get:
+ *     summary: Get all mangas
+ *     description: Retrieve a list of all mangas.
+ *     tags: [Mangas]
+ *     responses:
+ *       '200':
+ *         description: Successful response
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/MangaWithChapterCount'
+ *       '401':
+ *         $ref: '#/components/responses/401'
+ *       '500':
+ *         $ref: '#/components/responses/500'
+ */
 router.get('/', async (req, res) => {
     try {
         const cacheKey = 'mangas_list';
@@ -39,6 +60,34 @@ router.get('/', async (req, res) => {
     }
 });
 
+/**
+ * @openapi
+ * /mangas/{mangaId}:
+ *   get:
+ *     summary: Get manga by ID
+ *     description: Retrieve a manga by its ID.
+ *     tags: [Mangas]
+ *     parameters:
+ *       - in: path
+ *         name: mangaId
+ *         required: true
+ *         description: The ID of the manga to retrieve.
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Successful response
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/MangaWithChapterCount'
+ *       '401':
+ *         $ref: '#/components/responses/401'
+ *       '404':
+ *         $ref: '#/components/responses/404'
+ *       '500':
+ *         $ref: '#/components/responses/500'
+ */
 router.get('/:mangaId', async (req, res) => {
     try {
         const mangaId = req.params.mangaId;
@@ -66,6 +115,65 @@ router.get('/:mangaId', async (req, res) => {
     }
 });
 
+/**
+ * @openapi
+ * /mangas/{mangaId}:
+ *   patch:
+ *     summary: Update manga by ID
+ *     description: Update a manga by its ID.
+ *     tags: [Mangas]
+ *     parameters:
+ *       - in: path
+ *         name: mangaId
+ *         required: true
+ *         description: The ID of the manga to update.
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title:
+ *                 type: string
+ *               alt_title:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               artist:
+ *                 type: string
+ *               author:
+ *                 type: string
+ *               tags:
+ *                 type: string
+ *               content_rating:
+ *                 $ref: '#/components/schemas/ContentRating'
+ *               nsfw:
+ *                 type: boolean
+ *               status:
+ *                 $ref: '#/components/schemas/MangaStatus'
+ *               language:
+ *                 type: string
+ *               cover:
+ *                 type: string
+ *     responses:
+ *       '200':
+ *         description: Successful response
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Manga'
+ *       '400':
+ *         $ref: '#/components/responses/400'
+ *       '401':
+ *         $ref: '#/components/responses/401'
+ *       '404':
+ *         $ref: '#/components/responses/404'
+ *       '500':
+ *         $ref: '#/components/responses/500'
+ */
 router.patch(
     '/:mangaId',
     requireRole('admin'),
@@ -147,7 +255,7 @@ router.patch(
             cache.del(`manga:${mangaId}`);
             cache.del('mangas_list');
 
-            return res.json({ status: 'success', data: manga });
+            return res.json(manga);
         } catch (error) {
             logger.error('Error updating manga:', error);
             res.status(500).json({ error: 'Internal Server Error' });
@@ -155,6 +263,28 @@ router.patch(
     }
 );
 
+/**
+ * @openapi
+ * /mangas/{mangaId}:
+ *   delete:
+ *     summary: Delete manga by ID
+ *     description: Delete a manga by its ID.
+ *     tags: [Mangas]
+ *     parameters:
+ *       - in: path
+ *         name: mangaId
+ *         required: true
+ *         description: The ID of the manga to delete.
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '204':
+ *         description: No Content
+ *       '404':
+ *         $ref: '#/components/responses/404'
+ *       '500':
+ *         $ref: '#/components/responses/500'
+ */
 router.delete('/:mangaId', requireRole('admin'), async (req, res) => {
     try {
         const mangaId = req.params.mangaId;
@@ -181,13 +311,64 @@ router.delete('/:mangaId', requireRole('admin'), async (req, res) => {
         cache.del(`manga:${mangaId}`);
         cache.del('mangas_list');
 
-        res.json({ message: 'Manga deleted successfully' });
+        res.status(204).send();
     } catch (error) {
         logger.error('Error deleting manga:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
+/**
+ * @openapi
+ * /mangas/{mangaId}/chapters:
+ *   get:
+ *     summary: Get chapters for a manga
+ *     description: Retrieve a list of chapters for a specific manga.
+ *     tags: [Mangas, Chapters]
+ *     parameters:
+ *       - in: path
+ *         name: mangaId
+ *         required: true
+ *         description: The ID of the manga to retrieve chapters for.
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: offset
+ *         required: false
+ *         description: The number of chapters to skip (for pagination).
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: The maximum number of chapters to return.
+ *         schema:
+ *           type: integer
+ *           default: 50
+ *     responses:
+ *       '200':
+ *         description: A list of chapters for the specified manga.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 items:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/ChapterWithProgress'
+ *                 total:
+ *                   type: integer
+ *       '400':
+ *         $ref: '#/components/responses/400'
+ *       '401':
+ *         $ref: '#/components/responses/401'
+ *       '404':
+ *         $ref: '#/components/responses/404'
+ *       '500':
+ *         $ref: '#/components/responses/500'
+ */
 router.get('/:mangaId/chapters', async (req: Request, res: Response) => {
     try {
         const mangaId = req.params.mangaId;

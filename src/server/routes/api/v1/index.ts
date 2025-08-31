@@ -29,6 +29,7 @@ router.use('/activities', activityRouter);
  *   get:
  *     summary: Fetch metadata from services for a specific title
  *     description: This endpoint retrieves metadata for a specific title from various metadata providers. This endpoint is meant for testing purposes and may not return complete or accurate data.
+ *     tags: [Misc]
  *     parameters:
  *       - in: query
  *         name: title
