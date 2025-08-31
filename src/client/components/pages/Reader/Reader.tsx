@@ -1,5 +1,5 @@
 import { useEffect, useState, FC, useRef } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ReaderData } from '../../../../common/interfaces/ReaderData';
 import {
@@ -45,6 +45,10 @@ const Reader: FC = () => {
     );
 
     const PAGE_BUFFER = 3;
+
+    const closeReader = () => {
+        navigate(-1);
+    };
 
     // Update reading state (what chapter a user has read last)
     // This is NOT the same as the current page in the reader
@@ -202,8 +206,7 @@ const Reader: FC = () => {
                     break;
                 case 'Escape':
                     if (Date.now() - lastEscTime < ESC_THRESHOLD) {
-                        if (!data) return;
-                        navigate(`/manga/${data.manga.id}`);
+                        closeReader();
                     } else {
                         setShowMenu((prev) => !prev);
                         lastEscTime = Date.now();
@@ -244,33 +247,46 @@ const Reader: FC = () => {
     useEffect(() => {
         let touchStartX = 0;
         let touchEndX = 0;
-        const minSwipeDistance = 50;
+        let touchStartY = 0;
+        let touchEndY = 0;
+
+        const minSwipeX = 50;
+        const minSwipeDown = Math.max(window.innerHeight * 0.25, 220);
 
         const handleTouchStart = (e: TouchEvent) => {
-            touchStartX = e.changedTouches[0].screenX;
+            const t = e.changedTouches[0];
+            touchStartX = t.screenX;
+            touchStartY = t.screenY;
         };
 
         const handleTouchEnd = (e: TouchEvent) => {
-            touchEndX = e.changedTouches[0].screenX;
+            const t = e.changedTouches[0];
+            touchEndX = t.screenX;
+            touchEndY = t.screenY;
             handleSwipe();
         };
 
         const handleSwipe = () => {
-            const distance = touchEndX - touchStartX;
-            if (Math.abs(distance) < minSwipeDistance) return;
+            const dx = touchEndX - touchStartX; // swipe right
+            const dy = touchEndY - touchStartY; // swipe down
+            const absDx = Math.abs(dx);
+            const absDy = Math.abs(dy);
 
-            if (distance > 0) goNext();
-            else goPrev();
+            if (dy > 0 && absDy >= minSwipeDown && absDy >= absDx * 1.2) {
+                closeReader();
+                return;
+            }
+
+            if (absDx >= minSwipeX && absDx > absDy * 1.1) {
+                if (dx > 0) goNext();
+                else goPrev();
+            }
         };
 
         const mainEl = mainRef.current;
         if (mainEl) {
-            mainEl.addEventListener('touchstart', handleTouchStart, {
-                passive: true,
-            });
-            mainEl.addEventListener('touchend', handleTouchEnd, {
-                passive: true,
-            });
+            mainEl.addEventListener('touchstart', handleTouchStart, { passive: true });
+            mainEl.addEventListener('touchend', handleTouchEnd, { passive: true });
         }
 
         return () => {
@@ -279,7 +295,7 @@ const Reader: FC = () => {
                 mainEl.removeEventListener('touchend', handleTouchEnd);
             }
         };
-    }, [goNext, goPrev]);
+    }, [closeReader, mainRef]);
 
     useEffect(() => {
         const handleFullscreenChange = () => {
@@ -367,9 +383,9 @@ const Reader: FC = () => {
                     <>
                         <div className="fixed top-0 left-0 w-full p-4 z-25 bg-secondary flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <Link to={`/manga/${data.manga.id}`}>
-                                    <ArrowLeft />
-                                </Link>
+                                <button className="btn-icon-ghost" onClick={closeReader}>
+                                    <ArrowLeft className="h-5 w-5" />
+                                </button>
                                 <h1>
                                     {data.manga.title} -{' '}
                                     {data.chapter.volume_number
