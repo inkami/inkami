@@ -38,7 +38,7 @@ const ChapterComponent: FC<{
 
     const updateChapterProgress = useMutation({
         mutationFn: async (data: { chapterId: string; currentPage: number }) => {
-            const response = await fetch('/api/reading/chapterProgress', {
+            const response = await fetch('/api/v1/reading/chapterProgress', {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -67,7 +67,7 @@ const ChapterComponent: FC<{
 
     const deleteFirstImage = useMutation({
         mutationFn: async (chapterId: string) => {
-            const response = await fetch(`/api/chapters/${chapterId}/firstpage`, {
+            const response = await fetch(`/api/v1/chapters/${chapterId}/firstpage`, {
                 method: 'DELETE',
                 headers: {
                     'Content-Type': 'application/json',
@@ -120,7 +120,7 @@ const ChapterComponent: FC<{
                     className="relative w-full aspect-[2/3] mb-2 rounded-md border-2 border-transparent group-hover:border-border transition-colors duration-100 block overflow-hidden"
                 >
                     <img
-                        src={`/api/chapters/${chapter.id}/images/0?ts=${Date.now()}`}
+                        src={`/api/v1/chapters/${chapter.id}/images/0?ts=${Date.now()}`}
                         alt={`Cover for chapter ${chapter.chapter_number}`}
                         className="w-full h-full object-cover rounded-md transition-transform duration-300 ease-out group-hover:scale-105"
                         loading="lazy"

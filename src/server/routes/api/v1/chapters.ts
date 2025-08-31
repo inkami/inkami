@@ -1,19 +1,19 @@
 import express, { Request, Response } from 'express';
-import logger from '../util/logging/logger.js';
+import logger from '../../../util/logging/logger.js';
 import path from 'path';
 import fs from 'fs';
-import { dataPath } from '../util/paths.js';
-import { extractImagesFromCbz } from '../features/cbzFileExtractor.js';
+import { dataPath } from '../../../util/paths.js';
+import { extractImagesFromCbz } from '../../../features/cbzFileExtractor.js';
 import { Op } from 'sequelize';
 import sharp from 'sharp';
 import archiver from 'archiver';
-import { authenticate } from '../middleware/authenticateToken.js';
-import cache from '../util/cache.js';
-import { requireRole } from '../middleware/requireRole.js';
-import { ChapterType } from '../../common/interfaces/ChapterAttributes.js';
-import { deleteFirstImage } from '../features/deleteFirstImage.js';
-import { db } from '../db/initDatabase.js';
-import { createActivity } from '../features/activities.js';
+import { authenticate } from '../../../middleware/authenticateToken.js';
+import cache from '../../../util/cache.js';
+import { requireRole } from '../../../middleware/requireRole.js';
+import { ChapterType } from '../../../../common/interfaces/ChapterAttributes.js';
+import { deleteFirstImage } from '../../../features/deleteFirstImage.js';
+import { db } from '../../../db/initDatabase.js';
+import { createActivity } from '../../../features/activities.js';
 
 const router = express.Router();
 

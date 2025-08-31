@@ -5,7 +5,7 @@ import { apiFetch } from '../../auth/apiFetch';
 import { Loader2 } from 'lucide-react';
 
 const fetchMe = async () => {
-    const data = await apiFetch<any>('/api/users/me');
+    const data = await apiFetch<any>('/api/v1/users/me');
     if (!data) throw new Error('Not authenticated');
     return data;
 };

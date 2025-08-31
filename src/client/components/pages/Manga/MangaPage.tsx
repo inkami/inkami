@@ -100,7 +100,7 @@ const MangaPage = () => {
         data: mangaData,
         isLoading: mangaDataLoading,
         error: mangaDataError,
-    } = useApiQuery<MangaWithChapterCount>(['manga', mangaid], `/api/mangas/${mangaid}`);
+    } = useApiQuery<MangaWithChapterCount>(['manga', mangaid], `/api/v1/mangas/${mangaid}`);
 
     const [page, setPage] = useState(0);
     const [limit, setLimit] = useState(DEFAULT_LIMIT);
@@ -113,7 +113,7 @@ const MangaPage = () => {
         isFetching: mangaChaptersFetching,
     } = useApiQuery<ChapterPage>(
         ['mangaChapters', mangaid, { offset, limit }],
-        `/api/mangas/${mangaid}/chapters?offset=${offset}&limit=${limit}`,
+        `/api/v1/mangas/${mangaid}/chapters?offset=${offset}&limit=${limit}`,
         {
             // @ts-ignore
             keepPreviousData: true,
@@ -129,7 +129,7 @@ const MangaPage = () => {
 
     const { data: readingState } = useApiQuery<ReadingStateAttributes>(
         ['readingState', mangaid],
-        `/api/reading/readingState/${mangaid}`
+        `/api/v1/reading/readingState/${mangaid}`
     );
 
     const [groupVolumes, setGroupVolumes] = useState(
@@ -150,7 +150,7 @@ const MangaPage = () => {
     const handleRescan = async () => {
         setIsRescanLoading(true);
         try {
-            const res = await fetch(`/api/scans/mangas/${mangaid}`, {
+            const res = await fetch(`/api/v1/scans/mangas/${mangaid}`, {
                 method: 'GET',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
@@ -172,7 +172,7 @@ const MangaPage = () => {
                 queryKey: ['mangaChapters', mangaid, { offset: (page + 1) * limit, limit }],
                 queryFn: () =>
                     fetch(
-                        `/api/mangas/${mangaid}/chapters?offset=${
+                        `/api/v1/mangas/${mangaid}/chapters?offset=${
                             (page + 1) * limit
                         }&limit=${limit}`
                     ).then((r) => r.json()),

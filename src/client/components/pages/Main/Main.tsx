@@ -15,14 +15,14 @@ import { useApiQuery } from '../../../hooks/rq';
 function Main() {
     const { data, isLoading, error } = useApiQuery<MangaWithChapterCount[]>(
         ['mangas'],
-        '/api/mangas'
+        '/api/v1/mangas'
     );
 
     const {
         data: continueData,
         isLoading: continueLoading,
         error: continueError,
-    } = useApiQuery<ContinueReadingData[]>(['continueReading'], '/api/reading/continueReading');
+    } = useApiQuery<ContinueReadingData[]>(['continueReading'], '/api/v1/reading/continueReading');
 
     const [status, setStatus] = useState('all');
     const [sortBy, setSortBy] = useState('title');

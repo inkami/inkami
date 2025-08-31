@@ -146,7 +146,7 @@ const ActivitySection = () => {
         isError: activityFetchError,
     } = useApiQuery<{ activities: ActivityAttributesWithUser[]; total: number }>(
         ['activity', page],
-        `/api/activities?limit=${limit}&offset=${offset}`
+        `/api/v1/activities?limit=${limit}&offset=${offset}`
     );
 
     return (

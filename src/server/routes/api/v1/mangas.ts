@@ -1,12 +1,12 @@
 import express, { Request, Response } from 'express';
-import logger from '../util/logging/logger.js';
+import logger from '../../../util/logging/logger.js';
 import { col, fn } from 'sequelize';
 import { body, validationResult } from 'express-validator';
-import { authenticate } from '../middleware/authenticateToken.js';
-import { requireRole } from '../middleware/requireRole.js';
-import cache from '../util/cache.js';
-import { db } from '../db/initDatabase.js';
-import { createActivity } from '../features/activities.js';
+import { authenticate } from '../../../middleware/authenticateToken.js';
+import { requireRole } from '../../../middleware/requireRole.js';
+import cache from '../../../util/cache.js';
+import { db } from '../../../db/initDatabase.js';
+import { createActivity } from '../../../features/activities.js';
 
 const router = express.Router();
 

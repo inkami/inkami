@@ -1,14 +1,14 @@
 import express from 'express';
-import { scanLibrary, scanManga } from '../features/libraryScanner.js';
-import { dataPath } from '../util/paths.js';
-import { saveMangaChapters, saveScannedLibrary } from '../features/librarySaver.js';
-import logger from '../util/logging/logger.js';
-import { authenticate } from '../middleware/authenticateToken.js';
-import { requireRole } from '../middleware/requireRole.js';
-import cache from '../util/cache.js';
+import { scanLibrary, scanManga } from '../../../features/libraryScanner.js';
+import { dataPath } from '../../../util/paths.js';
+import { saveMangaChapters, saveScannedLibrary } from '../../../features/librarySaver.js';
+import logger from '../../../util/logging/logger.js';
+import { authenticate } from '../../../middleware/authenticateToken.js';
+import { requireRole } from '../../../middleware/requireRole.js';
+import cache from '../../../util/cache.js';
 import path from 'path';
-import { db } from '../db/initDatabase.js';
-import { createActivity } from '../features/activities.js';
+import { db } from '../../../db/initDatabase.js';
+import { createActivity } from '../../../features/activities.js';
 
 const router = express.Router();
 

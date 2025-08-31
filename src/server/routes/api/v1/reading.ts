@@ -1,10 +1,10 @@
 import express, { Request, Response } from 'express';
 import { body, validationResult } from 'express-validator';
-import logger from '../util/logging/logger.js';
-import { authenticate } from '../middleware/authenticateToken.js';
+import logger from '../../../util/logging/logger.js';
+import { authenticate } from '../../../middleware/authenticateToken.js';
 import { QueryTypes } from 'sequelize';
-import { db } from '../db/initDatabase.js';
-import { sequelize } from '../db/sequelize.js';
+import { db } from '../../../db/initDatabase.js';
+import { sequelize } from '../../../db/sequelize.js';
 
 const readingRouter = express.Router();
 

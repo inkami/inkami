@@ -1,14 +1,14 @@
 import express, { Request, Response } from 'express';
-import { authenticate } from '../middleware/authenticateToken.js';
-import { sanitizeUser, UserRoles } from '../../common/interfaces/UserAttributes.js';
+import { authenticate } from '../../../middleware/authenticateToken.js';
+import { sanitizeUser, UserRoles } from '../../../../common/interfaces/UserAttributes.js';
 import { body, validationResult } from 'express-validator';
-import { ContentRatings } from '../../common/interfaces/MangaAttributes.js';
-import logger from '../util/logging/logger.js';
-import { requireRole } from '../middleware/requireRole.js';
+import { ContentRatings } from '../../../../common/interfaces/MangaAttributes.js';
+import logger from '../../../util/logging/logger.js';
+import { requireRole } from '../../../middleware/requireRole.js';
 import bcrypt from 'bcrypt';
 import { generateOpdsPassword } from './auth.js';
-import { db } from '../db/initDatabase.js';
-import { createActivity } from '../features/activities.js';
+import { db } from '../../../db/initDatabase.js';
+import { createActivity } from '../../../features/activities.js';
 
 const userRouter = express.Router();
 

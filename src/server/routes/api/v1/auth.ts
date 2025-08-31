@@ -1,12 +1,12 @@
 import express from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { JWT_SECRET } from '../util/env.js';
-import logger from '../util/logging/logger.js';
+import { JWT_SECRET } from '../../../util/env.js';
+import logger from '../../../util/logging/logger.js';
 import crypto from 'crypto';
-import { db } from '../db/initDatabase.js';
-import { sequelize } from '../db/sequelize.js';
-import { createActivity } from '../features/activities.js';
+import { db } from '../../../db/initDatabase.js';
+import { sequelize } from '../../../db/sequelize.js';
+import { createActivity } from '../../../features/activities.js';
 
 const authRouter = express.Router();
 

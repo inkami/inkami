@@ -10,7 +10,7 @@ export type CurrentUser = {
 };
 
 async function fetchMe(): Promise<CurrentUser> {
-    const data = await apiFetch<any>('/api/users/me');
+    const data = await apiFetch<any>('/api/v1/users/me');
 
     return {
         id: data.id,

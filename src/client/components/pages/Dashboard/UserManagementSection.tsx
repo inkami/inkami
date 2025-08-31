@@ -76,7 +76,7 @@ const UserManagementSection = () => {
         data: users,
         isLoading: usersLoading,
         error: usersError,
-    } = useApiQuery<SanitizedUserAttributes[]>(['users'], '/api/users');
+    } = useApiQuery<SanitizedUserAttributes[]>(['users'], '/api/v1/users');
 
     return (
         <section>

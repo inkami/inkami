@@ -2,10 +2,10 @@ import express, { Response, Request } from 'express';
 import ViteExpress from 'vite-express';
 import { PORT } from './util/env.js';
 import logger from './util/logging/logger.js';
-import apiRouter from './routes/api.js';
+import apiv1Router from './routes/api/v1/index.js';
 import { dataPath } from './util/paths.js';
 import opdsRouter from './routes/opds/index.js';
-import authRouter from './routes/auth.js';
+import authRouter from './routes/api/v1/auth.js';
 import cookieParser from 'cookie-parser';
 import { authenticate } from './middleware/authenticateToken.js';
 import { initDatabase } from './db/initDatabase.js';
@@ -35,11 +35,18 @@ import swaggerUi from 'swagger-ui-express';
         }
     );
 
-    app.use('/api', apiRouter);
+    app.use('/api/v1', apiv1Router);
 
     app.use('/opds', authenticate(true), opdsRouter);
 
     app.use(authRouter);
+
+    app.use('/api', (req, res) => {
+        res.status(404).json({
+            error: 'Not Found',
+            message: 'The requested resource does not exist.',
+        });
+    });
 
     createActivity({
         level: 'info',

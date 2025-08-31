@@ -41,7 +41,7 @@ const Reader: FC = () => {
 
     const { data, isLoading, error } = useApiQuery<ReaderData>(
         ['readerdata', chapterid],
-        '/api/chapters/' + chapterid + '/readerdata'
+        '/api/v1/chapters/' + chapterid + '/readerdata'
     );
 
     const PAGE_BUFFER = 3;
@@ -55,7 +55,7 @@ const Reader: FC = () => {
                 console.log(
                     `Updating reading state: ${data.manga.id}, Chapter: ${data.chapter.id}`
                 );
-                await fetch('/api/reading/readingState', {
+                await fetch('/api/v1/reading/readingState', {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',
@@ -85,7 +85,7 @@ const Reader: FC = () => {
         if (currentPage === data.chapter.total_pages - 1) {
             const deleteReadingState = async () => {
                 try {
-                    await fetch(`/api/reading/readingState/${data.manga.id}`, {
+                    await fetch(`/api/v1/reading/readingState/${data.manga.id}`, {
                         method: 'DELETE',
                         headers: {
                             'Content-Type': 'application/json',
@@ -110,7 +110,7 @@ const Reader: FC = () => {
                 pendingPageRef.current !== lastSentPageRef.current
             ) {
                 const pageToSend = pendingPageRef.current;
-                fetch(`/api/reading/chapterProgress`, {
+                fetch(`/api/v1/reading/chapterProgress`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
@@ -147,14 +147,14 @@ const Reader: FC = () => {
             const pageToSend = pendingPageRef.current ?? lastSentPageRef.current;
 
             if (currentPage === data.chapter.total_pages - 1) {
-                navigator.sendBeacon(`/api/reading/readingState/${data.manga.id}`, null);
+                navigator.sendBeacon(`/api/v1/reading/readingState/${data.manga.id}`, null);
             } else {
                 const body = JSON.stringify({
                     chapterId: data.chapter.id,
                     currentPage: pageToSend + 1,
                 });
                 const blob = new Blob([body], { type: 'application/json' });
-                navigator.sendBeacon(`/api/reading/chapterProgress`, blob);
+                navigator.sendBeacon(`/api/v1/reading/chapterProgress`, blob);
             }
         };
 
@@ -173,7 +173,7 @@ const Reader: FC = () => {
         for (let i = start; i <= end; i++) {
             newVisiblePages.push({
                 page: i,
-                url: `/api/chapters/${chapterid}/images/${i}`,
+                url: `/api/v1/chapters/${chapterid}/images/${i}`,
             });
         }
 

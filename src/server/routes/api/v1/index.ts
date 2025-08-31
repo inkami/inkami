@@ -2,10 +2,10 @@ import express, { Request, Response } from 'express';
 import scanRouter from './scan.js';
 import mangaRouter from './mangas.js';
 import chaptersRouter from './chapters.js';
-import { fetchMetadata } from '../features/metadataFetcher.js';
-import logger from '../util/logging/logger.js';
-import { authenticate } from '../middleware/authenticateToken.js';
-import { requireRole } from '../middleware/requireRole.js';
+import { fetchMetadata } from '../../../features/metadataFetcher.js';
+import logger from '../../../util/logging/logger.js';
+import { authenticate } from '../../../middleware/authenticateToken.js';
+import { requireRole } from '../../../middleware/requireRole.js';
 import userRouter from './users.js';
 import readingRouter from './reading.js';
 import activityRouter from './activities.js';
@@ -23,6 +23,23 @@ router.use('/users', userRouter);
 router.use('/reading', readingRouter);
 router.use('/activities', activityRouter);
 
+/**
+ * @openapi
+ * /api/fetchmetadata:
+ *   get:
+ *     summary: Fetch metadata for a specific title
+ *     parameters:
+ *       - in: query
+ *         name: title
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Metadata fetched successfully
+ *       404:
+ *         description: Metadata not found
+ */
 router.get(
     '/fetchmetadata',
     authenticate(),

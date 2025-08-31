@@ -38,7 +38,7 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
         mangaId: string;
         data: Partial<MangaWithChapterCount>;
     }) => {
-        const res = await fetch(`/api/mangas/${mangaId}`, {
+        const res = await fetch(`/api/v1/mangas/${mangaId}`, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
