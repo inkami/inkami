@@ -4,6 +4,7 @@ config/
 .env
 data.sqlite
 data.sqlite-journal
+openapi.json
 
 # Logs
 logs
