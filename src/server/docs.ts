@@ -1,14 +1,311 @@
+import { response } from 'express';
 import swaggerJSDoc from 'swagger-jsdoc';
 
 export const openapiSpec = swaggerJSDoc({
     definition: {
         openapi: '3.0.3',
         info: { title: 'Inkami API', version: '1.0.0' },
-        servers: [{ url: 'http://localhost:3000/api/' }, { url: 'http://localhost:52000/api/' }],
+        servers: [
+            { url: 'http://localhost:3000/api/v1/' },
+            { url: 'http://localhost:52000/api/v1/' },
+        ],
         components: {
             securitySchemes: { api_key: { type: 'apiKey', in: 'header', name: 'X-API-Key' } },
+            schemas: {
+                // --- Enums ---
+                UserRole: { type: 'string', enum: ['admin', 'user'] },
+                ContentRating: {
+                    type: 'string',
+                    enum: ['safe', 'suggestive', 'erotica', 'pornographic'],
+                },
+                MangaStatus: {
+                    type: 'string',
+                    enum: ['ongoing', 'completed', 'hiatus', 'cancelled'],
+                },
+                ReadingDirection: { type: 'string', enum: ['ltr', 'rtl'] },
+                ChapterType: { type: 'string', enum: ['cbz', 'cbr', 'folder'] },
+                ActivityLevel: { type: 'string', enum: ['info', 'warning', 'error'] },
+                ActivityType: {
+                    type: 'string',
+                    enum: [
+                        'ServerStart',
+                        'ServerRestart',
+                        'ServerStop',
+                        'AuthenticationFail',
+                        'FullScanStarted',
+                        'FullScanCompleted',
+                        'SettingsUpdated',
+                        'ApiKeyCreated',
+                        'MetaDataUpdated',
+                        'MetaDataDeleted',
+                        'UserCreated',
+                        'UserUpdated',
+                        'UserDeleted',
+                        'DeletedFirstPage',
+                    ],
+                },
+
+                // --- Core ---
+                User: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'integer', example: 1 },
+                        username: { type: 'string', example: 'alice' },
+                        profile_picture: {
+                            type: 'string',
+                            nullable: true,
+                            example: 'https://cdn.example.com/avatar.png',
+                        },
+                        password: { type: 'string', example: 'hashed', writeOnly: true },
+                        created_at: { type: 'string', format: 'date-time' },
+                        updated_at: { type: 'string', format: 'date-time' },
+                        role: { $ref: '#/components/schemas/UserRole' },
+                        opds_password: { type: 'string', example: 'hashed', writeOnly: true },
+                        max_content_rating: { $ref: '#/components/schemas/ContentRating' },
+                    },
+                },
+                SanitizedUser: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'integer' },
+                        username: { type: 'string' },
+                        profile_picture: { type: 'string', nullable: true },
+                        created_at: { type: 'string', format: 'date-time' },
+                        updated_at: { type: 'string', format: 'date-time' },
+                        role: { $ref: '#/components/schemas/UserRole' },
+                        max_content_rating: { $ref: '#/components/schemas/ContentRating' },
+                    },
+                },
+
+                Manga: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string' },
+                        title: { type: 'string' },
+                        display_title: { type: 'string', nullable: true },
+                        alt_title: { type: 'string', nullable: true },
+                        description: { type: 'string', nullable: true },
+                        tags: { type: 'string', nullable: true },
+                        content_rating: { $ref: '#/components/schemas/ContentRating' },
+                        nsfw: { type: 'boolean' },
+                        cover: { type: 'string', nullable: true },
+                        author: { type: 'string', nullable: true },
+                        artist: { type: 'string', nullable: true },
+                        status: { $ref: '#/components/schemas/MangaStatus' },
+                        language: { type: 'string', nullable: true },
+                        reading_direction: { $ref: '#/components/schemas/ReadingDirection' },
+                        created_at: { type: 'string', format: 'date-time' },
+                        updated_at: { type: 'string', format: 'date-time' },
+                    },
+                },
+                MangaWithChapterCount: {
+                    allOf: [
+                        { $ref: '#/components/schemas/Manga' },
+                        {
+                            type: 'object',
+                            properties: {
+                                chapterCount: { type: 'integer' },
+                            },
+                        },
+                    ],
+                },
+
+                Chapter: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'integer' },
+                        manga_id: { type: 'integer' },
+                        volume_number: { type: 'integer', nullable: true },
+                        chapter_number: { type: 'number' },
+                        title: { type: 'string', nullable: true },
+                        release_date: { type: 'string', format: 'date-time', nullable: true },
+                        file_path: { type: 'string' },
+                        type: { $ref: '#/components/schemas/ChapterType' },
+                        total_pages: { type: 'integer' },
+                        created_at: { type: 'string', format: 'date-time' },
+                        updated_at: { type: 'string', format: 'date-time' },
+                    },
+                },
+                ChapterWithProgress: {
+                    allOf: [
+                        { $ref: '#/components/schemas/Chapter' },
+                        {
+                            type: 'object',
+                            properties: {
+                                current_page: { type: 'integer' },
+                            },
+                        },
+                    ],
+                },
+
+                ChapterPage: {
+                    type: 'object',
+                    properties: {
+                        items: {
+                            type: 'array',
+                            items: { $ref: '#/components/schemas/ChapterWithProgress' },
+                        },
+                        total: { type: 'integer' },
+                    },
+                },
+
+                ContinueReadingData: {
+                    type: 'object',
+                    properties: {
+                        chapter_id: { type: 'integer' },
+                        total_pages: { type: 'integer' },
+                        chapter_title: { type: 'string' },
+                        chapter_number: { type: 'number' },
+                        current_page: { type: 'integer' },
+                    },
+                },
+
+                Activity: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'integer' },
+                        user_id: { type: 'integer', nullable: true },
+                        level: { $ref: '#/components/schemas/ActivityLevel' },
+                        name: { type: 'string' },
+                        overview: { type: 'string', nullable: true },
+                        type: { $ref: '#/components/schemas/ActivityType' },
+                        created_at: { type: 'string', format: 'date-time' },
+                        updated_at: { type: 'string', format: 'date-time' },
+                    },
+                },
+                ActivityWithUser: {
+                    allOf: [
+                        { $ref: '#/components/schemas/Activity' },
+                        {
+                            type: 'object',
+                            properties: {
+                                user: {
+                                    type: 'object',
+                                    properties: {
+                                        id: { type: 'integer' },
+                                        username: { type: 'string' },
+                                        profile_picture: { type: 'string', nullable: true },
+                                    },
+                                },
+                            },
+                        },
+                    ],
+                },
+
+                ScanResult: {
+                    type: 'object',
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        foundMangas: { type: 'integer', example: 5 },
+                        foundChapters: { type: 'integer', example: 20 },
+                        timeElapsed: { type: 'string', example: '1500ms' },
+                    },
+                },
+                DryRunScanResult: {
+                    type: 'object',
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        foundMangas: { type: 'integer', example: 5 },
+                        foundChapters: { type: 'integer', example: 20 },
+                        timeElapsed: { type: 'string', example: '1500ms' },
+                        mangas: {
+                            type: 'array',
+                            items: { $ref: '#/components/schemas/Manga' },
+                        },
+                    },
+                },
+                MangaScanResult: {
+                    type: 'object',
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        foundChapters: { type: 'integer', example: 5 },
+                        timeElapsed: { type: 'string', example: '1500ms' },
+                        manga: { $ref: '#/components/schemas/Manga' },
+                    },
+                },
+            },
+            responses: {
+                401: {
+                    description: 'Unauthorized',
+                    content: {
+                        'text/plain': {
+                            schema: {
+                                type: 'string',
+                                example: 'Unauthorized',
+                            },
+                        },
+                    },
+                },
+                403: {
+                    description: 'Forbidden - User is not an admin',
+                    content: {
+                        'text/plain': {
+                            schema: {
+                                type: 'string',
+                                example: 'Forbidden',
+                            },
+                        },
+                    },
+                },
+                404: {
+                    description: 'Not Found',
+                    content: {
+                        'application/json': {
+                            schema: {
+                                type: 'object',
+                                properties: {
+                                    error: { type: 'string', example: 'Not Found' },
+                                },
+                            },
+                        },
+                    },
+                },
+                500: {
+                    description: 'Internal Server Error',
+                    content: {
+                        'application/json': {
+                            schema: {
+                                type: 'object',
+                                properties: {
+                                    error: { type: 'string', example: 'Internal Server Error' },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
         },
         security: [{ api_key: [] }],
+        tags: [
+            {
+                name: 'Chapters',
+                description: 'Chapter related endpoints',
+            },
+            {
+                name: 'Mangas',
+                description: 'Manga related endpoints',
+            },
+            {
+                name: 'Reading',
+                description: 'Reading state related endpoints',
+            },
+            {
+                name: 'Scan',
+                description: 'Scan related endpoints',
+            },
+            {
+                name: 'Users',
+                description: 'User related endpoints',
+            },
+            {
+                name: 'Activities',
+                description: 'Activity related endpoints',
+            },
+            {
+                name: 'Auth',
+                description: 'Authentication related endpoints',
+            },
+        ],
     },
     apis: ['src/server/**/*.ts'],
 });

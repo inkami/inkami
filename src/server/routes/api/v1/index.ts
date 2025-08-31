@@ -25,20 +25,26 @@ router.use('/activities', activityRouter);
 
 /**
  * @openapi
- * /api/fetchmetadata:
+ * /fetchmetadata:
  *   get:
- *     summary: Fetch metadata for a specific title
+ *     summary: Fetch metadata from services for a specific title
+ *     description: This endpoint retrieves metadata for a specific title from various metadata providers. This endpoint is meant for testing purposes and may not return complete or accurate data.
  *     parameters:
  *       - in: query
  *         name: title
  *         required: true
  *         schema:
  *           type: string
+ *           example: "My Hero Academia"
  *     responses:
  *       200:
  *         description: Metadata fetched successfully
  *       404:
  *         description: Metadata not found
+ *       500:
+ *         description: Internal Server Error
+ *       401:
+ *         description: Unauthorized
  */
 router.get(
     '/fetchmetadata',

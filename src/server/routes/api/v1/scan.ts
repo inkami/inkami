@@ -15,6 +15,27 @@ const router = express.Router();
 router.use(authenticate());
 router.use(requireRole('admin'));
 
+/**
+ * @openapi
+ * /scans/fullscan:
+ *   get:
+ *     summary: Start a full scan of the library
+ *     description: This endpoint initiates a full scan of the library, which scans all manga and their chapters, fetches metadata for those mangas and updates the database accordingly. This does not override existing data. Requests to this endpoint will take some time to complete, depending on the size of the library.
+ *     tags: [Scan]
+ *     responses:
+ *       200:
+ *         description: Full scan started successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ScanResult'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 router.get('/fullscan', async (req, res) => {
     try {
         const concurrencyLimit = 5;
@@ -63,6 +84,27 @@ router.get('/fullscan', async (req, res) => {
     }
 });
 
+/**
+ * @openapi
+ * /scans/dryrun:
+ *   get:
+ *     summary: Start a dry run scan of the library
+ *     description: This endpoint initiates a dry run scan of the library, which simulates the scanning process without making any changes to the database. Requests to this endpoint may take some time to complete, depending on the size of the library.
+ *     tags: [Scan]
+ *     responses:
+ *       200:
+ *         description: Dry run scan started successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/DryRunScanResult'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 router.get('/dryrun', async (req, res) => {
     try {
         const plimit = req.query.concurrency ? parseInt(req.query.concurrency as string, 10) : 5;
@@ -95,6 +137,35 @@ router.get('/dryrun', async (req, res) => {
     }
 });
 
+/**
+ * @openapi
+ * /scans/mangas/{mangaid}:
+ *   get:
+ *     summary: Scan a specific manga
+ *     description: This endpoint initiates a scan for a specific manga by its ID, fetching its chapters and updating the database accordingly.
+ *     tags: [Scan]
+ *     parameters:
+ *       - in: path
+ *         name: mangaid
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Manga scanned successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/MangaScanResult'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       404:
+ *         description: Manga not found
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 router.get('/mangas/:mangaid', async (req, res) => {
     try {
         const concurrencyLimit = 5;
