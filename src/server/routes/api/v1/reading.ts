@@ -10,6 +10,36 @@ const readingRouter = express.Router();
 
 readingRouter.use(authenticate());
 
+/**
+ * @openapi
+ * /reading/readingState/{mangaId}:
+ *   get:
+ *     summary: Get reading state by manga ID
+ *     description: Retrieve the reading state for a specific manga by its ID.
+ *     tags: [Reading]
+ *     parameters:
+ *       - in: path
+ *         name: mangaId
+ *         required: true
+ *         description: The ID of the manga to retrieve the reading state for
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Reading state found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ReadingState'
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 readingRouter.get('/readingState/:mangaId', async (req: Request, res: Response) => {
     try {
         const mangaId = parseInt(req.params.mangaId, 10);
@@ -47,6 +77,32 @@ readingRouter.get('/readingState/:mangaId', async (req: Request, res: Response) 
     }
 });
 
+/**
+ * @openapi
+ * /reading/readingState/{mangaId}:
+ *   delete:
+ *     summary: Delete reading state by manga ID
+ *     description: Remove the reading state for a specific manga by its ID.
+ *     tags: [Reading]
+ *     parameters:
+ *       - in: path
+ *         name: mangaId
+ *         required: true
+ *         description: The ID of the manga to delete the reading state for
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       204:
+ *         description: Reading state deleted
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 readingRouter.delete('/readingState/:mangaId', async (req: Request, res: Response) => {
     try {
         const mangaId = parseInt(req.params.mangaId, 10);
@@ -77,15 +133,62 @@ readingRouter.delete('/readingState/:mangaId', async (req: Request, res: Respons
             });
         }
 
-        return res.json({
-            message: 'Reading state deleted successfully',
-        });
+        return res.status(204).send();
     } catch (error) {
         logger.error('Error deleting reading state:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
+/**
+ * @openapi
+ * /reading/readingState:
+ *   put:
+ *     summary: Update reading state
+ *     description: Update the reading state for a specific manga.
+ *     tags: [Reading]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               mangaId:
+ *                 type: integer
+ *               lastReadChapterId:
+ *                 type: integer
+ *                 nullable: true
+ *     responses:
+ *       200:
+ *         description: Reading state updated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Reading state updated successfully
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     mangaId:
+ *                       type: integer
+ *                     lastReadChapterId:
+ *                       type: integer
+ *                       nullable: true
+ *                     userId:
+ *                       type: integer
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 readingRouter.put(
     '/readingState',
     [
@@ -131,6 +234,49 @@ readingRouter.put(
     }
 );
 
+/**
+ * @openapi
+ * /reading/chapterProgress/{chapterId}:
+ *   get:
+ *     summary: Get chapter progress
+ *     description: Get the reading progress for a specific chapter.
+ *     tags: [Reading]
+ *     parameters:
+ *       - in: path
+ *         name: chapterId
+ *         required: true
+ *         description: The ID of the chapter to retrieve progress for.
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Chapter progress retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 chapterId:
+ *                   type: integer
+ *                 userId:
+ *                   type: integer
+ *                 currentPage:
+ *                   type: integer
+ *                 updatedAt:
+ *                   type: string
+ *                   format: date-time
+ *                 createdAt:
+ *                   type: string
+ *                   format: date-time
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 readingRouter.get('/chapterProgress/:chapterId', async (req: Request, res: Response) => {
     try {
         const chapterId = parseInt(req.params.chapterId, 10);
@@ -168,6 +314,52 @@ readingRouter.get('/chapterProgress/:chapterId', async (req: Request, res: Respo
     }
 });
 
+/**
+ * @openapi
+ * /reading/chapterProgress:
+ *   put:
+ *     summary: Update chapter progress
+ *     description: Update the reading progress for a specific chapter.
+ *     tags: [Reading]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               chapterId:
+ *                 type: integer
+ *               currentPage:
+ *                 type: integer
+ *     responses:
+ *       200:
+ *         description: Chapter progress updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     chapterId:
+ *                       type: integer
+ *                     currentPage:
+ *                       type: integer
+ *                     userId:
+ *                       type: integer
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 readingRouter.put(
     '/chapterProgress',
     [
@@ -243,6 +435,29 @@ LIMIT 6;`,
     }[];
 }
 
+/**
+ * @openapi
+ * /reading/continueReading:
+ *   get:
+ *     summary: Get continue reading chapters
+ *     description: Fetch the chapters that the user can continue reading.
+ *     tags: [Reading]
+ *     responses:
+ *       200:
+ *         description: Successfully fetched continue reading chapters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/ContinueReadingData'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 readingRouter.get('/continueReading', async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user.id;

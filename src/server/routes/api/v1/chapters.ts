@@ -175,7 +175,7 @@ router.get('/:chapterId/download', authenticate(), async (req: Request, res: Res
  *   get:
  *     summary: Get chapter reader data
  *     description: Get all the data about a chapter that the a manga reader might need.
- *     tags: [Chapters, Reading]
+ *     tags: [Chapters]
  *     parameters:
  *       - in: path
  *         name: chapterId
