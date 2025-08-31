@@ -7,7 +7,7 @@ import prettier from 'eslint-plugin-prettier';
 import configPrettier from 'eslint-config-prettier';
 
 export default defineConfig([
-    { ignores: ['dist/**', 'build/**'] },
+    { ignores: ['dist/**', 'build/**', '.vscode/**', '.idea/**', '.github/**', 'pnpm-lock.yaml'] },
     js.configs.recommended,
     ...tseslint.configs.recommended,
     react.configs.flat.recommended,
