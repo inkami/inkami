@@ -1,10 +1,10 @@
-import { response } from 'express';
 import swaggerJSDoc from 'swagger-jsdoc';
+import { VERSION } from '../common/version.js';
 
 export const openapiSpec = swaggerJSDoc({
     definition: {
         openapi: '3.0.3',
-        info: { title: 'Inkami API', version: '1.0.0' },
+        info: { title: 'Inkami API', version: VERSION },
         servers: [
             { url: 'http://localhost:3000/api/v1/' },
             { url: 'http://localhost:52000/api/v1/' },

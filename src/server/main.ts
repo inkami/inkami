@@ -10,7 +10,7 @@ import cookieParser from 'cookie-parser';
 import { authenticate } from './middleware/authenticateToken.js';
 import { initDatabase } from './db/initDatabase.js';
 import { createActivity } from './features/activities.js';
-import { openapiSpec } from './docs.js';
+import { openapiSpec } from './apiDocs.js';
 import swaggerUi from 'swagger-ui-express';
 
 (async () => {
@@ -30,7 +30,7 @@ import swaggerUi from 'swagger-ui-express';
         '/data',
         authenticate(true),
         express.static(dataPath),
-        (req: Request, res: Response) => {
+        (_req: Request, res: Response) => {
             res.status(404).send('File not found');
         }
     );
