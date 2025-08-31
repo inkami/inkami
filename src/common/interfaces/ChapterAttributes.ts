@@ -1,6 +1,6 @@
-export type ChapterType = "cbz" | "cbr" | "folder";
+export type ChapterType = 'cbz' | 'cbr' | 'folder';
 
-export const ChapterTypes: ChapterType[] = ["cbz", "cbr", "folder"];
+export const ChapterTypes: ChapterType[] = ['cbz', 'cbr', 'folder'];
 
 export interface ChapterAttributes {
     id: number;
@@ -18,4 +18,9 @@ export interface ChapterAttributes {
 
 export interface ChapterAttributesWithProgress extends ChapterAttributes {
     current_page: number;
+}
+
+export interface ChapterPage {
+    items: ChapterAttributesWithProgress[];
+    total: number;
 }

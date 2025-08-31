@@ -193,9 +193,19 @@ router.get('/:mangaId/chapters', async (req: Request, res: Response) => {
         const mangaId = req.params.mangaId;
         const userId = (req as any).user.id;
 
+        const offset = Number(req.query.offset) || 0;
+        const limit = Number(req.query.limit) || 50;
+        if (offset < 0 || limit <= 0 || isNaN(offset) || isNaN(limit))
+            return res.status(400).json({ error: 'Invalid pagination parameters' });
+        if (limit > 100) return res.status(400).json({ error: 'Limit exceeds maximum allowed' });
+
+        const total = await db.Chapters.count({ where: { manga_id: mangaId } });
+
         const chapters = await db.Chapters.findAll({
             where: { manga_id: mangaId },
             order: [['chapter_number', 'ASC']],
+            offset,
+            limit,
             include: [
                 {
                     model: db.ChapterProgress,
@@ -206,9 +216,7 @@ router.get('/:mangaId/chapters', async (req: Request, res: Response) => {
             ],
         });
 
-        if (!chapters || chapters.length === 0) {
-            return res.status(404).json({ error: 'No chapters found for this manga' });
-        }
+        if (!chapters || chapters.length === 0) return res.json({ items: [], total });
 
         const result = chapters.map((chapter: any) => ({
             id: chapter.id,
@@ -223,7 +231,7 @@ router.get('/:mangaId/chapters', async (req: Request, res: Response) => {
             current_page: chapter.ChapterProgresses?.[0]?.current_page ?? 0,
         }));
 
-        res.json(result);
+        res.json({ items: result, total });
     } catch (error) {
         logger.error('Error fetching manga chapters:', error);
         res.status(500).json({ error: 'Internal Server Error' });
