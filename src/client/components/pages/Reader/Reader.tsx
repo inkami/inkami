@@ -424,7 +424,7 @@ const Reader: FC = () => {
                         alt={`Page ${page.page + 1}`}
                         loading="lazy"
                         className={
-                            `absolute max-h-full max-w-full object-contain transition-opacity duration-200 ` +
+                            `absolute max-h-full max-w-full w-full object-contain transition-opacity duration-200 ` +
                             (page.page === currentPage
                                 ? 'opacity-100'
                                 : 'opacity-0 pointer-events-none')
