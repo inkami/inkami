@@ -9,6 +9,49 @@ const activityRouter = express.Router();
 activityRouter.use(authenticate());
 activityRouter.use(requireRole('admin'));
 
+/**
+ * @openapi
+ * /activities:
+ *   get:
+ *     summary: Get all activities
+ *     description: Fetch all activities with pagination.
+ *     tags: [Activities]
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: Number of activities to retrieve (max 100)
+ *         schema:
+ *           type: integer
+ *           default: 50
+ *       - in: query
+ *         name: offset
+ *         required: false
+ *         description: Number of activities to skip
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *     responses:
+ *       200:
+ *         description: Successfully fetched activities
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 activities:
+ *                   type: array
+ *                   items:
+ *                      $ref: '#/components/schemas/Activity'
+ *                 total:
+ *                   type: integer
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 activityRouter.get('/', async (req, res) => {
     try {
         const limit = parseInt(String(req.query.limit)) || 50;
@@ -37,6 +80,57 @@ activityRouter.get('/', async (req, res) => {
     }
 });
 
+/**
+ * @openapi
+ * /activities/user/{userId}:
+ *   get:
+ *     summary: Get activities by user ID
+ *     description: Fetch activities for a specific user with pagination.
+ *     tags: [Activities]
+ *     parameters:
+ *       - in: path
+ *         name: userId
+ *         required: true
+ *         description: The ID of the user to retrieve activities for.
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: Number of activities to retrieve (max 100)
+ *         schema:
+ *           type: integer
+ *           default: 50
+ *       - in: query
+ *         name: offset
+ *         required: false
+ *         description: Number of activities to skip
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *     responses:
+ *       200:
+ *         description: Successfully fetched activities
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 activities:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Activity'
+ *                 total:
+ *                   type: integer
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 activityRouter.get('/user/:userId', async (req, res) => {
     try {
         const userId = req.params.userId;
@@ -67,6 +161,49 @@ activityRouter.get('/user/:userId', async (req, res) => {
     }
 });
 
+/**
+ * @openapi
+ * /activities/system:
+ *   get:
+ *     summary: Get system activities
+ *     description: Fetch system activities with pagination.
+ *     tags: [Activities]
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         description: Number of activities to retrieve (max 100)
+ *         schema:
+ *           type: integer
+ *           default: 50
+ *       - in: query
+ *         name: offset
+ *         required: false
+ *         description: Number of activities to skip
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *     responses:
+ *       200:
+ *         description: Successfully fetched activities
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 activities:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Activity'
+ *                 total:
+ *                   type: integer
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 activityRouter.get('/system', async (req, res) => {
     try {
         const limit = parseInt(String(req.query.limit)) || 50;
