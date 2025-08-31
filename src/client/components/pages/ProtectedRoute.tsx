@@ -31,7 +31,7 @@ export default function ProtectedRoute({
     const [showSpinner, setShowSpinner] = useState(false);
 
     useEffect(() => {
-        let timer = setTimeout(() => {
+        const timer = setTimeout(() => {
             setShowSpinner(true);
         }, 500);
 

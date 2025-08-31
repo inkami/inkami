@@ -1,24 +1,14 @@
-export type ContentRating = "safe" | "suggestive" | "erotica" | "pornographic";
+export type ContentRating = 'safe' | 'suggestive' | 'erotica' | 'pornographic';
 
-export const ContentRatings: ContentRating[] = [
-    "safe",
-    "suggestive",
-    "erotica",
-    "pornographic",
-];
+export const ContentRatings: ContentRating[] = ['safe', 'suggestive', 'erotica', 'pornographic'];
 
-export type MangaStatus = "ongoing" | "completed" | "hiatus" | "cancelled";
+export type MangaStatus = 'ongoing' | 'completed' | 'hiatus' | 'cancelled';
 
-export const MangaStatuses: MangaStatus[] = [
-    "ongoing",
-    "completed",
-    "hiatus",
-    "cancelled",
-];
+export const MangaStatuses: MangaStatus[] = ['ongoing', 'completed', 'hiatus', 'cancelled'];
 
-export type ReadingDirection = "ltr" | "rtl";
+export type ReadingDirection = 'ltr' | 'rtl';
 
-export const ReadingDirections: ReadingDirection[] = ["ltr", "rtl"];
+export const ReadingDirections: ReadingDirection[] = ['ltr', 'rtl'];
 
 export interface MangaAttributes {
     id: string;

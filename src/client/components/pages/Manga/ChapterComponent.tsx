@@ -25,6 +25,8 @@ const ChapterOptionsButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<
     )
 );
 
+ChapterOptionsButton.displayName = 'ChapterOptionsButton';
+
 const ChapterComponent: FC<{
     chapter: ChapterAttributesWithProgress;
     mangaId: string;

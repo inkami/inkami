@@ -15,6 +15,8 @@ const FilterButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButt
     )
 );
 
+FilterButton.displayName = 'FilterButton';
+
 const FilterPopover: FC<FilterPopoverProps> = ({ filterBy, setFilterBy }) => {
     const [popoverOpen, setPopoverOpen] = useState(false);
 

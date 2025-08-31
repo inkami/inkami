@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, ReactNode, ButtonHTMLAttributes, FC } from 'react';
+import React, { useRef, useEffect, ReactNode, ButtonHTMLAttributes, FC } from 'react';
 
 interface PopoverProps {
     ButtonComponent: React.ForwardRefExoticComponent<

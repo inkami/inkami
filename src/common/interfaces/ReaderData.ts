@@ -1,5 +1,5 @@
-import { ChapterAttributes } from "./ChapterAttributes.js";
-import { MangaAttributes } from "./MangaAttributes.js";
+import { ChapterAttributes } from './ChapterAttributes.js';
+import { MangaAttributes } from './MangaAttributes.js';
 
 export interface ReaderData {
     chapter: ChapterAttributes;

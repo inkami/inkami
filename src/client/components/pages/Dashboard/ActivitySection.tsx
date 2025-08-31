@@ -6,7 +6,7 @@ import {
     ActivityAttributesWithUser,
     ActivityLevel,
 } from '../../../../common/interfaces/ActivityAttributes';
-import { ChevronDown, ChevronLeft, ChevronRight, Settings, User } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Settings } from 'lucide-react';
 import ProfilePicture from '../../common/ProfilePicture';
 
 function getActivityLevelColor(activityLevel: ActivityLevel) {

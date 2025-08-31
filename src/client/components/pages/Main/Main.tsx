@@ -6,7 +6,7 @@ import SortPopover from './SortPopover';
 import FilterPopover from './FilterPopover';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
-import { CircleQuestionMark, Glasses, Library, LibraryBig } from 'lucide-react';
+import { CircleQuestionMark, Glasses, Library } from 'lucide-react';
 import Page from '../Page';
 import { ContinueReadingData } from '../../../../common/interfaces/ContinueReadingData';
 import ContinueReadingSection from './ContinueReadingSection';

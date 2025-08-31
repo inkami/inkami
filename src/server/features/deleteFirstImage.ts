@@ -1,9 +1,9 @@
-import { ChapterType } from "../../common/interfaces/ChapterAttributes.js";
-import fs from "fs";
-import path from "path";
-import os from "os";
-import unzipper from "unzipper";
-import archiver from "archiver";
+import { ChapterType } from '../../common/interfaces/ChapterAttributes.js';
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+import unzipper from 'unzipper';
+import archiver from 'archiver';
 
 export async function deleteFirstImage(
     chapterId: string,
@@ -11,14 +11,14 @@ export async function deleteFirstImage(
     chapterType: ChapterType
 ): Promise<void> {
     switch (chapterType) {
-        case "cbz": {
+        case 'cbz': {
             await deleteFirstCbzImage(chapterPath, chapterId);
             break;
         }
-        case "cbr": {
-            throw new Error("CBR support is not implemented yet");
+        case 'cbr': {
+            throw new Error('CBR support is not implemented yet');
         }
-        case "folder": {
+        case 'folder': {
             await deleteFirstFolderImage(chapterPath);
             break;
         }
@@ -31,10 +31,7 @@ export async function deleteFirstImage(
 }
 
 async function deleteFirstCbzImage(chapterPath: string, chapterId: string) {
-    const tempDir = path.join(
-        os.tmpdir(),
-        `chapter-${chapterId}-${Date.now()}`
-    );
+    const tempDir = path.join(os.tmpdir(), `chapter-${chapterId}-${Date.now()}`);
     await fs.promises.mkdir(tempDir, { recursive: true });
 
     await unzipper.Open.file(chapterPath).then((d) =>
@@ -49,8 +46,8 @@ async function deleteFirstCbzImage(chapterPath: string, chapterId: string) {
                             const writeStream = fs.createWriteStream(outPath);
                             file.stream()
                                 .pipe(writeStream)
-                                .on("finish", resolve)
-                                .on("error", reject);
+                                .on('finish', resolve)
+                                .on('error', reject);
                         })
                         .catch(reject);
                 });
@@ -61,14 +58,14 @@ async function deleteFirstCbzImage(chapterPath: string, chapterId: string) {
     const files = await fs.promises.readdir(tempDir);
     const imageFiles = files.filter((f) => /\.(jpg|jpeg|png|webp)$/i.test(f));
     if (imageFiles.length === 0) {
-        throw new Error("No image files found in the CBZ.");
+        throw new Error('No image files found in the CBZ.');
     }
 
     imageFiles.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     await fs.promises.unlink(path.join(tempDir, imageFiles[0]));
 
     const output = fs.createWriteStream(chapterPath);
-    const archive = archiver("zip", { zlib: { level: 9 } });
+    const archive = archiver('zip', { zlib: { level: 9 } });
     archive.pipe(output);
 
     for (const file of imageFiles.slice(1)) {
@@ -80,12 +77,10 @@ async function deleteFirstCbzImage(chapterPath: string, chapterId: string) {
 
 async function deleteFirstFolderImage(chapterPath: string) {
     const files = await fs.promises.readdir(chapterPath);
-    const imageFiles = files.filter((file) =>
-        /\.(jpg|jpeg|png|webp)$/i.test(file)
-    );
+    const imageFiles = files.filter((file) => /\.(jpg|jpeg|png|webp)$/i.test(file));
 
     if (imageFiles.length === 0) {
-        throw new Error("No image files found in the chapter folder.");
+        throw new Error('No image files found in the chapter folder.');
     }
 
     const firstImageFile = imageFiles[0];

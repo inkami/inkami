@@ -1,14 +1,14 @@
-import path from "path";
-import fs from "fs/promises";
-import logger from "../util/logging/logger.js";
-import { extractImagesFromCbz } from "./cbzFileExtractor.js";
-import { Dirent } from "fs";
-import plimit from "p-limit";
+import path from 'path';
+import fs from 'fs/promises';
+import logger from '../util/logging/logger.js';
+import { extractImagesFromCbz } from './cbzFileExtractor.js';
+import { Dirent } from 'fs';
+import plimit from 'p-limit';
 
 export enum ChapterType {
-    CBZ = "cbz",
-    CBR = "cbr",
-    Folder = "folder",
+    CBZ = 'cbz',
+    CBR = 'cbr',
+    Folder = 'folder',
 }
 
 export interface ScannedLibrary {
@@ -50,20 +50,13 @@ export async function scanLibrary(
         .filter((dir) => dir.isDirectory())
         .map((dir) =>
             limit(() =>
-                scanManga(
-                    path.join(libraryPath, dir.name),
-                    dir.name,
-                    libraryPath,
-                    concurrencyLimit
-                )
+                scanManga(path.join(libraryPath, dir.name), dir.name, libraryPath, concurrencyLimit)
             )
         );
 
     const mangaResults = await Promise.all(mangaPromises);
 
-    const mangas = mangaResults.filter(
-        (manga): manga is ScannedManga => manga !== null
-    );
+    const mangas = mangaResults.filter((manga): manga is ScannedManga => manga !== null);
 
     return { mangas };
 }
@@ -85,12 +78,7 @@ export async function scanManga(
     const entries = await fs.readdir(mangaPath, { withFileTypes: true });
 
     const coverPath = findCover(entries, mangaName);
-    const chapters = await scanChapters(
-        entries,
-        mangaName,
-        libraryPath,
-        concurrencyLimit
-    );
+    const chapters = await scanChapters(entries, mangaName, libraryPath, concurrencyLimit);
 
     if (chapters.length === 0) {
         logger.warn(`No chapters found in ${mangaName}`);
@@ -98,7 +86,7 @@ export async function scanManga(
     }
 
     return {
-        path: path.join("/", mangaName),
+        path: path.join('/', mangaName),
         name: mangaName,
         coverPath,
         chapters,
@@ -106,9 +94,7 @@ export async function scanManga(
 }
 
 function findCover(entries: Dirent[], mangaName: string): string | null {
-    const coverEntry = entries.find(
-        (e) => e.isFile() && /\.(jpg|jpeg|png|webp)$/i.test(e.name)
-    );
+    const coverEntry = entries.find((e) => e.isFile() && /\.(jpg|jpeg|png|webp)$/i.test(e.name));
     return coverEntry ? path.join(mangaName, coverEntry.name) : null;
 }
 
@@ -122,14 +108,10 @@ async function scanChapters(
         const limit = plimit(concurrencyLimit);
 
         const chapters: ScannedChapter[] = entries
-            .filter(
-                (e) =>
-                    (e.isFile() && /\.(cbz|cbr)$/i.test(e.name)) ||
-                    e.isDirectory()
-            )
+            .filter((e) => (e.isFile() && /\.(cbz|cbr)$/i.test(e.name)) || e.isDirectory())
             .map((e) => ({
                 name: e.name,
-                path: path.join("/", mangaName, e.name),
+                path: path.join('/', mangaName, e.name),
                 type: detectChapterType(e.name),
                 ...parseNumbersFromName(e.name),
                 totalPages: 0,
@@ -162,10 +144,7 @@ async function scanChapters(
     }
 }
 
-async function countPages(
-    chapter: ScannedChapter,
-    libraryPath: string
-): Promise<number> {
+async function countPages(chapter: ScannedChapter, libraryPath: string): Promise<number> {
     const fullPath = path.join(libraryPath, chapter.path);
 
     switch (chapter.type) {
@@ -176,12 +155,9 @@ async function countPages(
                 return files ? files.length : 0;
             } catch (error) {
                 logger.error(`Error reading ${chapter.path}:`, error);
-                throw new Error(
-                    `Failed to extract images from ${chapter.path}`,
-                    {
-                        cause: error,
-                    }
-                );
+                throw new Error(`Failed to extract images from ${chapter.path}`, {
+                    cause: error,
+                });
             }
 
         case ChapterType.Folder:
@@ -204,8 +180,8 @@ async function countPages(
  * Detects chapter type from filename.
  */
 function detectChapterType(fileName: string): ChapterType {
-    if (fileName.endsWith(".cbz")) return ChapterType.CBZ;
-    if (fileName.endsWith(".cbr")) return ChapterType.CBR;
+    if (fileName.endsWith('.cbz')) return ChapterType.CBZ;
+    if (fileName.endsWith('.cbr')) return ChapterType.CBR;
     return ChapterType.Folder;
 }
 
@@ -219,7 +195,7 @@ function parseNumbersFromName(name: string): {
     chapterNumber: number;
     volumeNumber?: number;
 } {
-    const baseName = name.replace(/\.(zip|rar|cbz|cbr|pdf)$/i, "").trim();
+    const baseName = name.replace(/\.(zip|rar|cbz|cbr|pdf)$/i, '').trim();
 
     let volumeNumber: number | undefined;
     let chapterNumber: number = NaN;

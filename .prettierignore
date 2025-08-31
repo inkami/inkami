@@ -4,3 +4,6 @@ build
 logs
 config
 library
+.vscode
+.idea
+.github

@@ -4,12 +4,12 @@ An open source manga server and reader.
 
 ## Table of Contents
 
--   [OPDS Support](#opds-support)
-    -   [Authentication](#authentication)
-    -   [OPDS v1.2](#opds-v12)
-    -   [OPDS v2](#opds-v2)
--   [API Docs](#api-docs)
--   [License](#license)
+- [OPDS Support](#opds-support)
+    - [Authentication](#authentication)
+    - [OPDS v1.2](#opds-v12)
+    - [OPDS v2](#opds-v2)
+- [API Docs](#api-docs)
+- [License](#license)
 
 ## OPDS Support
 

@@ -1,8 +1,8 @@
-import { ContentRating } from "./MangaAttributes.js";
+import { ContentRating } from './MangaAttributes.js';
 
-export type UserRole = "admin" | "user";
+export type UserRole = 'admin' | 'user';
 
-export const UserRoles: UserRole[] = ["admin", "user"];
+export const UserRoles: UserRole[] = ['admin', 'user'];
 
 export interface UserAttributes {
     id: number;
@@ -27,15 +27,8 @@ export interface SanitizedUserAttributes {
 }
 
 export function sanitizeUser(user: UserAttributes): SanitizedUserAttributes {
-    const {
-        id,
-        username,
-        profile_picture,
-        created_at,
-        updated_at,
-        role,
-        max_content_rating,
-    } = user;
+    const { id, username, profile_picture, created_at, updated_at, role, max_content_rating } =
+        user;
     return {
         id,
         username,

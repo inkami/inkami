@@ -17,6 +17,8 @@ const SortByButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButt
     )
 );
 
+SortByButton.displayName = 'SortByButton';
+
 const SortPopover: FC<SortPopoverProps> = ({ sortBy, setSortBy, sortOrder, setSortOrder }) => {
     const [popoverOpen, setPopoverOpen] = useState(false);
 

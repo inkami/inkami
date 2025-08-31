@@ -1,9 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { SanitizedUserAttributes } from '../../../../common/interfaces/UserAttributes';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
 import { FC, useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, User, UserPlus } from 'lucide-react';
+import { ChevronDown, User, UserPlus } from 'lucide-react';
 import { useApiQuery } from '../../../hooks/rq';
 
 interface UserDisplayProps {

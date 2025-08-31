@@ -10,7 +10,8 @@ body {
 
     min-height: 100dvh;
 
-    background: radial-gradient(
+    background:
+        radial-gradient(
             circle at 20% 30%,
             color-mix(in oklch, var(--primary) 25%, transparent) 0%,
             transparent 60%
@@ -68,15 +69,20 @@ body {
     --shadow-color: oklch(0 0 0);
     --shadow-2xs: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.05);
     --shadow-xs: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.05);
-    --shadow-sm: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
+    --shadow-sm:
+        0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
         0 1px 2px -1px rgb(from var(--shadow-color) r g b / 0.1);
-    --shadow: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
+    --shadow:
+        0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
         0 1px 2px -1px rgb(from var(--shadow-color) r g b / 0.1);
-    --shadow-md: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
+    --shadow-md:
+        0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
         0 2px 4px -1px rgb(from var(--shadow-color) r g b / 0.1);
-    --shadow-lg: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
+    --shadow-lg:
+        0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
         0 4px 6px -1px rgb(from var(--shadow-color) r g b / 0.1);
-    --shadow-xl: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
+    --shadow-xl:
+        0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
         0 8px 10px -1px rgb(from var(--shadow-color) r g b / 0.1);
     --shadow-2xl: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1);
 
@@ -213,15 +219,20 @@ body {
     --shadow-color: oklch(0 0 0);
     --shadow-2xs: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.05);
     --shadow-xs: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.05);
-    --shadow-sm: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
+    --shadow-sm:
+        0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
         0 1px 2px -1px rgb(from var(--shadow-color) r g b / 0.1);
-    --shadow: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
+    --shadow:
+        0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
         0 1px 2px -1px rgb(from var(--shadow-color) r g b / 0.1);
-    --shadow-md: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
+    --shadow-md:
+        0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
         0 2px 4px -1px rgb(from var(--shadow-color) r g b / 0.1);
-    --shadow-lg: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
+    --shadow-lg:
+        0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
         0 4px 6px -1px rgb(from var(--shadow-color) r g b / 0.1);
-    --shadow-xl: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
+    --shadow-xl:
+        0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1),
         0 8px 10px -1px rgb(from var(--shadow-color) r g b / 0.1);
     --shadow-2xl: 0 1px 3px 0px rgb(from var(--shadow-color) r g b / 0.1);
 

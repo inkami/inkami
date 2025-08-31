@@ -1,6 +1,6 @@
 import { useEffect, useState, FC, useRef } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { ReaderData } from '../../../../common/interfaces/ReaderData';
 import {
     ArrowBigLeft,
@@ -201,14 +201,14 @@ const Reader: FC = () => {
                     goToEnd();
                     break;
                 case 'Escape':
-                    const now = Date.now();
-                    if (now - lastEscTime < ESC_THRESHOLD) {
+                    if (Date.now() - lastEscTime < ESC_THRESHOLD) {
                         if (!data) return;
                         navigate(`/manga/${data.manga.id}`);
                     } else {
                         setShowMenu((prev) => !prev);
-                        lastEscTime = now;
+                        lastEscTime = Date.now();
                     }
+                    break;
                 case 'f':
                     toggleFullscreen();
                     break;

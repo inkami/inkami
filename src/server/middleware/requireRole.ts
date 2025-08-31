@@ -1,5 +1,5 @@
-import { NextFunction, Response, Request } from "express";
-import { UserRole } from "../../common/interfaces/UserAttributes.js";
+import { NextFunction, Response, Request } from 'express';
+import { UserRole } from '../../common/interfaces/UserAttributes.js';
 
 export function requireRole(role: UserRole) {
     return (req: Request, res: Response, next: NextFunction): void => {

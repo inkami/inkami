@@ -110,8 +110,8 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                                         warningTags.includes(tag.toLowerCase())
                                             ? 'badge bg-orange-400'
                                             : alertTags.includes(tag.toLowerCase())
-                                            ? 'badge-destructive'
-                                            : 'badge-secondary'
+                                              ? 'badge-destructive'
+                                              : 'badge-secondary'
                                     }
                                     key={index}
                                 >

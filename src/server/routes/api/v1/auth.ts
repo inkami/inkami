@@ -100,7 +100,7 @@ authRouter.post('/login', async (req, res) => {
         const now = new Date();
         const expiresAt = new Date(now.getTime() + REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000);
 
-        const rtRecord = await db.RefreshTokens.create({
+        await db.RefreshTokens.create({
             user_id: user.getDataValue('id'),
             token_hash: rtHash,
             issued_at: now,

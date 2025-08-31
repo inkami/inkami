@@ -73,7 +73,7 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                 queryClient.setQueryData(['manga', variables.mangaId], context.previousManga);
             }
         },
-        onSuccess: (data, variables) => {
+        onSuccess: () => {
             onClose();
         },
         onSettled: (data, error, variables) => {

@@ -1,4 +1,3 @@
-// MangaPage.tsx
 import { useParams } from 'react-router';
 import Header from '../../layout/Header';
 import { useQueryClient } from '@tanstack/react-query';
@@ -115,7 +114,7 @@ const MangaPage = () => {
         ['mangaChapters', mangaid, { offset, limit }],
         `/api/v1/mangas/${mangaid}/chapters?offset=${offset}&limit=${limit}`,
         {
-            // @ts-ignore
+            // @ts-expect-error TypeScript doesn't know about the keepPreviousData option
             keepPreviousData: true,
         }
     );

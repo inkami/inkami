@@ -1,7 +1,6 @@
 import { createLogger, format, transports } from 'winston';
 import path from 'path';
 import { LoggerColors as Colors, getLevelColor } from './LoggerColors.js';
-import { rootPath } from '../paths.js';
 import { CONFIG_PATH, isProduction } from '../env.js';
 
 const fileLogFormat = format.printf(({ level, message, timestamp }) => {
