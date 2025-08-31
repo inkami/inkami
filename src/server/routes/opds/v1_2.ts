@@ -111,7 +111,8 @@ function buildOpdsFeed({
 }
 
 const getCoverURL = (req: Request, mangaId: string, cover?: string | null) => {
-    if (!cover) return `${req.protocol}://${req.get('host')}/api/mangas/${mangaId}/fallbackcover`;
+    if (!cover)
+        return `${req.protocol}://${req.get('host')}/api/v1/mangas/${mangaId}/fallbackcover`;
     if (cover.startsWith('http')) return cover;
     return `${req.protocol}://${req.get('host')}/data/${cover}`;
 };
@@ -126,7 +127,7 @@ const getFullFileUrl = (req: Request, filePath: string) => {
 const getFullImageUrl = (req: Request, chapterId: string, pageNumber: string = '{pageNumber}') => {
     return `${req.protocol}://${req.get(
         'host'
-    )}/api/chapters/${chapterId}/images/${pageNumber}?format=jpeg`;
+    )}/api/v1/chapters/${chapterId}/images/${pageNumber}?format=jpeg`;
 };
 
 const getFullMangaOpdsUrl = (req: Request, mangaId: string) => {
