@@ -125,7 +125,6 @@ authRouter.post('/login', async (req, res) => {
             secure: SECURE_COOKIE,
             sameSite: 'lax',
             maxAge: REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000,
-            path: '/auth/refresh',
         });
 
         return res.json({ message: 'Login successful' });
@@ -219,7 +218,6 @@ authRouter.post('/auth/refresh', async (req, res) => {
             secure: SECURE_COOKIE,
             sameSite: 'lax',
             maxAge: REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000,
-            path: '/auth/refresh',
         });
 
         return res.json({ message: 'Refreshed' });

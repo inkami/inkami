@@ -9,6 +9,7 @@ import { requireRole } from '../../../middleware/requireRole.js';
 import userRouter from './users.js';
 import readingRouter from './reading.js';
 import activityRouter from './activities.js';
+import sessionsRouter from './sessions.js';
 
 const router = express.Router();
 
@@ -22,6 +23,7 @@ router.use('/chapters', chaptersRouter);
 router.use('/users', userRouter);
 router.use('/reading', readingRouter);
 router.use('/activities', activityRouter);
+router.use('/sessions', sessionsRouter);
 
 /**
  * @openapi

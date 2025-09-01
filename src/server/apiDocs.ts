@@ -286,6 +286,22 @@ export const openapiSpec = swaggerJSDoc({
                     },
                 },
 
+                RefreshTokensAttributes: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'integer' },
+                        user_id: { type: 'integer' },
+                        user_agent: { type: 'string' },
+                        ip: { type: 'string' },
+                        issued_at: { type: 'string', format: 'date-time' },
+                        expires_at: { type: 'string', format: 'date-time' },
+                        revoked_at: { type: 'string', format: 'date-time', nullable: true },
+                        consumed_at: { type: 'string', format: 'date-time', nullable: true },
+                        parent_id: { type: 'integer', nullable: true },
+                        child_id: { type: 'integer', nullable: true },
+                    },
+                },
+
                 UserUpdateRequest: {
                     type: 'object',
                     required: [],
@@ -402,6 +418,10 @@ export const openapiSpec = swaggerJSDoc({
             {
                 name: 'Scan',
                 description: 'Scan related endpoints',
+            },
+            {
+                name: 'Auth',
+                description: 'Authentication related endpoints',
             },
             {
                 name: 'Misc',

@@ -1,0 +1,89 @@
+import { Computer, ScreenShareOff, Smartphone, Tablet } from 'lucide-react';
+import { useApiQuery } from '../../../hooks/rq';
+import { RefreshTokensAttributes } from '../../../../common/interfaces/RefreshTokenAttributes';
+import { UAParser } from 'ua-parser-js';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+const SessionDisplay = ({ session }: { session: RefreshTokensAttributes }) => {
+    const queryClient = useQueryClient();
+    const parsedUA = UAParser(session.user_agent);
+
+    const deviceType = parsedUA?.device?.type;
+    const deviceIcon =
+        deviceType === 'mobile' ? (
+            <Smartphone />
+        ) : deviceType === 'tablet' ? (
+            <Tablet />
+        ) : (
+            <Computer />
+        );
+
+    const deviceModel = parsedUA?.device?.model ? parsedUA?.device?.model + ', ' : '';
+    const title = deviceModel + parsedUA?.device.vendor;
+
+    const browserInfo = parsedUA?.browser?.name
+        ? parsedUA?.browser?.name + ' ' + parsedUA?.browser?.version
+        : 'Unknown Browser';
+    const osInfo = parsedUA?.os?.name
+        ? parsedUA?.os?.name + ' ' + parsedUA?.os?.version
+        : 'Unknown OS';
+    const subtitle = browserInfo + ', ' + osInfo + ', ' + session.ip;
+
+    const revokeSession = useMutation({
+        mutationFn: async () => {
+            await fetch(`/api/v1/sessions/${session.id}`, {
+                method: 'DELETE',
+            });
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['sessions'] });
+        },
+    });
+
+    return (
+        <div className="card p-4 gap-0 bg-secondary/70 flex flex-row items-center justify-between">
+            <div className="flex items-center gap-5">
+                {deviceIcon}
+                <div className="flex flex-col">
+                    <span className="font-semibold">{title}</span>
+                    <span className="text-sm text-muted-foreground">{subtitle}</span>
+                </div>
+            </div>
+            <button
+                className="btn-destructive"
+                title="Revoke session"
+                onClick={() => revokeSession.mutate()}
+            >
+                <ScreenShareOff />
+                <span className="hidden md:inline">Revoke Session</span>
+            </button>
+        </div>
+    );
+};
+
+const SessionsSection = () => {
+    const {
+        data: sessions,
+        isLoading,
+        error,
+    } = useApiQuery<RefreshTokensAttributes[]>(['sessions'], '/api/v1/sessions');
+
+    return (
+        <section>
+            <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
+                Sessions
+            </h2>
+
+            <div className="grid gap-4">
+                {isLoading && <div>Loading...</div>}
+                {error && <div>Error loading sessions</div>}
+                {sessions &&
+                    sessions.map((session) => (
+                        <SessionDisplay key={session.id} session={session} />
+                    ))}
+            </div>
+        </section>
+    );
+};
+
+export default SessionsSection;

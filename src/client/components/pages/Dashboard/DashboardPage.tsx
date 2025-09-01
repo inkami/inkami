@@ -3,6 +3,7 @@ import {
     ChartLine,
     KeyRound,
     LogOut,
+    MonitorSmartphone,
     Radar,
     Server,
     Settings,
@@ -18,10 +19,12 @@ import UserManagementSection from './UserManagementSection';
 import ActivitySection from './ActivitySection';
 import ProfilePicture from '../../common/ProfilePicture';
 import ScanManagementSection from './ScanManagementSection';
+import SessionsSection from './SessionsSection';
 
 type Tab =
     | 'user_general'
     | 'user_api_keys'
+    | 'user_sessions'
     | 'server_settings'
     | 'server_users'
     | 'server_activity'
@@ -71,6 +74,15 @@ const DashboardPage = () => {
                 <>
                     <KeyRound />
                     API Keys
+                </>
+            ),
+        },
+        {
+            id: 'user_sessions',
+            label: (
+                <>
+                    <MonitorSmartphone />
+                    Sessions
                 </>
             ),
         },
@@ -188,6 +200,7 @@ const DashboardPage = () => {
                             API Keys
                         </h2>
                     )}
+                    {selectedTab === 'user_sessions' && <SessionsSection />}
                     {selectedTab === 'server_settings' && user.role === 'admin' && (
                         <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
                             Settings
