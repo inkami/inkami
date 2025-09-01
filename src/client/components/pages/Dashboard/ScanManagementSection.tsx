@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Job, JobStatus } from '../../../../common/interfaces/Jobs';
 import { useApiQuery } from '../../../hooks/rq';
 import { ArrowRight, LoaderCircle, OctagonAlert } from 'lucide-react';
@@ -38,6 +38,12 @@ const ScanManagementSection = () => {
         isFetching: mangasFetching,
         error: mangasError,
     } = useApiQuery<MinimalMangaAttributes[]>(['mangas'], '/api/v1/mangas?minimal=true');
+
+    useEffect(() => {
+        if (!mangasFetching && !mangasError && mangas?.length && !mangaIdInput) {
+            setMangaIdInput(String(mangas[0].id));
+        }
+    }, [mangasFetching, mangasError, mangas, mangaIdInput]);
 
     const {
         data: jobs,
