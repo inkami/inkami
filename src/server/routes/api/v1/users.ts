@@ -436,7 +436,7 @@ userRouter.delete(
             );
 
             createActivity({
-                level: 'info',
+                level: 'warning',
                 name: `User with ID ${id} deleted`,
                 type: 'UserDeleted',
                 userId: (req as any).user.id,
