@@ -90,15 +90,23 @@ export function initModels(sequelize: Sequelize): DbModels {
     });
 
     Activities.belongsTo(Users, {
-        foreignKey: 'user_id',
+        foreignKey: { name: 'user_id', allowNull: true },
         as: 'user',
         onDelete: 'SET NULL',
         onUpdate: 'CASCADE',
     });
-
     Users.hasMany(Activities, {
         foreignKey: 'user_id',
         as: 'activities',
+    });
+
+    Users.hasMany(RefreshTokens, {
+        foreignKey: { name: 'user_id', allowNull: false },
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+    });
+    RefreshTokens.belongsTo(Users, {
+        foreignKey: { name: 'user_id', allowNull: false },
         onDelete: 'CASCADE',
         onUpdate: 'CASCADE',
     });

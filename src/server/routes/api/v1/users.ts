@@ -309,9 +309,9 @@ userRouter.patch(
     authenticate(),
     [
         body('username').optional().isString(),
-        body('profile_picture').optional().isString(),
+        body('profile_picture').optional({ nullable: true }).isString(),
         body('role').optional().isIn(UserRoles),
-        body('max_content_rating').optional().isIn(ContentRatings),
+        body('max_content_rating').optional({ nullable: true }).isIn(ContentRatings),
     ],
     async (req: Request, res: Response) => {
         try {
@@ -348,11 +348,12 @@ userRouter.patch(
             const updateData: any = {};
 
             if (username) updateData.username = username;
-            if (profile_picture) updateData.profile_picture = profile_picture;
+            if (profile_picture || profile_picture === null)
+                updateData.profile_picture = profile_picture;
             if (role) updateData.role = role;
             if (max_content_rating) updateData.max_content_rating = max_content_rating;
 
-            const [updatedCount, updatedUsers] = await db.Users.update(updateData, {
+            const [updatedCount] = await db.Users.update(updateData, {
                 where: { id },
                 returning: true,
             });
@@ -361,23 +362,18 @@ userRouter.patch(
                 return res.status(404).json({ error: 'User not found' });
             }
 
-            const updatedUser = updatedUsers[0].toJSON();
-            const sanitizedUser = sanitizeUser(updatedUser);
-
             logger.info(
-                `${(req as any).user.username} (${
-                    (req as any).user.id
-                }) updated user with ID ${id} (${sanitizedUser.username})`
+                `${(req as any).user.username} (${(req as any).user.id}) updated user with ID ${id}`
             );
 
             createActivity({
                 level: 'info',
-                name: `User "${username}" updated`,
+                name: `User #${id} updated`,
                 type: 'UserUpdated',
                 userId: (req as any).user.id,
             });
 
-            return res.json(sanitizedUser);
+            return res.status(204).send();
         } catch (error) {
             logger.error('Error updating user:', error);
             return res.status(500).json({ error: 'Internal server error' });
