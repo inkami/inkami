@@ -145,6 +145,7 @@ authRouter.post('/auth/refresh', async (req, res) => {
 
     const now = new Date();
     if (rt.getDataValue('expires_at') <= now || rt.getDataValue('revoked_at')) {
+        res.clearCookie('refreshToken');
         return res.status(401).json({ error: 'Refresh token expired or revoked' });
     }
 

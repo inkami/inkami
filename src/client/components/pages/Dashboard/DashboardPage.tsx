@@ -20,6 +20,7 @@ import ActivitySection from './ActivitySection';
 import ProfilePicture from '../../common/ProfilePicture';
 import ScanManagementSection from './ScanManagementSection';
 import SessionsSection from './SessionsSection';
+import StatsSection from './StatsSection';
 
 type Tab =
     | 'user_general'
@@ -215,11 +216,7 @@ const DashboardPage = () => {
                     {selectedTab === 'server_scans' && user.role === 'admin' && (
                         <ScanManagementSection />
                     )}
-                    {selectedTab === 'server_stats' && user.role === 'admin' && (
-                        <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
-                            Statistics
-                        </h2>
-                    )}
+                    {selectedTab === 'server_stats' && user.role === 'admin' && <StatsSection />}
                 </main>
             </div>
         </>

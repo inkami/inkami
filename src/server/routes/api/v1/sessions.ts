@@ -3,6 +3,7 @@ import { authenticate } from '../../../middleware/authenticateToken.js';
 import { db } from '../../../db/initDatabase.js';
 import { Op } from 'sequelize';
 import { sequelize } from '../../../db/sequelize.js';
+import logger from '../../../util/logging/logger.js';
 
 const sessionsRouter = express.Router();
 
@@ -48,7 +49,7 @@ sessionsRouter.get('/', async (req, res) => {
 
         res.json(activeRefreshTokens);
     } catch (error) {
-        console.error('Failed to retrieve active sessions:', error);
+        logger.error('Failed to retrieve active sessions:', error);
         res.status(500).json({ message: 'Failed to retrieve active sessions' });
     }
 });
@@ -151,7 +152,7 @@ sessionsRouter.delete('/:id', async (req, res) => {
             revoked_ids: affected > 0 ? idsToRevoke : [],
         });
     } catch (err) {
-        console.error('Failed to revoke session:', err);
+        logger.error('Failed to revoke session:', err);
         await t.rollback();
         return res.status(500).json({ message: 'Failed to revoke session' });
     }

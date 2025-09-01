@@ -10,6 +10,7 @@ import userRouter from './users.js';
 import readingRouter from './reading.js';
 import activityRouter from './activities.js';
 import sessionsRouter from './sessions.js';
+import statsRouter from './stats.js';
 
 const router = express.Router();
 
@@ -24,6 +25,7 @@ router.use('/users', userRouter);
 router.use('/reading', readingRouter);
 router.use('/activities', activityRouter);
 router.use('/sessions', sessionsRouter);
+router.use('/stats', statsRouter);
 
 /**
  * @openapi
