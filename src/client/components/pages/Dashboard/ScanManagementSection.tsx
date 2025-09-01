@@ -88,14 +88,14 @@ const ScanManagementSection = () => {
             </h2>
 
             {/* Actions */}
-            <div className="flex flex-col md:flex-row gap-3 items-stretch mb-6">
-                <div className="card p-4 gap-3 md:max-w-1/2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
+                <div className="card p-4 gap-3">
                     <h3 className="text-lg font-semibold">Manga Scan</h3>
                     <p className="mb-3">
                         Scan a specific manga for new content. This is faster than a full library
                         scan.
                     </p>
-                    <div className="flex items-center gap-3 w-full mt-auto">
+                    <div className="flex items-center gap-3 mt-auto">
                         {mangasFetching && (
                             <div className="flex flex-row items-center gap-3">
                                 <LoaderCircle className="animate-spin text-muted-foreground" />
@@ -136,7 +136,7 @@ const ScanManagementSection = () => {
                     </div>
                 </div>
 
-                <div className="card p-4 gap-3 grow">
+                <div className="card p-4 gap-3">
                     <h3 className="text-lg font-semibold">Full Library Scan</h3>
                     <p>
                         Scan the entire library for new content. This can take several minutes
