@@ -1,7 +1,6 @@
 import express from 'express';
-import { scanLibrary, scanManga } from '../../../features/libraryScanner.js';
-import { dataPath } from '../../../util/paths.js';
-import { saveMangaChapters, saveScannedLibrary } from '../../../features/librarySaver.js';
+import { scanLibrary, scanManga } from '../../../features/scans/libraryScanner.js';
+import { saveMangaChapters, saveScannedLibrary } from '../../../features/scans/librarySaver.js';
 import logger from '../../../util/logging/logger.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
@@ -9,6 +8,18 @@ import cache from '../../../util/cache.js';
 import path from 'path';
 import { db } from '../../../db/initDatabase.js';
 import { createActivity } from '../../../features/activities.js';
+import {
+    completeJob,
+    generateJobId,
+    getActiveJob,
+    getAllJobs,
+    getJob,
+    setActiveJob,
+    setJob,
+    updateJob,
+    weightedProgress,
+} from '../../../features/jobs.js';
+import { DATA_PATH } from '../../../util/env.js';
 
 const router = express.Router();
 
@@ -18,17 +29,19 @@ router.use(requireRole('admin'));
 /**
  * @openapi
  * /scans/fullscan:
- *   get:
+ *   post:
  *     summary: Start a full scan of the library
- *     description: This endpoint initiates a full scan of the library, which scans all manga and their chapters, fetches metadata for those mangas and updates the database accordingly. This does not override existing data. Requests to this endpoint will take some time to complete, depending on the size of the library.
+ *     description: Start a background full scan. Returns 202 with a Location header to poll progress.
  *     tags: [Scan]
  *     responses:
- *       200:
- *         description: Full scan started successfully
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ScanResult'
+ *       202:
+ *         description: Scan accepted
+ *         headers:
+ *           Location:
+ *             schema: { type: string }
+ *             description: URL to poll job status
+ *       303:
+ *         description: A scan is already running; See Other to the active job
  *       401:
  *         $ref: '#/components/responses/401'
  *       403:
@@ -36,180 +49,343 @@ router.use(requireRole('admin'));
  *       500:
  *         $ref: '#/components/responses/500'
  */
-router.get('/fullscan', async (req, res) => {
+router.post('/fullscan', async (req, res) => {
     try {
-        const concurrencyLimit = 5;
+        const active = getActiveJob();
+        if (active && ['queued', 'running'].includes(active.status)) {
+            return res.status(303).set('Location', `/api/v1/scans/jobs/${active.id}`).end();
+        }
 
-        logger.info('Starting scan of the library...');
+        const id = generateJobId();
+        const job = {
+            id,
+            kind: 'fullscan' as const,
+            status: 'queued' as const,
+            phase: 'enumerating' as const,
+            progress: 0,
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            userId: (req as any).user?.id,
+        };
+        setJob(job);
+        setActiveJob(id);
 
+        logger.info(`Starting scan of the library (job ${id})...`);
         createActivity({
             level: 'info',
-            name: `Full scan started`,
+            name: 'Full scan started',
             type: 'FullScanStarted',
-            userId: (req as any).user.id,
+            userId: job.userId,
         });
 
-        const start = new Date();
-        const scannedLibrary = await scanLibrary(dataPath, concurrencyLimit);
-        await saveScannedLibrary(scannedLibrary, concurrencyLimit);
-        const timeElapsed = new Date().getTime() - start.getTime();
+        setImmediate(async () => {
+            const started = Date.now();
+            updateJob(id, { status: 'running', startedAt: started });
 
-        const foundChapters = scannedLibrary.mangas.reduce(
-            (acc, manga) => acc + manga.chapters.length,
-            0
-        );
+            try {
+                const reporter = {
+                    onEnumerated: (totalManga: number) => {
+                        updateJob(id, {
+                            totalManga: totalManga,
+                            scannedManga: 0,
+                            phase: 'enumerating',
+                        });
+                        const p = weightedProgress({ enumerating: 1 });
+                        updateJob(id, { progress: p });
+                    },
+                    onScanStep: (
+                        scannedManga: number,
+                        totalManga: number,
+                        scannedChapters: number
+                    ) => {
+                        const p = weightedProgress({
+                            enumerating: 1,
+                            scanning: totalManga ? scannedManga / totalManga : 0,
+                        });
+                        updateJob(id, {
+                            phase: 'scanning',
+                            scannedManga,
+                            totalManga,
+                            scannedChapters,
+                            progress: p,
+                        });
+                    },
+                    onMetadataStep: (done: number, total: number) => {
+                        const p = weightedProgress({
+                            enumerating: 1,
+                            scanning: 1,
+                            metadata: total ? done / total : 0,
+                        });
+                        updateJob(id, { phase: 'metadata', fetchedMetadata: done, progress: p });
+                    },
+                    onWriteStep: (saved: number, total: number) => {
+                        const p = weightedProgress({
+                            enumerating: 1,
+                            scanning: 1,
+                            metadata: 1,
+                            writing: total ? saved / total : 0,
+                        });
+                        updateJob(id, { phase: 'writing', savedChapters: saved, progress: p });
+                    },
+                };
 
-        logger.info(
-            `Initial scan completed. Found ${scannedLibrary.mangas.length} mangas and ${foundChapters} chapters in ${timeElapsed}ms.`
-        );
+                const concurrencyLimit = 5;
+                const start = new Date();
 
-        cache.del('mangas_list');
+                const scannedLibrary = await scanLibrary(DATA_PATH, concurrencyLimit, reporter);
 
-        createActivity({
-            level: 'info',
-            name: `Full scan completed`,
-            type: 'FullScanCompleted',
-            userId: (req as any).user.id,
+                await saveScannedLibrary(scannedLibrary, concurrencyLimit, reporter);
+
+                const timeElapsed = Date.now() - start.getTime();
+                const foundChapters = scannedLibrary.mangas.reduce(
+                    (acc, m) => acc + m.chapters.length,
+                    0
+                );
+
+                logger.info(
+                    `Full scan completed (job ${id}). Found ${scannedLibrary.mangas.length} mangas, ${foundChapters} chapters in ${timeElapsed}ms.`
+                );
+
+                cache.del('mangas_list');
+
+                createActivity({
+                    level: 'info',
+                    name: 'Full scan completed',
+                    type: 'FullScanCompleted',
+                    userId: job.userId,
+                });
+
+                updateJob(id, { progress: 1, phase: 'finalizing' });
+                completeJob(id, 'succeeded');
+            } catch (e: any) {
+                logger.error(`Error during full scan (job ${id}): ${e?.stack || e}`);
+                completeJob(id, 'failed', e?.message || 'Unknown error');
+            }
         });
 
-        res.json({
-            success: true,
-            foundMangas: scannedLibrary.mangas.length,
-            foundChapters: foundChapters,
-            timeElapsed: `${timeElapsed}ms`,
-        });
+        res.status(202)
+            .set({ Location: `/scans/${id}`, 'Retry-After': '2' })
+            .json({ id, status: 'queued' });
     } catch (error) {
-        logger.error('Error during initial scan:', error);
-        res.status(500).json({ error: 'Failed to perform initial scan.' });
-    }
-});
-
-/**
- * @openapi
- * /scans/dryrun:
- *   get:
- *     summary: Start a dry run scan of the library
- *     description: This endpoint initiates a dry run scan of the library, which simulates the scanning process without making any changes to the database. Requests to this endpoint may take some time to complete, depending on the size of the library.
- *     tags: [Scan]
- *     responses:
- *       200:
- *         description: Dry run scan started successfully
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/DryRunScanResult'
- *       401:
- *         $ref: '#/components/responses/401'
- *       403:
- *         $ref: '#/components/responses/403'
- *       500:
- *         $ref: '#/components/responses/500'
- */
-router.get('/dryrun', async (req, res) => {
-    try {
-        const plimit = req.query.concurrency ? parseInt(req.query.concurrency as string, 10) : 5;
-
-        logger.info(`Starting dry run scan of the library with concurrency limit: ${plimit}`);
-
-        const start = new Date();
-        const scannedLibrary = await scanLibrary(dataPath, plimit);
-        const timeElapsed = new Date().getTime() - start.getTime();
-
-        const foundChapters = scannedLibrary.mangas.reduce(
-            (acc, manga) => acc + manga.chapters.length,
-            0
-        );
-
-        logger.info(
-            `Dry run scan completed. Found ${scannedLibrary.mangas.length} mangas and ${foundChapters} chapters in ${timeElapsed}ms.`
-        );
-
-        res.json({
-            success: true,
-            foundMangas: scannedLibrary.mangas.length,
-            foundChapters: foundChapters,
-            timeElapsed: `${timeElapsed}ms`,
-            mangas: scannedLibrary.mangas,
-        });
-    } catch (error) {
-        logger.error('Error during dry run scan:', error);
-        res.status(500).json({ error: 'Failed to perform dry run scan.' });
+        logger.error('Failed to start scan:', error);
+        res.status(500).json({ error: 'Failed to start scan.' });
     }
 });
 
 /**
  * @openapi
  * /scans/mangas/{mangaid}:
- *   get:
- *     summary: Scan a specific manga
- *     description: This endpoint initiates a scan for a specific manga by its ID, fetching its chapters and updating the database accordingly.
+ *   post:
+ *     summary: Start a background scan for a specific manga
  *     tags: [Scan]
  *     parameters:
  *       - in: path
  *         name: mangaid
  *         required: true
- *         schema:
- *           type: string
+ *         schema: { type: integer }
+ *     responses:
+ *       202:
+ *         description: Scan accepted
+ *         headers:
+ *           Location:
+ *             schema: { type: string }
+ *             description: URL to poll job status
+ *       303:
+ *         description: Another scan is already running; Location points to that job
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+router.post('/mangas/:mangaid', async (req, res) => {
+    try {
+        const active = getActiveJob();
+        if (active && ['queued', 'running'].includes(active.status)) {
+            return res.status(303).set('Location', `/api/v1/scans/jobs/${active.id}`).end();
+        }
+
+        const mangaId = Number(req.params.mangaid);
+        if (!Number.isFinite(mangaId)) {
+            return res.status(400).json({ error: 'Invalid manga id.' });
+        }
+
+        const manga = await db.Mangas.findOne({ where: { id: mangaId } });
+        if (!manga) return res.status(404).json({ error: 'Manga not found.' });
+
+        const title: string = manga.getDataValue('title');
+
+        const id = generateJobId();
+        const job = {
+            id,
+            kind: 'mangaScan' as const,
+            status: 'queued' as const,
+            phase: 'scanning' as const,
+            progress: 0,
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            userId: (req as any).user?.id,
+            mangaId,
+            mangaTitle: title,
+        };
+        setJob(job);
+        setActiveJob(id);
+
+        logger.info(`Starting manga scan (job ${id}) for manga #${mangaId} (${title})`);
+        createActivity({
+            level: 'info',
+            name: `Manga scan started: ${title}`,
+            type: 'MangaScanStarted',
+            userId: job.userId,
+        });
+
+        setImmediate(async () => {
+            updateJob(id, { status: 'running', startedAt: Date.now() });
+
+            try {
+                const concurrencyLimit = 5;
+
+                updateJob(id, { phase: 'scanning' });
+
+                const scanResult = await scanManga(
+                    path.join(DATA_PATH, title),
+                    title,
+                    DATA_PATH,
+                    concurrencyLimit
+                );
+
+                if (!scanResult) {
+                    throw new Error('No chapters found during scan.');
+                }
+
+                updateJob(id, {
+                    totalManga: 1,
+                    scannedManga: 1,
+                    scannedChapters: scanResult.chapters.length,
+                    progress: weightedProgress({ enumerating: 1, scanning: 1 }),
+                });
+
+                const reporter = {
+                    onWriteStep: (saved: number, total: number) => {
+                        const p = weightedProgress({
+                            enumerating: 1,
+                            scanning: 1,
+                            writing: total ? saved / total : 0,
+                        });
+                        updateJob(id, {
+                            phase: 'writing',
+                            savedChapters: saved,
+                            totalChapters: total,
+                            progress: p,
+                        });
+                    },
+                };
+
+                await saveMangaChapters(mangaId, scanResult.chapters, reporter);
+
+                cache.del('manga:' + String(mangaId));
+
+                updateJob(id, { progress: 1, phase: 'finalizing' });
+                completeJob(id, 'succeeded');
+
+                logger.info(
+                    `Manga scan completed (job ${id}) for manga #${mangaId} (${title}). Chapters: ${scanResult.chapters.length}`
+                );
+
+                createActivity({
+                    level: 'info',
+                    name: `Manga scan completed: ${title}`,
+                    type: 'MangaScanCompleted',
+                    userId: job.userId,
+                });
+            } catch (e: any) {
+                logger.error(`Error during manga scan (job ${id}): ${e?.stack || e}`);
+                completeJob(id, 'failed', e?.message || 'Unknown error');
+            }
+        });
+
+        return res
+            .status(202)
+            .set({ Location: `/api/v1/scans/jobs/${id}`, 'Retry-After': '2' })
+            .json({ id, status: 'queued' });
+    } catch (error) {
+        logger.error('Failed to start manga scan:', error);
+        res.status(500).json({ error: 'Failed to start manga scan.' });
+    }
+});
+
+/**
+ * @openapi
+ * /scans/jobs:
+ *   get:
+ *     summary: Get a list of all scan jobs
+ *     tags: [Scan]
  *     responses:
  *       200:
- *         description: Manga scanned successfully
+ *         description: List of scan jobs
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/MangaScanResult'
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/ScanJob'
  *       401:
  *         $ref: '#/components/responses/401'
  *       403:
  *         $ref: '#/components/responses/403'
  *       404:
- *         description: Manga not found
+ *         $ref: '#/components/responses/404'
  *       500:
  *         $ref: '#/components/responses/500'
  */
-router.get('/mangas/:mangaid', async (req, res) => {
-    try {
-        const concurrencyLimit = 5;
+router.get('/jobs', (req, res) => {
+    const jobs = getAllJobs();
+    res.json(jobs);
+});
 
-        const mangaid = req.params.mangaid;
-        const manga = await db.Mangas.findOne({
-            where: { id: mangaid },
-        });
-
-        if (!manga) {
-            return res.status(404).json({ error: 'Manga not found.' });
-        }
-
-        logger.info(`Starting scan of manga: ${req.params.mangaid}`);
-
-        const start = new Date();
-        const scanResult = await scanManga(
-            path.join(dataPath, manga.getDataValue('title')),
-            manga.getDataValue('title'),
-            dataPath,
-            concurrencyLimit
-        );
-
-        if (!scanResult) {
-            return res.status(404).json({ error: 'No chapters found.' });
-        }
-
-        await saveMangaChapters(manga.getDataValue('id'), scanResult.chapters);
-
-        const timeElapsed = new Date().getTime() - start.getTime();
-        logger.info(`Scan of manga ${req.params.mangaid} completed in ${timeElapsed}ms.`);
-
-        cache.del('manga:' + mangaid);
-
-        res.json({
-            success: true,
-            foundChapters: scanResult.chapters.length,
-            timeElapsed: `${timeElapsed}ms`,
-            manga: scanResult,
-        });
-    } catch (error) {
-        logger.error('Error while scanning manga:', error);
-        res.status(500).json({ error: 'Failed to scan manga.' });
+/**
+ * @openapi
+ * /scans/jobs/{id}:
+ *   get:
+ *     summary: Get the status of a scan job
+ *     tags: [Scan]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Scan job found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ScanJob'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+router.get('/jobs/:id', (req, res) => {
+    const { id } = req.params;
+    const idNum = parseInt(id, 10);
+    if (isNaN(idNum)) {
+        return res.status(400).json({ error: 'Invalid job ID.' });
     }
+
+    const job = getJob(idNum);
+
+    if (!job) {
+        return res.status(404).json({ error: 'Job not found.' });
+    }
+
+    res.json(job);
 });
 
 export default router;

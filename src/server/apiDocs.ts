@@ -257,6 +257,35 @@ export const openapiSpec = swaggerJSDoc({
                     },
                 },
 
+                ScanJob: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'integer' },
+                        kind: { type: 'string', enum: ['fullscan', 'mangaScan'] },
+                        status: {
+                            type: 'string',
+                            enum: ['queued', 'running', 'succeeded', 'failed'],
+                        },
+                        phase: {
+                            type: 'string',
+                            enum: ['enumerating', 'scanning', 'metadata', 'writing', 'finalizing'],
+                        },
+                        progress: { type: 'number', format: 'float', minimum: 0, maximum: 1 },
+                        totalManga: { type: 'integer', nullable: true },
+                        scannedManga: { type: 'integer', nullable: true },
+                        scannedChapters: { type: 'integer', nullable: true },
+                        totalChapters: { type: 'integer', nullable: true },
+                        fetchedMetadata: { type: 'integer', nullable: true },
+                        savedChapters: { type: 'integer', nullable: true },
+                        startedAt: { type: 'string', format: 'date-time', nullable: true },
+                        createdAt: { type: 'string', format: 'date-time' },
+                        updatedAt: { type: 'string', format: 'date-time' },
+                        finishedAt: { type: 'string', format: 'date-time', nullable: true },
+                        userId: { type: 'integer' },
+                        error: { type: 'string', nullable: true },
+                    },
+                },
+
                 UserUpdateRequest: {
                     type: 'object',
                     required: [],

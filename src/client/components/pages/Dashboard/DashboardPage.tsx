@@ -1,4 +1,14 @@
-import { Activity, ChartLine, KeyRound, LogOut, Server, Settings, User, Users } from 'lucide-react';
+import {
+    Activity,
+    ChartLine,
+    KeyRound,
+    LogOut,
+    Radar,
+    Server,
+    Settings,
+    User,
+    Users,
+} from 'lucide-react';
 import { useCurrentUser } from '../../../hooks/useCurrentUser';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
@@ -7,6 +17,7 @@ import { ReactNode, useState } from 'react';
 import UserManagementSection from './UserManagementSection';
 import ActivitySection from './ActivitySection';
 import ProfilePicture from '../../common/ProfilePicture';
+import ScanManagementSection from './ScanManagementSection';
 
 type Tab =
     | 'user_general'
@@ -14,6 +25,7 @@ type Tab =
     | 'server_settings'
     | 'server_users'
     | 'server_activity'
+    | 'server_scans'
     | 'server_stats';
 
 interface TabEntry {
@@ -79,7 +91,16 @@ const DashboardPage = () => {
             label: (
                 <>
                     <Users />
-                    Manage Users
+                    Users
+                </>
+            ),
+        },
+        {
+            id: 'server_scans',
+            label: (
+                <>
+                    <Radar />
+                    Scans
                 </>
             ),
         },
@@ -177,6 +198,9 @@ const DashboardPage = () => {
                     )}
                     {selectedTab === 'server_activity' && user.role === 'admin' && (
                         <ActivitySection />
+                    )}
+                    {selectedTab === 'server_scans' && user.role === 'admin' && (
+                        <ScanManagementSection />
                     )}
                     {selectedTab === 'server_stats' && user.role === 'admin' && (
                         <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">

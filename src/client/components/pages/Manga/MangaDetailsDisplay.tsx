@@ -9,13 +9,11 @@ import {
     Brush,
     Flame,
     Grid2X2Plus,
-    LoaderCircle,
     Moon,
     NotebookPen,
     OctagonAlert,
     Pen,
     Play,
-    ScanSearch,
     Smile,
     TriangleAlert,
 } from 'lucide-react';
@@ -32,16 +30,12 @@ interface MangaDetailsDisplayProps {
     manga: MangaWithChapterCount;
     readingState: EnhancedReadingState | null;
     showEditMetadataModal: () => void;
-    onRescanClick: () => void;
-    isRescanLoading: boolean;
 }
 
 const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
     manga,
     showEditMetadataModal,
     readingState,
-    onRescanClick,
-    isRescanLoading,
 }) => {
     const { data: user } = useCurrentUser();
 
@@ -172,23 +166,6 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                         <button className="btn btn-secondary" onClick={showEditMetadataModal}>
                             <Pen />
                             Edit Metadata
-                        </button>
-                        <button
-                            className="btn btn-secondary"
-                            onClick={onRescanClick}
-                            disabled={isRescanLoading}
-                        >
-                            {isRescanLoading ? (
-                                <>
-                                    <LoaderCircle className="animate-spin" />
-                                    Scanning...
-                                </>
-                            ) : (
-                                <>
-                                    <ScanSearch />
-                                    Rescan Chapters
-                                </>
-                            )}
                         </button>
                     </>
                 )}

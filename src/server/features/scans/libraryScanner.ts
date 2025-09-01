@@ -1,9 +1,10 @@
 import path from 'path';
 import fs from 'fs/promises';
-import logger from '../util/logging/logger.js';
-import { extractImagesFromCbz } from './cbzFileExtractor.js';
+import logger from '../../util/logging/logger.js';
+import { extractImagesFromCbz } from '../cbzFileExtractor.js';
 import { Dirent } from 'fs';
 import plimit from 'p-limit';
+import { ScanReporter } from '../../../common/interfaces/Jobs.js';
 
 export enum ChapterType {
     CBZ = 'cbz',
@@ -40,24 +41,36 @@ export interface ScannedChapter {
  */
 export async function scanLibrary(
     libraryPath: string,
-    concurrencyLimit: number = 5
+    concurrencyLimit: number = 5,
+    reporter: ScanReporter
 ): Promise<ScannedLibrary> {
+    const dirents = await fs.readdir(libraryPath, { withFileTypes: true });
+    const mangaDirs = dirents.filter((d) => d.isDirectory());
+    const totalManga = mangaDirs.length;
+    reporter?.onEnumerated?.(totalManga);
+
     const limit = plimit(concurrencyLimit);
+    let scannedManga = 0;
+    let scannedChapters = 0;
 
-    const mangaDirs = await fs.readdir(libraryPath, { withFileTypes: true });
+    const mangaResults = await Promise.all(
+        mangaDirs.map((dir) =>
+            limit(async () => {
+                const m = await scanManga(
+                    path.join(libraryPath, dir.name),
+                    dir.name,
+                    libraryPath,
+                    concurrencyLimit
+                );
+                scannedManga += 1;
+                if (m) scannedChapters += m.chapters.length;
+                reporter?.onScanStep?.(scannedManga, totalManga, scannedChapters);
+                return m;
+            })
+        )
+    );
 
-    const mangaPromises = mangaDirs
-        .filter((dir) => dir.isDirectory())
-        .map((dir) =>
-            limit(() =>
-                scanManga(path.join(libraryPath, dir.name), dir.name, libraryPath, concurrencyLimit)
-            )
-        );
-
-    const mangaResults = await Promise.all(mangaPromises);
-
-    const mangas = mangaResults.filter((manga): manga is ScannedManga => manga !== null);
-
+    const mangas = mangaResults.filter((m): m is ScannedManga => m !== null);
     return { mangas };
 }
 

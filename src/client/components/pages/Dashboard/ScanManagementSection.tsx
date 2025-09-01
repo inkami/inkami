@@ -1,0 +1,292 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { Job, JobStatus } from '../../../../common/interfaces/Jobs';
+import { useApiQuery } from '../../../hooks/rq';
+import { ArrowRight, OctagonAlert } from 'lucide-react';
+
+const RUNNING: JobStatus[] = ['queued', 'running'];
+
+function clamp(n: number, min = 0, max = 1) {
+    return Math.max(min, Math.min(max, n));
+}
+
+async function startFullScan(): Promise<void> {
+    const res = await fetch('/api/v1/scans/fullscan', { method: 'POST', redirect: 'manual' });
+    if (res.status === 202 || res.status === 303) return;
+    const text = await res.text().catch(() => '');
+    throw new Error(`Failed to start scan: HTTP ${res.status} ${text}`);
+}
+
+async function startMangaScan(mangaId: number): Promise<void> {
+    const res = await fetch(`/api/v1/scans/mangas/${mangaId}`, {
+        method: 'POST',
+        redirect: 'manual',
+    });
+    if (res.status === 404) throw new Error('Manga not found.');
+    if (res.status === 202 || res.status === 303) return;
+    const text = await res.text().catch(() => '');
+    throw new Error(`Failed to start manga scan: HTTP ${res.status} ${text}`);
+}
+
+const ScanManagementSection = () => {
+    const qc = useQueryClient();
+    const [mangaIdInput, setMangaIdInput] = useState<string>('');
+
+    const {
+        data: jobs,
+        isFetching: jobsFetching,
+        error: jobsError,
+    } = useApiQuery<Job[]>(['scan-jobs'], '/api/v1/scans/jobs', {
+        refetchInterval: (q) => {
+            const list = q.state.data as Job[] | undefined;
+            const anyRunning = list?.some((j) => RUNNING.includes(j.status)) ?? false;
+            return anyRunning ? 1200 : 0; // poll while anything is running
+        },
+        staleTime: 0,
+    });
+
+    const startFullScanMut = useMutation({
+        mutationFn: startFullScan,
+        onSuccess: () => qc.invalidateQueries({ queryKey: ['scan-jobs'] }),
+    });
+
+    const startMangaScanMut = useMutation({
+        mutationFn: async () => {
+            const parsed = Number(mangaIdInput);
+            if (!Number.isFinite(parsed)) throw new Error('Please enter a valid numeric manga ID.');
+            return startMangaScan(parsed);
+        },
+        onSuccess: () => qc.invalidateQueries({ queryKey: ['scan-jobs'] }),
+    });
+
+    const { activeJobs, recentJobs } = useMemo(() => {
+        const list = jobs ?? [];
+        const act = list.filter((j) => RUNNING.includes(j.status));
+        const recent = list.filter((j) => !RUNNING.includes(j.status)).slice(0, 5); // Only show the most recent finished jobs
+        return { activeJobs: act, recentJobs: recent };
+    }, [jobs]);
+
+    const runningNow = activeJobs.length > 0;
+
+    return (
+        <section>
+            <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
+                Manage Scans
+            </h2>
+
+            {/* Actions */}
+            <div className="flex flex-col md:flex-row gap-3 items-stretch mb-6">
+                <div className="card p-4 gap-3 grow">
+                    <h3 className="text-lg font-semibold">Manga Scan</h3>
+                    <p>
+                        Scan a specific manga for new content. This can take several minutes
+                        depending on the size of the manga.
+                    </p>
+                    <div className="flex items-end gap-3 w-full mt-auto">
+                        <div className="flex flex-col grow">
+                            <label htmlFor="mangaId" className="text-sm mb-1">
+                                Manga ID
+                            </label>
+                            <input
+                                id="mangaId"
+                                type="number"
+                                inputMode="numeric"
+                                className="input"
+                                placeholder="e.g. 42"
+                                value={mangaIdInput}
+                                onChange={(e) => setMangaIdInput(e.target.value)}
+                            />
+                        </div>
+                        <button
+                            className="btn grow"
+                            onClick={() => startMangaScanMut.mutate()}
+                            disabled={
+                                startMangaScanMut.isPending ||
+                                runningNow ||
+                                mangaIdInput.trim() === ''
+                            }
+                        >
+                            <ArrowRight />
+                            <span>{startMangaScanMut.isPending ? 'Starting…' : 'Scan Manga'}</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div className="card p-4 gap-3 grow">
+                    <h3 className="text-lg font-semibold">Full Library Scan</h3>
+                    <p>
+                        Scan the entire library for new content. This can take several minutes
+                        depending on the size of your library.
+                    </p>
+                    <button
+                        className="btn w-full mt-auto"
+                        onClick={() => startFullScanMut.mutate()}
+                        disabled={startFullScanMut.isPending || runningNow}
+                    >
+                        <ArrowRight />
+                        <span>{startFullScanMut.isPending ? 'Starting…' : 'Start Full Scan'}</span>
+                    </button>
+                </div>
+            </div>
+
+            {/* Errors from starting scans */}
+            {(startFullScanMut.error || startMangaScanMut.error) && (
+                <div className="flex items-center gap-3 text-destructive text-sm mb-6">
+                    <OctagonAlert />
+                    {(startFullScanMut.error as Error)?.message ||
+                        (startMangaScanMut.error as Error)?.message}
+                </div>
+            )}
+
+            {/* Jobs list */}
+            <div className="space-y-6">
+                <div className="card p-4 gap-3 bg-secondary/70">
+                    <div className="flex items-center justify-between">
+                        <div className="font-medium">Active scans</div>
+                        {jobsFetching && (
+                            <span className="text-xs text-muted-foreground">updating…</span>
+                        )}
+                    </div>
+
+                    {activeJobs.length === 0 ? (
+                        <div className="text-sm text-muted-foreground">No active scans.</div>
+                    ) : (
+                        <ul className="space-y-3">
+                            {activeJobs.map((job: Job) => {
+                                const pct = Math.round(clamp(job.progress ?? 0) * 100);
+                                const jobKind =
+                                    (job.kind as any) === 'manga-scan' ||
+                                    (job.kind as any) === 'mangaScan'
+                                        ? 'Manga Scan'
+                                        : 'Full Library Scan';
+
+                                return (
+                                    <li key={job.id} className="card p-4 gap-3 bg-secondary/70">
+                                        <div className="flex items-center justify-between">
+                                            <div className="font-medium">
+                                                {jobKind}
+                                                {(job as any).mangaId != null && (
+                                                    <>
+                                                        {' '}
+                                                        #{(job as any).mangaId}
+                                                        {(job as any).mangaTitle
+                                                            ? ` (${(job as any).mangaTitle})`
+                                                            : ''}
+                                                    </>
+                                                )}
+                                            </div>
+                                            <code className="text-xs bg-black/5 px-2 py-1 rounded">
+                                                /api/v1/scans/jobs/{job.id}
+                                            </code>
+                                        </div>
+
+                                        <div className="flex items-center gap-2 text-sm mb-2">
+                                            <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                                                {job.status}
+                                            </span>
+                                            <span className="text-muted-foreground">phase:</span>
+                                            <span className="font-medium">{job.phase}</span>
+                                        </div>
+
+                                        <div className="w-full h-3 bg-muted rounded-full overflow-hidden">
+                                            <div
+                                                className="h-full bg-primary transition-all rounded-md"
+                                                style={{ width: `${pct}%` }}
+                                                aria-valuenow={pct}
+                                                aria-valuemin={0}
+                                                aria-valuemax={100}
+                                            />
+                                        </div>
+
+                                        <div className="text-xs text-muted-foreground mt-1">
+                                            {pct}%{' '}
+                                            {typeof job.scannedManga === 'number' &&
+                                                typeof job.totalManga === 'number' && (
+                                                    <>
+                                                        • {job.scannedManga}/{job.totalManga} manga
+                                                    </>
+                                                )}{' '}
+                                            {typeof job.scannedChapters === 'number' && (
+                                                <>• {job.scannedChapters} chapters scanned</>
+                                            )}{' '}
+                                            {typeof job.savedChapters === 'number' &&
+                                                typeof job.totalChapters === 'number' && (
+                                                    <>
+                                                        • saved {job.savedChapters}/
+                                                        {job.totalChapters}
+                                                    </>
+                                                )}
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </div>
+
+                <div className="card p-4 gap-3 bg-secondary/70">
+                    <div className="flex items-center justify-between">
+                        <div className="font-medium">Recent scans</div>
+                    </div>
+
+                    {recentJobs.length === 0 ? (
+                        <div className="text-sm text-muted-foreground">No recent scans.</div>
+                    ) : (
+                        <ul className="space-y-3">
+                            {recentJobs.map((job: Job) => {
+                                const pct = Math.round(clamp(job.progress ?? 0) * 100);
+                                const jobKind =
+                                    job.kind === 'mangaScan' ? 'Manga Scan' : 'Full Library Scan';
+
+                                return (
+                                    <li key={job.id} className="card p-4 gap-3 bg-secondary/70">
+                                        <div className="flex items-center justify-between">
+                                            <div className="font-medium">
+                                                {jobKind}
+                                                {(job as any).mangaId != null && (
+                                                    <>
+                                                        {' '}
+                                                        #{(job as any).mangaId}
+                                                        {(job as any).mangaTitle
+                                                            ? ` (${(job as any).mangaTitle})`
+                                                            : ''}
+                                                    </>
+                                                )}
+                                            </div>
+                                            <span className="badge">{job.status}</span>
+                                        </div>
+
+                                        <div className="w-full h-3 bg-muted rounded-full overflow-hidden">
+                                            <div
+                                                className="h-full bg-primary transition-all rounded-md"
+                                                style={{ width: `${pct}%` }}
+                                            />
+                                        </div>
+
+                                        {job.error && job.status === 'failed' && (
+                                            <div className="mt-2 text-xs text-red-700">
+                                                Error: {job.error}
+                                            </div>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </div>
+            </div>
+
+            {/* Errors fetching list */}
+            {jobsError && (
+                <div className="mt-3 text-sm text-destructive">{(jobsError as Error).message}</div>
+            )}
+
+            <p className="text-xs text-gray-500 mt-3">
+                Only one scan can run at a time. Starting a new scan while one is active will follow
+                the active job (HTTP 303).
+            </p>
+        </section>
+    );
+};
+
+export default ScanManagementSection;

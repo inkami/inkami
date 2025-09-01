@@ -88,7 +88,6 @@ const MangaPage = () => {
     const { mangaid } = useParams<{ mangaid: string }>();
     const queryClient = useQueryClient();
     const [showEditMetadataModal, setShowEditMetadataModal] = useState(false);
-    const [isRescanLoading, setIsRescanLoading] = useState(false);
 
     const openModal = useCallback(() => setShowEditMetadataModal(true), []);
     const closeModal = useCallback(() => setShowEditMetadataModal(false), []);
@@ -146,24 +145,6 @@ const MangaPage = () => {
               }
             : null;
 
-    const handleRescan = async () => {
-        setIsRescanLoading(true);
-        try {
-            const res = await fetch(`/api/v1/scans/mangas/${mangaid}`, {
-                method: 'GET',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-            });
-            if (!res.ok) throw new Error('Failed to trigger rescan');
-
-            await queryClient.invalidateQueries({ queryKey: ['mangaChapters', mangaid] });
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setIsRescanLoading(false);
-        }
-    };
-
     // Prefetch next page
     useEffect(() => {
         if (hasNext) {
@@ -198,8 +179,6 @@ const MangaPage = () => {
                             manga={mangaData}
                             readingState={enhancedReadingState || null}
                             showEditMetadataModal={openModal}
-                            onRescanClick={handleRescan}
-                            isRescanLoading={isRescanLoading}
                         />
 
                         {/* Divider + Group Volumes toggle */}
