@@ -92,8 +92,8 @@ const ScanManagementSection = () => {
                 <div className="card p-4 gap-3 md:max-w-1/2">
                     <h3 className="text-lg font-semibold">Manga Scan</h3>
                     <p className="mb-3">
-                        Scan a specific manga for new content. This can take several minutes
-                        depending on the size of the manga.
+                        Scan a specific manga for new content. This is faster than a full library
+                        scan.
                     </p>
                     <div className="flex items-center gap-3 w-full mt-auto">
                         {mangasFetching && (
