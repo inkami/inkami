@@ -19,6 +19,13 @@ router.use(authenticate());
  *     summary: Get all mangas
  *     description: Retrieve a list of all mangas.
  *     tags: [Mangas]
+ *     parameters:
+ *       - in: query
+ *         name: minimal
+ *         required: false
+ *         description: If true, only return manga IDs and names.
+ *         schema:
+ *           type: boolean
  *     responses:
  *       '200':
  *         description: Successful response
@@ -35,6 +42,15 @@ router.use(authenticate());
  */
 router.get('/', async (req, res) => {
     try {
+        const minimal = req.query.minimal; // Only return manga ids and names
+        if (minimal) {
+            const mangas = await db.Mangas.findAll({
+                attributes: ['id', 'title'],
+                order: [['title', 'ASC']],
+            });
+            return res.json(mangas);
+        }
+
         const cacheKey = 'mangas_list';
         const cachedData = cache.get(cacheKey);
         if (cachedData) return res.json(cachedData);

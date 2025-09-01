@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Job, JobStatus } from '../../../../common/interfaces/Jobs';
 import { useApiQuery } from '../../../hooks/rq';
-import { ArrowRight, OctagonAlert } from 'lucide-react';
+import { ArrowRight, LoaderCircle, OctagonAlert } from 'lucide-react';
+import { MinimalMangaAttributes } from '../../../../common/interfaces/MangaAttributes';
 
 const RUNNING: JobStatus[] = ['queued', 'running'];
 
@@ -31,6 +32,12 @@ async function startMangaScan(mangaId: number): Promise<void> {
 const ScanManagementSection = () => {
     const qc = useQueryClient();
     const [mangaIdInput, setMangaIdInput] = useState<string>('');
+
+    const {
+        data: mangas,
+        isFetching: mangasFetching,
+        error: mangasError,
+    } = useApiQuery<MinimalMangaAttributes[]>(['mangas'], '/api/v1/mangas?minimal=true');
 
     const {
         data: jobs,
@@ -76,27 +83,38 @@ const ScanManagementSection = () => {
 
             {/* Actions */}
             <div className="flex flex-col md:flex-row gap-3 items-stretch mb-6">
-                <div className="card p-4 gap-3 grow">
+                <div className="card p-4 gap-3 max-w-1/2">
                     <h3 className="text-lg font-semibold">Manga Scan</h3>
-                    <p>
+                    <p className="mb-3">
                         Scan a specific manga for new content. This can take several minutes
                         depending on the size of the manga.
                     </p>
-                    <div className="flex items-end gap-3 w-full mt-auto">
-                        <div className="flex flex-col grow">
-                            <label htmlFor="mangaId" className="text-sm mb-1">
-                                Manga ID
-                            </label>
-                            <input
-                                id="mangaId"
-                                type="number"
-                                inputMode="numeric"
-                                className="input"
-                                placeholder="e.g. 42"
+                    <div className="flex items-center gap-3 w-full mt-auto">
+                        {mangasFetching && (
+                            <div className="flex flex-row items-center gap-3">
+                                <LoaderCircle className="animate-spin text-muted-foreground" />
+                                <span className="text-sm text-muted-foreground">
+                                    Loading mangas...
+                                </span>
+                            </div>
+                        )}
+                        {mangasError && (
+                            <span className="text-xs text-destructive">Error loading mangas</span>
+                        )}
+                        {!mangasFetching && !mangasError && mangas && (
+                            <select
+                                disabled={mangasFetching}
                                 value={mangaIdInput}
                                 onChange={(e) => setMangaIdInput(e.target.value)}
-                            />
-                        </div>
+                                className="select max-w-1/2"
+                            >
+                                {mangas.map((manga) => (
+                                    <option key={manga.id} value={manga.id}>
+                                        {manga.title}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
                         <button
                             className="btn grow"
                             onClick={() => startMangaScanMut.mutate()}
