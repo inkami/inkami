@@ -89,7 +89,7 @@ const ScanManagementSection = () => {
 
             {/* Actions */}
             <div className="flex flex-col md:flex-row gap-3 items-stretch mb-6">
-                <div className="card p-4 gap-3 max-w-1/2">
+                <div className="card p-4 gap-3 md:max-w-1/2">
                     <h3 className="text-lg font-semibold">Manga Scan</h3>
                     <p className="mb-3">
                         Scan a specific manga for new content. This can take several minutes
