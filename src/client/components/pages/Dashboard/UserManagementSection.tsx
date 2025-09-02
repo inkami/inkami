@@ -248,7 +248,7 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                                     >
                                         {ContentRatings.map((rating) => (
                                             <option key={rating} value={rating}>
-                                                {rating}
+                                                {t(`common:content_rating_${rating}`)}
                                             </option>
                                         ))}
                                     </select>
