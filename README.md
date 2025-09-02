@@ -121,7 +121,7 @@ This documentation always reflects the version of the server you’re currently 
 
 For the latest Inkami release, you can also view the official API docs online at: https://inkami.org/docs/.
 
-# Localization
+## Localization
 
 Want to help with localization? You can contribute on our [GitLocalize page](https://inkami.org/gitlocalize).  
 If your language isn’t listed yet, feel free to open an issue on GitHub or reach out to us on [Discord](https://inkami.org/discord).
