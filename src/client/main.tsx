@@ -9,6 +9,7 @@ import RegisterPage from './components/pages/Register/RegisterPage';
 import LoginPage from './components/pages/Login/LoginPage';
 import ProtectedRoute from './components/pages/ProtectedRoute';
 import DashboardPage from './components/pages/Dashboard/DashboardPage';
+import NotFoundPage from './components/pages/404/404';
 
 const queryClient = new QueryClient();
 
@@ -53,6 +54,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
                         </ProtectedRoute>
                     }
                 />
+                <Route path="*" element={<NotFoundPage />} />
             </Routes>
         </BrowserRouter>
     </QueryClientProvider>
