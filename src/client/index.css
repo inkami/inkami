@@ -33,6 +33,35 @@ body {
 }
 
 :root {
+    --safe-top: env(safe-area-inset-top);
+}
+
+/* Legacy iOS 11 fallback */
+@supports (top: constant(safe-area-inset-top)) {
+    :root {
+        --safe-top: constant(safe-area-inset-top);
+    }
+}
+
+.pt-safe {
+    padding-top: calc(var(--safe-top) + 0.5rem);
+}
+
+.h-safe {
+    height: calc(var(--safe-top) + 5rem);
+}
+
+@media (min-width: 768px) {
+    .pt-safe {
+        padding-top: calc(var(--safe-top) + 1.5rem);
+    }
+
+    .h-safe {
+        height: calc(var(--safe-top) + 6rem);
+    }
+}
+
+:root {
     --radius: 0.5rem;
     --background: oklch(0.974 0.01 140.516);
     --foreground: oklch(0.145 0 0);
