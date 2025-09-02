@@ -21,6 +21,7 @@ import ProfilePicture from '../../common/ProfilePicture';
 import ScanManagementSection from './ScanManagementSection';
 import SessionsSection from './SessionsSection';
 import StatsSection from './StatsSection';
+import { useTranslation } from 'react-i18next';
 
 type Tab =
     | 'user_general'
@@ -38,6 +39,7 @@ interface TabEntry {
 }
 
 const DashboardPage = () => {
+    const { t } = useTranslation(['dashboard']);
     const [selectedTab, setSelectedTab] = useState<Tab>('user_general');
     const { data: user, isLoading, isError } = useCurrentUser();
 
@@ -54,7 +56,7 @@ const DashboardPage = () => {
         return (
             <>
                 <Header />
-                <ErrorDisplay error="Failed to load user data." />
+                <ErrorDisplay error={t('failed_to_load_user_data')} />
             </>
         );
     }
@@ -65,7 +67,7 @@ const DashboardPage = () => {
             label: (
                 <>
                     <User />
-                    General
+                    {t('dashboard:section_general')}
                 </>
             ),
         },
@@ -74,7 +76,7 @@ const DashboardPage = () => {
             label: (
                 <>
                     <KeyRound />
-                    API Keys
+                    {t('dashboard:section_api_keys')}
                 </>
             ),
         },
@@ -83,7 +85,7 @@ const DashboardPage = () => {
             label: (
                 <>
                     <MonitorSmartphone />
-                    Sessions
+                    {t('dashboard:section_sessions')}
                 </>
             ),
         },
@@ -95,7 +97,7 @@ const DashboardPage = () => {
             label: (
                 <>
                     <Settings />
-                    Settings
+                    {t('dashboard:section_settings')}
                 </>
             ),
         },
@@ -104,7 +106,7 @@ const DashboardPage = () => {
             label: (
                 <>
                     <Users />
-                    Users
+                    {t('dashboard:section_users')}
                 </>
             ),
         },
@@ -113,7 +115,7 @@ const DashboardPage = () => {
             label: (
                 <>
                     <Radar />
-                    Scans
+                    {t('dashboard:section_scans')}
                 </>
             ),
         },
@@ -122,7 +124,7 @@ const DashboardPage = () => {
             label: (
                 <>
                     <Activity />
-                    Activity
+                    {t('dashboard:section_activity')}
                 </>
             ),
         },
@@ -131,7 +133,7 @@ const DashboardPage = () => {
             label: (
                 <>
                     <ChartLine />
-                    Statistics
+                    {t('dashboard:section_stats')}
                 </>
             ),
         },
@@ -165,7 +167,7 @@ const DashboardPage = () => {
                         ))}
                         <a href="/logout" className="btn-ghost text-destructive justify-start">
                             <LogOut />
-                            Logout
+                            {t('dashboard:logout')}
                         </a>
                     </div>
 
@@ -173,7 +175,7 @@ const DashboardPage = () => {
                         <>
                             <div className="flex items-center gap-3 mt-6 pb-3 border-b-2 divider-color">
                                 <Server className="h-5 w-5" />
-                                Server
+                                {t('dashboard:server')}
                             </div>
                             {serverTabs.map((tab) => (
                                 <button
@@ -193,18 +195,18 @@ const DashboardPage = () => {
                 <main className="grow">
                     {selectedTab === 'user_general' && (
                         <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
-                            General
+                            {t('dashboard:section_general')}
                         </h2>
                     )}
                     {selectedTab === 'user_api_keys' && (
                         <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
-                            API Keys
+                            {t('dashboard:section_api_keys')}
                         </h2>
                     )}
                     {selectedTab === 'user_sessions' && <SessionsSection />}
                     {selectedTab === 'server_settings' && user.role === 'admin' && (
                         <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
-                            Settings
+                            {t('dashboard:section_settings')}
                         </h2>
                     )}
                     {selectedTab === 'server_users' && user.role === 'admin' && (

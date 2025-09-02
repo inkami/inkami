@@ -3,8 +3,11 @@ import { useApiQuery } from '../../../hooks/rq';
 import { RefreshTokensAttributes } from '../../../../common/interfaces/RefreshTokenAttributes';
 import { UAParser } from 'ua-parser-js';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 const SessionDisplay = ({ session }: { session: RefreshTokensAttributes }) => {
+    const { t } = useTranslation(['dashboard']);
+
     const queryClient = useQueryClient();
     const parsedUA = UAParser(session.user_agent);
 
@@ -23,10 +26,10 @@ const SessionDisplay = ({ session }: { session: RefreshTokensAttributes }) => {
 
     const browserInfo = parsedUA?.browser?.name
         ? parsedUA?.browser?.name + ' ' + parsedUA?.browser?.version
-        : 'Unknown Browser';
+        : t('dashboard:unknown_browser');
     const osInfo = parsedUA?.os?.name
         ? parsedUA?.os?.name + ' ' + parsedUA?.os?.version
-        : 'Unknown OS';
+        : t('dashboard:unknown_os');
     const subtitle = browserInfo + ', ' + osInfo + ', ' + session.ip;
 
     const revokeSession = useMutation({
@@ -51,17 +54,19 @@ const SessionDisplay = ({ session }: { session: RefreshTokensAttributes }) => {
             </div>
             <button
                 className="btn-destructive"
-                title="Revoke session"
+                title={t('dashboard:revoke_session')}
                 onClick={() => revokeSession.mutate()}
             >
                 <ScreenShareOff />
-                <span className="hidden md:inline">Revoke Session</span>
+                <span className="hidden md:inline">{t('dashboard:revoke_session')}</span>
             </button>
         </div>
     );
 };
 
 const SessionsSection = () => {
+    const { t } = useTranslation(['common', 'dashboard']);
+
     const {
         data: sessions,
         isLoading,
@@ -71,12 +76,12 @@ const SessionsSection = () => {
     return (
         <section>
             <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
-                Sessions
+                {t('dashboard:section_sessions')}
             </h2>
 
             <div className="grid gap-4">
-                {isLoading && <div>Loading...</div>}
-                {error && <div>Error loading sessions</div>}
+                {isLoading && <div>{t('common:loading')}</div>}
+                {error && <div>{t('dashboard:error_loading_sessions')}</div>}
                 {sessions &&
                     sessions.map((session) => (
                         <SessionDisplay key={session.id} session={session} />

@@ -8,6 +8,7 @@ import {
 } from '../../../../common/interfaces/ActivityAttributes';
 import { ChevronDown, ChevronLeft, ChevronRight, Settings } from 'lucide-react';
 import ProfilePicture from '../../common/ProfilePicture';
+import { useTranslation } from 'react-i18next';
 
 function getActivityLevelColor(activityLevel: ActivityLevel) {
     switch (activityLevel) {
@@ -55,6 +56,7 @@ const ActivityDisplay: FC<{
     isExpanded: boolean;
     onToggle: () => void;
 }> = ({ activity, isExpanded, onToggle }) => {
+    const { t } = useTranslation(['dashboard']);
     const contentRef = useRef<HTMLDivElement>(null);
     const [height, setHeight] = useState<string>('0px');
 
@@ -98,7 +100,9 @@ const ActivityDisplay: FC<{
             >
                 <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 pb-4">
                     <div className="grid gap-1.5">
-                        <label className="text-sm text-muted-foreground">User:</label>
+                        <label className="text-sm text-muted-foreground">
+                            {t('dashboard:user')}:
+                        </label>
                         {activity.user_id ? (
                             <div className="flex flex-row items-center gap-2">
                                 <ProfilePicture
@@ -115,16 +119,20 @@ const ActivityDisplay: FC<{
                                 >
                                     <Settings className={`text-gray-600 w-4 h-4`} />
                                 </div>
-                                <span>System</span>
+                                <span>{t('dashboard:system')}</span>
                             </div>
                         )}
                     </div>
                     <div className="grid gap-1.5">
-                        <label className="text-sm text-muted-foreground">Overview:</label>
+                        <label className="text-sm text-muted-foreground">
+                            {t('dashboard:overview')}:
+                        </label>
                         <span>{activity.overview || '/'}</span>
                     </div>
                     <div className="grid gap-1.5">
-                        <label className="text-sm text-muted-foreground">Type:</label>
+                        <label className="text-sm text-muted-foreground">
+                            {t('dashboard:type')}:
+                        </label>
                         <span>{activity.type}</span>
                     </div>
                 </div>
@@ -134,6 +142,7 @@ const ActivityDisplay: FC<{
 };
 
 const ActivitySection = () => {
+    const { t } = useTranslation(['dashboard']);
     const [expandedId, setExpandedId] = useState<number | null>(null);
     const [page, setPage] = useState(1);
 
@@ -152,7 +161,7 @@ const ActivitySection = () => {
     return (
         <section>
             <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
-                Activity
+                {t('dashboard:section_activity')}
             </h2>
             {isLoading && <LoadingDisplay />}
 
@@ -161,7 +170,7 @@ const ActivitySection = () => {
                     error={
                         typeof activityFetchError === 'string'
                             ? activityFetchError
-                            : 'Unexpected error loading users'
+                            : t('dashboard:error_loading_activities')
                     }
                 />
             )}

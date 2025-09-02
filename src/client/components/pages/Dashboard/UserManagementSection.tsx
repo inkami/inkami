@@ -7,6 +7,7 @@ import { useApiQuery } from '../../../hooks/rq';
 import Modal from '../../common/Modal';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ContentRatings } from '../../../../common/interfaces/MangaAttributes';
+import { Trans, useTranslation } from 'react-i18next';
 
 interface UserDisplayProps {
     user: SanitizedUserAttributes;
@@ -55,6 +56,7 @@ async function deleteUser(id: string | number) {
 }
 
 const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
+    const { t } = useTranslation(['common', 'dashboard']);
     const queryClient = useQueryClient();
 
     const [showEditModal, setShowEditModal] = useState(false);
@@ -120,7 +122,9 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
 
     const roleBadge = useMemo(
         () =>
-            user.role === 'admin' ? <span className="badge-destructive text-xs">Admin</span> : null,
+            user.role === 'admin' ? (
+                <span className="badge-destructive text-xs">{t('common:role_admin')}</span>
+            ) : null,
         [user.role]
     );
 
@@ -130,7 +134,7 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                 {user.profile_picture ? (
                     <img
                         src={user.profile_picture}
-                        alt="Profile"
+                        alt={t('dashboard:profile')}
                         className="w-8 h-8 rounded-full"
                     />
                 ) : (
@@ -143,10 +147,18 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
             </div>
 
             <div className="flex flex-row gap-1">
-                <button className="btn-ghost" onClick={openEditModal} aria-label="Edit user">
+                <button
+                    className="btn-ghost"
+                    onClick={openEditModal}
+                    aria-label={t('dashboard:edit_user')}
+                >
                     <Pencil />
                 </button>
-                <button className="btn-ghost" onClick={openDeleteModal} aria-label="Delete user">
+                <button
+                    className="btn-ghost"
+                    onClick={openDeleteModal}
+                    aria-label={t('dashboard:delete_user')}
+                >
                     <Trash />
                 </button>
             </div>
@@ -155,13 +167,13 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
             {showEditModal && (
                 <Modal isOpen={showEditModal} onClose={closeEditModal}>
                     <div>
-                        <h2 className="text-lg font-semibold mb-3">Edit User</h2>
+                        <h2 className="text-lg font-semibold mb-3">{t('dashboard:edit_user')}</h2>
 
                         {updateMutation.isError && (
                             <div className="alert-destructive mb-3">
                                 <OctagonAlert />
                                 {(updateMutation.error as Error)?.message ||
-                                    'Failed to save changes'}
+                                    t('dashboard:failed_to_save_changes')}
                             </div>
                         )}
 
@@ -173,7 +185,7 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                         >
                             <div className="flex flex-col gap-5">
                                 <label className="flex flex-col gap-1">
-                                    <span className="text-sm">Username</span>
+                                    <span className="text-sm">{t('dashboard:username')}</span>
                                     <input
                                         type="text"
                                         value={form.username}
@@ -186,7 +198,9 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                                 </label>
 
                                 <label className="flex flex-col gap-1">
-                                    <span className="text-sm">Profile Picture URL</span>
+                                    <span className="text-sm">
+                                        {t('dashboard:profile_picture')}
+                                    </span>
                                     <input
                                         type="url"
                                         value={form.profile_picture ?? ''}
@@ -202,7 +216,7 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                                 </label>
 
                                 <label className="flex flex-col gap-1">
-                                    <span className="text-sm">Role</span>
+                                    <span className="text-sm">{t('dashboard:role')}</span>
                                     <select
                                         value={form.role}
                                         onChange={(e) =>
@@ -213,13 +227,15 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                                         }
                                         className="select w-full"
                                     >
-                                        <option value="user">User</option>
-                                        <option value="admin">Admin</option>
+                                        <option value="user">{t('common:role_user')}</option>
+                                        <option value="admin">{t('common:role_admin')}</option>
                                     </select>
                                 </label>
 
                                 <label className="flex flex-col gap-1">
-                                    <span className="text-sm">Max Content Rating</span>
+                                    <span className="text-sm">
+                                        {t('dashboard:max_content_rating')}
+                                    </span>
                                     <select
                                         value={form.max_content_rating || ''}
                                         onChange={(e) =>
@@ -246,10 +262,10 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                                     onClick={closeEditModal}
                                     disabled={isSaving}
                                 >
-                                    Cancel
+                                    {t('common:cancel')}
                                 </button>
                                 <button type="submit" className="btn" disabled={isSaving}>
-                                    {isSaving ? 'Saving…' : 'Save Changes'}
+                                    {isSaving ? t('common:saving') : t('common:save_changes')}
                                 </button>
                             </div>
                         </form>
@@ -262,16 +278,21 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                     {deleteMutation.isError && (
                         <div className="alert-destructive">
                             <OctagonAlert />
-                            {(deleteMutation.error as Error)?.message || 'Failed to delete user'}
+                            {(deleteMutation.error as Error)?.message ||
+                                t('common:something_went_wrong')}
                         </div>
                     )}
 
                     <div className="flex flex-col gap-6">
-                        <h2 className="text-lg font-semibold">Delete User</h2>
+                        <h2 className="text-lg font-semibold">{t('dashboard:delete_user')}</h2>
                         <p>
-                            Are you sure you want to delete the user{' '}
-                            <span className="font-semibold">{user.username}</span>? This action
-                            cannot be undone!
+                            <Trans
+                                i18nKey="dashboard:are_you_sure_to_delete_user"
+                                values={{ username: user.username }}
+                                components={{
+                                    bold: <span className="font-semibold" />,
+                                }}
+                            />
                         </p>
                         <div className="flex justify-end gap-3">
                             <button
@@ -279,14 +300,14 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                                 onClick={closeDeleteModal}
                                 disabled={isDeleting}
                             >
-                                Cancel
+                                {t('common:cancel')}
                             </button>
                             <button
                                 className="btn-destructive"
                                 onClick={() => deleteMutation.mutate()}
                                 disabled={isDeleting}
                             >
-                                {isDeleting ? 'Deleting…' : 'Delete'}
+                                {isDeleting ? t('common:deleting') : t('common:confirm_delete')}
                             </button>
                         </div>
                     </div>
@@ -297,6 +318,7 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
 };
 
 const UserManagementSection = () => {
+    const { t } = useTranslation(['dashboard']);
     const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
 
     const {
@@ -308,13 +330,13 @@ const UserManagementSection = () => {
     return (
         <section>
             <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
-                Manage Users
+                {t('dashboard:section_users')}
             </h2>
 
             {usersLoading && <LoadingDisplay />}
 
             {!usersLoading && (!users || usersError) && (
-                <ErrorDisplay error={usersError || 'Unexpected error loading users'} />
+                <ErrorDisplay error={usersError || t('dashboard:error_loading_users')} />
             )}
 
             <div className="flex flex-col gap-3">
@@ -333,7 +355,7 @@ const UserManagementSection = () => {
 
             <button className="btn mt-3">
                 <UserPlus className="w-4 h-4" />
-                Add User
+                {t('dashboard:add_user')}
             </button>
         </section>
     );

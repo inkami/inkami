@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { StatsAttributes } from '../../../../common/interfaces/StatsAttributes';
 import { useApiQuery } from '../../../hooks/rq';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
@@ -6,6 +7,8 @@ import { Pie } from 'react-chartjs-2';
 ChartJS.register(ArcElement, Tooltip, Legend);
 
 const StatsSection = () => {
+    const { t } = useTranslation(['common', 'dashboard']);
+
     const {
         data: stats,
         isLoading,
@@ -13,10 +16,15 @@ const StatsSection = () => {
     } = useApiQuery<StatsAttributes>(['stats'], '/api/v1/stats');
 
     const contentRatingChartData = {
-        labels: ['Safe', 'Suggestive', 'Erotica', 'Pornographic'],
+        labels: [
+            t('common:content_rating_safe'),
+            t('common:content_rating_suggestive'),
+            t('common:content_rating_erotica'),
+            t('common:content_rating_pornographic'),
+        ],
         datasets: [
             {
-                label: '# of Mangas',
+                label: t('dashboard:num_of_mangas'),
                 data: [
                     stats?.mangasPerContentRating.safe,
                     stats?.mangasPerContentRating.suggestive,
@@ -41,10 +49,10 @@ const StatsSection = () => {
     };
 
     const chapterTypeChartData = {
-        labels: ['CBZ', 'CBR', 'Folder'],
+        labels: ['CBZ', 'CBR', t('dashboard:folder')],
         datasets: [
             {
-                label: '# of Chapters',
+                label: t('dashboard:num_of_chapters'),
                 data: [
                     stats?.chaptersPerChapterType.cbz,
                     stats?.chaptersPerChapterType.cbr,
@@ -68,29 +76,35 @@ const StatsSection = () => {
     return (
         <section>
             <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
-                Statistics
+                {t('dashboard:section_stats')}
             </h2>
 
-            {isLoading && <p>Loading statistics...</p>}
-            {isError && <p>Error loading statistics.</p>}
+            {isLoading && <p>{t('dashboard:loading_stats')}</p>}
+            {isError && <p>{t('dashboard:error_loading_stats')}</p>}
 
             {!isError && !isLoading && stats! && (
                 <div className="flex flex-col gap-3">
                     <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-3 w-full">
                         <div className="card p-4 gap-1 grow bg-secondary/70">
-                            <span className="text-sm text-muted-foreground">Total Mangas:</span>
+                            <span className="text-sm text-muted-foreground">
+                                {t('dashboard:total_mangas')}:
+                            </span>
                             <span className="text-4xl font-bold font-mono">
                                 {stats.totalManga.toLocaleString()}
                             </span>
                         </div>
                         <div className="card p-4 gap-1 grow bg-secondary/70">
-                            <span className="text-sm text-muted-foreground">Total Chapters:</span>
+                            <span className="text-sm text-muted-foreground">
+                                {t('dashboard:total_chapters')}:
+                            </span>
                             <span className="text-4xl font-bold font-mono">
                                 {stats.totalChapters.toLocaleString()}
                             </span>
                         </div>
                         <div className="card p-4 gap-1 grow bg-secondary/70 sm:col-span-2 md:col-span-1">
-                            <span className="text-sm text-muted-foreground">Total Pages:</span>
+                            <span className="text-sm text-muted-foreground">
+                                {t('dashboard:total_pages')}:
+                            </span>
                             <span className="text-4xl font-bold font-mono">
                                 {stats.totalPages.toLocaleString()}
                             </span>
@@ -98,12 +112,14 @@ const StatsSection = () => {
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="card p-4 bg-secondary/70">
-                            <span className="text-sm text-muted-foreground">Chapters by Type:</span>
+                            <span className="text-sm text-muted-foreground">
+                                {t('dashboard:chapters_by_type')}:
+                            </span>
                             <Pie data={chapterTypeChartData} />
                         </div>
                         <div className="card p-4 bg-secondary/70">
                             <span className="text-sm text-muted-foreground">
-                                Manga Content Ratings:
+                                {t('dashboard:manga_content_ratings')}:
                             </span>
                             <Pie data={contentRatingChartData} />
                         </div>

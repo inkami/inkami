@@ -4,6 +4,7 @@ import { Job, JobStatus } from '../../../../common/interfaces/Jobs';
 import { useApiQuery } from '../../../hooks/rq';
 import { ArrowRight, LoaderCircle, OctagonAlert } from 'lucide-react';
 import { MinimalMangaAttributes } from '../../../../common/interfaces/MangaAttributes';
+import { Trans, useTranslation } from 'react-i18next';
 
 const RUNNING: JobStatus[] = ['queued', 'running'];
 
@@ -30,6 +31,8 @@ async function startMangaScan(mangaId: number): Promise<void> {
 }
 
 const ScanManagementSection = () => {
+    const { t } = useTranslation(['dashboard']);
+
     const qc = useQueryClient();
     const [mangaIdInput, setMangaIdInput] = useState<string>('');
 
@@ -66,7 +69,8 @@ const ScanManagementSection = () => {
     const startMangaScanMut = useMutation({
         mutationFn: async () => {
             const parsed = Number(mangaIdInput);
-            if (!Number.isFinite(parsed)) throw new Error('Please enter a valid numeric manga ID.');
+            if (!Number.isFinite(parsed))
+                throw new Error(t('dashboard:please_enter_valid_mangaid'));
             return startMangaScan(parsed);
         },
         onSuccess: () => qc.invalidateQueries({ queryKey: ['scan-jobs'] }),
@@ -84,28 +88,27 @@ const ScanManagementSection = () => {
     return (
         <section>
             <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
-                Manage Scans
+                {t('dashboard:scan_management')}
             </h2>
 
             {/* Actions */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
                 <div className="card p-4 gap-3">
-                    <h3 className="text-lg font-semibold">Manga Scan</h3>
-                    <p className="mb-3">
-                        Scan a specific manga for new content. This is faster than a full library
-                        scan.
-                    </p>
+                    <h3 className="text-lg font-semibold">{t('dashboard:manga_scan')}</h3>
+                    <p className="mb-3">{t('dashboard:manga_scan_description')}</p>
                     <div className="flex items-center gap-3 mt-auto">
                         {mangasFetching && (
                             <div className="flex flex-row items-center gap-3">
                                 <LoaderCircle className="animate-spin text-muted-foreground" />
                                 <span className="text-sm text-muted-foreground">
-                                    Loading mangas...
+                                    {t('dashboard:loading_mangas')}
                                 </span>
                             </div>
                         )}
                         {mangasError && (
-                            <span className="text-xs text-destructive">Error loading mangas</span>
+                            <span className="text-xs text-destructive">
+                                {t('dashboard:error_loading_mangas')}
+                            </span>
                         )}
                         {!mangasFetching && !mangasError && mangas && (
                             <select
@@ -131,24 +134,29 @@ const ScanManagementSection = () => {
                             }
                         >
                             <ArrowRight />
-                            <span>{startMangaScanMut.isPending ? 'Starting…' : 'Scan Manga'}</span>
+                            <span>
+                                {startMangaScanMut.isPending
+                                    ? t('dashboard:starting')
+                                    : t('dashboard:scan_manga')}
+                            </span>
                         </button>
                     </div>
                 </div>
 
                 <div className="card p-4 gap-3">
-                    <h3 className="text-lg font-semibold">Full Library Scan</h3>
-                    <p>
-                        Scan the entire library for new content. This can take several minutes
-                        depending on the size of your library.
-                    </p>
+                    <h3 className="text-lg font-semibold">{t('dashboard:full_scan_library')}</h3>
+                    <p>{t('dashboard:full_scan_library_description')}</p>
                     <button
                         className="btn w-full mt-auto"
                         onClick={() => startFullScanMut.mutate()}
                         disabled={startFullScanMut.isPending || runningNow}
                     >
                         <ArrowRight />
-                        <span>{startFullScanMut.isPending ? 'Starting…' : 'Start Full Scan'}</span>
+                        <span>
+                            {startFullScanMut.isPending
+                                ? t('dashboard:starting')
+                                : t('dashboard:start_full_scan')}
+                        </span>
                     </button>
                 </div>
             </div>
@@ -166,14 +174,18 @@ const ScanManagementSection = () => {
             <div className="space-y-6">
                 <div className="card p-4 gap-3 bg-secondary/70">
                     <div className="flex items-center justify-between">
-                        <div className="font-medium">Active scans</div>
+                        <div className="font-medium">{t('dashboard:active_scans')}</div>
                         {jobsFetching && (
-                            <span className="text-xs text-muted-foreground">updating…</span>
+                            <span className="text-xs text-muted-foreground">
+                                {t('dashboard:updating')}
+                            </span>
                         )}
                     </div>
 
                     {activeJobs.length === 0 ? (
-                        <div className="text-sm text-muted-foreground">No active scans.</div>
+                        <div className="text-sm text-muted-foreground">
+                            {t('dashboard:no_active_scans')}
+                        </div>
                     ) : (
                         <ul className="space-y-3">
                             {activeJobs.map((job: Job) => {
@@ -181,8 +193,8 @@ const ScanManagementSection = () => {
                                 const jobKind =
                                     (job.kind as any) === 'manga-scan' ||
                                     (job.kind as any) === 'mangaScan'
-                                        ? 'Manga Scan'
-                                        : 'Full Library Scan';
+                                        ? t('dashboard:manga_scan')
+                                        : t('dashboard:full_scan_library');
 
                                 return (
                                     <li key={job.id} className="card p-4 gap-3 bg-secondary/70">
@@ -208,7 +220,9 @@ const ScanManagementSection = () => {
                                             <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
                                                 {job.status}
                                             </span>
-                                            <span className="text-muted-foreground">phase:</span>
+                                            <span className="text-muted-foreground">
+                                                {t('dashboard:phase')}:
+                                            </span>
                                             <span className="font-medium">{job.phase}</span>
                                         </div>
 
@@ -226,19 +240,31 @@ const ScanManagementSection = () => {
                                             {pct}%{' '}
                                             {typeof job.scannedManga === 'number' &&
                                                 typeof job.totalManga === 'number' && (
-                                                    <>
-                                                        • {job.scannedManga}/{job.totalManga} manga
-                                                    </>
+                                                    <Trans
+                                                        i18nKey="dashboard:scanned_mangas_status"
+                                                        values={{
+                                                            scanned: job.scannedManga,
+                                                            total: job.totalManga,
+                                                        }}
+                                                    />
                                                 )}{' '}
                                             {typeof job.scannedChapters === 'number' && (
-                                                <>• {job.scannedChapters} chapters scanned</>
+                                                <Trans
+                                                    i18nKey="dashboard:scanned_chapters_status"
+                                                    values={{
+                                                        scanned: job.scannedChapters,
+                                                    }}
+                                                />
                                             )}{' '}
                                             {typeof job.savedChapters === 'number' &&
                                                 typeof job.totalChapters === 'number' && (
-                                                    <>
-                                                        • saved {job.savedChapters}/
-                                                        {job.totalChapters}
-                                                    </>
+                                                    <Trans
+                                                        i18nKey="dashboard:saved_status"
+                                                        values={{
+                                                            saved: job.savedChapters,
+                                                            total: job.totalChapters,
+                                                        }}
+                                                    />
                                                 )}
                                         </div>
                                     </li>
@@ -250,17 +276,21 @@ const ScanManagementSection = () => {
 
                 <div className="card p-4 gap-3 bg-secondary/70">
                     <div className="flex items-center justify-between">
-                        <div className="font-medium">Recent scans</div>
+                        <div className="font-medium">{t('dashboard:recent_scans')}</div>
                     </div>
 
                     {recentJobs.length === 0 ? (
-                        <div className="text-sm text-muted-foreground">No recent scans.</div>
+                        <div className="text-sm text-muted-foreground">
+                            {t('dashboard:no_recent_scans')}
+                        </div>
                     ) : (
                         <ul className="space-y-3">
                             {recentJobs.map((job: Job) => {
                                 const pct = Math.round(clamp(job.progress ?? 0) * 100);
                                 const jobKind =
-                                    job.kind === 'mangaScan' ? 'Manga Scan' : 'Full Library Scan';
+                                    job.kind === 'mangaScan'
+                                        ? t('dashboard:manga_scan')
+                                        : t('dashboard:full_scan_library');
 
                                 return (
                                     <li key={job.id} className="card p-4 gap-3 bg-secondary/70">
@@ -289,7 +319,7 @@ const ScanManagementSection = () => {
 
                                         {job.error && job.status === 'failed' && (
                                             <div className="mt-2 text-xs text-red-700">
-                                                Error: {job.error}
+                                                {t('common:error')}: {job.error}
                                             </div>
                                         )}
                                     </li>
@@ -305,10 +335,7 @@ const ScanManagementSection = () => {
                 <div className="mt-3 text-sm text-destructive">{(jobsError as Error).message}</div>
             )}
 
-            <p className="text-xs text-gray-500 mt-3">
-                Only one scan can run at a time. Starting a new scan while one is active will follow
-                the active job (HTTP 303).
-            </p>
+            <p className="text-xs text-gray-500 mt-3">{t('dashboard:only_one_scan')}</p>
         </section>
     );
 };

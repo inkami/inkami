@@ -5,6 +5,7 @@
     "pagination_page": "Page <bold>{{page}}</bold> / {{pageCount}}",
     "cancel": "Cancel",
     "confirm": "Confirm",
+    "deleting": "Deleting...",
     "confirm_delete": "Confirm Delete",
     "yes": "Yes",
     "no": "No",
@@ -18,5 +19,8 @@
     "status_completed": "Completed",
     "status_hiatus": "Hiatus",
     "status_cancelled": "Cancelled",
-    "something_went_wrong": "Something went wrong"
+    "something_went_wrong": "Something went wrong",
+    "role_user": "User",
+    "role_admin": "Admin",
+    "error": "Error"
 }
