@@ -199,12 +199,12 @@ const ChapterComponent: FC<{
                     to={`/reader/${chapter.id}?startPage=${chapter.current_page || 0}`}
                     className="text-lg font-semibold"
                 >
-                    {chapter.title || 'Untitled Chapter'}
+                    {chapter.title || t('manga:untitled_chapter')}
                 </Link>
                 <p className="text-sm text-muted-foreground">
                     {chapter.chapter_number
-                        ? `Chapter ${chapter.chapter_number}`
-                        : 'No chapter number'}
+                        ? t('manga:chapter_num', { num: chapter.chapter_number })
+                        : t('manga:no_chapter_num')}
                 </p>
             </div>
             {deleteFirstImageConfirmOpen && (
