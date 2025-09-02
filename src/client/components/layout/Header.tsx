@@ -3,11 +3,14 @@ import { useCurrentUser } from '../../hooks/useCurrentUser';
 import ProfilePicture from '../common/ProfilePicture';
 import ThemeToggle from '../common/ThemeToggle';
 import LanguageSelector from '../common/LanguageSelector';
+import { useTranslation } from 'react-i18next';
 
 // Show borders for debugging (I'm leaving this here so I don't have to readd the borders when I'm updating the header...)
 const SHOW_BORDERS = false;
 
 const Header = () => {
+    const { t } = useTranslation(['misc']);
+
     const { data: user, isLoading, isError } = useCurrentUser();
 
     return (
@@ -47,7 +50,7 @@ const Header = () => {
                             </Link>
                         ) : (
                             <Link to="/login" className="text-lg font-semibold hover:underline">
-                                Login
+                                {t('misc:login')}
                             </Link>
                         )}
                     </nav>
