@@ -1,6 +1,6 @@
 {
   "loading": "Lädt...",
-  "pagination_showing": "<bold>{{von}}</bold>–<bold>{{bis}}</bold> von <bold>{{gesamt}} angezeigt</bold>",
+  "pagination_showing": "<bold>{{from}}</bold>–<bold>{{to}}</bold> von <bold>{{total}} angezeigt</bold>",
   "pagination_results_per_page": "{{count}} / seite",
   "pagination_page": "Seite <bold>{{page}}</bold> / {{pageCount}}",
   "cancel": "Abbrechen",
