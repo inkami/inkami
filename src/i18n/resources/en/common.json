@@ -17,5 +17,6 @@
     "status_ongoing": "Ongoing",
     "status_completed": "Completed",
     "status_hiatus": "Hiatus",
-    "status_cancelled": "Cancelled"
+    "status_cancelled": "Cancelled",
+    "something_went_wrong": "Something went wrong"
 }

@@ -1,0 +1,12 @@
+{
+    "login": "Login",
+    "logging_in": "Logging in...",
+    "username": "Username:",
+    "enter_username": "Enter your username",
+    "password": "Password:",
+    "enter_password": "Enter your password",
+    "register": "Register",
+    "repeat_password": "Repeat Password:",
+    "enter_repeat_password": "Repeat your password",
+    "registration_failed": "Registration failed"
+}
