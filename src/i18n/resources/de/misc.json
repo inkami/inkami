@@ -1,0 +1,14 @@
+{
+  "login": "Anmelden",
+  "logging_in": "Anmelden...",
+  "username": "Benutzername:",
+  "enter_username": "Geben Sie Ihren Benutzernamen ein",
+  "password": "Passwort:",
+  "enter_password": "Geben Sie Ihr Passwort ein",
+  "register": "Registrieren",
+  "repeat_password": "Passwort wiederholen:",
+  "enter_repeat_password": "Wiederholen Sie Ihr Passwort",
+  "registration_failed": "Registrierung fehlgeschlagen",
+  "404_title": "404 – Nicht gefunden",
+  "404_subtitle": "Die von Ihnen gesuchte Seite existiert nicht."
+}
