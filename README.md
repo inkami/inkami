@@ -1,15 +1,86 @@
-# Inkami
+<p align="center">
+  <img height="80px" width="80px" src="./.github/readme-assets/logo.svg" alt="logo">
+  <h1 align="center"><b>Inkami</b></h3>
 
-An open source manga server and reader.
+  <p align="center" >Open source manga hosting and reading.</p>
+  <div align="center">
+    <a href="https://gitlocalize.com/repo/10440?utm_source=badge"> <img src="https://gitlocalize.com/repo/10440/whole_project/badge.svg" /></a>
+    <a href="https://discord.gg/ab5qNKBBgb"> <img src="https://discord.com/api/guilds/1407413969873797370/widget.png" /></a>
+    <a href="https://github.com/KartoffelChipss/inkami/releases"> <img src="https://img.shields.io/github/downloads/KartoffelChipss/inkami/total" /></a>
+  </div>
+</p>
 
-## Table of Contents
+Inkami is a self-hosted manga server and reader that makes it easy to manage and enjoy your collection.
 
-- [OPDS Support](#opds-support)
-    - [Authentication](#authentication)
-    - [OPDS v1.2](#opds-v12)
-    - [OPDS v2](#opds-v2)
-- [API Docs](#api-docs)
-- [License](#license)
+### Features
+
+- Automatic metadata fetching
+- Multi-user support with access restrictions
+- OPDS integration for external reader apps
+- Supports `.cbz`, `.zip`, `.cbr`, `.rar`, and plain image folders
+- Built-in reader optimized for desktop and mobile
+- PWA with a native app feel
+- Simple deployment via Docker
+
+### Roadmap
+
+- Customizable themes
+- Per-user reading lists
+- OPDS v2 support
+- Plugin system
+
+> [!TIP]
+> This README focuses on technical details and legal information.  
+> For installation and usage guides, please visit the [official documentation](https://inkami.org/docs).
+
+## Screenshots
+
+<table>
+  <tr>
+    <td>
+      <img src="./.github/readme-assets/home-desktop.webp" />
+    </td>
+    <td>
+      <img src="./.github/readme-assets/mangaPage-desktop.webp" />
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <img src="./.github/readme-assets/reader-desktop.webp" />
+    </td>
+    <td>
+      <img src="./.github/readme-assets/dashboard-desktop.webp" />
+    </td>
+  </tr>
+</table>
+
+## Getting Started with Development
+
+> [!NOTE]
+> Make sure you are using **pnpm** and **Node.js v20.19.0** or higher (see `.nvmrc` / `.node-version`).
+
+To run Inkami locally for development:
+
+1. **Install dependencies**
+
+    ```bash
+    pnpm install
+    ```
+
+2. **Start the development server**
+
+    ```bash
+    pnpm dev
+    ```
+
+    This will run the backend with hot reload via nodemon and serve the frontend through Vite.
+
+3. **Build for production** (optional)
+
+    ```
+    pnpm build
+    pnpm start
+    ```
 
 ## OPDS Support
 
@@ -49,6 +120,21 @@ http(s)://your-server(:52000)/api/docs/
 This documentation always reflects the version of the server you’re currently using.
 
 For the latest Inkami release, you can also view the official API docs online at: https://inkami.org/docs/.
+
+# Localization
+
+Want to help with localization? You can contribute on our [GitLocalize page](https://inkami.org/gitlocalize).  
+If your language isn’t listed yet, feel free to open an issue on GitHub or reach out to us on [Discord](https://inkami.org/discord).
+
+If you’d like to coordinate with other translators, you’re welcome to join our Discord community.
+
+## Legal Disclaimer
+
+Inkami is a self-hosted manga server and reader designed for **organizing and accessing manga you legally own or have the rights to distribute**.
+
+- **No piracy** – Inkami does not provide, encourage, or support downloading or sharing pirated content.
+- You are responsible for ensuring that any manga you host and read through Inkami is obtained legally.
+- The maintainers of Inkami do not condone copyright infringement and will not be held liable for misuse of this software.
 
 ## License
 
