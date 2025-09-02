@@ -8,3 +8,4 @@ library
 .idea
 .github
 pnpm-lock.yaml
+src/i18n/resources/**
