@@ -6,6 +6,7 @@ import { ButtonHTMLAttributes, FC, forwardRef, useState } from 'react';
 import { ChapterAttributesWithProgress } from '../../../../common/interfaces/ChapterAttributes';
 import { useCurrentUser } from '../../../hooks/useCurrentUser';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 const ChapterOptionsButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(
     (props, ref) => (
@@ -31,6 +32,7 @@ const ChapterComponent: FC<{
     chapter: ChapterAttributesWithProgress;
     mangaId: string;
 }> = ({ mangaId, chapter }) => {
+    const { t } = useTranslation(['common', 'manga']);
     const { data: user } = useCurrentUser();
 
     const [popoverOpen, setPopoverOpen] = useState(false);
@@ -153,19 +155,19 @@ const ChapterComponent: FC<{
                                 download
                                 className="btn bg-transparent justify-start text-foreground shadow-none hover:bg-secondary"
                             >
-                                <Download /> Download Chapter
+                                <Download /> {t('manga:download_chapter')}
                             </a>
                             <button
                                 className="btn bg-transparent justify-start text-foreground shadow-none -mt-1 hover:bg-secondary"
                                 onClick={handleMarkAsRead}
                             >
-                                <BookCheck /> Mark as read
+                                <BookCheck /> {t('manga:mark_as_read')}
                             </button>
                             <button
                                 className="btn bg-transparent justify-start text-foreground shadow-none -mt-1 hover:bg-secondary"
                                 onClick={handleMarkAsUnread}
                             >
-                                <BookX /> Mark as unread
+                                <BookX /> {t('manga:mark_as_unread')}
                             </button>
                             {user && user.role === 'admin' && (
                                 <>
@@ -179,13 +181,13 @@ const ChapterComponent: FC<{
                                         }}
                                     >
                                         <FileMinus2 />
-                                        Delete First Image
+                                        {t('manga:delete_first_image')}
                                     </button>
                                     <button
                                         className="btn bg-transparent justify-start text-foreground shadow-none -mt-1 hover:bg-secondary"
                                         disabled
                                     >
-                                        <Pen /> Edit Metadata
+                                        <Pen /> {t('manga:edit_metadata')}
                                     </button>
                                 </>
                             )}
@@ -210,17 +212,16 @@ const ChapterComponent: FC<{
                     isOpen={deleteFirstImageConfirmOpen}
                     onClose={() => setDeleteFirstImageConfirmOpen(false)}
                 >
-                    <h2 className="text-xl font-semibold">Confirm Delete First Image</h2>
-                    <p>
-                        Are you sure you want to delete the first image of this chapter? This will
-                        effect your local files and cannot be undone.
-                    </p>
+                    <h2 className="text-xl font-semibold">
+                        {t('manga:confirm_delete_first_image')}
+                    </h2>
+                    <p>{t('manga:confirm_delete_first_image_description')}</p>
                     <div className="flex justify-end gap-2">
                         <button
                             className="btn bg-secondary"
                             onClick={() => setDeleteFirstImageConfirmOpen(false)}
                         >
-                            Cancel
+                            {t('common:cancel')}
                         </button>
                         <button
                             className="btn-destructive"
@@ -229,7 +230,7 @@ const ChapterComponent: FC<{
                                 setDeleteFirstImageConfirmOpen(false);
                             }}
                         >
-                            Confirm Delete
+                            {t('common:confirm_delete')}
                         </button>
                     </div>
                 </Modal>

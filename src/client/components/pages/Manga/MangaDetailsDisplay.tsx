@@ -21,6 +21,7 @@ import NoImage from '../../icons/NoImage';
 import { ReadingStateAttributes } from '../../../../common/interfaces/ReadingStateAttributes';
 import { Link } from 'react-router';
 import { useCurrentUser } from '../../../hooks/useCurrentUser';
+import { useTranslation } from 'react-i18next';
 
 export interface EnhancedReadingState extends ReadingStateAttributes {
     current_page: number;
@@ -37,6 +38,7 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
     showEditMetadataModal,
     readingState,
 }) => {
+    const { t } = useTranslation(['common', 'manga']);
     const { data: user } = useCurrentUser();
 
     const warningTags = ['suggestive'];
@@ -60,7 +62,7 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
         pornographic: <OctagonAlert className="h-4 w-4" />,
     };
 
-    // alrt tags first, then warning tags, then others
+    // alert tags first, then warning tags, then others
     const sortedTags = manga.tags
         ? manga.tags
               .split(',')
@@ -94,7 +96,7 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                         {manga.nsfw && (
                             <span className="badge bg-destructive">
                                 <TriangleAlert />
-                                NSFW
+                                {t('manga:nsfw')}
                             </span>
                         )}
                         {sortedTags.length > 0 &&
@@ -127,13 +129,13 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                         </div>
                     )}
                     {manga.author && (
-                        <div className="flex items-center gap-2 mt-3" title="Author">
+                        <div className="flex items-center gap-2 mt-3" title={t('manga:author')}>
                             <NotebookPen className="h-4 w-4" />
                             <span>{manga.author}</span>
                         </div>
                     )}
                     {manga.artist && (
-                        <div className="flex items-center gap-2 mt-3" title="Artist">
+                        <div className="flex items-center gap-2 mt-3" title={t('manga:artist')}>
                             <Brush className="h-4 w-4" />
                             <span>{manga.artist}</span>
                         </div>
@@ -141,8 +143,9 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                     <div className="flex items-center gap-2 mt-3">
                         <BookOpenText className="h-4 w-4" />
                         <span>
-                            {manga.chapterCount} Chapter
-                            {manga.chapterCount > 1 ? 's' : ''}
+                            {manga.chapterCount > 1
+                                ? t('manga:chapter_count_plural', { count: manga.chapterCount })
+                                : t('manga:chapter_count', { count: manga.chapterCount })}
                         </span>
                     </div>
                 </div>
@@ -154,18 +157,18 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                         className="btn"
                     >
                         <Play />
-                        Continue Reading
+                        {t('manga:continue_reading')}
                     </Link>
                 )}
                 <button className="btn btn-secondary">
                     <Grid2X2Plus />
-                    Add to Collection
+                    {t('manga:add_to_collection')}
                 </button>
                 {user && user.role === 'admin' && (
                     <>
                         <button className="btn btn-secondary" onClick={showEditMetadataModal}>
                             <Pen />
-                            Edit Metadata
+                            {t('manga:edit_metadata')}
                         </button>
                     </>
                 )}

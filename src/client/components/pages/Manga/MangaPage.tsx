@@ -16,6 +16,7 @@ import { ErrorDisplay } from '../../common/ErrorDisplay';
 import Page from '../Page';
 import { useApiQuery } from '../../../hooks/rq';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 
 const DEFAULT_LIMIT = 50;
 const SMALLEST_LIMIT = 25;
@@ -45,16 +46,19 @@ const PaginationControls = ({
     onNext,
     onLimitChange,
 }: PaginationControlsProps) => {
+    const { t } = useTranslation(['common', 'manga']);
     const from = total === 0 ? 0 : page * limit + 1;
     const to = Math.min(total, (page + 1) * limit);
 
     return (
         <div className="flex flex-wrap items-center justify-between gap-3 my-4">
             <div className="text-sm opacity-80">
-                Showing <span className="font-medium">{from}</span>–
-                <span className="font-medium">{to}</span> of{' '}
-                <span className="font-medium">{total}</span>{' '}
-                {isFetching && <span className="ml-2">· loading…</span>}
+                <Trans
+                    i18nKey="common:pagination_showing"
+                    values={{ from, to, total }}
+                    components={{ bold: <span className="font-medium" /> }}
+                />
+                {isFetching && <span className="ml-2">· {t('common:loading')}</span>}
             </div>
             <div className="flex items-center gap-3">
                 <select
@@ -64,7 +68,7 @@ const PaginationControls = ({
                 >
                     {[25, 50, 75, 100].map((n) => (
                         <option key={n} value={n}>
-                            {n} / page
+                            {t('common:pagination_results_per_page', { count: n })}
                         </option>
                     ))}
                 </select>
@@ -73,7 +77,11 @@ const PaginationControls = ({
                         <ChevronLeft />
                     </button>
                     <span className="text-sm">
-                        Page <span className="font-medium">{page + 1}</span> / {pageCount}
+                        <Trans
+                            i18nKey="common:pagination_page"
+                            values={{ page: page + 1, pageCount }}
+                            components={{ bold: <span className="font-medium" /> }}
+                        />
                     </span>
                     <button className="btn-sm-icon-ghost" onClick={onNext} disabled={disabledNext}>
                         <ChevronRight />
@@ -85,6 +93,8 @@ const PaginationControls = ({
 };
 
 const MangaPage = () => {
+    const { t } = useTranslation(['common', 'manga']);
+
     const { mangaid } = useParams<{ mangaid: string }>();
     const queryClient = useQueryClient();
     const [showEditMetadataModal, setShowEditMetadataModal] = useState(false);
@@ -166,11 +176,11 @@ const MangaPage = () => {
     }, [page]);
 
     return (
-        <Page title={mangaData ? mangaData.title : 'Loading Manga Details'}>
+        <Page title={mangaData ? mangaData.title : t('manga:loading_details')}>
             <Header />
             <main>
                 {mangaDataLoading && (
-                    <LoadingDisplay message="Loading manga details..." className="py-9" />
+                    <LoadingDisplay message={t('manga:loading_details')} className="py-9" />
                 )}
                 {mangaDataError && <ErrorDisplay error={mangaDataError} className="py-9" />}
                 {mangaData && !mangaDataLoading && !mangaDataError && (
@@ -198,7 +208,7 @@ const MangaPage = () => {
                                         );
                                     }}
                                 />
-                                Group Volumes
+                                {t('manga:group_volumes')}
                             </label>
                         </div>
 
