@@ -10,11 +10,30 @@ import LoginPage from './components/pages/Login/LoginPage';
 import ProtectedRoute from './components/pages/ProtectedRoute';
 import DashboardPage from './components/pages/Dashboard/DashboardPage';
 import NotFoundPage from './components/pages/404/404';
+import { useEffect } from 'react';
+import i18n from '../i18n';
 
 const queryClient = new QueryClient();
 
+const HtmlDirSync = () => {
+    useEffect(() => {
+        const updateDir = () => {
+            console.log('lang', i18n.language);
+            const rtl =
+                i18n.language && ['ar', 'fa', 'he', 'ur'].includes(i18n.language.split('-')[0]);
+            document.documentElement.setAttribute('lang', i18n.language);
+            document.documentElement.setAttribute('dir', rtl ? 'rtl' : 'ltr');
+        };
+        updateDir();
+        i18n.on('languageChanged', updateDir);
+        return () => i18n.off('languageChanged', updateDir);
+    }, []);
+    return null;
+};
+
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <QueryClientProvider client={queryClient}>
+        <HtmlDirSync />
         <BrowserRouter>
             <Routes>
                 {/* Public routes */}

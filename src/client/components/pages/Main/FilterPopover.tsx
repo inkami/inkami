@@ -1,6 +1,7 @@
 import { ButtonHTMLAttributes, FC, forwardRef, useState } from 'react';
 import Popover from '../../common/Popover';
 import { Funnel } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface FilterPopoverProps {
     filterBy: string;
@@ -18,28 +19,29 @@ const FilterButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButt
 FilterButton.displayName = 'FilterButton';
 
 const FilterPopover: FC<FilterPopoverProps> = ({ filterBy, setFilterBy }) => {
+    const { t } = useTranslation(['main']);
     const [popoverOpen, setPopoverOpen] = useState(false);
 
     const filterable = [
         {
             value: 'all',
-            label: 'All',
+            label: t('main:filter_all'),
         },
         {
             value: 'completed',
-            label: 'Completed',
+            label: t('main:filter_completed'),
         },
         {
             value: 'ongoing',
-            label: 'Ongoing',
+            label: t('main:filter_ongoing'),
         },
         {
             value: 'hiatus',
-            label: 'Hiatus',
+            label: t('main:filter_hiatus'),
         },
         {
             value: 'cancelled',
-            label: 'Cancelled',
+            label: t('main:filter_cancelled'),
         },
     ];
 
@@ -51,7 +53,7 @@ const FilterPopover: FC<FilterPopoverProps> = ({ filterBy, setFilterBy }) => {
             align="right"
         >
             <div className="p-4 pt-2">
-                <h3 className="text-lg font-semibold mb-3">Filter By</h3>
+                <h3 className="text-lg font-semibold mb-3">{t('main:filter_by')}</h3>
                 <div className="grid gap-3">
                     {filterable.map((filter) => (
                         <label className="label" key={filter.value}>

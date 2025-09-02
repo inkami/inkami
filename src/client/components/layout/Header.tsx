@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useCurrentUser } from '../../hooks/useCurrentUser';
 import ProfilePicture from '../common/ProfilePicture';
 import ThemeToggle from '../common/ThemeToggle';
+import LanguageSelector from '../common/LanguageSelector';
 
 // Show borders for debugging (I'm leaving this here so I don't have to readd the borders when I'm updating the header...)
 const SHOW_BORDERS = false;
@@ -34,6 +35,7 @@ const Header = () => {
                     </Link>
                     <nav className="space-x-4 flex items-center">
                         <ThemeToggle />
+                        <LanguageSelector />
                         {user && !isLoading && !isError ? (
                             <Link to="/dashboard" className="flex items-center gap-3 text-base">
                                 {user.username || 'User'}

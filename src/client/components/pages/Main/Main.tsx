@@ -11,8 +11,11 @@ import Page from '../Page';
 import { ContinueReadingData } from '../../../../common/interfaces/ContinueReadingData';
 import ContinueReadingSection from './ContinueReadingSection';
 import { useApiQuery } from '../../../hooks/rq';
+import { useTranslation } from 'react-i18next';
 
 function Main() {
+    const { t } = useTranslation(['main']);
+
     const { data, isLoading, error } = useApiQuery<MangaWithChapterCount[]>(
         ['mangas'],
         '/api/v1/mangas'
@@ -65,18 +68,18 @@ function Main() {
                     <header className="mb-4 flex justify-between items-center pb-3 border-b-2 divider-color">
                         <h2 className="flex items-center gap-3 text-2xl font-bold">
                             <Glasses className="h-7 w-7" />
-                            Continue Reading
+                            {t('main:continue_reading_title')}
                         </h2>
                     </header>
                     {continueLoading && !continueError && (
-                        <LoadingDisplay message="Loading chapters..." />
+                        <LoadingDisplay message={t('main:loading_chapters')} />
                     )}
                     {!continueLoading && continueError && <ErrorDisplay error={continueError} />}
                     {!continueLoading &&
                         !continueError &&
                         (!continueData || continueData.length === 0) && (
                             <ErrorDisplay
-                                error={'No chapters to continue reading!'}
+                                error={t('main:continue_no_chapters')}
                                 icon={<CircleQuestionMark className="h-9 w-9" />}
                             />
                         )}
@@ -89,7 +92,7 @@ function Main() {
                     <header className="mb-4 flex justify-between items-center pb-3 border-b-2 divider-color">
                         <h2 className="flex items-center gap-3 text-2xl font-bold">
                             <Library className="h-7 w-7" />
-                            Library
+                            {t('main:library_title')}
                         </h2>
 
                         <div className="flex items-center gap-2">
@@ -102,11 +105,11 @@ function Main() {
                             />
                         </div>
                     </header>
-                    {isLoading && !error && <LoadingDisplay message="Loading mangas..." />}
+                    {isLoading && !error && <LoadingDisplay message={t('main:loading_mangas')} />}
                     {!isLoading && error && <ErrorDisplay error={error} />}
                     {!isLoading && !error && (!data || data.length === 0) && (
                         <ErrorDisplay
-                            error={'No mangas found in your library!'}
+                            error={t('main:library_no_mangas')}
                             icon={<CircleQuestionMark className="h-9 w-9" />}
                         />
                     )}

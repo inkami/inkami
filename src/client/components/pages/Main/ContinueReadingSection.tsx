@@ -1,12 +1,15 @@
 import { FC } from 'react';
 import { ContinueReadingData } from '../../../../common/interfaces/ContinueReadingData';
 import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
 
 interface ContinueReadingSectionProps {
     data: ContinueReadingData[];
 }
 
 const ChapterCard: FC<{ chapter: ContinueReadingData }> = ({ chapter }) => {
+    const { t } = useTranslation(['main']);
+
     const progress =
         chapter.total_pages && chapter.current_page
             ? (chapter.current_page / chapter.total_pages) * 100
@@ -20,7 +23,7 @@ const ChapterCard: FC<{ chapter: ContinueReadingData }> = ({ chapter }) => {
             >
                 <img
                     src={`/api/v1/chapters/${chapter.chapter_id}/images/0`}
-                    alt={`Cover for chapter ${chapter.chapter_number}`}
+                    alt={t('main:chapter_cover', { chapter: chapter.chapter_number })}
                     className="w-full h-full object-cover rounded-md transition-transform duration-300 ease-out group-hover:scale-105"
                     loading="lazy"
                 />
@@ -41,10 +44,12 @@ const ChapterCard: FC<{ chapter: ContinueReadingData }> = ({ chapter }) => {
                 to={`/reader/${chapter.chapter_id}?startPage=${chapter.current_page || 0}`}
                 className="text-lg font-semibold"
             >
-                {chapter.chapter_title || 'Untitled Chapter'}
+                {chapter.chapter_title || t('main:untitled_chapter')}
             </Link>
             <p className="text-sm text-muted-foreground">
-                {chapter.chapter_number ? `Chapter ${chapter.chapter_number}` : 'No chapter number'}
+                {chapter.chapter_number
+                    ? t('main:chapter_num', { count: chapter.chapter_number })
+                    : t('main:no_chapter_num')}
             </p>
         </div>
     );

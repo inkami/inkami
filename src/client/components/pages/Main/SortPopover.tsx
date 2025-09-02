@@ -1,6 +1,7 @@
 import { ButtonHTMLAttributes, FC, forwardRef, useState } from 'react';
 import Popover from '../../common/Popover';
 import { ArrowDownUp } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface SortPopoverProps {
     sortBy: string;
@@ -20,6 +21,7 @@ const SortByButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButt
 SortByButton.displayName = 'SortByButton';
 
 const SortPopover: FC<SortPopoverProps> = ({ sortBy, setSortBy, sortOrder, setSortOrder }) => {
+    const { t } = useTranslation(['main']);
     const [popoverOpen, setPopoverOpen] = useState(false);
 
     return (
@@ -30,7 +32,7 @@ const SortPopover: FC<SortPopoverProps> = ({ sortBy, setSortBy, sortOrder, setSo
             align="right"
         >
             <div className="p-4 pt-2">
-                <h3 className="text-lg font-semibold mb-3">Sort By</h3>
+                <h3 className="text-lg font-semibold mb-3">{t('main:sort_by')}</h3>
                 <div className="grid gap-3">
                     <label className="label">
                         <input
@@ -41,7 +43,7 @@ const SortPopover: FC<SortPopoverProps> = ({ sortBy, setSortBy, sortOrder, setSo
                             checked={sortBy === 'title'}
                             onChange={() => setSortBy('title')}
                         />
-                        Title
+                        {t('main:sort_title')}
                     </label>
                     <label className="label">
                         <input
@@ -52,7 +54,7 @@ const SortPopover: FC<SortPopoverProps> = ({ sortBy, setSortBy, sortOrder, setSo
                             checked={sortBy === 'chapterCount'}
                             onChange={() => setSortBy('chapterCount')}
                         />
-                        Chapter Count
+                        {t('main:sort_chapter_count')}
                     </label>
                     <label className="label">
                         <input
@@ -63,10 +65,10 @@ const SortPopover: FC<SortPopoverProps> = ({ sortBy, setSortBy, sortOrder, setSo
                             checked={sortBy === 'lastUpdated'}
                             onChange={() => setSortBy('lastUpdated')}
                         />
-                        Last Updated
+                        {t('main:sort_last_updated')}
                     </label>
                 </div>
-                <h3 className="text-lg font-semibold mb-3 mt-5">Sort Order</h3>
+                <h3 className="text-lg font-semibold mb-3 mt-5">{t('main:sort_order')}</h3>
                 <div className="grid gap-3">
                     <label className="label">
                         <input
@@ -77,7 +79,7 @@ const SortPopover: FC<SortPopoverProps> = ({ sortBy, setSortBy, sortOrder, setSo
                             checked={sortOrder === 'asc'}
                             onChange={() => setSortOrder('asc')}
                         />
-                        Ascending
+                        {t('main:sort_ascending')}
                     </label>
                     <label className="label">
                         <input
@@ -88,7 +90,7 @@ const SortPopover: FC<SortPopoverProps> = ({ sortBy, setSortBy, sortOrder, setSo
                             checked={sortOrder === 'desc'}
                             onChange={() => setSortOrder('desc')}
                         />
-                        Descending
+                        {t('main:sort_descending')}
                     </label>
                 </div>
             </div>
