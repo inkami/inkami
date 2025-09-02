@@ -1,0 +1,9 @@
+{
+  "title": "{{title}} - Band {{volume}} Kapitel {{chapter}}",
+  "go_to_end": "Zum Ende",
+  "go_to_start": "Zum Anfang",
+  "go_to_next": "Nächste",
+  "go_to_previous": "Vorherige",
+  "page": "Seite {{current}} von {{total}}",
+  "page_alt": "Seite {{pagenum}}"
+}
