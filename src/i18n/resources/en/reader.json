@@ -1,1 +1,9 @@
-{}
+{
+    "title": "{{title}} - Vol. {{volume}} Ch. {{chapter}}",
+    "go_to_end": "Go to End",
+    "go_to_start": "Go to Beginning",
+    "go_to_next": "Next",
+    "go_to_previous": "Previous",
+    "page": "Page {{current}} of {{total}}",
+    "page_alt": "Page {{pagenum}}"
+}

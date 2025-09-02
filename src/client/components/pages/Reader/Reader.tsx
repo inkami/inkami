@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import Page from '../Page';
 import { useApiQuery } from '../../../hooks/rq';
+import { useTranslation } from 'react-i18next';
 
 interface MangaPage {
     page: number;
@@ -20,6 +21,8 @@ interface MangaPage {
 }
 
 const Reader: FC = () => {
+    const { t } = useTranslation(['reader']);
+
     const { chapterid } = useParams<{ chapterid: string }>();
     const navigate = useNavigate();
     const location = useLocation();
@@ -387,11 +390,11 @@ const Reader: FC = () => {
                                     <ArrowLeft className="h-5 w-5" />
                                 </button>
                                 <h1>
-                                    {data.manga.title} -{' '}
-                                    {data.chapter.volume_number
-                                        ? 'Vol. ' + data.chapter.volume_number + ' '
-                                        : ' '}
-                                    {'Ch. ' + data.chapter.chapter_number}
+                                    {t('reader:title', {
+                                        title: data.manga.title,
+                                        volume: data.chapter.volume_number,
+                                        chapter: data.chapter.chapter_number,
+                                    })}
                                 </h1>
                             </div>
                             <div className="hidden md:flex items-center gap-3">
@@ -407,17 +410,22 @@ const Reader: FC = () => {
                                 className="md:mr-7 btn-ghost"
                             >
                                 <ArrowBigLeftDash />
-                                <span className="hidden md:inline">Go to End</span>
+                                <span className="hidden md:inline">{t('reader:go_to_end')}</span>
                             </button>
                             <button title="Next Page" onClick={goNext} className="btn-ghost">
                                 <ArrowBigLeft />
-                                <span className="hidden md:inline">Next</span>
+                                <span className="hidden md:inline">{t('reader:go_to_next')}</span>
                             </button>
                             <span>
-                                Page {currentPage + 1} of {data.chapter.total_pages}
+                                {t('reader:page', {
+                                    current: currentPage + 1,
+                                    total: data.chapter.total_pages,
+                                })}
                             </span>
                             <button title="Previous Page" onClick={goPrev} className="btn-ghost">
-                                <span className="hidden md:inline">Previous</span>
+                                <span className="hidden md:inline">
+                                    {t('reader:go_to_previous')}
+                                </span>
                                 <ArrowBigRight />
                             </button>
                             <button
@@ -425,7 +433,7 @@ const Reader: FC = () => {
                                 onClick={goToStart}
                                 className="md:ml-7 btn-ghost"
                             >
-                                <span className="hidden md:inline">Skip to Beginning</span>
+                                <span className="hidden md:inline">{t('reader:go_to_start')}</span>
                                 <ArrowBigRightDash />
                             </button>
                         </div>
@@ -437,7 +445,7 @@ const Reader: FC = () => {
                     <img
                         key={page.page}
                         src={page.url}
-                        alt={`Page ${page.page + 1}`}
+                        alt={t('reader:page_alt', { pagenum: page.page + 1 })}
                         loading="lazy"
                         className={
                             `absolute max-h-full max-w-full w-full object-contain transition-opacity duration-200 ` +
