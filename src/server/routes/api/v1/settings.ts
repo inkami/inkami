@@ -23,6 +23,30 @@ const jsTypeToDbType = (val: any): string => {
     return 'string';
 };
 
+/**
+ * @openapi
+ * /settings:
+ *   get:
+ *     summary: Get server settings
+ *     tags: [Settings]
+ *     responses:
+ *       200:
+ *         description: Successfully fetched server settings
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 settingskey:
+ *                   type: string
+ *                   description: The value of the setting
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 settingsRouter.get('/', async (req, res) => {
     try {
         const settings = await fetchServerSettings();
@@ -33,6 +57,42 @@ settingsRouter.get('/', async (req, res) => {
     }
 });
 
+/**
+ * @openapi
+ * /settings/{key}:
+ *   get:
+ *     summary: Get a specific server setting
+ *     tags: [Settings]
+ *     parameters:
+ *       - in: path
+ *         name: key
+ *         required: true
+ *         description: The key of the setting to retrieve
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Successfully fetched server setting
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 key:
+ *                   type: string
+ *                   description: The key of the setting
+ *                 value:
+ *                   type: string
+ *                   description: The value of the setting
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 settingsRouter.get('/:key', async (req, res) => {
     const { key } = req.params;
 
@@ -49,6 +109,55 @@ settingsRouter.get('/:key', async (req, res) => {
     }
 });
 
+/**
+ * @openapi
+ * /settings/{key}:
+ *   put:
+ *     summary: Update a specific server setting
+ *     tags: [Settings]
+ *     parameters:
+ *       - in: path
+ *         name: key
+ *         required: true
+ *         description: The key of the setting to update
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               value:
+ *                 type: string
+ *                 description: The new value of the setting
+ *               type:
+ *                 type: string
+ *                 description: The type of the setting
+ *                 enum: [string, number, boolean, json]
+ *     responses:
+ *       200:
+ *         description: Successfully updated server setting
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                  message:
+ *                    type: string
+ *                    description: A message indicating the result of the operation
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 settingsRouter.put(
     '/:key',
     [
