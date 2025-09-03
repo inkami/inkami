@@ -23,5 +23,7 @@
     "something_went_wrong": "Something went wrong",
     "role_user": "User",
     "role_admin": "Admin",
-    "error": "Error"
+    "error": "Error",
+    "done": "Done",
+    "revoke": "Revoke"
 }

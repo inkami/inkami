@@ -4,8 +4,7 @@ import { JWT_SECRET } from '../util/env.js';
 import crypto from 'crypto';
 import logger from '../util/logging/logger.js';
 import { db } from '../db/initDatabase.js';
-
-const API_KEYS = (process.env.API_KEYS as string).split(',').map((key) => key.trim());
+import { constantTimeEqualHex, hashApiKey } from '../features/apiKeyHelpers.js';
 
 const TOKEN_ISSUER = 'Inkami';
 const TOKEN_AUDIENCE = 'inkami-api';
@@ -76,13 +75,38 @@ export function authenticate(allowBasicAuth: boolean = false) {
             const apiKeyHeader = req.headers['x-api-key'];
 
             // 1) API key auth (from dedicated header)
-            if (typeof apiKeyHeader === 'string' && API_KEYS.includes(apiKeyHeader)) {
-                (req as any).user = {
-                    apiKey: apiKeyHeader,
-                    id: 0,
-                    username: 'apikey',
-                    role: 'admin',
+            if (typeof apiKeyHeader === 'string' && apiKeyHeader.length > 0) {
+                const tokenHash = hashApiKey(apiKeyHeader);
+                const record = await db.ApiKeys.findOne({
+                    where: { hashed_key: tokenHash },
+                    include: [
+                        {
+                            model: db.Users,
+                            as: 'User',
+                            attributes: ['id', 'username', 'role'],
+                        },
+                    ],
+                });
+
+                if (
+                    !record ||
+                    !constantTimeEqualHex(record.getDataValue('hashed_key'), tokenHash)
+                ) {
+                    return res.sendStatus(401);
+                }
+
+                const user: { id: string; username: string; role: string } = record.get('User') as {
+                    id: string;
+                    username: string;
+                    role: string;
                 };
+
+                (req as any).user = {
+                    id: user.id,
+                    username: user.username,
+                    role: user.role,
+                };
+
                 return next();
             }
 
@@ -103,7 +127,16 @@ export function authenticate(allowBasicAuth: boolean = false) {
                         return res.sendStatus(403);
                     }
 
-                    (req as any).user = decoded;
+                    const currentUserData = await db.Users.findOne({
+                        where: { id: decoded.id },
+                        attributes: ['id', 'username', 'role', 'profile_picture'],
+                    });
+
+                    if (!currentUserData) {
+                        return res.sendStatus(404);
+                    }
+
+                    (req as any).user = currentUserData;
                     return next();
                 } catch (err) {
                     const message = err instanceof Error ? err.message : 'Unknown error';
@@ -132,7 +165,7 @@ export function authenticate(allowBasicAuth: boolean = false) {
             // No credentials
             return res.sendStatus(401);
         } catch (err) {
-            console.error('Authentication error:', err);
+            logger.error('Authentication error:', err);
             return res.status(500).json({ error: 'Internal Server Error' });
         }
     };

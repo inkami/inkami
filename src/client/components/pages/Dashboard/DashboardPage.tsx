@@ -23,6 +23,7 @@ import SessionsSection from './SessionsSection';
 import StatsSection from './StatsSection';
 import { useTranslation } from 'react-i18next';
 import ServerSettingsSection from './ServerSettings';
+import ApiKeysSection from './ApiKeysSection';
 
 type Tab =
     | 'user_general'
@@ -199,11 +200,7 @@ const DashboardPage = () => {
                             {t('dashboard:section_general')}
                         </h2>
                     )}
-                    {selectedTab === 'user_api_keys' && (
-                        <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
-                            {t('dashboard:section_api_keys')}
-                        </h2>
-                    )}
+                    {selectedTab === 'user_api_keys' && <ApiKeysSection />}
                     {selectedTab === 'user_sessions' && <SessionsSection />}
                     {selectedTab === 'server_settings' && user.role === 'admin' && (
                         <ServerSettingsSection />

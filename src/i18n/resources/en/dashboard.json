@@ -66,5 +66,14 @@
     "scan_concurrency_limit_description": "Higher number of concurrent tasks result in faster scanning, but may increase resource usage.",
     "username_rules": "Username must be at between 3 and 20 characters long and can only contain letters, numbers, and underscores.",
     "password": "Password",
-    "password_min_length": "Password must be at least 3 characters long."
+    "password_min_length": "Password must be at least 3 characters long.",
+    "failed_to_load_api_keys": "Failed to load API keys.",
+    "no_api_keys": "No API keys found.",
+    "create_api_key": "Create API Key",
+    "api_key_name": "API Key Name",
+    "your_new_api_key": "Your New API Key",
+    "copy_now_shown_once": "Copy this API key now. You won't be able to see it again.",
+    "api_key_create_warning": "An API key allows full access to your account. Keep it secret!",
+    "revoke_api_key": "Revoke API Key",
+    "are_you_sure_to_revoke_api_key": "Are you sure you want to revoke this API key?"
 }
