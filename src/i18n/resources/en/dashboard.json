@@ -60,5 +60,8 @@
     "saved_status": "• saved {{saved}}/{{total}}",
     "recent_scans": "Recent Scans",
     "no_recent_scans": "No recent scans.",
-    "only_one_scan": "Only one scan can run at a time. Starting a new scan while one is active will follow the active job (HTTP 303)."
+    "only_one_scan": "Only one scan can run at a time. Starting a new scan while one is active will follow the active job (HTTP 303).",
+    "error_while_saving": "Error while saving settings:",
+    "scan_concurrency_limit": "Scan Concurrency limit",
+    "scan_concurrency_limit_description": "Higher number of concurrent tasks result in faster scanning, but may increase resource usage."
 }

@@ -79,14 +79,14 @@ const ServerSettingsSection = () => {
             {errorMsg && (
                 <div className="alert-destructive bg-secondary/70 mb-3">
                     <OctagonAlert />
-                    Error while saving:
+                    {t('dashboard:error_while_saving')}
                     <br />
                     {errorMsg}
                 </div>
             )}
 
             <div className="card bg-secondary/70 py-4 px-3 gap-1.5">
-                <label htmlFor="concurrencyLimit">Scan Concurrency limit</label>
+                <label htmlFor="concurrencyLimit">{t('dashboard:scan_concurrency_limit')}</label>
                 <input
                     id="concurrencyLimit"
                     type="number"
@@ -101,8 +101,7 @@ const ServerSettingsSection = () => {
                     placeholder="100"
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
-                    Higher number of concurrent tasks result in faster scanning, but may increase
-                    resource usage.
+                    {t('dashboard:scan_concurrency_limit_description')}
                 </p>
             </div>
 
