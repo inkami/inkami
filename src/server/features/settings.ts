@@ -1,0 +1,52 @@
+import { db } from '../db/initDatabase.js';
+import cache from '../util/cache.js';
+
+export interface ServerSettings {
+    concurrencyLimit: number;
+}
+
+export const defaultSettings: ServerSettings = {
+    concurrencyLimit: 5,
+};
+
+export const fetchServerSettings = async (): Promise<ServerSettings> => {
+    const cacheKey = 'server-settings';
+    const cachedSettings = (await cache.get(cacheKey)) as ServerSettings | null;
+    if (cachedSettings) return cachedSettings;
+
+    const settingsRaw = await db.ServerSettings.findAll();
+
+    const settingsMap: Record<string, any> = {};
+    for (const setting of settingsRaw) {
+        let parsedValue = setting.getDataValue('value');
+
+        switch (setting.getDataValue('type')) {
+            case 'number':
+                parsedValue = Number(setting.getDataValue('value'));
+                break;
+            case 'boolean':
+                parsedValue = Boolean(setting.getDataValue('value'));
+                break;
+            case 'json':
+                parsedValue =
+                    typeof setting.getDataValue('value') === 'string'
+                        ? JSON.parse(setting.getDataValue('value'))
+                        : setting.getDataValue('value');
+                break;
+            case 'string':
+            default:
+                parsedValue = String(setting.getDataValue('value'));
+                break;
+        }
+
+        settingsMap[setting.getDataValue('key')] = parsedValue;
+    }
+
+    const settings: ServerSettings = {
+        ...defaultSettings,
+        ...settingsMap,
+    };
+
+    cache.set(cacheKey, settings);
+    return settings;
+};

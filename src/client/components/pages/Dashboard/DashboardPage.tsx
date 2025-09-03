@@ -22,6 +22,7 @@ import ScanManagementSection from './ScanManagementSection';
 import SessionsSection from './SessionsSection';
 import StatsSection from './StatsSection';
 import { useTranslation } from 'react-i18next';
+import ServerSettingsSection from './ServerSettings';
 
 type Tab =
     | 'user_general'
@@ -205,9 +206,7 @@ const DashboardPage = () => {
                     )}
                     {selectedTab === 'user_sessions' && <SessionsSection />}
                     {selectedTab === 'server_settings' && user.role === 'admin' && (
-                        <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
-                            {t('dashboard:section_settings')}
-                        </h2>
+                        <ServerSettingsSection />
                     )}
                     {selectedTab === 'server_users' && user.role === 'admin' && (
                         <UserManagementSection />

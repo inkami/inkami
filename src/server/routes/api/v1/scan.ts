@@ -20,6 +20,7 @@ import {
     weightedProgress,
 } from '../../../features/jobs.js';
 import { DATA_PATH } from '../../../util/env.js';
+import { fetchServerSettings } from '../../../features/settings.js';
 
 const router = express.Router();
 
@@ -129,12 +130,16 @@ router.post('/fullscan', async (req, res) => {
                     },
                 };
 
-                const concurrencyLimit = 5;
+                const serverSettings = await fetchServerSettings();
                 const start = new Date();
 
-                const scannedLibrary = await scanLibrary(DATA_PATH, concurrencyLimit, reporter);
+                const scannedLibrary = await scanLibrary(
+                    DATA_PATH,
+                    serverSettings.concurrencyLimit,
+                    reporter
+                );
 
-                await saveScannedLibrary(scannedLibrary, concurrencyLimit, reporter);
+                await saveScannedLibrary(scannedLibrary, serverSettings.concurrencyLimit, reporter);
 
                 const timeElapsed = Date.now() - start.getTime();
                 const foundChapters = scannedLibrary.mangas.reduce(

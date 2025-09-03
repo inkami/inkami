@@ -7,6 +7,7 @@ import { defineRefreshToken } from './RefreshTokens.js';
 import { defineReadingState } from './ReadingStates.js';
 import { defineChapterProgress } from './ChapterProgress.js';
 import { defineActivity } from './Activities.js';
+import { defineServerSettings } from './ServerSettings.js';
 
 export type DbModels = {
     Mangas: ModelStatic<Model>;
@@ -16,6 +17,7 @@ export type DbModels = {
     ReadingStates: ModelStatic<Model>;
     ChapterProgress: ModelStatic<Model>;
     Activities: ModelStatic<Model>;
+    ServerSettings: ModelStatic<Model>;
 };
 
 export function initModels(sequelize: Sequelize): DbModels {
@@ -26,6 +28,7 @@ export function initModels(sequelize: Sequelize): DbModels {
     const ReadingStates = defineReadingState(sequelize);
     const ChapterProgress = defineChapterProgress(sequelize);
     const Activities = defineActivity(sequelize);
+    const ServerSettings = defineServerSettings(sequelize);
 
     Mangas.hasMany(Chapters, { foreignKey: 'manga_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Chapters.belongsTo(Mangas, {
@@ -111,5 +114,14 @@ export function initModels(sequelize: Sequelize): DbModels {
         onUpdate: 'CASCADE',
     });
 
-    return { Mangas, Chapters, Users, RefreshTokens, ReadingStates, ChapterProgress, Activities };
+    return {
+        Mangas,
+        Chapters,
+        Users,
+        RefreshTokens,
+        ReadingStates,
+        ChapterProgress,
+        Activities,
+        ServerSettings,
+    };
 }
