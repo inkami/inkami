@@ -63,5 +63,8 @@
     "only_one_scan": "Only one scan can run at a time. Starting a new scan while one is active will follow the active job (HTTP 303).",
     "error_while_saving": "Error while saving settings:",
     "scan_concurrency_limit": "Scan Concurrency limit",
-    "scan_concurrency_limit_description": "Higher number of concurrent tasks result in faster scanning, but may increase resource usage."
+    "scan_concurrency_limit_description": "Higher number of concurrent tasks result in faster scanning, but may increase resource usage.",
+    "username_rules": "Username must be at between 3 and 20 characters long and can only contain letters, numbers, and underscores.",
+    "password": "Password",
+    "password_min_length": "Password must be at least 3 characters long."
 }

@@ -55,6 +55,35 @@ async function deleteUser(id: string | number) {
     return true;
 }
 
+async function createUser(body: {
+    username: string;
+    password: string;
+    profile_picture?: string | null;
+    role?: 'user' | 'admin';
+    max_content_rating?: string;
+}): Promise<SanitizedUserAttributes> {
+    const res = await fetch('/api/v1/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+
+    const ct = res.headers.get('content-type') || '';
+    const parse = async () =>
+        ct.includes('application/json') ? res.json() : JSON.parse(await res.text());
+
+    if (!res.ok) {
+        const data = await parse().catch(() => ({}));
+        const msg =
+            (data?.error as string) ||
+            (Array.isArray(data?.message) ? data.message.map((e: any) => e.msg).join(', ') : '') ||
+            `Failed to create user`;
+        throw new Error(msg);
+    }
+
+    return parse();
+}
+
 const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
     const { t } = useTranslation(['common', 'dashboard']);
     const queryClient = useQueryClient();
@@ -320,12 +349,64 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
 const UserManagementSection = () => {
     const { t } = useTranslation(['dashboard']);
     const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
+    const queryClient = useQueryClient();
 
     const {
         data: users,
         isLoading: usersLoading,
         error: usersError,
     } = useApiQuery<SanitizedUserAttributes[]>(['users'], '/api/v1/users');
+
+    const [showAddModal, setShowAddModal] = useState(false);
+    const openAddModal = () => setShowAddModal(true);
+    const closeAddModal = () => setShowAddModal(false);
+
+    const [addForm, setAddForm] = useState<{
+        username: string;
+        password: string;
+        profile_picture: string;
+        role: 'user' | 'admin';
+        max_content_rating: string;
+    }>({
+        username: '',
+        password: '',
+        profile_picture: '',
+        role: 'user',
+        max_content_rating: 'pornographic',
+    });
+
+    const addMutation = useMutation({
+        mutationFn: () =>
+            createUser({
+                username: addForm.username.trim(),
+                password: addForm.password,
+                profile_picture:
+                    addForm.profile_picture.trim() === ''
+                        ? undefined
+                        : addForm.profile_picture.trim(),
+                role: addForm.role,
+                ...(addForm.max_content_rating
+                    ? { max_content_rating: String(addForm.max_content_rating) }
+                    : {}),
+            }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['users'] });
+            closeAddModal();
+            setAddForm({
+                username: '',
+                password: '',
+                profile_picture: '',
+                role: 'user',
+                max_content_rating: '',
+            });
+        },
+    });
+
+    const isCreating = addMutation.isPending;
+
+    const usernameValid = /^[a-zA-Z0-9_]+$/.test(addForm.username) && addForm.username.length >= 1;
+    const passwordValid = addForm.password.length >= 3;
+    const canSubmit = usernameValid && passwordValid && !isCreating;
 
     return (
         <section>
@@ -353,10 +434,144 @@ const UserManagementSection = () => {
                     ))}
             </div>
 
-            <button className="btn mt-3">
+            <button className="btn mt-3" onClick={openAddModal}>
                 <UserPlus className="w-4 h-4" />
                 {t('dashboard:add_user')}
             </button>
+
+            {/* Add User Modal */}
+            {showAddModal && (
+                <Modal isOpen={showAddModal} onClose={closeAddModal}>
+                    <div>
+                        <h2 className="text-lg font-semibold mb-3">{t('dashboard:add_user')}</h2>
+
+                        {addMutation.isError && (
+                            <div className="alert-destructive mb-3">
+                                <OctagonAlert />
+                                {(addMutation.error as Error)?.message ||
+                                    t('common:something_went_wrong')}
+                            </div>
+                        )}
+
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                if (canSubmit) addMutation.mutate();
+                            }}
+                        >
+                            <div className="flex flex-col gap-5">
+                                <label className="flex flex-col gap-1">
+                                    <span className="text-sm">{t('dashboard:username')}</span>
+                                    <input
+                                        type="text"
+                                        value={addForm.username}
+                                        onChange={(e) =>
+                                            setAddForm((f) => ({ ...f, username: e.target.value }))
+                                        }
+                                        className="input"
+                                        required
+                                    />
+                                    {!usernameValid && addForm.username.length > 0 && (
+                                        <span className="text-xs text-destructive">
+                                            {t('dashboard:username_rules')}
+                                        </span>
+                                    )}
+                                </label>
+
+                                <label className="flex flex-col gap-1">
+                                    <span className="text-sm">{t('dashboard:password')}</span>
+                                    <input
+                                        type="password"
+                                        value={addForm.password}
+                                        onChange={(e) =>
+                                            setAddForm((f) => ({ ...f, password: e.target.value }))
+                                        }
+                                        className="input"
+                                        required
+                                        minLength={3}
+                                    />
+                                    {!passwordValid && addForm.password.length > 0 && (
+                                        <span className="text-xs text-destructive">
+                                            {t('dashboard:password_min_length')}
+                                        </span>
+                                    )}
+                                </label>
+
+                                <label className="flex flex-col gap-1">
+                                    <span className="text-sm">
+                                        {t('dashboard:profile_picture')}
+                                    </span>
+                                    <input
+                                        type="url"
+                                        value={addForm.profile_picture}
+                                        onChange={(e) =>
+                                            setAddForm((f) => ({
+                                                ...f,
+                                                profile_picture: e.target.value,
+                                            }))
+                                        }
+                                        className="input"
+                                        placeholder="https://…"
+                                    />
+                                </label>
+
+                                <label className="flex flex-col gap-1">
+                                    <span className="text-sm">{t('dashboard:role')}</span>
+                                    <select
+                                        value={addForm.role}
+                                        onChange={(e) =>
+                                            setAddForm((f) => ({
+                                                ...f,
+                                                role: e.target.value as 'user' | 'admin',
+                                            }))
+                                        }
+                                        className="select w-full"
+                                    >
+                                        <option value="user">{t('common:role_user')}</option>
+                                        <option value="admin">{t('common:role_admin')}</option>
+                                    </select>
+                                </label>
+
+                                <label className="flex flex-col gap-1">
+                                    <span className="text-sm">
+                                        {t('dashboard:max_content_rating')}
+                                    </span>
+                                    <select
+                                        value={addForm.max_content_rating}
+                                        onChange={(e) =>
+                                            setAddForm((f) => ({
+                                                ...f,
+                                                max_content_rating: e.target.value,
+                                            }))
+                                        }
+                                        className="select w-full"
+                                    >
+                                        {ContentRatings.map((rating) => (
+                                            <option key={rating} value={rating}>
+                                                {t(`common:content_rating_${rating}`)}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                            </div>
+
+                            <div className="flex justify-end gap-3 mt-4">
+                                <button
+                                    type="button"
+                                    className="btn-ghost"
+                                    onClick={closeAddModal}
+                                    disabled={isCreating}
+                                >
+                                    {t('common:cancel')}
+                                </button>
+                                <button type="submit" className="btn" disabled={!canSubmit}>
+                                    {isCreating ? t('common:saving') : t('dashboard:add_user')}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </Modal>
+            )}
         </section>
     );
 };
