@@ -9,6 +9,7 @@
   "confirm_delete": "Löschung bestätigen",
   "yes": "Ja",
   "no": "Nein",
+  "save": "Speichern",
   "save_changes": "Änderungen speichern",
   "saving": "Speichern...",
   "content_rating_safe": "Sicher",
@@ -22,5 +23,9 @@
   "something_went_wrong": "Etwas ist schiefgelaufen",
   "role_user": "Benutzer",
   "role_admin": "Admin",
-  "error": "Fehler"
+  "error": "Fehler",
+  "done": "Fertig",
+  "revoke": "Widerrufen",
+  "id": "ID",
+  "role": "Rolle"
 }
