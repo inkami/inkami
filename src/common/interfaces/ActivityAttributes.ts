@@ -17,7 +17,8 @@ export type ActivityType =
     | 'UserCreated'
     | 'UserUpdated'
     | 'UserDeleted'
-    | 'DeletedFirstPage';
+    | 'DeletedFirstPage'
+    | 'UserPasswordChanged';
 export const ActivityTypes: ActivityType[] = [
     'ServerStart',
     'ServerRestart',
@@ -35,6 +36,7 @@ export const ActivityTypes: ActivityType[] = [
     'UserUpdated',
     'UserDeleted',
     'DeletedFirstPage',
+    'UserPasswordChanged',
 ];
 
 export interface ActivityAttributes {

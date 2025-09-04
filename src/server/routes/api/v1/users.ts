@@ -503,4 +503,152 @@ userRouter.delete(
     }
 );
 
+/**
+ * @openapi
+ * /users/{id}/password:
+ *   patch:
+ *     summary: Change a user's password
+ *     description: Users can change their own password (requires current password). Admins can change any user's password without the current password.
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The ID of the user whose password will be changed
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - new_password
+ *             properties:
+ *               old_password:
+ *                 type: string
+ *                 description: Required when the requester is not an admin
+ *               new_password:
+ *                 type: string
+ *                 description: New password (min 8 characters)
+ *                 example: "S3curePa55!"
+ *     responses:
+ *       204:
+ *         description: Password updated successfully
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+userRouter.patch(
+    '/:id/password',
+    authenticate(),
+    [
+        body('old_password').optional().isString().withMessage('Old password must be a string'),
+        body('new_password')
+            .isString()
+            .withMessage('New password must be a string')
+            .isLength({ min: 3 })
+            .withMessage('New password must be at least 3 characters long'),
+    ],
+    async (req: Request, res: Response) => {
+        try {
+            const requester = (req as any).user;
+            if (!requester) {
+                return res.status(401).json({ error: 'Unauthorized' });
+            }
+
+            const id = parseInt(req.params.id, 10);
+            if (isNaN(id)) {
+                return res.status(400).json({ error: 'Invalid user ID' });
+            }
+
+            const isAdmin = requester.role === 'admin';
+            const isSelf = requester.id === id;
+            if (!isSelf && !isAdmin) {
+                return res.status(403).json({ error: 'Forbidden' });
+            }
+
+            const errors = validationResult(req);
+            if (!errors.isEmpty()) {
+                return res.status(400).json({
+                    status: 'error',
+                    message: errors.array(),
+                });
+            }
+
+            const { old_password, new_password } = req.body as {
+                old_password?: string;
+                new_password: string;
+            };
+
+            const targetUser = await db.Users.findOne({
+                where: { id },
+                attributes: ['id', 'username', 'password'],
+            });
+
+            if (!targetUser) {
+                return res.status(404).json({ error: 'User not found' });
+            }
+
+            if (!isAdmin) {
+                if (!old_password) {
+                    return res.status(400).json({ error: 'Old password is required' });
+                }
+
+                const matches = await bcrypt.compare(
+                    old_password,
+                    targetUser.getDataValue('password')
+                );
+                if (!matches) {
+                    return res.status(403).json({ error: 'Old password is incorrect' });
+                }
+            }
+
+            const isSame = await bcrypt.compare(new_password, targetUser.getDataValue('password'));
+            if (isSame) {
+                return res
+                    .status(400)
+                    .json({ error: 'New password must be different from the old password' });
+            }
+
+            const hashedPassoword = await bcrypt.hash(new_password, 10);
+
+            const [updatedCount] = await db.Users.update(
+                { password: hashedPassoword },
+                { where: { id } }
+            );
+
+            if (updatedCount === 0) {
+                return res.status(404).json({ error: 'User not found' });
+            }
+
+            logger.info(
+                `${requester.username} (${requester.id}) changed password for user ID ${id}${isAdmin && !isSelf ? ' (admin override)' : ''}`
+            );
+
+            createActivity({
+                level: 'info',
+                name: isSelf
+                    ? `User #${id} changed their password`
+                    : `Password reset for user #${id} by ${requester.username}`,
+                type: 'UserPasswordChanged',
+                userId: requester.id,
+            });
+
+            return res.status(204).send();
+        } catch (error) {
+            logger.error('Error changing password:', error);
+            return res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+);
+
 export default userRouter;
