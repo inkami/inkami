@@ -1,16 +1,17 @@
+import { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const LanguageSelector = () => {
+const LanguageSelector: FC<{ className?: string }> = ({ className }) => {
     const { i18n } = useTranslation(['common']);
 
     const languages = [
         { code: 'en', name: 'English' },
         { code: 'de', name: 'Deutsch' },
-    ];
+    ].sort((a, b) => a.name.localeCompare(b.name));
 
     return (
         <select
-            className="select"
+            className={`select w-full ${className}`}
             value={i18n.language}
             onChange={(e) => i18n.changeLanguage(e.target.value)}
         >

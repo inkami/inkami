@@ -2,6 +2,7 @@ import { FC, useState } from 'react';
 import { CurrentUser } from '../../../../hooks/useCurrentUser';
 import { useMutation } from '@tanstack/react-query';
 import { CircleCheck, OctagonAlert } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 async function changePassword(
     userId: string | number,
@@ -27,7 +28,12 @@ async function changePassword(
     return res;
 }
 
-const PasswordResetDisplay: FC<{ user: CurrentUser }> = ({ user }) => {
+const PasswordResetDisplay: FC<{ user: CurrentUser; className?: string }> = ({
+    user,
+    className,
+}) => {
+    const { t } = useTranslation(['dashboard']);
+
     const [currentPassword, setCurrentPassword] = useState<string>('');
     const [newPassword, setNewPassword] = useState<string>('');
     const [confirmPassword, setConfirmPassword] = useState<string>('');
@@ -44,7 +50,7 @@ const PasswordResetDisplay: FC<{ user: CurrentUser }> = ({ user }) => {
             setNewPassword('');
             setConfirmPassword('');
             setError(null);
-            setSuccessMessage('Password changed successfully.');
+            setSuccessMessage(t('dashboard:pwd_changed_success'));
         },
         onError: (err: any) => {
             setError(err.message);
@@ -53,12 +59,12 @@ const PasswordResetDisplay: FC<{ user: CurrentUser }> = ({ user }) => {
 
     const handleSubmit = () => {
         if (!currentPassword || !newPassword || !confirmPassword) {
-            setError('All fields are required.');
+            setError(t('dashboard:all_fields_required'));
             return;
         }
 
         if (newPassword !== confirmPassword) {
-            setError('New passwords do not match.');
+            setError(t('dashboard:new_passwords_no_match'));
             return;
         }
 
@@ -66,11 +72,9 @@ const PasswordResetDisplay: FC<{ user: CurrentUser }> = ({ user }) => {
     };
 
     return (
-        <div className="card bg-secondary/70 p-4 gap-1">
-            <h3 className="font-semibold text-lg">Password Reset</h3>
-            {/* <p className="text-muted-foreground">
-                If you have forgotten your password, you can reset it here.
-            </p> */}
+        <div className={`card bg-secondary/70 p-4 gap-1 ${className}`}>
+            <h3 className="font-semibold text-lg">{t('dashboard:password_reset')}</h3>
+            <p className="text-muted-foreground">{t('dashboard:password_reset_description')}</p>
 
             {successMessage && (
                 <div className="alert mt-2">
@@ -88,7 +92,7 @@ const PasswordResetDisplay: FC<{ user: CurrentUser }> = ({ user }) => {
 
             <div className="flex flex-col gap-3 mt-2">
                 <label className="label grid gap-2">
-                    <span className="label-text">Current Password</span>
+                    <span className="label-text">{t('dashboard:current_password')}</span>
                     <input
                         type="password"
                         className="input w-full"
@@ -98,7 +102,7 @@ const PasswordResetDisplay: FC<{ user: CurrentUser }> = ({ user }) => {
                 </label>
 
                 <label className="label grid gap-2">
-                    <span className="label-text">New Password</span>
+                    <span className="label-text">{t('dashboard:new_password')}</span>
                     <input
                         type="password"
                         className="input w-full"
@@ -108,7 +112,7 @@ const PasswordResetDisplay: FC<{ user: CurrentUser }> = ({ user }) => {
                 </label>
 
                 <label className="label grid gap-2">
-                    <span className="label-text">Confirm New Password</span>
+                    <span className="label-text">{t('dashboard:confirm_new_password')}</span>
                     <input
                         type="password"
                         className="input w-full"
@@ -119,7 +123,7 @@ const PasswordResetDisplay: FC<{ user: CurrentUser }> = ({ user }) => {
             </div>
 
             <button className="btn btn-primary mt-3 self-end" onClick={handleSubmit}>
-                Change Password
+                {t('dashboard:change_password')}
             </button>
         </div>
     );

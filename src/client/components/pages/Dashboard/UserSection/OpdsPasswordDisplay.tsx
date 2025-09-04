@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { FC, useState } from 'react';
 import { useApiQuery } from '../../../../hooks/rq';
 import { LoadingDisplay } from '../../../common/LoadingDisplay';
 import { Eye, EyeOff, OctagonAlert } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 
-const OpdsPasswordDisplay = () => {
+const OpdsPasswordDisplay: FC<{ className?: string }> = ({ className }) => {
+    const { t } = useTranslation(['dashboard']);
+
     const {
         data: opsPasswordResponse,
         isLoading,
@@ -16,21 +19,30 @@ const OpdsPasswordDisplay = () => {
     const [revealed, setRevealed] = useState(false);
 
     return (
-        <div className="card bg-secondary/70 p-4 gap-1">
-            <h3 className="font-semibold text-lg">OPDS Password</h3>
+        <div className={`card bg-secondary/70 p-4 gap-1 ${className}`}>
+            <h3 className="font-semibold text-lg">{t('opds_password')}</h3>
             <p className="text-muted-foreground">
-                This password can be used to authenticate OPDS requests. Read more{' '}
-                <a className="text-primary hover:underline" href="#">
-                    here
-                </a>
-                .
+                <Trans
+                    i18nKey="dashboard:opds_password_description"
+                    components={{
+                        linka: (
+                            <a
+                                href="https://inkami.org/docs/opds"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary underline"
+                            />
+                        ),
+                    }}
+                />
             </p>
+
             {isLoading ? (
                 <LoadingDisplay />
             ) : isError ? (
                 <div className="alert-destructive mt-2">
                     <OctagonAlert />
-                    Failed to load OPDS password.
+                    {t('dashboard:failed_to_load_opds_password')}
                 </div>
             ) : (
                 <div className="flex flex-row gap-3 mt-2">

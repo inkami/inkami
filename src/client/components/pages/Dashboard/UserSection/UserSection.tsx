@@ -4,6 +4,7 @@ import UserAboutDisplay from './UserAboutDisplay';
 import { useTranslation } from 'react-i18next';
 import PasswordResetDisplay from './PasswordResetDisplay';
 import OpdsPasswordDisplay from './OpdsPasswordDisplay';
+import PreferencesDisplay from './PreferencesDisplay';
 
 const UserSection: FC<{ user: CurrentUser }> = ({ user }) => {
     const { t } = useTranslation(['dashboard']);
@@ -16,9 +17,13 @@ const UserSection: FC<{ user: CurrentUser }> = ({ user }) => {
 
             <UserAboutDisplay user={user} />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-                <PasswordResetDisplay user={user} />
-                <OpdsPasswordDisplay />
+            <div className="grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-2 gap-3 mt-3">
+                <PreferencesDisplay />
+                <OpdsPasswordDisplay className="lg:col-start-1 lg:row-start-2" />
+                <PasswordResetDisplay
+                    user={user}
+                    className="lg:row-span-2 lg:col-start-2 lg:row-start-1"
+                />
             </div>
         </section>
     );

@@ -81,7 +81,7 @@ const UserAboutDisplay: FC<{ user: CurrentUser }> = ({ user }) => {
                 </button>
                 <div className="grid gap-0">
                     <span className="text-xl font-semibold">{user.username}</span>
-                    <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
+                    <div className="flex flex-row gap-2 sm:gap-4">
                         <div className="flex items-center gap-1" title={t('common:id')}>
                             <IdCard className="h-5 w-5" />
                             <span>{user.id}</span>
