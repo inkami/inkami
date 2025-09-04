@@ -24,6 +24,7 @@ import StatsSection from './StatsSection';
 import { useTranslation } from 'react-i18next';
 import ServerSettingsSection from './ServerSettings';
 import ApiKeysSection from './ApiKeysSection';
+import UserSection from './UserSection/UserSection';
 
 type Tab =
     | 'user_general'
@@ -195,11 +196,7 @@ const DashboardPage = () => {
                     )}
                 </nav>
                 <main className="grow">
-                    {selectedTab === 'user_general' && (
-                        <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
-                            {t('dashboard:section_general')}
-                        </h2>
-                    )}
+                    {selectedTab === 'user_general' && <UserSection user={user} />}
                     {selectedTab === 'user_api_keys' && <ApiKeysSection />}
                     {selectedTab === 'user_sessions' && <SessionsSection />}
                     {selectedTab === 'server_settings' && user.role === 'admin' && (

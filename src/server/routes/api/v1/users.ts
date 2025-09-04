@@ -321,7 +321,10 @@ userRouter.patch(
                 return res.status(401).json({ error: 'Unauthorized' });
             }
 
-            const { id } = req.params;
+            const id = parseInt(req.params.id, 10);
+            if (isNaN(id)) {
+                return res.status(400).json({ error: 'Invalid user ID' });
+            }
 
             if (id !== user.id && user.role !== 'admin') {
                 return res.status(403).json({ error: 'Forbidden' });
@@ -337,12 +340,13 @@ userRouter.patch(
 
             const { username, profile_picture, role, max_content_rating } = req.body;
 
-            if (!username && !profile_picture && !role && !max_content_rating) {
+            const noProfilePicture = !profile_picture && profile_picture !== null;
+            if (!username && noProfilePicture && !role && !max_content_rating) {
                 return res.status(400).json({ error: 'No fields to update' });
             }
 
             if ((role || max_content_rating) && user.role !== 'admin') {
-                return res.status(403).json({ error: 'Forbidden' });
+                return res.status(403).json({ error: 'Forbidden, insufficient permissions' });
             }
 
             const updateData: any = {};

@@ -25,5 +25,7 @@
     "role_admin": "Admin",
     "error": "Error",
     "done": "Done",
-    "revoke": "Revoke"
+    "revoke": "Revoke",
+    "id": "ID",
+    "role": "Role"
 }

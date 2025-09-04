@@ -75,5 +75,8 @@
     "copy_now_shown_once": "Copy this API key now. You won't be able to see it again.",
     "api_key_create_warning": "An API key allows full access to your account. Keep it secret!",
     "revoke_api_key": "Revoke API Key",
-    "are_you_sure_to_revoke_api_key": "Are you sure you want to revoke this API key?"
+    "are_you_sure_to_revoke_api_key": "Are you sure you want to revoke this API key?",
+    "edit_profile_picture": "Edit Profile Picture",
+    "new_profile_picture": "New Profile Picture",
+    "profile_picture_placeholder": "https://..."
 }
