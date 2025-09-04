@@ -103,7 +103,7 @@ const ActivityDisplay: FC<{
                         <label className="text-sm text-muted-foreground">
                             {t('dashboard:user')}:
                         </label>
-                        {activity.user_id ? (
+                        {activity.user_id && activity.user ? (
                             <div className="flex flex-row items-center gap-2">
                                 <ProfilePicture
                                     profile_picture={activity.user.profile_picture}
