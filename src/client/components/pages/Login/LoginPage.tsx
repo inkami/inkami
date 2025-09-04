@@ -62,8 +62,8 @@ const LoginPage = () => {
         <Page title="Login">
             <Header />
 
-            <main className="h-full w-full flex items-center justify-center md:-mt-30">
-                <div className="card p-9 w-100">
+            <main className="absolute inset-0 md:relative h-full w-full flex items-center justify-center md:-mt-30">
+                <div className="card p-9 w-90">
                     <h1 className="text-2xl font-bold mb-4 text-center">{t('misc:login')}</h1>
                     <form className="flex flex-col" onSubmit={handleSubmit}>
                         <div className="grid gap-3 mb-6">
