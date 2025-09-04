@@ -44,7 +44,7 @@ import Negotiator from 'negotiator';
         .use(FsBackend as any)
         .init({
             backend: { loadPath: path.join(localesPath, '{{lng}}/{{ns}}.json') },
-            supportedLngs: ['en', 'de'],
+            supportedLngs: ['en', 'de', 'jp'],
             fallbackLng: 'en',
             ns: ['server'],
             defaultNS: 'server',

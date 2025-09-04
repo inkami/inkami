@@ -1,0 +1,9 @@
+{
+    "title": "{{title}} - 第{{volume}}巻 第{{chapter}}話",
+    "go_to_end": "最後へ",
+    "go_to_start": "最初へ",
+    "go_to_next": "次へ",
+    "go_to_previous": "前へ",
+    "page": "ページ {{current}} / {{total}}",
+    "page_alt": "ページ {{pagenum}}"
+}

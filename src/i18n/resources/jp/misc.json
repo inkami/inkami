@@ -1,0 +1,14 @@
+{
+    "login": "ログイン",
+    "logging_in": "ログイン中...",
+    "username": "ユーザー名:",
+    "enter_username": "ユーザー名を入力してください",
+    "password": "パスワード:",
+    "enter_password": "パスワードを入力してください",
+    "register": "登録",
+    "repeat_password": "パスワードを再入力:",
+    "enter_repeat_password": "Repeat your password",
+    "registration_failed": "登録に失敗しました",
+    "404_title": "404 - 見つかりません",
+    "404_subtitle": "お探しのページは存在しません。"
+}

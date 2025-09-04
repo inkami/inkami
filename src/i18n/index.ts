@@ -10,7 +10,7 @@ if (!i18next.isInitialized) {
         .use(initReactI18next)
         .init({
             fallbackLng: 'en',
-            supportedLngs: ['en', 'de'],
+            supportedLngs: ['en', 'de', 'jp'],
             ns: ['common', 'main', 'manga', 'dashboard', 'reader', 'misc'],
             defaultNS: 'common',
             backend: { loadPath: '/locales/{{lng}}/{{ns}}.json' },
