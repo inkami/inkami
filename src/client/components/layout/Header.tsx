@@ -3,14 +3,12 @@ import { useCurrentUser } from '../../hooks/useCurrentUser';
 import ProfilePicture from '../common/ProfilePicture';
 import ThemeToggle from '../common/ThemeToggle';
 import LanguageSelector from '../common/LanguageSelector';
-import { useTranslation } from 'react-i18next';
+import { LogIn } from 'lucide-react';
 
 // Show borders for debugging (I'm leaving this here so I don't have to readd the borders when I'm updating the header...)
 const SHOW_BORDERS = false;
 
 const Header = () => {
-    const { t } = useTranslation(['misc']);
-
     const { data: user, isLoading, isError } = useCurrentUser();
 
     return (
@@ -36,7 +34,7 @@ const Header = () => {
                         <img src="/logo.svg" alt="Inkami Logo" className="h-8 md:h-12" />
                         Inkami
                     </Link>
-                    <nav className="space-x-4 flex items-center">
+                    <nav className="space-x-3 flex items-center">
                         <ThemeToggle />
                         <LanguageSelector />
                         {user && !isLoading && !isError ? (
@@ -49,8 +47,11 @@ const Header = () => {
                                 />
                             </Link>
                         ) : (
-                            <Link to="/login" className="text-lg font-semibold hover:underline">
-                                {t('misc:login')}
+                            <Link
+                                to="/login"
+                                className="btn-ghost text-lg font-semibold hover:underline"
+                            >
+                                <LogIn />
                             </Link>
                         )}
                     </nav>
