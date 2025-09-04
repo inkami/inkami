@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import Page from '../Page';
 import { useTranslation } from 'react-i18next';
+import Header from '../../layout/Header';
 
 interface RegisterForm {
     username: string;
@@ -62,6 +63,8 @@ const RegisterPage = () => {
 
     return (
         <Page title="Register">
+            <Header />
+
             <main className="h-full w-full flex items-center justify-center md:-mt-30">
                 <div className="card p-9 w-100">
                     <h1 className="text-2xl font-bold mb-4 text-center">{t('misc:register')}</h1>
