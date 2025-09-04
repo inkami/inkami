@@ -44,6 +44,55 @@ userRouter.get('/me', authenticate(), async (req: Request, res: Response) => {
 
 /**
  * @openapi
+ * /users/me/opds-password:
+ *   get:
+ *     summary: Get current user's OPDS password
+ *     description: Retrieve the OPDS password of the currently authenticated user.
+ *     tags: [Users]
+ *     responses:
+ *       200:
+ *         description: Successful response
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 opds_password:
+ *                   type: string
+ *                   example: 'example-opds-password'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+userRouter.get('/me/opds-password', authenticate(), async (req: Request, res: Response) => {
+    try {
+        const user = (req as any).user;
+
+        if (!user) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        const userData = await db.Users.findOne({
+            where: { id: user.id },
+            attributes: ['opds_password'],
+        });
+
+        if (!userData) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        return res.json({ opds_password: userData.getDataValue('opds_password') });
+    } catch (err) {
+        logger.error('Error fetching OPDS password:', err);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+/**
+ * @openapi
  * /users:
  *   get:
  *     summary: Get all users
