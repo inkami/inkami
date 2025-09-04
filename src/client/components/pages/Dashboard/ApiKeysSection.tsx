@@ -183,6 +183,9 @@ const ApiKeysSection = () => {
                         required
                     />
                     <div className="flex justify-end gap-3 mt-6">
+                        <button type="button" className="btn-secondary" onClick={closeAddModal}>
+                            {t('common:cancel')}
+                        </button>
                         <button type="submit" className="btn">
                             {t('dashboard:create_api_key')}
                         </button>
