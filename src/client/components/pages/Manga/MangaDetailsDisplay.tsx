@@ -153,7 +153,7 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
             <div className="flex flex-col md:flex-row flex-center gap-3">
                 {readingState?.last_read_chapter_id && (
                     <Link
-                        to={`/reader/${readingState.last_read_chapter_id}?startPage=${readingState.current_page}`}
+                        to={`/reader/${readingState.last_read_chapter_id}?startPage=${readingState.current_page}&from=manga`}
                         className="btn"
                     >
                         <Play />

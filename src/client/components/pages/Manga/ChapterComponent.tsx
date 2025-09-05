@@ -120,7 +120,7 @@ const ChapterComponent: FC<{
         <>
             <div className="flex flex-col items-center group relative">
                 <Link
-                    to={`/reader/${chapter.id}?startPage=${chapter.current_page || 0}`}
+                    to={`/reader/${chapter.id}?startPage=${chapter.current_page || 0}&from=manga`}
                     className="relative w-full aspect-[2/3] mb-2 rounded-md border-2 border-transparent group-hover:border-border transition-colors duration-100 block overflow-hidden"
                 >
                     <img

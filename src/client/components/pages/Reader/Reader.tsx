@@ -1,5 +1,5 @@
 import { useEffect, useState, FC, useRef } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ReaderData } from '../../../../common/interfaces/ReaderData';
 import {
@@ -8,6 +8,7 @@ import {
     ArrowBigRight,
     ArrowBigRightDash,
     ArrowLeft,
+    CircleArrowRight,
     Keyboard,
     Maximize,
     Minimize,
@@ -38,6 +39,8 @@ const Reader: FC = () => {
     const startPageParam = searchParams.get('startPage');
     const initialPage = startPageParam ? Math.max(Number(startPageParam) - 1, 0) : 0;
 
+    const comingFrom = searchParams.get('from');
+
     const SAVE_INTERVAL = 5_000; // save every 5 seconds
     const lastSentPageRef = useRef<number>(initialPage);
     const pendingPageRef = useRef<number | null>(null);
@@ -59,7 +62,9 @@ const Reader: FC = () => {
     const PAGE_BUFFER = 3;
 
     const closeReader = () => {
-        navigate(-1);
+        if (comingFrom === 'manga' && data) {
+            navigate(`/manga/${data.manga.id}`);
+        } else navigate('/');
     };
 
     const getPhysicalDir = (delta: 1 | -1): 'left' | 'right' => {
@@ -75,6 +80,19 @@ const Reader: FC = () => {
             setReadingDirection(data.manga.reading_direction);
         }
     }, [data]);
+
+    useEffect(() => {
+        const sp = new URLSearchParams(location.search);
+        const spStart = sp.get('startPage');
+        const newInitial = spStart ? Math.max(Number(spStart) - 1, 0) : 0;
+
+        setCurrentPage(newInitial);
+        setPrevPage(newInitial);
+        setNavDir(null);
+
+        lastSentPageRef.current = newInitial;
+        pendingPageRef.current = null;
+    }, [chapterid, location.search]);
 
     // Update reading state (what chapter a user has read last)
     useEffect(() => {
@@ -107,6 +125,12 @@ const Reader: FC = () => {
         });
     }, [data, queryClient]);
 
+    useEffect(() => {
+        if (currentPage !== lastSentPageRef.current) {
+            pendingPageRef.current = currentPage;
+        }
+    }, [currentPage]);
+
     // Delete reading state when reaching the last page and update current page
     useEffect(() => {
         if (!data) return;
@@ -127,6 +151,30 @@ const Reader: FC = () => {
                 }
             };
             deleteReadingState();
+
+            if (
+                pendingPageRef.current !== null &&
+                pendingPageRef.current !== lastSentPageRef.current
+            ) {
+                const pageToSend = pendingPageRef.current;
+                fetch(`/api/v1/reading/chapterProgress`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        chapterId: data.chapter.id,
+                        currentPage: pageToSend + 1,
+                    }),
+                })
+                    .then(() => {
+                        lastSentPageRef.current = pageToSend;
+                        pendingPageRef.current = null;
+                        console.log(
+                            `Chapter progress updated: ${data.chapter.id}, Page: ${pageToSend + 1}`
+                        );
+                    })
+                    .catch((err) => console.error('Failed to update chapter progress:', err));
+            }
         }
     }, [currentPage, data]);
 
@@ -161,12 +209,6 @@ const Reader: FC = () => {
 
         return () => clearInterval(interval);
     }, [data]);
-
-    useEffect(() => {
-        if (currentPage !== lastSentPageRef.current) {
-            pendingPageRef.current = currentPage;
-        }
-    }, [currentPage]);
 
     // Update reading state on page leave using beacon
     useEffect(() => {
@@ -638,6 +680,19 @@ const Reader: FC = () => {
                         />
                     );
                 })}
+
+                {/* Next chapter button */}
+                {currentPage === data.chapter.total_pages - 1 && data.nextChapterId && (
+                    <div className="bg-background fixed bottom-26 md:bottom-48 left-1/2 -translate-x-1/2 z-20 rounded-lg">
+                        <Link
+                            className="btn px-6 py-3 shadow-lg"
+                            to={`/reader/${data.nextChapterId}?startPage=0&from=${comingFrom || 'manga'}`}
+                        >
+                            <CircleArrowRight />
+                            {t('reader:next_chapter')}
+                        </Link>
+                    </div>
+                )}
             </main>
 
             <KeyboardShortcutsModal
