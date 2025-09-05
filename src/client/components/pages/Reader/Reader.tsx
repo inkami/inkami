@@ -14,6 +14,7 @@ import {
 import Page from '../Page';
 import { useApiQuery } from '../../../hooks/rq';
 import { useTranslation } from 'react-i18next';
+import { LoadingDisplay } from '../../common/LoadingDisplay';
 
 interface MangaPage {
     page: number;
@@ -331,7 +332,14 @@ const Reader: FC = () => {
     }, []);
 
     if (!chapterid) return <p>Error: Chapter ID is required.</p>;
-    if (isLoading) return <p>Loading...</p>;
+    if (isLoading)
+        return (
+            <Page title={t('reader:loading')}>
+                <main className="h-full-safe flex items-center justify-center">
+                    <LoadingDisplay message={t('reader:loading_chapter')} />
+                </main>
+            </Page>
+        );
     if (error) return <p>Error: {error?.message}</p>;
     if (!data) return <p>Error: Chapter or Manga data not found.</p>;
 
@@ -358,7 +366,7 @@ const Reader: FC = () => {
             <main
                 ref={mainRef}
                 style={{ touchAction: 'none' }}
-                className={`absolute top-0 left-0 w-full h-full flex items-center justify-center overflow-hidden ${
+                className={`absolute top-0 left-0 w-full h-full-safe flex items-center justify-center overflow-hidden ${
                     cursorVisible ? '' : 'cursor-none'
                 }`}
             >
@@ -384,7 +392,7 @@ const Reader: FC = () => {
                 {/* Menu */}
                 {showMenu && (
                     <>
-                        <div className="fixed top-0 left-0 w-full p-4 z-25 bg-secondary flex items-center justify-between">
+                        <div className="fixed top-0 left-0 w-full p-4 reader-pt-safe z-25 bg-secondary flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <button className="btn-icon-ghost" onClick={closeReader}>
                                     <ArrowLeft className="h-5 w-5" />
@@ -403,7 +411,7 @@ const Reader: FC = () => {
                                 </button>
                             </div>
                         </div>
-                        <div className="fixed bottom-0 left-0 w-full px-4 py-2 z-25 bg-secondary flex items-center justify-center gap-5 md:gap-7">
+                        <div className="fixed bottom-0 left-0 w-full px-4 py-2 reader-pb-safe z-25 bg-secondary flex items-center justify-center gap-5 md:gap-7">
                             <button
                                 title="Skip to End"
                                 onClick={goToEnd}

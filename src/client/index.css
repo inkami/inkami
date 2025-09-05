@@ -34,6 +34,7 @@ body {
 
 :root {
     --safe-top: env(safe-area-inset-top);
+    --safe-bottom: env(safe-area-inset-bottom);
 }
 
 /* Legacy iOS 11 fallback */
@@ -45,6 +46,18 @@ body {
 
 .pt-safe {
     padding-top: calc(var(--safe-top) + 0.5rem);
+}
+
+.reader-pt-safe {
+    padding-top: calc(var(--safe-top) + 0.5rem);
+}
+
+.reader-pb-safe {
+    padding-bottom: calc(var(--safe-bottom) + 0.5rem);
+}
+
+.h-full-safe {
+    height: calc(100% + var(--safe-top) + var(--safe-bottom));
 }
 
 .h-safe {
