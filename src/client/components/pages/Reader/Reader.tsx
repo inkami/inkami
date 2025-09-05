@@ -15,6 +15,7 @@ import Page from '../Page';
 import { useApiQuery } from '../../../hooks/rq';
 import { useTranslation } from 'react-i18next';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
+import { ReadingDirection } from '../../../../common/interfaces/MangaAttributes';
 
 interface MangaPage {
     page: number;
@@ -43,6 +44,8 @@ const Reader: FC = () => {
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [cursorVisible, setCursorVisible] = useState(true);
 
+    const [readingDirection, setReadingDirection] = useState<ReadingDirection>('rtl');
+
     const { data, isLoading, error } = useApiQuery<ReaderData>(
         ['readerdata', chapterid],
         '/api/v1/chapters/' + chapterid + '/readerdata'
@@ -54,8 +57,13 @@ const Reader: FC = () => {
         navigate(-1);
     };
 
+    useEffect(() => {
+        if (data?.manga?.reading_direction) {
+            setReadingDirection(data.manga.reading_direction);
+        }
+    }, [data]);
+
     // Update reading state (what chapter a user has read last)
-    // This is NOT the same as the current page in the reader
     useEffect(() => {
         if (!data) return;
         const updateReadingState = async () => {
@@ -84,7 +92,7 @@ const Reader: FC = () => {
         queryClient.invalidateQueries({
             queryKey: ['continueReading'],
         });
-    }, [data]);
+    }, [data, queryClient]);
 
     // Delete reading state when reaching the last page and update current page
     useEffect(() => {
@@ -177,7 +185,7 @@ const Reader: FC = () => {
         const start = Math.max(currentPage - PAGE_BUFFER, 0);
         const end = Math.min(currentPage + PAGE_BUFFER, data.chapter.total_pages - 1);
 
-        const newVisiblePages = [];
+        const newVisiblePages: MangaPage[] = [];
         for (let i = start; i <= end; i++) {
             newVisiblePages.push({
                 page: i,
@@ -191,16 +199,40 @@ const Reader: FC = () => {
     let lastEscTime = 0;
     const ESC_THRESHOLD = 400;
 
+    // NAV helpers (page index always increases for "next")
+    const goPrev = () => setCurrentPage((prev) => (prev > 0 ? prev - 1 : 0));
+    const goToStart = () => setCurrentPage(0);
+    const goNext = () => {
+        if (!data) return;
+        setCurrentPage((prev) =>
+            prev < data.chapter.total_pages - 1 ? prev + 1 : data.chapter.total_pages - 1
+        );
+    };
+    const goToEnd = () => {
+        if (!data) return;
+        setCurrentPage(data.chapter.total_pages - 1);
+    };
+
+    // Keyboard: map arrows by readingDirection
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             switch (e.key) {
                 case 'ArrowRight':
-                case 'd':
-                    goPrev();
+                    if (readingDirection === 'rtl') goPrev();
+                    else goNext();
                     break;
                 case 'ArrowLeft':
+                    if (readingDirection === 'rtl') goNext();
+                    else goPrev();
+                    break;
+                case 'd':
+                    // keep WASD intuitive for LTR gamers; mirror for RTL
+                    if (readingDirection === 'rtl') goPrev();
+                    else goNext();
+                    break;
                 case 'a':
-                    goNext();
+                    if (readingDirection === 'rtl') goNext();
+                    else goPrev();
                     break;
                 case 'Home':
                     goToStart();
@@ -226,28 +258,9 @@ const Reader: FC = () => {
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [data]);
+    }, [readingDirection, data]); // depend on direction so mapping updates
 
-    const goPrev = () => {
-        setCurrentPage((prev) => (prev > 0 ? prev - 1 : 0));
-    };
-
-    const goToStart = () => {
-        setCurrentPage(0);
-    };
-
-    const goNext = () => {
-        if (!data) return;
-        setCurrentPage((prev) =>
-            prev < data.chapter.total_pages - 1 ? prev + 1 : data.chapter.total_pages - 1
-        );
-    };
-
-    const goToEnd = () => {
-        if (!data) return;
-        setCurrentPage(data.chapter.total_pages - 1);
-    };
-
+    // Touch/swipe: map based on readingDirection
     useEffect(() => {
         let touchStartX = 0;
         let touchEndX = 0;
@@ -271,8 +284,8 @@ const Reader: FC = () => {
         };
 
         const handleSwipe = () => {
-            const dx = touchEndX - touchStartX; // swipe right
-            const dy = touchEndY - touchStartY; // swipe down
+            const dx = touchEndX - touchStartX; // >0 => swipe right
+            const dy = touchEndY - touchStartY; // >0 => swipe down
             const absDx = Math.abs(dx);
             const absDy = Math.abs(dy);
 
@@ -282,8 +295,15 @@ const Reader: FC = () => {
             }
 
             if (absDx >= minSwipeX && absDx > absDy * 1.1) {
-                if (dx > 0) goNext();
-                else goPrev();
+                if (dx > 0) {
+                    // right swipe
+                    if (readingDirection === 'rtl') goNext();
+                    else goPrev();
+                } else {
+                    // left swipe
+                    if (readingDirection === 'rtl') goPrev();
+                    else goNext();
+                }
             }
         };
 
@@ -299,7 +319,7 @@ const Reader: FC = () => {
                 mainEl.removeEventListener('touchend', handleTouchEnd);
             }
         };
-    }, [closeReader, mainRef]);
+    }, [closeReader, mainRef, readingDirection]);
 
     useEffect(() => {
         const handleFullscreenChange = () => {
@@ -357,11 +377,19 @@ const Reader: FC = () => {
         }
     };
 
+    // Icons that follow the chosen reading direction
+    const NextIcon = readingDirection === 'rtl' ? ArrowBigLeft : ArrowBigRight;
+    const PrevIcon = readingDirection === 'rtl' ? ArrowBigRight : ArrowBigLeft;
+    const SkipStartIcon = readingDirection === 'rtl' ? ArrowBigRightDash : ArrowBigLeftDash;
+    const SkipEndIcon = readingDirection === 'rtl' ? ArrowBigLeftDash : ArrowBigRightDash;
+
     return (
         <Page
-            title={`${data.manga.title} - ${
-                data.chapter.volume_number ? 'Vol. ' + data.chapter.volume_number + ' ' : ''
-            }Ch. ${data.chapter.chapter_number}`}
+            title={t('reader:title', {
+                title: data.manga.title,
+                volume: data.chapter.volume_number,
+                chapter: data.chapter.chapter_number,
+            })}
         >
             <main
                 ref={mainRef}
@@ -370,23 +398,27 @@ const Reader: FC = () => {
                     cursorVisible ? '' : 'cursor-none'
                 }`}
             >
+                {/* Edge click zones map to next/prev based on direction */}
                 <button
                     className={`fixed left-0 h-full w-1/4 top-0 z-20 ${
                         cursorVisible ? '' : 'cursor-none'
                     }`}
-                    onClick={goNext}
+                    onClick={readingDirection === 'rtl' ? goNext : goPrev}
+                    aria-label="Left edge"
                 />
                 <button
                     className={`fixed right-0 h-full w-1/4 top-0 z-20 ${
                         cursorVisible ? '' : 'cursor-none'
                     }`}
-                    onClick={goPrev}
+                    onClick={readingDirection === 'rtl' ? goPrev : goNext}
+                    aria-label="Right edge"
                 />
                 <button
                     className={`fixed left-0 top-0 h-full w-full z-15 ${
                         cursorVisible ? '' : 'cursor-none'
                     }`}
                     onClick={() => setShowMenu(!showMenu)}
+                    aria-label="Toggle menu"
                 />
 
                 {/* Menu */}
@@ -405,45 +437,127 @@ const Reader: FC = () => {
                                     })}
                                 </h1>
                             </div>
-                            <div className="hidden md:flex items-center gap-3">
-                                <button onClick={toggleFullscreen}>
-                                    {isFullscreen ? <Minimize /> : <Maximize />}
+                            <div className="flex items-center gap-3">
+                                <button
+                                    className="btn-ghost px-3 py-1 rounded-xl"
+                                    onClick={() =>
+                                        setReadingDirection((d) => (d === 'rtl' ? 'ltr' : 'rtl'))
+                                    }
+                                    title={
+                                        readingDirection === 'rtl'
+                                            ? t('reader:switch_to_ltr')
+                                            : t('reader:switch_to_rtl')
+                                    }
+                                    aria-label={
+                                        readingDirection === 'rtl'
+                                            ? t('reader:switch_to_ltr')
+                                            : t('reader:switch_to_rtl')
+                                    }
+                                >
+                                    {readingDirection === 'rtl'
+                                        ? t('reader:rtl_long')
+                                        : t('reader:ltr_long')}
+                                </button>
+
+                                <button
+                                    className="hidden md:inline btn-ghost"
+                                    onClick={toggleFullscreen}
+                                    title="Fullscreen"
+                                >
+                                    {isFullscreen ? (
+                                        <Minimize className="h-5 w-5" />
+                                    ) : (
+                                        <Maximize className="h-5 w-5" />
+                                    )}
                                 </button>
                             </div>
                         </div>
-                        <div className="fixed bottom-0 left-0 w-full px-4 py-2 reader-pb-safe z-25 bg-secondary flex items-center justify-center gap-5 md:gap-7">
-                            <button
-                                title="Skip to End"
-                                onClick={goToEnd}
-                                className="md:mr-7 btn-ghost"
-                            >
-                                <ArrowBigLeftDash />
-                                <span className="hidden md:inline">{t('reader:go_to_end')}</span>
-                            </button>
-                            <button title="Next Page" onClick={goNext} className="btn-ghost">
-                                <ArrowBigLeft />
-                                <span className="hidden md:inline">{t('reader:go_to_next')}</span>
-                            </button>
-                            <span>
-                                {t('reader:page', {
-                                    current: currentPage + 1,
-                                    total: data.chapter.total_pages,
-                                })}
-                            </span>
-                            <button title="Previous Page" onClick={goPrev} className="btn-ghost">
-                                <span className="hidden md:inline">
-                                    {t('reader:go_to_previous')}
-                                </span>
-                                <ArrowBigRight />
-                            </button>
-                            <button
-                                title="Skip to Beginning"
-                                onClick={goToStart}
-                                className="md:ml-7 btn-ghost"
-                            >
-                                <span className="hidden md:inline">{t('reader:go_to_start')}</span>
-                                <ArrowBigRightDash />
-                            </button>
+                        <div className="fixed bottom-0 left-0 w-full px-4 py-2 reader-pb-safe z-25 bg-secondary flex items-center justify-center gap-5 md:gap-15">
+                            {readingDirection === 'rtl' ? (
+                                // RTL order: End | Next | Page | Prev | Start
+                                <>
+                                    <button
+                                        title={t('reader:go_to_end', 'Skip to End')}
+                                        onClick={goToEnd}
+                                        className="md:mr-7 btn-ghost"
+                                    >
+                                        <SkipEndIcon />
+                                    </button>
+
+                                    <button
+                                        title={t('reader:go_to_next')}
+                                        onClick={goNext}
+                                        className="btn-ghost"
+                                    >
+                                        <NextIcon />
+                                    </button>
+
+                                    <span>
+                                        {t('reader:page', {
+                                            current: currentPage + 1,
+                                            total: data.chapter.total_pages,
+                                        })}
+                                    </span>
+
+                                    <button
+                                        title={t('reader:go_to_previous')}
+                                        onClick={goPrev}
+                                        className="btn-ghost"
+                                    >
+                                        <PrevIcon />
+                                    </button>
+
+                                    <button
+                                        title={t('reader:go_to_start', 'Skip to Beginning')}
+                                        onClick={goToStart}
+                                        className="md:ml-7 btn-ghost"
+                                    >
+                                        <SkipStartIcon />
+                                    </button>
+                                </>
+                            ) : (
+                                // LTR order: Start | Prev | Page | Next | End
+                                <>
+                                    <button
+                                        title={t('reader:go_to_start', 'Skip to Beginning')}
+                                        onClick={goToStart}
+                                        className="md:mr-7 btn-ghost"
+                                    >
+                                        <SkipStartIcon />
+                                    </button>
+
+                                    <button
+                                        title={t('reader:go_to_previous')}
+                                        onClick={goPrev}
+                                        className="btn-ghost"
+                                    >
+                                        <PrevIcon />
+                                    </button>
+
+                                    <span>
+                                        {t('reader:page', {
+                                            current: currentPage + 1,
+                                            total: data.chapter.total_pages,
+                                        })}
+                                    </span>
+
+                                    <button
+                                        title={t('reader:go_to_next')}
+                                        onClick={goNext}
+                                        className="btn-ghost"
+                                    >
+                                        <NextIcon />
+                                    </button>
+
+                                    <button
+                                        title={t('reader:go_to_end', 'Skip to End')}
+                                        onClick={goToEnd}
+                                        className="md:ml-7 btn-ghost"
+                                    >
+                                        <SkipEndIcon />
+                                    </button>
+                                </>
+                            )}
                         </div>
                     </>
                 )}

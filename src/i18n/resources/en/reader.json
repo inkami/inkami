@@ -6,5 +6,10 @@
     "go_to_previous": "Previous",
     "page": "Page {{current}} of {{total}}",
     "page_alt": "Page {{pagenum}}",
-    "loading_chapter": "Loading chapter..."
+    "loading_chapter": "Loading chapter...",
+    "reading_direction": "Reading direction",
+    "rtl_long": "Left ← Right",
+    "ltr_long": "Left → Right",
+    "switch_to_rtl": "Switch to Left ← Right",
+    "switch_to_ltr": "Switch to Left → Right"
 }

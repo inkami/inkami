@@ -41,6 +41,7 @@ body {
 @supports (top: constant(safe-area-inset-top)) {
     :root {
         --safe-top: constant(safe-area-inset-top);
+        --safe-bottom: constant(safe-area-inset-bottom);
     }
 }
 
@@ -67,6 +68,10 @@ body {
 @media (min-width: 768px) {
     .pt-safe {
         padding-top: calc(var(--safe-top) + 1.5rem);
+    }
+
+    .reader-pt-safe {
+        padding-top: calc(var(--safe-top) + 1rem);
     }
 
     .h-safe {

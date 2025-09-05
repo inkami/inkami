@@ -5,5 +5,11 @@
   "go_to_next": "Nächste",
   "go_to_previous": "Vorherige",
   "page": "Seite {{current}} von {{total}}",
-  "page_alt": "Seite {{pagenum}}"
+  "page_alt": "Seite {{pagenum}}",
+  "loading_chapter": "Lade Kapitel...",
+  "reading_direction": "Leserichtung",
+  "rtl_long": "Links ← Rechts",
+  "ltr_long": "Links → Rechts",
+  "switch_to_rtl": "Wechsel zu Links ← Rechts",
+  "switch_to_ltr": "Wechsel zu Links → Rechts"
 }
