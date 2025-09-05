@@ -180,6 +180,7 @@ const ApiKeysSection = () => {
                         value={newApiKeyName}
                         onChange={(e) => setNewApiKeyName(e.target.value)}
                         placeholder={t('dashboard:api_key_name')}
+                        autoFocus
                         required
                     />
                     <div className="flex justify-end gap-3 mt-6">
