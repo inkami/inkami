@@ -8,6 +8,7 @@ import {
     ArrowBigRight,
     ArrowBigRightDash,
     ArrowLeft,
+    Keyboard,
     Maximize,
     Minimize,
 } from 'lucide-react';
@@ -16,6 +17,7 @@ import { useApiQuery } from '../../../hooks/rq';
 import { useTranslation } from 'react-i18next';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ReadingDirection } from '../../../../common/interfaces/MangaAttributes';
+import KeyboardShortcutsModal from './KeyboardShortcutsModal';
 
 interface MangaPage {
     page: number;
@@ -43,7 +45,7 @@ const Reader: FC = () => {
     const [showMenu, setShowMenu] = useState<boolean>(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [cursorVisible, setCursorVisible] = useState(true);
-
+    const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState(false);
     const [readingDirection, setReadingDirection] = useState<ReadingDirection>('rtl');
 
     const { data, isLoading, error } = useApiQuery<ReaderData>(
@@ -56,6 +58,9 @@ const Reader: FC = () => {
     const closeReader = () => {
         navigate(-1);
     };
+
+    const openKeyboardShortcuts = () => setShowKeyboardShortcuts(true);
+    const closeKeyboardShortcuts = () => setShowKeyboardShortcuts(false);
 
     useEffect(() => {
         if (data?.manga?.reading_direction) {
@@ -217,20 +222,19 @@ const Reader: FC = () => {
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             switch (e.key) {
+                case 'PageUp':
+                    goPrev();
+                    break;
+                case 'PageDown':
+                    goNext();
+                    break;
+                case 'd':
                 case 'ArrowRight':
                     if (readingDirection === 'rtl') goPrev();
                     else goNext();
                     break;
-                case 'ArrowLeft':
-                    if (readingDirection === 'rtl') goNext();
-                    else goPrev();
-                    break;
-                case 'd':
-                    // keep WASD intuitive for LTR gamers; mirror for RTL
-                    if (readingDirection === 'rtl') goPrev();
-                    else goNext();
-                    break;
                 case 'a':
+                case 'ArrowLeft':
                     if (readingDirection === 'rtl') goNext();
                     else goPrev();
                     break;
@@ -239,6 +243,9 @@ const Reader: FC = () => {
                     break;
                 case 'End':
                     goToEnd();
+                    break;
+                case 'm':
+                    setShowMenu((prev) => !prev);
                     break;
                 case 'Escape':
                     if (Date.now() - lastEscTime < ESC_THRESHOLD) {
@@ -250,6 +257,12 @@ const Reader: FC = () => {
                     break;
                 case 'f':
                     toggleFullscreen();
+                    break;
+                case 'l':
+                    setReadingDirection('ltr');
+                    break;
+                case 'r':
+                    setReadingDirection('rtl');
                     break;
                 default:
                     return;
@@ -461,8 +474,16 @@ const Reader: FC = () => {
 
                                 <button
                                     className="hidden md:inline btn-ghost"
+                                    title={t('reader:keyboard_shortcuts')}
+                                    onClick={openKeyboardShortcuts}
+                                >
+                                    <Keyboard />
+                                </button>
+
+                                <button
+                                    className="hidden md:inline btn-ghost"
                                     onClick={toggleFullscreen}
-                                    title="Fullscreen"
+                                    title={t('reader:fullscreen')}
                                 >
                                     {isFullscreen ? (
                                         <Minimize className="h-5 w-5" />
@@ -578,6 +599,36 @@ const Reader: FC = () => {
                     />
                 ))}
             </main>
+
+            <KeyboardShortcutsModal
+                isOpen={showKeyboardShortcuts}
+                onClose={closeKeyboardShortcuts}
+                shortcuts={[
+                    {
+                        key: '← / A',
+                        description:
+                            readingDirection === 'rtl'
+                                ? t('reader:next_page')
+                                : t('reader:previous_page'),
+                    },
+                    {
+                        key: '→ / D',
+                        description:
+                            readingDirection === 'rtl'
+                                ? t('reader:previous_page')
+                                : t('reader:next_page'),
+                    },
+                    { key: 'PgUp', description: t('reader:go_to_previous') },
+                    { key: 'PgDn', description: t('reader:go_to_next') },
+                    { key: 'Home', description: t('reader:go_to_start') },
+                    { key: 'End', description: t('reader:go_to_end') },
+                    { key: 'M', description: t('reader:toggle_menu') },
+                    { key: 'Esc', description: t('reader:toggle_menu_esc') },
+                    { key: 'F', description: t('reader:fullscreen') },
+                    { key: 'L', description: t('reader:rtl_long') },
+                    { key: 'R', description: t('reader:ltr_long') },
+                ]}
+            />
         </Page>
     );
 };
