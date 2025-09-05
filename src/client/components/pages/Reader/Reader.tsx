@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ReadingDirection } from '../../../../common/interfaces/MangaAttributes';
 import KeyboardShortcutsModal from './KeyboardShortcutsModal';
+import './reader.css';
 
 interface MangaPage {
     page: number;
@@ -47,6 +48,8 @@ const Reader: FC = () => {
     const [cursorVisible, setCursorVisible] = useState(true);
     const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState(false);
     const [readingDirection, setReadingDirection] = useState<ReadingDirection>('rtl');
+    const [navDir, setNavDir] = useState<'left' | 'right' | null>(null);
+    const [prevPage, setPrevPage] = useState<number>(initialPage);
 
     const { data, isLoading, error } = useApiQuery<ReaderData>(
         ['readerdata', chapterid],
@@ -57,6 +60,11 @@ const Reader: FC = () => {
 
     const closeReader = () => {
         navigate(-1);
+    };
+
+    const getPhysicalDir = (delta: 1 | -1): 'left' | 'right' => {
+        if (readingDirection === 'rtl') return delta > 0 ? 'right' : 'left';
+        return delta > 0 ? 'left' : 'right';
     };
 
     const openKeyboardShortcuts = () => setShowKeyboardShortcuts(true);
@@ -205,20 +213,39 @@ const Reader: FC = () => {
     const ESC_THRESHOLD = 400;
 
     // NAV helpers (page index always increases for "next")
-    const goPrev = () => setCurrentPage((prev) => (prev > 0 ? prev - 1 : 0));
-    const goToStart = () => setCurrentPage(0);
+    const goPrev = () => {
+        setCurrentPage((prev) => {
+            if (prev <= 0) return 0;
+            setPrevPage(prev);
+            setNavDir(getPhysicalDir(-1));
+            return prev - 1;
+        });
+    };
+
     const goNext = () => {
         if (!data) return;
-        setCurrentPage((prev) =>
-            prev < data.chapter.total_pages - 1 ? prev + 1 : data.chapter.total_pages - 1
-        );
+        setCurrentPage((prev) => {
+            const max = data.chapter.total_pages - 1;
+            if (prev >= max) return max;
+            setPrevPage(prev);
+            setNavDir(getPhysicalDir(+1));
+            return prev + 1;
+        });
     };
+
+    const goToStart = () => {
+        setPrevPage(currentPage);
+        setNavDir(getPhysicalDir(-1));
+        setCurrentPage(0);
+    };
+
     const goToEnd = () => {
         if (!data) return;
+        setPrevPage(currentPage);
+        setNavDir(getPhysicalDir(+1));
         setCurrentPage(data.chapter.total_pages - 1);
     };
 
-    // Keyboard: map arrows by readingDirection
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             switch (e.key) {
@@ -390,7 +417,6 @@ const Reader: FC = () => {
         }
     };
 
-    // Icons that follow the chosen reading direction
     const NextIcon = readingDirection === 'rtl' ? ArrowBigLeft : ArrowBigRight;
     const PrevIcon = readingDirection === 'rtl' ? ArrowBigRight : ArrowBigLeft;
     const SkipStartIcon = readingDirection === 'rtl' ? ArrowBigRightDash : ArrowBigLeftDash;
@@ -434,7 +460,7 @@ const Reader: FC = () => {
                     aria-label="Toggle menu"
                 />
 
-                {/* Menu */}
+                {/* Menu (top and bottom bars) */}
                 {showMenu && (
                     <>
                         <div className="fixed top-0 left-0 w-full p-4 reader-pt-safe z-25 bg-secondary flex items-center justify-between">
@@ -584,20 +610,34 @@ const Reader: FC = () => {
                 )}
 
                 {/* Pages */}
-                {visiblePages.map((page) => (
-                    <img
-                        key={page.page}
-                        src={page.url}
-                        alt={t('reader:page_alt', { pagenum: page.page + 1 })}
-                        loading="lazy"
-                        className={
-                            `absolute max-h-full max-w-full w-full object-contain transition-opacity duration-200 ` +
-                            (page.page === currentPage
-                                ? 'opacity-100'
-                                : 'opacity-0 pointer-events-none')
+                {visiblePages.map((page) => {
+                    const isActive = page.page === currentPage;
+                    const isPrev = page.page === prevPage;
+
+                    let motionClass = '';
+                    if (navDir) {
+                        if (isActive) {
+                            motionClass =
+                                navDir === 'left' ? 'enter-from-right' : 'enter-from-left';
+                        } else if (isPrev) {
+                            motionClass = navDir === 'left' ? 'exit-to-left' : 'exit-to-right';
                         }
-                    />
-                ))}
+                    }
+
+                    return (
+                        <img
+                            key={page.page}
+                            src={page.url}
+                            alt={t('reader:page_alt', { pagenum: page.page + 1 })}
+                            loading="lazy"
+                            className={[
+                                'reader-page',
+                                isActive ? '' : 'reader-page--hidden',
+                                motionClass,
+                            ].join(' ')}
+                        />
+                    );
+                })}
             </main>
 
             <KeyboardShortcutsModal
