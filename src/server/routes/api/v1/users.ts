@@ -9,6 +9,7 @@ import bcrypt from 'bcrypt';
 import { generateOpdsPassword } from './auth.js';
 import { db } from '../../../db/initDatabase.js';
 import { createActivity } from '../../../features/activities.js';
+import cache from '../../../util/cache.js';
 
 const userRouter = express.Router();
 
@@ -414,6 +415,8 @@ userRouter.patch(
             if (updatedCount === 0) {
                 return res.status(404).json({ error: 'User not found' });
             }
+
+            cache.del('mangas_list_' + id);
 
             logger.info(
                 `${(req as any).user.username} (${(req as any).user.id}) updated user with ID ${id}`

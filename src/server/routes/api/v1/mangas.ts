@@ -1,12 +1,13 @@
 import express, { Request, Response } from 'express';
 import logger from '../../../util/logging/logger.js';
-import { col, fn } from 'sequelize';
+import { col, fn, Op } from 'sequelize';
 import { body, validationResult } from 'express-validator';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
 import cache from '../../../util/cache.js';
 import { db } from '../../../db/initDatabase.js';
 import { createActivity } from '../../../features/activities.js';
+import { getAllowedRatings } from '../../../util/allowedRatings.js';
 
 const router = express.Router();
 
@@ -51,10 +52,16 @@ router.get('/', async (req, res) => {
             return res.json(mangas);
         }
 
-        const cacheKey = 'mangas_list';
+        const userId = (req as any).user.id;
+
+        const cacheKey = 'mangas_list_' + userId;
         const cachedData = cache.get(cacheKey);
         if (cachedData) return res.json(cachedData);
 
+        const allowedRatings = getAllowedRatings(
+            (req as any).user.max_content_rating,
+            (req as any).user.role === 'admin'
+        );
         const mangas = await db.Mangas.findAll({
             attributes: {
                 include: [[fn('COUNT', col('Chapters.id')), 'chapterCount']],
@@ -63,8 +70,15 @@ router.get('/', async (req, res) => {
                 {
                     model: db.Chapters,
                     attributes: [],
+                    required: false,
                 },
             ],
+            where: {
+                [Op.or]: [
+                    { content_rating: { [Op.in]: allowedRatings } },
+                    { content_rating: null },
+                ],
+            },
             group: ['Mangas.id'],
         });
 
@@ -105,14 +119,24 @@ router.get('/', async (req, res) => {
  *         $ref: '#/components/responses/500'
  */
 router.get('/:mangaId', async (req, res) => {
+    const mangaId = req.params.mangaId;
+
     try {
-        const mangaId = req.params.mangaId;
-        const cacheKey = `manga:${mangaId}`;
+        const allowedRatings = getAllowedRatings(
+            (req as any).user.max_content_rating,
+            (req as any).user.role === 'admin'
+        );
 
-        const cachedData = cache.get(cacheKey);
-        if (cachedData) return res.json(cachedData);
+        const manga = await db.Mangas.findOne({
+            where: {
+                id: mangaId,
+                [Op.or]: [
+                    { content_rating: { [Op.in]: allowedRatings } },
+                    { content_rating: null },
+                ],
+            },
+        });
 
-        const manga = await db.Mangas.findByPk(mangaId);
         if (!manga) {
             return res.status(404).json({ error: 'Manga not found' });
         }
@@ -121,13 +145,11 @@ router.get('/:mangaId', async (req, res) => {
             where: { manga_id: mangaId },
         });
 
-        const response = { ...manga.toJSON(), chapterCount };
-        cache.set(cacheKey, response);
-
-        res.json(response);
-    } catch (error) {
+        const result = { ...manga.toJSON(), chapterCount };
+        return res.json(result);
+    } catch (error: any) {
         logger.error('Error fetching manga:', error);
-        res.status(500).json({ error: 'Internal Server Error' });
+        return res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 

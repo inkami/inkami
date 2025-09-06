@@ -129,7 +129,13 @@ export function authenticate(allowBasicAuth: boolean = false) {
 
                     const currentUserData = await db.Users.findOne({
                         where: { id: decoded.id },
-                        attributes: ['id', 'username', 'role', 'profile_picture'],
+                        attributes: [
+                            'id',
+                            'username',
+                            'role',
+                            'profile_picture',
+                            'max_content_rating',
+                        ],
                     });
 
                     if (!currentUserData) {
