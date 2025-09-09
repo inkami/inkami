@@ -5,6 +5,7 @@ config/
 data.sqlite
 data.sqlite-journal
 openapi.json
+docker-commands.txt
 
 # Logs
 logs
