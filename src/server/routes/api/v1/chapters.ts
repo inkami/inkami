@@ -14,6 +14,8 @@ import { ChapterType } from '../../../../common/interfaces/ChapterAttributes.js'
 import { deleteFirstImage } from '../../../features/deleteFirstImage.js';
 import { db } from '../../../db/initDatabase.js';
 import { createActivity } from '../../../features/activities.js';
+import { DATA_PATH } from '../../../util/env.js';
+import { IMAGE_EXTENSIONS, isImageName } from '../../../util/imageIdentifier.js';
 
 const router = express.Router();
 
@@ -305,6 +307,14 @@ router.delete(
     }
 );
 
+function findCoverPath(basePath: string): string | null {
+    for (const ext of IMAGE_EXTENSIONS) {
+        const candidate = `${basePath}${ext}`;
+        if (fs.existsSync(candidate)) return candidate;
+    }
+    return null;
+}
+
 /**
  * @openapi
  * /chapters/{chapterId}/images/{pageIndex}:
@@ -360,6 +370,27 @@ router.get(
             });
             if (!chapter) {
                 return res.status(404).json({ error: 'Chapter not found' });
+            }
+
+            if (pageIndex === 0) {
+                const basePath = path.join(
+                    DATA_PATH,
+                    path.dirname(chapter.getDataValue('file_path')),
+                    `.cover.chapter.${chapterId}`
+                );
+
+                const coverPath = findCoverPath(basePath);
+
+                if (coverPath && fs.existsSync(coverPath)) {
+                    if (format === 'jpeg') {
+                        res.setHeader('Content-Type', 'image/jpeg');
+                        fs.createReadStream(coverPath).pipe(sharp().jpeg()).pipe(res);
+                    } else {
+                        res.setHeader('Content-Type', guessMimeType(coverPath));
+                        fs.createReadStream(coverPath).pipe(res);
+                    }
+                    return;
+                }
             }
 
             const chapterPath: string = path.join(dataPath, chapter.getDataValue('file_path'));
@@ -427,7 +458,7 @@ async function serveFolderImage(
     res: express.Response
 ) {
     const files = (await fs.promises.readdir(folderPath))
-        .filter((name) => /\.(jpg|jpeg|png|webp)$/i.test(name))
+        .filter((name) => isImageName(name))
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
     if (pageIndex < 0 || pageIndex >= files.length) {
@@ -460,6 +491,10 @@ function guessMimeType(fileName: string): string {
             return 'image/png';
         case '.webp':
             return 'image/webp';
+        case '.gif':
+            return 'image/gif';
+        case '.avif':
+            return 'image/avif';
         default:
             return 'application/octet-stream';
     }

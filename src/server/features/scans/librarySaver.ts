@@ -6,6 +6,10 @@ import { fetchMetadata, MangaMetadata } from '../metadataFetcher.js';
 import { sequelize } from '../../db/sequelize.js';
 import { db } from '../../db/initDatabase.js';
 import { MangaSaveReporter, SaveReporter } from '../../../common/interfaces/Jobs.js';
+import { extractImagesFromCbz } from '../cbzFileExtractor.js';
+import fs from 'fs';
+import path from 'path';
+import { DATA_PATH } from '../../util/env.js';
 
 type FetchAllResult = {
     manga: ScannedManga;
@@ -22,6 +26,7 @@ type FetchAllResult = {
 export async function saveScannedLibrary(
     scannedLibrary: ScannedLibrary,
     concurrency: number = 5,
+    saveChapterCoversSeparately: boolean = false,
     reporter?: SaveReporter
 ) {
     const mangas = scannedLibrary.mangas;
@@ -39,10 +44,15 @@ export async function saveScannedLibrary(
     for (const { manga } of mangaMetadataResults) totalChapters += manga.chapters.length;
 
     let saved = 0;
-    await saveMangasAndChapters(mangaMetadataResults, () => {
-        saved += 1;
-        reporter?.onWriteStep?.(saved, totalChapters);
-    });
+    await saveMangasAndChapters(
+        mangaMetadataResults,
+        concurrency,
+        saveChapterCoversSeparately,
+        () => {
+            saved += 1;
+            reporter?.onWriteStep?.(saved, totalChapters);
+        }
+    );
 }
 
 /**
@@ -74,16 +84,42 @@ async function fetchAllMetadata(
  * Saves mangas and their chapters to the database.
  * @param mangaMetadataResults An array of objects containing manga and their metadata.
  */
-async function saveMangasAndChapters(results: FetchAllResult, onChapterSaved?: () => void) {
+async function saveMangasAndChapters(
+    results: FetchAllResult,
+    concurrencyLimit: number,
+    saveChapterCoversSeparately: boolean,
+    onChapterSaved?: () => void
+) {
     const transaction = await sequelize.transaction();
+    const coverLimit = pLimit(concurrencyLimit);
+    const coverTasks: Promise<void>[] = [];
+
     try {
         for (const { manga, metadata } of results) {
             const existingManga = await findOrCreateManga(manga, metadata, transaction);
+
             for (const chapter of manga.chapters) {
-                await saveChapterIfNeeded(chapter, existingManga.getDataValue('id'), transaction);
+                const chapterId = await saveChapterIfNeeded(
+                    chapter,
+                    existingManga.getDataValue('id'),
+                    transaction
+                );
                 onChapterSaved?.();
+
+                if (chapterId && saveChapterCoversSeparately) {
+                    coverTasks.push(
+                        coverLimit(async () => {
+                            try {
+                                await saveChapterCover(chapter, chapterId);
+                            } catch (err) {
+                                logger.error('Error saving chapter cover:', err);
+                            }
+                        })
+                    );
+                }
             }
         }
+
         await transaction.commit();
     } catch (error) {
         await transaction.rollback();
@@ -92,35 +128,79 @@ async function saveMangasAndChapters(results: FetchAllResult, onChapterSaved?: (
     }
 }
 
-async function saveChapterIfNeeded(chapter: ScannedChapter, mangaId: number, transaction: any) {
+/**
+ * Save the cover image of a chapter separately in the same directory as the chapter file.
+ * @param chapter The chapter object containing information about the chapter.
+ * @param chapterId The ID of the chapter to which the cover image belongs.
+ * @returns A promise that resolves when the cover image has been saved.
+ */
+async function saveChapterCover(chapter: ScannedChapter, chapterId: number) {
+    if (chapter.type === 'folder') return;
+
+    if (chapter.type === 'cbz') {
+        const images = await extractImagesFromCbz(path.join(DATA_PATH, chapter.path));
+        if (!images || images.length === 0) return;
+
+        const coverPath = path.join(
+            DATA_PATH,
+            path.dirname(chapter.path),
+            `.cover.chapter.${chapterId}${path.extname(images[0].path)}`
+        );
+
+        if (fs.existsSync(coverPath)) return;
+
+        const readStream = images[0].stream();
+        const writeStream = fs.createWriteStream(coverPath);
+
+        readStream.pipe(writeStream);
+    } else {
+        // TODO: handle rar files
+        throw new Error(`Unsupported chapter type for cover extraction: ${chapter.type}`);
+    }
+}
+
+/**
+ * Save a chapter if it doesn't already exist in the database.
+ * @param chapter The chapter to save.
+ * @param mangaId The ID of the manga to which the chapter belongs.
+ * @param transaction The database transaction to use for the operation.
+ * @returns The ID of the saved chapter, or null if it already existed.
+ */
+async function saveChapterIfNeeded(
+    chapter: ScannedChapter,
+    mangaId: number,
+    transaction: any
+): Promise<number | null> {
     const existingChapter = await db.Chapters.findOne({
         where: { file_path: chapter.path },
         transaction,
     });
 
-    if (existingChapter) return;
+    if (existingChapter) return existingChapter.getDataValue('id');
 
     if (isNaN(chapter.chapterNumber)) {
         logger.warn(`Skipping chapter with non-numeric chapter number: ${chapter.name}`);
-        return;
+        return null;
     }
 
     const title = chapter.volumeNumber
         ? `Vol. ${chapter.volumeNumber} Ch. ${chapter.chapterNumber}`
         : `Ch. ${chapter.chapterNumber}`;
 
-    await db.Chapters.create(
-        {
-            manga_id: mangaId,
-            volume_number: chapter.volumeNumber ?? null,
-            chapter_number: chapter.chapterNumber,
-            title,
-            file_path: chapter.path,
-            type: chapter.type,
-            total_pages: chapter.totalPages,
-        },
-        { transaction }
-    );
+    return (
+        await db.Chapters.create(
+            {
+                manga_id: mangaId,
+                volume_number: chapter.volumeNumber ?? null,
+                chapter_number: chapter.chapterNumber,
+                title,
+                file_path: chapter.path,
+                type: chapter.type,
+                total_pages: chapter.totalPages,
+            },
+            { transaction, returning: true }
+        )
+    ).getDataValue('id');
 }
 
 /**

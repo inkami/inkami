@@ -107,7 +107,9 @@ export async function scanManga(
 }
 
 function findCover(entries: Dirent[], mangaName: string): string | null {
-    const coverEntry = entries.find((e) => e.isFile() && /\.(jpg|jpeg|png|webp)$/i.test(e.name));
+    const coverEntry = entries.find(
+        (e) => e.isFile() && /\.(jpg|jpeg|png|webp|gif|avif)$/i.test(e.name)
+    );
     return coverEntry ? path.join(mangaName, coverEntry.name) : null;
 }
 

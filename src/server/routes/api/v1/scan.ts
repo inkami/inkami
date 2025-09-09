@@ -139,7 +139,12 @@ router.post('/fullscan', async (req, res) => {
                     reporter
                 );
 
-                await saveScannedLibrary(scannedLibrary, serverSettings.concurrencyLimit, reporter);
+                await saveScannedLibrary(
+                    scannedLibrary,
+                    serverSettings.concurrencyLimit,
+                    serverSettings.saveChapterCoversSeparately,
+                    reporter
+                );
 
                 const timeElapsed = Date.now() - start.getTime();
                 const foundChapters = scannedLibrary.mangas.reduce(

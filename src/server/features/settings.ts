@@ -3,10 +3,12 @@ import cache from '../util/cache.js';
 
 export interface ServerSettings {
     concurrencyLimit: number;
+    saveChapterCoversSeparately: boolean;
 }
 
 export const defaultSettings: ServerSettings = {
     concurrencyLimit: 5,
+    saveChapterCoversSeparately: false,
 };
 
 export const fetchServerSettings = async (): Promise<ServerSettings> => {

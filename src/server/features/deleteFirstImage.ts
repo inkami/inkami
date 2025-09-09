@@ -77,7 +77,7 @@ async function deleteFirstCbzImage(chapterPath: string, chapterId: string) {
 
 async function deleteFirstFolderImage(chapterPath: string) {
     const files = await fs.promises.readdir(chapterPath);
-    const imageFiles = files.filter((file) => /\.(jpg|jpeg|png|webp)$/i.test(file));
+    const imageFiles = files.filter((file) => /\.(jpg|jpeg|png|webp|gif|avif)$/i.test(file));
 
     if (imageFiles.length === 0) {
         throw new Error('No image files found in the chapter folder.');
