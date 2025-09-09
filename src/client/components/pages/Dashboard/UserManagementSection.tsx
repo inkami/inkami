@@ -261,7 +261,19 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                                     </select>
                                 </label>
 
-                                <label className="flex flex-col gap-1">
+                                <label
+                                    className={
+                                        'flex flex-col gap-1 ' +
+                                        (form.role === 'admin'
+                                            ? 'opacity-50 cursor-not-allowed'
+                                            : '')
+                                    }
+                                    title={
+                                        form.role === 'admin'
+                                            ? t('dashboard:max_content_rating_admin_tooltip')
+                                            : ''
+                                    }
+                                >
                                     <span className="text-sm">
                                         {t('dashboard:max_content_rating')}
                                     </span>
@@ -274,6 +286,7 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                                             }))
                                         }
                                         className="select w-full"
+                                        disabled={form.role === 'admin'}
                                     >
                                         {ContentRatings.map((rating) => (
                                             <option key={rating} value={rating}>
@@ -532,7 +545,19 @@ const UserManagementSection = () => {
                                     </select>
                                 </label>
 
-                                <label className="flex flex-col gap-1">
+                                <label
+                                    className={
+                                        'flex flex-col gap-1 ' +
+                                        (addForm.role === 'admin'
+                                            ? 'opacity-50 cursor-not-allowed'
+                                            : '')
+                                    }
+                                    title={
+                                        addForm.role === 'admin'
+                                            ? t('dashboard:max_content_rating_admin_tooltip')
+                                            : ''
+                                    }
+                                >
                                     <span className="text-sm">
                                         {t('dashboard:max_content_rating')}
                                     </span>
@@ -545,6 +570,7 @@ const UserManagementSection = () => {
                                             }))
                                         }
                                         className="select w-full"
+                                        disabled={addForm.role === 'admin'}
                                     >
                                         {ContentRatings.map((rating) => (
                                             <option key={rating} value={rating}>
