@@ -4,7 +4,6 @@ import { col, fn, Op } from 'sequelize';
 import { body, validationResult } from 'express-validator';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
-import cache from '../../../util/cache.js';
 import { db } from '../../../db/initDatabase.js';
 import { createActivity } from '../../../features/activities.js';
 import { getAllowedRatings } from '../../../util/allowedRatings.js';
@@ -52,12 +51,6 @@ router.get('/', async (req, res) => {
             return res.json(mangas);
         }
 
-        const userId = (req as any).user.id;
-
-        const cacheKey = 'mangas_list_' + userId;
-        const cachedData = cache.get(cacheKey);
-        if (cachedData) return res.json(cachedData);
-
         const allowedRatings = getAllowedRatings(
             (req as any).user.max_content_rating,
             (req as any).user.role === 'admin'
@@ -82,7 +75,6 @@ router.get('/', async (req, res) => {
             group: ['Mangas.id'],
         });
 
-        cache.set(cacheKey, mangas);
         res.json(mangas);
     } catch (error) {
         logger.error('Error fetching mangas:', error);
@@ -290,9 +282,6 @@ router.patch(
                 userId: (req as any).user.id,
             });
 
-            cache.del(`manga:${mangaId}`);
-            cache.del('mangas_list');
-
             return res.json(manga);
         } catch (error) {
             logger.error('Error updating manga:', error);
@@ -345,9 +334,6 @@ router.delete('/:mangaId', requireRole('admin'), async (req, res) => {
             type: 'MetaDataDeleted',
             userId: (req as any).user.id,
         });
-
-        cache.del(`manga:${mangaId}`);
-        cache.del('mangas_list');
 
         res.status(204).send();
     } catch (error) {
