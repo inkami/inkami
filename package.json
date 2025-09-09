@@ -35,6 +35,7 @@
         "i18next-icu": "^2.4.0",
         "jsonwebtoken": "^9.0.2",
         "lucide-react": "^0.542.0",
+        "negotiator": "^1.0.0",
         "node-cache": "^5.1.2",
         "p-limit": "^7.1.1",
         "pwa-asset-generator": "^8.1.1",

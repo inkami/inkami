@@ -59,6 +59,9 @@ importers:
       lucide-react:
         specifier: ^0.542.0
         version: 0.542.0(react@19.1.1)
+      negotiator:
+        specifier: ^1.0.0
+        version: 1.0.0
       node-cache:
         specifier: ^5.1.2
         version: 5.1.2
