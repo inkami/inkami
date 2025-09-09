@@ -98,5 +98,7 @@
     "new_password": "New Password",
     "confirm_new_password": "Confirm New Password",
     "change_password": "Change Password",
-    "max_content_rating_admin_tooltip": "Admins have access to all content regardless of this setting."
+    "max_content_rating_admin_tooltip": "Admins have access to all content regardless of this setting.",
+    "save_chapter_covers_separately": "Save Chapter Covers Separately",
+    "save_chapter_covers_separately_description": "If enabled, chapter covers will be saved as separate files instead of being embedded in the chapter archives. This saves cpu cycles when fetching the cover image but uses more disk space."
 }

@@ -16,15 +16,20 @@ const ServerSettingsSection = () => {
     );
 
     const [concurrencyLimit, setConcurrencyLimit] = useState<number>(100);
+    const [saveChapterCoversSeparately, setSaveChapterCoversSeparately] = useState<boolean>(false);
 
     useEffect(() => {
         if (settings?.concurrencyLimit != null) {
             setConcurrencyLimit(settings.concurrencyLimit);
         }
+        if (settings?.saveChapterCoversSeparately != null) {
+            setSaveChapterCoversSeparately(settings.saveChapterCoversSeparately);
+        }
     }, [settings]);
 
     const [status, setStatus] = useState<Record<string, SaveState>>({
         concurrencyLimit: 'idle',
+        saveChapterCoversSeparately: 'idle',
     });
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -85,24 +90,50 @@ const ServerSettingsSection = () => {
                 </div>
             )}
 
-            <div className="card bg-secondary/70 py-4 px-3 gap-1.5">
-                <label htmlFor="concurrencyLimit">{t('dashboard:scan_concurrency_limit')}</label>
-                <input
-                    id="concurrencyLimit"
-                    type="number"
-                    min={1}
-                    step={1}
-                    className="input"
-                    value={Number.isNaN(concurrencyLimit) ? '' : concurrencyLimit}
-                    onChange={(e) => {
-                        const val = e.target.value;
-                        setConcurrencyLimit(val === '' ? NaN : Number(val));
-                    }}
-                    placeholder="100"
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
-                    {t('dashboard:scan_concurrency_limit_description')}
-                </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="card bg-secondary/70 py-4 px-3 gap-1.5">
+                    <label htmlFor="concurrencyLimit">
+                        {t('dashboard:scan_concurrency_limit')}
+                    </label>
+                    <input
+                        id="concurrencyLimit"
+                        type="number"
+                        min={1}
+                        step={1}
+                        className="input"
+                        value={Number.isNaN(concurrencyLimit) ? '' : concurrencyLimit}
+                        onChange={(e) => {
+                            const val = e.target.value;
+                            setConcurrencyLimit(val === '' ? NaN : Number(val));
+                        }}
+                        placeholder="100"
+                    />
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {t('dashboard:scan_concurrency_limit_description')}
+                    </p>
+                </div>
+
+                <div className="card bg-secondary/70 py-4 px-3 gap-1.5">
+                    <label htmlFor="saveChapterCoversSeparately">
+                        {t('dashboard:save_chapter_covers_separately')}
+                    </label>
+                    <select
+                        id="saveChapterCoversSeparately"
+                        className="select w-full"
+                        value={saveChapterCoversSeparately ? 'true' : 'false'}
+                        onChange={(e) => {
+                            const val = e.target.value === 'true';
+                            setSaveChapterCoversSeparately(val);
+                            saveSetting('saveChapterCoversSeparately', val);
+                        }}
+                    >
+                        <option value="true">{t('common:yes')}</option>
+                        <option value="false">{t('common:no')}</option>
+                    </select>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {t('dashboard:save_chapter_covers_separately_description')}
+                    </p>
+                </div>
             </div>
 
             {/* Save all */}
