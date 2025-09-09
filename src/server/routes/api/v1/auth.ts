@@ -1,7 +1,7 @@
 import express from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { JWT_SECRET } from '../../../util/env.js';
+import { JWT_SECRET, SECURE_COOKIES } from '../../../util/env.js';
 import logger from '../../../util/logging/logger.js';
 import crypto from 'crypto';
 import { db } from '../../../db/initDatabase.js';
@@ -27,8 +27,6 @@ const REFRESH_TTL_DAYS = 45;
 
 const TOKEN_ISSUER = 'Inkami';
 const TOKEN_AUDIENCE = 'inkami-api';
-
-const SECURE_COOKIE = false;
 
 authRouter.get('/login', async (req, res, next) => {
     try {
@@ -115,14 +113,14 @@ authRouter.post('/login', async (req, res) => {
 
         res.cookie('token', accessToken, {
             httpOnly: true,
-            secure: SECURE_COOKIE,
+            secure: SECURE_COOKIES,
             sameSite: 'lax',
             maxAge: ACCESS_TTL_SECONDS * 1000,
         });
 
         res.cookie('refreshToken', rtPlain, {
             httpOnly: true,
-            secure: SECURE_COOKIE,
+            secure: SECURE_COOKIES,
             sameSite: 'lax',
             maxAge: REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000,
         });
@@ -210,13 +208,13 @@ authRouter.post('/auth/refresh', async (req, res) => {
 
         res.cookie('token', accessToken, {
             httpOnly: true,
-            secure: SECURE_COOKIE,
+            secure: SECURE_COOKIES,
             sameSite: 'lax',
             maxAge: ACCESS_TTL_SECONDS * 1000,
         });
         res.cookie('refreshToken', newRtPlain, {
             httpOnly: true,
-            secure: SECURE_COOKIE,
+            secure: SECURE_COOKIES,
             sameSite: 'lax',
             maxAge: REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000,
         });
@@ -250,12 +248,12 @@ authRouter.get('/logout', async (req, res) => {
     }
     res.clearCookie('token', {
         httpOnly: true,
-        secure: SECURE_COOKIE,
+        secure: SECURE_COOKIES,
         sameSite: 'lax',
     });
     res.clearCookie('refreshToken', {
         httpOnly: true,
-        secure: SECURE_COOKIE,
+        secure: SECURE_COOKIES,
         sameSite: 'lax',
     });
     res.redirect('/login');

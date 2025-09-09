@@ -19,9 +19,10 @@ function envNumber(envVar: string, defaultValue: number): number {
     return isNaN(parsed) ? defaultValue : parsed;
 }
 
-export const NODE_ENV = process.env.NODE_ENV || 'development';
-export const isProduction = NODE_ENV === 'production';
-export const PORT = envNumber('PORT', 52000);
-export const DATA_PATH = process.env.DATA_PATH;
-export const CONFIG_PATH = process.env.CONFIG_PATH;
-export const JWT_SECRET = process.env.JWT_SECRET as string;
+export const NODE_ENV: string = process.env.NODE_ENV || 'development';
+export const isProduction: boolean = NODE_ENV === 'production';
+export const PORT: number = envNumber('PORT', 52000);
+export const DATA_PATH: string | undefined = process.env.DATA_PATH;
+export const CONFIG_PATH: string | undefined = process.env.CONFIG_PATH;
+export const JWT_SECRET: string = process.env.JWT_SECRET as string;
+export const SECURE_COOKIES: boolean = process.env.SECURE_COOKIES === 'true';
