@@ -245,12 +245,24 @@ async function findOrCreateManga(
  * @param mangaId The ID of the manga to which the chapters belong.
  * @param transaction The database transaction to use for the operation.
  */
-async function saveChapters(chapters: ScannedChapter[], mangaId: number, transaction: any) {
+async function saveChapters(
+    chapters: ScannedChapter[],
+    mangaId: number,
+    concurrencyLimit: number,
+    saveChapterCoversSeparately: boolean,
+    transaction: any
+) {
+    const coverLimit = pLimit(concurrencyLimit);
+    const coverTasks: Promise<void>[] = [];
+
     for (const chapter of chapters) {
+        let chapterId: number | null = null;
         const existingChapter = await db.Chapters.findOne({
             where: { file_path: chapter.path },
             transaction,
         });
+
+        if (existingChapter) chapterId = existingChapter.getDataValue('id');
 
         if (!existingChapter) {
             if (isNaN(chapter.chapterNumber)) {
@@ -262,7 +274,7 @@ async function saveChapters(chapters: ScannedChapter[], mangaId: number, transac
                 ? `Vol. ${chapter.volumeNumber} Ch. ${chapter.chapterNumber}`
                 : `Ch. ${chapter.chapterNumber}`;
 
-            await db.Chapters.create(
+            const createdChapter = await db.Chapters.create(
                 {
                     manga_id: mangaId,
                     volume_number: chapter.volumeNumber ?? null,
@@ -273,6 +285,20 @@ async function saveChapters(chapters: ScannedChapter[], mangaId: number, transac
                     total_pages: chapter.totalPages,
                 },
                 { transaction }
+            );
+
+            chapterId = createdChapter.getDataValue('id');
+        }
+
+        if (chapterId && saveChapterCoversSeparately) {
+            coverTasks.push(
+                coverLimit(async () => {
+                    try {
+                        await saveChapterCover(chapter, chapterId);
+                    } catch (err) {
+                        logger.error('Error saving chapter cover:', err);
+                    }
+                })
             );
         }
     }
@@ -287,6 +313,8 @@ async function saveChapters(chapters: ScannedChapter[], mangaId: number, transac
 export async function saveMangaChapters(
     mangaId: number,
     chapters: ScannedChapter[],
+    concurrencyLimit: number = 5,
+    saveChapterCoversSeparately: boolean = false,
     reporter?: MangaSaveReporter
 ) {
     const transaction = await sequelize.transaction();
@@ -296,7 +324,13 @@ export async function saveMangaChapters(
         const total = chapters.length;
 
         for (const chapter of chapters) {
-            await saveChapters([chapter], mangaId, transaction);
+            await saveChapters(
+                [chapter],
+                mangaId,
+                concurrencyLimit,
+                saveChapterCoversSeparately,
+                transaction
+            );
             saved += 1;
             reporter?.onWriteStep?.(saved, total);
         }

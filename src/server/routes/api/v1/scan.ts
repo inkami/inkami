@@ -292,7 +292,15 @@ router.post('/mangas/:mangaid', async (req, res) => {
                     },
                 };
 
-                await saveMangaChapters(mangaId, scanResult.chapters, reporter);
+                const settings = await fetchServerSettings();
+
+                await saveMangaChapters(
+                    mangaId,
+                    scanResult.chapters,
+                    settings.concurrencyLimit,
+                    settings.saveChapterCoversSeparately,
+                    reporter
+                );
 
                 cache.del('manga:' + String(mangaId));
 
