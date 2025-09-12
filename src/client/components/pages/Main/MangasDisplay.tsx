@@ -1,9 +1,8 @@
 import { FC } from 'react';
 import { MangaWithChapterCount } from '../../../../common/interfaces/MangaAttributes';
 import { Link } from 'react-router';
-import { getCoverURL } from '../../../util/coverImage';
-import NoImage from '../../icons/NoImage';
 import { useTranslation } from 'react-i18next';
+import MangaCover from '../../common/MangaCover';
 
 interface MangasDisplayProps {
     mangas: MangaWithChapterCount[];
@@ -25,10 +24,10 @@ const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
                                        border-2 border-transparent group-hover:border-border 
                                        transition-colors duration-100 bg-secondary"
                     >
-                        {manga.cover ? (
+                        {/* {manga.cover ? (
                             <>
                                 <img
-                                    src={getCoverURL(manga.id, manga.cover)}
+                                    src={`/api/v1/mangas/${manga.id}/cover`}
                                     alt={t('main:manga_cover', {
                                         manga: manga.display_title || manga.title,
                                     })}
@@ -48,7 +47,11 @@ const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
                             </>
                         ) : (
                             <NoImage />
-                        )}
+                        )} */}
+                        <MangaCover
+                            manga={manga}
+                            className="transition-transform duration-300 ease-out group-hover:scale-105"
+                        />
                     </div>
                     <span className="text-center font-semibold line-clamp-1">
                         {manga.display_title || manga.title}

@@ -15,7 +15,8 @@ import { deleteFirstImage } from '../../../features/deleteFirstImage.js';
 import { db } from '../../../db/initDatabase.js';
 import { createActivity } from '../../../features/activities.js';
 import { DATA_PATH } from '../../../util/env.js';
-import { IMAGE_EXTENSIONS, isImageName } from '../../../util/imageIdentifier.js';
+import { isImageName } from '../../../util/imageIdentifier.js';
+import { findCoverPath } from '../../../util/findCoverPath.js';
 
 const router = express.Router();
 
@@ -306,14 +307,6 @@ router.delete(
         }
     }
 );
-
-function findCoverPath(basePath: string): string | null {
-    for (const ext of IMAGE_EXTENSIONS) {
-        const candidate = `${basePath}${ext}`;
-        if (fs.existsSync(candidate)) return candidate;
-    }
-    return null;
-}
 
 /**
  * @openapi

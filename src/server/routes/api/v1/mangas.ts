@@ -7,6 +7,10 @@ import { requireRole } from '../../../middleware/requireRole.js';
 import { db } from '../../../db/initDatabase.js';
 import { createActivity } from '../../../features/activities.js';
 import { getAllowedRatings } from '../../../util/allowedRatings.js';
+import path from 'path';
+import { DATA_PATH } from '../../../util/env.js';
+import { findCoverPath } from '../../../util/findCoverPath.js';
+import fs from 'fs';
 
 const router = express.Router();
 
@@ -142,6 +146,85 @@ router.get('/:mangaId', async (req, res) => {
     } catch (error: any) {
         logger.error('Error fetching manga:', error);
         return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+/**
+ * @openapi
+ * /mangas/{mangaId}/cover:
+ *   get:
+ *     summary: Get manga cover image
+ *     description: Retrieve the cover image for a specific manga.
+ *     tags: [Mangas]
+ *     parameters:
+ *       - in: path
+ *         name: mangaId
+ *         required: true
+ *         description: The ID of the manga to retrieve the cover for.
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Successful response with the cover image.
+ *         content:
+ *           image/*:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       '401':
+ *         $ref: '#/components/responses/401'
+ *       '404':
+ *         $ref: '#/components/responses/404'
+ *       '500':
+ *         $ref: '#/components/responses/500'
+ */
+router.get('/:mangaId/cover', async (req, res) => {
+    const mangaId = req.params.mangaId;
+
+    try {
+        const manga = await db.Mangas.findByPk(mangaId);
+        if (!manga) return res.status(404).json({ error: 'Manga not found' });
+
+        const basePath = path.join(
+            DATA_PATH,
+            path.dirname(manga.getDataValue('title')),
+            `.cover.manga.${mangaId}`
+        );
+
+        const overrideCoverPath = findCoverPath(basePath);
+
+        if (overrideCoverPath && fs.existsSync(overrideCoverPath)) {
+            return res.sendFile(overrideCoverPath, { root: '.' }, (err) => {
+                if (err) {
+                    logger.error('Error sending override cover file:', err);
+                    if (!res.headersSent) {
+                        res.status(500).json({ error: 'Internal Server Error' });
+                    }
+                }
+            });
+        }
+
+        const coverPath = manga.getDataValue('cover');
+        if (!coverPath) return res.status(404).json({ error: 'Cover not found' });
+
+        const fullCoverPath = path.join(DATA_PATH, coverPath);
+
+        if (!fs.existsSync(fullCoverPath)) {
+            logger.warn(`Cover file for manga ${mangaId} not found at full path: ${fullCoverPath}`);
+            return res.status(404).json({ error: 'Cover not found' });
+        }
+
+        res.sendFile(fullCoverPath, { root: '.' }, (err) => {
+            if (err) {
+                logger.error('Error sending cover file:', err);
+                if (!res.headersSent) {
+                    res.status(500).json({ error: 'Internal Server Error' });
+                }
+            }
+        });
+    } catch (error) {
+        logger.error('Error fetching manga cover:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 

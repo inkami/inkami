@@ -3,7 +3,6 @@ import {
     ContentRating,
     MangaWithChapterCount,
 } from '../../../../common/interfaces/MangaAttributes';
-import { getCoverURL } from '../../../util/coverImage';
 import {
     BookOpenText,
     Brush,
@@ -17,11 +16,11 @@ import {
     Smile,
     TriangleAlert,
 } from 'lucide-react';
-import NoImage from '../../icons/NoImage';
 import { ReadingStateAttributes } from '../../../../common/interfaces/ReadingStateAttributes';
 import { Link } from 'react-router';
 import { useCurrentUser } from '../../../hooks/useCurrentUser';
 import { useTranslation } from 'react-i18next';
+import MangaCover from '../../common/MangaCover';
 
 export interface EnhancedReadingState extends ReadingStateAttributes {
     current_page: number;
@@ -79,15 +78,7 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
     return (
         <div className="flex flex-col gap-6">
             <div className="w-full flex flex-col md:flex-row gap-6">
-                {manga.cover ? (
-                    <img
-                        src={getCoverURL(manga.id, manga.cover)}
-                        alt={manga.title + ' cover image'}
-                        className="aspect-2/3 w-50 object-cover rounded-md"
-                    />
-                ) : (
-                    <NoImage className="aspect-2/3 rounded-md bg-secondary w-50 min-w-50" />
-                )}
+                <MangaCover manga={manga} noImgClassName="w-50 min-w-50" />
                 <div>
                     <h1 className="text-4xl mb-3 font-semibold">
                         {manga.display_title || manga.title}
