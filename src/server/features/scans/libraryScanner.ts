@@ -5,32 +5,12 @@ import { extractImagesFromCbz } from '../cbzFileExtractor.js';
 import { Dirent } from 'fs';
 import plimit from 'p-limit';
 import { ScanReporter } from '../../../common/interfaces/Jobs.js';
-
-export enum ChapterType {
-    CBZ = 'cbz',
-    CBR = 'cbr',
-    Folder = 'folder',
-}
-
-export interface ScannedLibrary {
-    mangas: ScannedManga[];
-}
-
-export interface ScannedManga {
-    path: string;
-    name: string;
-    coverPath: string | null;
-    chapters: ScannedChapter[];
-}
-
-export interface ScannedChapter {
-    name: string;
-    path: string;
-    type: ChapterType;
-    chapterNumber: number;
-    volumeNumber?: number;
-    totalPages: number;
-}
+import {
+    ScannedChapter,
+    ScannedChapterType,
+    ScannedLibrary,
+    ScannedManga,
+} from '../../../common/interfaces/Scans.js';
 
 /**
  * Scans the entire manga library directory for mangas and their chapters.
@@ -124,7 +104,9 @@ async function scanChapters(
         const limit = plimit(concurrencyLimit);
 
         const chapters: ScannedChapter[] = entries
-            .filter((e) => (e.isFile() && /\.(cbz|cbr)$/i.test(e.name)) || e.isDirectory())
+            .filter(
+                (e) => (e.isFile() && /\.(cbz|cbr|zip|rar|pdf)$/i.test(e.name)) || e.isDirectory()
+            )
             .map((e) => ({
                 name: e.name,
                 path: path.join('/', mangaName, e.name),
@@ -164,8 +146,7 @@ async function countPages(chapter: ScannedChapter, libraryPath: string): Promise
     const fullPath = path.join(libraryPath, chapter.path);
 
     switch (chapter.type) {
-        case ChapterType.CBZ:
-        case ChapterType.CBR:
+        case ScannedChapterType.CBZ:
             try {
                 const files = await extractImagesFromCbz(fullPath);
                 return files ? files.length : 0;
@@ -176,7 +157,7 @@ async function countPages(chapter: ScannedChapter, libraryPath: string): Promise
                 });
             }
 
-        case ChapterType.Folder:
+        case ScannedChapterType.Folder:
             try {
                 const files = await fs.readdir(fullPath);
                 return files.length;
@@ -187,6 +168,8 @@ async function countPages(chapter: ScannedChapter, libraryPath: string): Promise
                 });
             }
 
+        // TODO: Implement CBR and PDF page counting
+
         default:
             return 0;
     }
@@ -195,10 +178,11 @@ async function countPages(chapter: ScannedChapter, libraryPath: string): Promise
 /**
  * Detects chapter type from filename.
  */
-function detectChapterType(fileName: string): ChapterType {
-    if (fileName.endsWith('.cbz')) return ChapterType.CBZ;
-    if (fileName.endsWith('.cbr')) return ChapterType.CBR;
-    return ChapterType.Folder;
+function detectChapterType(fileName: string): ScannedChapterType {
+    if (fileName.endsWith('.cbz') || fileName.endsWith('.zip')) return ScannedChapterType.CBZ;
+    if (fileName.endsWith('.cbr') || fileName.endsWith('.rar')) return ScannedChapterType.CBR;
+    if (fileName.endsWith('.pdf')) return ScannedChapterType.PDF;
+    return ScannedChapterType.Folder;
 }
 
 /**

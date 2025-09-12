@@ -4,11 +4,17 @@ import cache from '../util/cache.js';
 export interface ServerSettings {
     concurrencyLimit: number;
     saveChapterCoversSeparately: boolean;
+    convertUnsupportedToCbz: boolean;
+    deleteOriginalAfterConversion: boolean;
+    renameZipToCbz: boolean;
 }
 
 export const defaultSettings: ServerSettings = {
     concurrencyLimit: 5,
     saveChapterCoversSeparately: false,
+    convertUnsupportedToCbz: false,
+    deleteOriginalAfterConversion: false,
+    renameZipToCbz: false,
 };
 
 export const fetchServerSettings = async (): Promise<ServerSettings> => {

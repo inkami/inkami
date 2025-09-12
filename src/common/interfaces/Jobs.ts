@@ -1,6 +1,13 @@
 export type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'canceled';
 
-export type JobPhase = 'enumerating' | 'scanning' | 'metadata' | 'writing' | 'finalizing' | 'idle';
+export type JobPhase =
+    | 'enumerating'
+    | 'scanning'
+    | 'renaming'
+    | 'metadata'
+    | 'writing'
+    | 'finalizing'
+    | 'idle';
 
 export type JobKind = 'fullscan' | 'mangaScan';
 
@@ -16,6 +23,8 @@ export interface Job {
     scannedChapters?: number;
     fetchedMetadata?: number;
     savedChapters?: number;
+    totalChaptersToRename?: number;
+    renamedChapters?: number;
     createdAt: number;
     startedAt?: number;
     updatedAt: number;
@@ -36,4 +45,9 @@ export interface SaveReporter {
 
 export interface MangaSaveReporter {
     onWriteStep?(saved: number, total: number): void;
+}
+
+export interface RenameReporter {
+    onRenameEnumerated?: (total: number) => void;
+    onRenameStep?: (done: number, total: number) => void;
 }

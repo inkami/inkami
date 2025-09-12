@@ -15,9 +15,6 @@ export async function deleteFirstImage(
             await deleteFirstCbzImage(chapterPath, chapterId);
             break;
         }
-        case 'cbr': {
-            throw new Error('CBR support is not implemented yet');
-        }
         case 'folder': {
             await deleteFirstFolderImage(chapterPath);
             break;

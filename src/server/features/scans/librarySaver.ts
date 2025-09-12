@@ -1,7 +1,6 @@
 import pLimit from 'p-limit';
 import { ContentRating } from '../../../common/interfaces/MangaAttributes.js';
 import logger from '../../util/logging/logger.js';
-import { ScannedChapter, ScannedLibrary, ScannedManga } from './libraryScanner.js';
 import { fetchMetadata, MangaMetadata } from '../metadataFetcher.js';
 import { sequelize } from '../../db/sequelize.js';
 import { db } from '../../db/initDatabase.js';
@@ -10,6 +9,7 @@ import { extractImagesFromCbz } from '../cbzFileExtractor.js';
 import fs from 'fs';
 import path from 'path';
 import { DATA_PATH } from '../../util/env.js';
+import { ScannedChapter, ScannedLibrary, ScannedManga } from '../../../common/interfaces/Scans.js';
 
 type FetchAllResult = {
     manga: ScannedManga;

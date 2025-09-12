@@ -21,6 +21,9 @@ import {
 } from '../../../features/jobs.js';
 import { DATA_PATH } from '../../../util/env.js';
 import { fetchServerSettings } from '../../../features/settings.js';
+import { renameZipToCbz } from '../../../features/scans/renameZips.js';
+import { createFullScanReporter } from '../../../features/scans/reporters.js';
+import { ScannedChapterType } from '../../../../common/interfaces/Scans.js';
 
 const router = express.Router();
 
@@ -84,60 +87,41 @@ router.post('/fullscan', async (req, res) => {
             updateJob(id, { status: 'running', startedAt: started });
 
             try {
-                const reporter = {
-                    onEnumerated: (totalManga: number) => {
-                        updateJob(id, {
-                            totalManga: totalManga,
-                            scannedManga: 0,
-                            phase: 'enumerating',
-                        });
-                        const p = weightedProgress({ enumerating: 1 });
-                        updateJob(id, { progress: p });
-                    },
-                    onScanStep: (
-                        scannedManga: number,
-                        totalManga: number,
-                        scannedChapters: number
-                    ) => {
-                        const p = weightedProgress({
-                            enumerating: 1,
-                            scanning: totalManga ? scannedManga / totalManga : 0,
-                        });
-                        updateJob(id, {
-                            phase: 'scanning',
-                            scannedManga,
-                            totalManga,
-                            scannedChapters,
-                            progress: p,
-                        });
-                    },
-                    onMetadataStep: (done: number, total: number) => {
-                        const p = weightedProgress({
-                            enumerating: 1,
-                            scanning: 1,
-                            metadata: total ? done / total : 0,
-                        });
-                        updateJob(id, { phase: 'metadata', fetchedMetadata: done, progress: p });
-                    },
-                    onWriteStep: (saved: number, total: number) => {
-                        const p = weightedProgress({
-                            enumerating: 1,
-                            scanning: 1,
-                            metadata: 1,
-                            writing: total ? saved / total : 0,
-                        });
-                        updateJob(id, { phase: 'writing', savedChapters: saved, progress: p });
-                    },
-                };
+                const reporter = createFullScanReporter(id);
 
                 const serverSettings = await fetchServerSettings();
                 const start = new Date();
 
-                const scannedLibrary = await scanLibrary(
+                let scannedLibrary = await scanLibrary(
                     DATA_PATH,
                     serverSettings.concurrencyLimit,
                     reporter
                 );
+
+                if (serverSettings.convertUnsupportedToCbz) {
+                    throw new Error('Unsupported format conversion not implemented yet.');
+                } else {
+                    // Filter out Unsupported chapters (if conversion is disabled)
+                    for (const manga of scannedLibrary.mangas) {
+                        manga.chapters = manga.chapters.filter(
+                            (ch) =>
+                                ch.type === ScannedChapterType.CBZ ||
+                                ch.type === ScannedChapterType.CBR
+                        );
+                    }
+                    scannedLibrary.mangas = scannedLibrary.mangas.filter(
+                        (m) => m.chapters.length > 0
+                    );
+                }
+
+                if (serverSettings.renameZipToCbz) {
+                    scannedLibrary = await renameZipToCbz(
+                        scannedLibrary,
+                        serverSettings.concurrencyLimit,
+                        DATA_PATH,
+                        reporter
+                    );
+                }
 
                 await saveScannedLibrary(
                     scannedLibrary,
