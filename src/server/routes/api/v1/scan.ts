@@ -24,6 +24,7 @@ import { fetchServerSettings } from '../../../features/settings.js';
 import { renameZipToCbz } from '../../../features/scans/renameZips.js';
 import { createFullScanReporter } from '../../../features/scans/reporters.js';
 import { ScannedChapterType } from '../../../../common/interfaces/Scans.js';
+import { convertIncompatibleChapters } from '../../../features/scans/convertIncompatible.js';
 
 const router = express.Router();
 
@@ -99,8 +100,13 @@ router.post('/fullscan', async (req, res) => {
                 );
 
                 if (serverSettings.convertUnsupportedToCbz) {
-                    // TODO: Implement conversion
-                    throw new Error('Unsupported format conversion not implemented yet.');
+                    await convertIncompatibleChapters(
+                        scannedLibrary,
+                        serverSettings.concurrencyLimit,
+                        serverSettings.deleteOriginalAfterConversion,
+                        DATA_PATH,
+                        reporter
+                    );
                 } else {
                     // Filter out Unsupported chapters (if conversion is disabled)
                     for (const manga of scannedLibrary.mangas) {

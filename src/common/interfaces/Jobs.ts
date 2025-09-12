@@ -3,6 +3,7 @@ export type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancele
 export type JobPhase =
     | 'enumerating'
     | 'scanning'
+    | 'converting'
     | 'renaming'
     | 'metadata'
     | 'writing'
@@ -50,4 +51,9 @@ export interface MangaSaveReporter {
 export interface RenameReporter {
     onRenameEnumerated?: (total: number) => void;
     onRenameStep?: (done: number, total: number) => void;
+}
+
+export interface ConversionReporter {
+    onConversionEnumerated?: (total: number) => void;
+    onConversionStep?: (done: number, total: number) => void;
 }

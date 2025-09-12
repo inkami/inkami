@@ -67,5 +67,31 @@ export function createFullScanReporter(id: number) {
             });
             updateJob(id, { progress: p });
         },
+        onConversionEnumerated: (total: number) => {
+            updateJob(id, {
+                phase: 'converting',
+                totalChaptersToRename: total,
+                renamedChapters: 0,
+            });
+            const p = weightedProgress({
+                enumerating: 1,
+                scanning: 1, // scanning completed already
+                converting: total ? 0 : 1,
+            });
+            updateJob(id, { progress: p });
+        },
+        onConversionStep: (done: number, total: number) => {
+            updateJob(id, {
+                phase: 'converting',
+                renamedChapters: done,
+                totalChaptersToRename: total,
+            });
+            const p = weightedProgress({
+                enumerating: 1,
+                scanning: 1,
+                converting: total ? done / total : 1,
+            });
+            updateJob(id, { progress: p });
+        },
     };
 }

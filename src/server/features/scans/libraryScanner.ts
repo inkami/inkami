@@ -172,14 +172,13 @@ async function countPages(chapter: ScannedChapter, libraryPath: string): Promise
         case ScannedChapterType.CBR:
             try {
                 const images = await extractImagesFromCbr(fullPath);
-                console.log(images?.length);
                 return images ? images.length : 0;
             } catch (error) {
                 logger.error(`Error reading CBR ${chapter.path}:`, error);
                 throw new Error(`Failed to extract images from ${chapter.path}`, { cause: error });
             }
 
-        // TODO: Implement CBR and PDF page counting
+        // TODO: Implement PDF page counting
 
         default:
             return 0;
