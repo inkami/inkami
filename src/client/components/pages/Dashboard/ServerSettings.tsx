@@ -17,6 +17,10 @@ const ServerSettingsSection = () => {
 
     const [concurrencyLimit, setConcurrencyLimit] = useState<number>(100);
     const [saveChapterCoversSeparately, setSaveChapterCoversSeparately] = useState<boolean>(false);
+    const [convertUnsupportedToCbz, setConvertUnsupportedToCbz] = useState<boolean>(true);
+    const [deleteOriginalAfterConversion, setDeleteOriginalAfterConversion] =
+        useState<boolean>(false);
+    const [renameZipToCbz, setRenameZipToCbz] = useState<boolean>(false);
 
     useEffect(() => {
         if (settings?.concurrencyLimit != null) {
@@ -24,6 +28,15 @@ const ServerSettingsSection = () => {
         }
         if (settings?.saveChapterCoversSeparately != null) {
             setSaveChapterCoversSeparately(settings.saveChapterCoversSeparately);
+        }
+        if (settings?.convertUnsupportedToCbz != null) {
+            setConvertUnsupportedToCbz(settings.convertUnsupportedToCbz);
+        }
+        if (settings?.deleteOriginalAfterConversion != null) {
+            setDeleteOriginalAfterConversion(settings.deleteOriginalAfterConversion);
+        }
+        if (settings?.renameZipToCbz != null) {
+            setRenameZipToCbz(settings.renameZipToCbz);
         }
     }, [settings]);
 
@@ -61,6 +74,10 @@ const ServerSettingsSection = () => {
 
     const saveAll = async () => {
         await saveSetting('concurrencyLimit', concurrencyLimit);
+        await saveSetting('saveChapterCoversSeparately', saveChapterCoversSeparately);
+        await saveSetting('convertUnsupportedToCbz', convertUnsupportedToCbz);
+        await saveSetting('deleteOriginalAfterConversion', deleteOriginalAfterConversion);
+        await saveSetting('renameZipToCbz', renameZipToCbz);
     };
 
     if (isLoadingSettings) {
@@ -132,6 +149,70 @@ const ServerSettingsSection = () => {
                     </select>
                     <p className="mt-1 text-xs text-muted-foreground">
                         {t('dashboard:save_chapter_covers_separately_description')}
+                    </p>
+                </div>
+
+                <div className="card bg-secondary/70 py-4 px-3 gap-1.5">
+                    <label htmlFor="convertUnsupportedToCbz">
+                        {t('dashboard:convert_unsupported_to_cbz')}
+                    </label>
+                    <select
+                        id="convertUnsupportedToCbz"
+                        className="select w-full"
+                        value={convertUnsupportedToCbz ? 'true' : 'false'}
+                        onChange={(e) => {
+                            const val = e.target.value === 'true';
+                            setConvertUnsupportedToCbz(val);
+                            saveSetting('convertUnsupportedToCbz', val);
+                        }}
+                    >
+                        <option value="true">{t('common:yes')}</option>
+                        <option value="false">{t('common:no')}</option>
+                    </select>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {t('dashboard:convert_unsupported_to_cbz_description')}
+                    </p>
+                </div>
+
+                <div className="card bg-secondary/70 py-4 px-3 gap-1.5">
+                    <label htmlFor="deleteOriginalAfterConversion">
+                        {t('dashboard:delete_original_after_conversion')}
+                    </label>
+                    <select
+                        id="deleteOriginalAfterConversion"
+                        className="select w-full"
+                        value={deleteOriginalAfterConversion ? 'true' : 'false'}
+                        onChange={(e) => {
+                            const val = e.target.value === 'true';
+                            setDeleteOriginalAfterConversion(val);
+                            saveSetting('deleteOriginalAfterConversion', val);
+                        }}
+                    >
+                        <option value="true">{t('common:yes')}</option>
+                        <option value="false">{t('common:no')}</option>
+                    </select>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {t('dashboard:delete_original_after_conversion_description')}
+                    </p>
+                </div>
+
+                <div className="card bg-secondary/70 py-4 px-3 gap-1.5">
+                    <label htmlFor="renameZipToCbz">{t('dashboard:rename_zip_to_cbz')}</label>
+                    <select
+                        id="renameZipToCbz"
+                        className="select w-full"
+                        value={renameZipToCbz ? 'true' : 'false'}
+                        onChange={(e) => {
+                            const val = e.target.value === 'true';
+                            setRenameZipToCbz(val);
+                            saveSetting('renameZipToCbz', val);
+                        }}
+                    >
+                        <option value="true">{t('common:yes')}</option>
+                        <option value="false">{t('common:no')}</option>
+                    </select>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                        {t('dashboard:rename_zip_to_cbz_description')}
                     </p>
                 </div>
             </div>
