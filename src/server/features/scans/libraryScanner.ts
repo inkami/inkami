@@ -69,7 +69,9 @@ export async function scanManga(
     libraryPath: string,
     concurrencyLimit: number
 ): Promise<ScannedManga | null> {
-    const entries = await fs.readdir(mangaPath, { withFileTypes: true });
+    let entries = await fs.readdir(mangaPath, { withFileTypes: true });
+
+    entries = entries.filter((e) => !e.name.startsWith('.'));
 
     const coverPath = findCover(entries, mangaName);
     const chapters = await scanChapters(entries, mangaName, libraryPath, concurrencyLimit);
@@ -105,6 +107,7 @@ async function scanChapters(
         const limit = plimit(concurrencyLimit);
 
         const chapters: ScannedChapter[] = entries
+            .filter((e) => !e.name.startsWith('.'))
             .filter(
                 (e) => (e.isFile() && /\.(cbz|cbr|zip|rar|pdf)$/i.test(e.name)) || e.isDirectory()
             )
