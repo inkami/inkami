@@ -99,6 +99,7 @@ router.post('/fullscan', async (req, res) => {
                 );
 
                 if (serverSettings.convertUnsupportedToCbz) {
+                    // TODO: Implement conversion
                     throw new Error('Unsupported format conversion not implemented yet.');
                 } else {
                     // Filter out Unsupported chapters (if conversion is disabled)

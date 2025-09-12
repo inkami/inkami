@@ -11,6 +11,7 @@ import {
     ScannedLibrary,
     ScannedManga,
 } from '../../../common/interfaces/Scans.js';
+import { extractImagesFromCbr } from '../cbrFileExtractor.js';
 
 /**
  * Scans the entire manga library directory for mangas and their chapters.
@@ -166,6 +167,16 @@ async function countPages(chapter: ScannedChapter, libraryPath: string): Promise
                 throw new Error(`Failed to read folder ${chapter.path}`, {
                     cause: error,
                 });
+            }
+
+        case ScannedChapterType.CBR:
+            try {
+                const images = await extractImagesFromCbr(fullPath);
+                console.log(images?.length);
+                return images ? images.length : 0;
+            } catch (error) {
+                logger.error(`Error reading CBR ${chapter.path}:`, error);
+                throw new Error(`Failed to extract images from ${chapter.path}`, { cause: error });
             }
 
         // TODO: Implement CBR and PDF page counting
