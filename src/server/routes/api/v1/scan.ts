@@ -107,7 +107,7 @@ router.post('/fullscan', async (req, res) => {
                         manga.chapters = manga.chapters.filter(
                             (ch) =>
                                 ch.type === ScannedChapterType.CBZ ||
-                                ch.type === ScannedChapterType.CBR
+                                ch.type === ScannedChapterType.Folder
                         );
                     }
                     scannedLibrary.mangas = scannedLibrary.mangas.filter(
