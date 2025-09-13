@@ -16,6 +16,7 @@ export type ActivityType =
     | 'MetaDataDeleted'
     | 'UserCreated'
     | 'UserUpdated'
+    | 'UserOpdsPasswordReset'
     | 'UserDeleted'
     | 'DeletedFirstPage'
     | 'UserPasswordChanged';
@@ -34,6 +35,7 @@ export const ActivityTypes: ActivityType[] = [
     'MetaDataDeleted',
     'UserCreated',
     'UserUpdated',
+    'UserOpdsPasswordReset',
     'UserDeleted',
     'DeletedFirstPage',
     'UserPasswordChanged',

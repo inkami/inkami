@@ -106,5 +106,7 @@
     "rename_zip_to_cbz": "Rename ZIP Files to CBZ",
     "rename_zip_to_cbz_description": "If enabled, ZIP files will be renamed to CBZ files during the scanning process.",
     "delete_original_after_conversion": "Delete Original After Conversion",
-    "delete_original_after_conversion_description": "If enabled, the original files will be deleted after conversion to CBZ format."
+    "delete_original_after_conversion_description": "If enabled, the original files will be deleted after conversion to CBZ format.",
+    "reset_opds_password": "Reset OPDS Password",
+    "reset_opds_password_confirmation": "Are you sure you want to reset the OPDS password? This will generate a new random password."
 }

@@ -6,7 +6,7 @@ import { ContentRatings } from '../../../../common/interfaces/MangaAttributes.js
 import logger from '../../../util/logging/logger.js';
 import { requireRole } from '../../../middleware/requireRole.js';
 import bcrypt from 'bcrypt';
-import { generateOpdsPassword } from './auth.js';
+import { generateOpdsPassword } from '../../../util/opdsPassword.js';
 import { db } from '../../../db/initDatabase.js';
 import { createActivity } from '../../../features/activities.js';
 import cache from '../../../util/cache.js';
@@ -88,6 +88,63 @@ userRouter.get('/me/opds-password', authenticate(), async (req: Request, res: Re
         return res.json({ opds_password: userData.getDataValue('opds_password') });
     } catch (err) {
         logger.error('Error fetching OPDS password:', err);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+/**
+ * @openapi
+ * /users/me/opds-password/reset:
+ *   post:
+ *     summary: Reset current user's OPDS password
+ *     description: Generate and set a new OPDS password for the currently authenticated user.
+ *     tags: [Users]
+ *     responses:
+ *       200:
+ *         description: Successful response
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 opds_password:
+ *                   type: string
+ *                   example: 'new-example-opds-password'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+userRouter.post('/me/opds-password/reset', authenticate(), async (req: Request, res: Response) => {
+    try {
+        const user = (req as any).user;
+
+        if (!user) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        const newOpdsPassword = generateOpdsPassword();
+        const [updatedCount] = await db.Users.update(
+            { opds_password: newOpdsPassword },
+            { where: { id: user.id } }
+        );
+
+        if (updatedCount === 0) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        createActivity({
+            level: 'info',
+            name: `User "${user.username}" reset their OPDS password`,
+            type: 'UserOpdsPasswordReset',
+            userId: user.id,
+        });
+
+        return res.json({ opds_password: newOpdsPassword });
+    } catch (err) {
+        logger.error('Error resetting OPDS password:', err);
         return res.status(500).json({ error: 'Internal server error' });
     }
 });

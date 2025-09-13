@@ -7,6 +7,7 @@ import crypto from 'crypto';
 import { db } from '../../../db/initDatabase.js';
 import { sequelize } from '../../../db/sequelize.js';
 import { createActivity } from '../../../features/activities.js';
+import { generateOpdsPassword } from '../../../util/opdsPassword.js';
 
 const authRouter = express.Router();
 
@@ -16,10 +17,6 @@ function makeOpaqueToken(bytes: number = 32) {
 
 function sha256(str: string) {
     return crypto.createHash('sha256').update(str).digest('hex');
-}
-
-export function generateOpdsPassword(): string {
-    return crypto.randomBytes(16).toString('hex');
 }
 
 const ACCESS_TTL_SECONDS = 10 * 60;
