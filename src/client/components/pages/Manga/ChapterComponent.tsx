@@ -151,7 +151,7 @@ const ChapterComponent: FC<{
                     >
                         <div className="bg-card flex flex-col gap-1 py-0">
                             <a
-                                href={`/api/chapters/${chapter.id}/download`}
+                                href={`/api/v1/chapters/${chapter.id}/download`}
                                 download
                                 className="btn bg-transparent justify-start text-foreground shadow-none hover:bg-secondary"
                             >
