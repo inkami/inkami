@@ -97,5 +97,16 @@
   "current_password": "Aktuelles Passwort",
   "new_password": "Neues Passwort",
   "confirm_new_password": "Neues Passwort bestätigen",
-  "change_password": "Passwort ändern"
+  "change_password": "Passwort ändern",
+  "max_content_rating_admin_tooltip": "Unabhängig von dieser Einstellung haben Administratoren Zugriff auf alle Inhalte.",
+  "save_chapter_covers_separately": "Kapitelcover separat speichern",
+  "save_chapter_covers_separately_description": "Wenn diese Option aktiviert ist, werden Kapitelcover als separate Dateien gespeichert, anstatt in die Kapitelarchive eingebettet zu werden. Das spart CPU-Zyklen beim Abrufen des Covers, verbraucht aber mehr Speicherplatz.",
+  "convert_unsupported_to_cbz": "Konvertiere nicht unterstützte Formate in CBZ",
+  "convert_unsupported_to_cbz_description": "Wenn aktiviert, werden nicht unterstützte Dateiformate während des Scanvorgangs in das CBZ-Format konvertiert.",
+  "rename_zip_to_cbz": "Benenne ZIP-Dateien in CBZ um",
+  "rename_zip_to_cbz_description": "Wenn aktiviert, werden ZIP-Dateien während des Scanvorgangs in CBZ-Dateien umbenannt.",
+  "delete_original_after_conversion": "Original nach der Konvertierung löschen",
+  "delete_original_after_conversion_description": "Wenn aktiviert, werden die Originaldateien nach der Konvertierung in das CBZ-Format gelöscht.",
+  "reset_opds_password": "OPDS-Passwort zurücksetzen",
+  "reset_opds_password_confirmation": "Möchten Sie das OPDS-Passwort wirklich zurücksetzen? Dadurch wird ein neues zufälliges Passwort generiert."
 }
