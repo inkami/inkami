@@ -8,8 +8,15 @@
   "page_alt": "Seite {{pagenum}}",
   "loading_chapter": "Lade Kapitel...",
   "reading_direction": "Leserichtung",
-  "rtl_long": "Links ← Rechts",
-  "ltr_long": "Links → Rechts",
+  "rtl_long": "L ← R",
+  "ltr_long": "L → R",
   "switch_to_rtl": "Wechsel zu Links ← Rechts",
-  "switch_to_ltr": "Wechsel zu Links → Rechts"
+  "switch_to_ltr": "Wechsel zu Links → Rechts",
+  "fullscreen": "Vollbild",
+  "keyboard_shortcuts": "Tastaturkürzel",
+  "toggle_menu": "Menü an/ausschalten",
+  "toggle_menu_esc": "Menü an/ausschalten (zweimal drücken, um Reader zu beenden)",
+  "previous_page": "Vorherige Seite",
+  "next_page": "Nächste Seite",
+  "next_chapter": "Nächstes Kapitel"
 }
