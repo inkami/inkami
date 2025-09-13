@@ -49,25 +49,13 @@ const StatsSection = () => {
     };
 
     const chapterTypeChartData = {
-        labels: ['CBZ', 'CBR', t('dashboard:folder')],
+        labels: ['CBZ', t('dashboard:folder')],
         datasets: [
             {
                 label: t('dashboard:num_of_chapters'),
-                data: [
-                    stats?.chaptersPerChapterType.cbz,
-                    stats?.chaptersPerChapterType.cbr,
-                    stats?.chaptersPerChapterType.folder,
-                ],
-                backgroundColor: [
-                    'rgba(59, 130, 246, 0.5)',
-                    'rgba(139, 92, 246, 0.5)',
-                    'rgba(107, 114, 128, 0.5)',
-                ],
-                borderColor: [
-                    'rgba(59, 130, 246, 1)',
-                    'rgba(139, 92, 246, 1)',
-                    'rgba(107, 114, 128, 1)',
-                ],
+                data: [stats?.chaptersPerChapterType.cbz, stats?.chaptersPerChapterType.folder],
+                backgroundColor: ['rgba(59, 130, 246, 0.5)', 'rgba(107, 114, 128, 0.5)'],
+                borderColor: ['rgba(59, 130, 246, 1)', 'rgba(107, 114, 128, 1)'],
                 borderWidth: 2,
             },
         ],
