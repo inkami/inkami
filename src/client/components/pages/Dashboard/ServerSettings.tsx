@@ -1,9 +1,10 @@
-import { OctagonAlert } from 'lucide-react';
+import { Check, OctagonAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApiQuery } from '../../../hooks/rq';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ServerSettings } from '../../../../server/features/settings';
+import NumInput from '../../common/NumInput';
 
 type SaveState = 'idle' | 'saving' | 'success' | 'error';
 
@@ -43,6 +44,9 @@ const ServerSettingsSection = () => {
     const [status, setStatus] = useState<Record<string, SaveState>>({
         concurrencyLimit: 'idle',
         saveChapterCoversSeparately: 'idle',
+        convertUnsupportedToCbz: 'idle',
+        deleteOriginalAfterConversion: 'idle',
+        renameZipToCbz: 'idle',
     });
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -72,14 +76,6 @@ const ServerSettingsSection = () => {
         }
     };
 
-    const saveAll = async () => {
-        await saveSetting('concurrencyLimit', concurrencyLimit);
-        await saveSetting('saveChapterCoversSeparately', saveChapterCoversSeparately);
-        await saveSetting('convertUnsupportedToCbz', convertUnsupportedToCbz);
-        await saveSetting('deleteOriginalAfterConversion', deleteOriginalAfterConversion);
-        await saveSetting('renameZipToCbz', renameZipToCbz);
-    };
-
     if (isLoadingSettings) {
         return (
             <section>
@@ -91,6 +87,22 @@ const ServerSettingsSection = () => {
             </section>
         );
     }
+
+    const FieldState = ({ k }: { k: string }) => {
+        const s = status[k];
+        if (s === 'saving')
+            return <span className="ml-2 text-xs text-muted-foreground">{t('common:saving')}</span>;
+        if (s === 'success')
+            return (
+                <span className="flex items-center gap-1 ml-2 text-xs text-emerald-600">
+                    <Check className="h-4 w-4" />
+                    {t('common:saved')}
+                </span>
+            );
+        if (s === 'error')
+            return <span className="ml-2 text-xs text-red-600">{t('common:error')}</span>;
+        return null;
+    };
 
     return (
         <section>
@@ -107,125 +119,151 @@ const ServerSettingsSection = () => {
                 </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="card bg-secondary/70 py-4 px-3 gap-1.5">
-                    <label htmlFor="concurrencyLimit">
-                        {t('dashboard:scan_concurrency_limit')}
+            <div className="flex flex-col gap-3">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <label htmlFor="concurrencyLimit" className="cursor-pointer">
+                        <div className="flex items-center gap-2">
+                            <span className="font-semibold">
+                                {t('dashboard:scan_concurrency_limit')}
+                            </span>
+                            <FieldState k="concurrencyLimit" />
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t('dashboard:scan_concurrency_limit_description')}
+                        </p>
                     </label>
-                    <input
+
+                    <NumInput
                         id="concurrencyLimit"
-                        type="number"
+                        value={concurrencyLimit}
+                        onChange={(v) => {
+                            setConcurrencyLimit(v);
+                            if (!Number.isNaN(v) && v >= 1) {
+                                saveSetting('concurrencyLimit', v);
+                            }
+                        }}
                         min={1}
                         step={1}
-                        className="input"
-                        value={Number.isNaN(concurrencyLimit) ? '' : concurrencyLimit}
-                        onChange={(e) => {
-                            const val = e.target.value;
-                            setConcurrencyLimit(val === '' ? NaN : Number(val));
+                        onBlur={() => {
+                            if (!Number.isNaN(concurrencyLimit) && concurrencyLimit >= 1) {
+                                saveSetting('concurrencyLimit', concurrencyLimit);
+                            }
                         }}
-                        placeholder="100"
                     />
-                    <p className="mt-1 text-xs text-muted-foreground">
-                        {t('dashboard:scan_concurrency_limit_description')}
-                    </p>
                 </div>
 
-                <div className="card bg-secondary/70 py-4 px-3 gap-1.5">
-                    <label htmlFor="saveChapterCoversSeparately">
-                        {t('dashboard:save_chapter_covers_separately')}
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <label htmlFor="saveChapterCoversSeparately" className="cursor-pointer">
+                        <div className="flex items-center gap-2">
+                            <span className="font-semibold">
+                                {t('dashboard:save_chapter_covers_separately')}
+                            </span>
+                            <FieldState k="saveChapterCoversSeparately" />
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t('dashboard:save_chapter_covers_separately_description')}
+                        </p>
                     </label>
-                    <select
+
+                    <input
                         id="saveChapterCoversSeparately"
-                        className="select w-full"
-                        value={saveChapterCoversSeparately ? 'true' : 'false'}
+                        role="switch"
+                        type="checkbox"
+                        className="input hover:cursor-pointer"
+                        checked={saveChapterCoversSeparately}
                         onChange={(e) => {
-                            const val = e.target.value === 'true';
+                            const val = e.target.checked;
                             setSaveChapterCoversSeparately(val);
                             saveSetting('saveChapterCoversSeparately', val);
                         }}
-                    >
-                        <option value="true">{t('common:yes')}</option>
-                        <option value="false">{t('common:no')}</option>
-                    </select>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                        {t('dashboard:save_chapter_covers_separately_description')}
-                    </p>
+                        aria-label={t('dashboard:save_chapter_covers_separately')}
+                    />
                 </div>
 
-                <div className="card bg-secondary/70 py-4 px-3 gap-1.5">
-                    <label htmlFor="convertUnsupportedToCbz">
-                        {t('dashboard:convert_unsupported_to_cbz')}
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <label htmlFor="convertUnsupportedToCbz" className="cursor-pointer">
+                        <div className="flex items-center gap-2">
+                            <span className="font-semibold">
+                                {t('dashboard:convert_unsupported_to_cbz')}
+                            </span>
+                            <FieldState k="convertUnsupportedToCbz" />
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t('dashboard:convert_unsupported_to_cbz_description')}
+                        </p>
                     </label>
-                    <select
+
+                    <input
                         id="convertUnsupportedToCbz"
-                        className="select w-full"
-                        value={convertUnsupportedToCbz ? 'true' : 'false'}
+                        role="switch"
+                        type="checkbox"
+                        className="input hover:cursor-pointer"
+                        checked={convertUnsupportedToCbz}
                         onChange={(e) => {
-                            const val = e.target.value === 'true';
+                            const val = e.target.checked;
                             setConvertUnsupportedToCbz(val);
                             saveSetting('convertUnsupportedToCbz', val);
                         }}
-                    >
-                        <option value="true">{t('common:yes')}</option>
-                        <option value="false">{t('common:no')}</option>
-                    </select>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                        {t('dashboard:convert_unsupported_to_cbz_description')}
-                    </p>
+                        aria-label={t('dashboard:convert_unsupported_to_cbz')}
+                    />
                 </div>
 
-                <div className="card bg-secondary/70 py-4 px-3 gap-1.5">
-                    <label htmlFor="deleteOriginalAfterConversion">
-                        {t('dashboard:delete_original_after_conversion')}
+                {/* Delete original after conversion (switch row) */}
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <label htmlFor="deleteOriginalAfterConversion" className="cursor-pointer">
+                        <div className="flex items-center gap-2">
+                            <span className="font-semibold">
+                                {t('dashboard:delete_original_after_conversion')}
+                            </span>
+                            <FieldState k="deleteOriginalAfterConversion" />
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t('dashboard:delete_original_after_conversion_description')}
+                        </p>
                     </label>
-                    <select
+
+                    <input
                         id="deleteOriginalAfterConversion"
-                        className="select w-full"
-                        value={deleteOriginalAfterConversion ? 'true' : 'false'}
+                        role="switch"
+                        type="checkbox"
+                        className="input hover:cursor-pointer"
+                        checked={deleteOriginalAfterConversion}
                         onChange={(e) => {
-                            const val = e.target.value === 'true';
+                            const val = e.target.checked;
                             setDeleteOriginalAfterConversion(val);
                             saveSetting('deleteOriginalAfterConversion', val);
                         }}
-                    >
-                        <option value="true">{t('common:yes')}</option>
-                        <option value="false">{t('common:no')}</option>
-                    </select>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                        {t('dashboard:delete_original_after_conversion_description')}
-                    </p>
+                        aria-label={t('dashboard:delete_original_after_conversion')}
+                    />
                 </div>
 
-                <div className="card bg-secondary/70 py-4 px-3 gap-1.5">
-                    <label htmlFor="renameZipToCbz">{t('dashboard:rename_zip_to_cbz')}</label>
-                    <select
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <label htmlFor="renameZipToCbz" className="cursor-pointer">
+                        <div className="flex items-center gap-2">
+                            <span className="font-semibold">
+                                {t('dashboard:rename_zip_to_cbz')}
+                            </span>
+                            <FieldState k="renameZipToCbz" />
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t('dashboard:rename_zip_to_cbz_description')}
+                        </p>
+                    </label>
+
+                    <input
                         id="renameZipToCbz"
-                        className="select w-full"
-                        value={renameZipToCbz ? 'true' : 'false'}
+                        role="switch"
+                        type="checkbox"
+                        className="input hover:cursor-pointer"
+                        checked={renameZipToCbz}
                         onChange={(e) => {
-                            const val = e.target.value === 'true';
+                            const val = e.target.checked;
                             setRenameZipToCbz(val);
                             saveSetting('renameZipToCbz', val);
                         }}
-                    >
-                        <option value="true">{t('common:yes')}</option>
-                        <option value="false">{t('common:no')}</option>
-                    </select>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                        {t('dashboard:rename_zip_to_cbz_description')}
-                    </p>
+                        aria-label={t('dashboard:rename_zip_to_cbz')}
+                    />
                 </div>
-            </div>
-
-            {/* Save all */}
-            <div className="mt-3">
-                <button
-                    onClick={saveAll}
-                    className="btn"
-                    disabled={status.concurrencyLimit === 'saving'}
-                >
-                    {t('common:save')}
-                </button>
             </div>
         </section>
     );
