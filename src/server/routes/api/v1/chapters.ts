@@ -17,6 +17,7 @@ import { createActivity } from '../../../features/activities.js';
 import { DATA_PATH } from '../../../util/env.js';
 import { isImageName } from '../../../util/imageIdentifier.js';
 import { findCoverPath } from '../../../util/findCoverPath.js';
+import { getAllowedRatings } from '../../../util/allowedRatings.js';
 
 const router = express.Router();
 
@@ -126,6 +127,21 @@ router.get('/:chapterId/download', authenticate(), async (req: Request, res: Res
         const chapter = await db.Chapters.findByPk(chapterId);
         if (!chapter) {
             return res.status(404).json({ error: 'Chapter not found' });
+        }
+
+        const manga = await db.Mangas.findByPk(chapter.getDataValue('manga_id'));
+        if (!manga) {
+            return res.status(404).json({ error: 'Manga not found' });
+        }
+
+        const isAdmin = (req as any).user?.role === 'admin';
+        const maxContentRating = (req as any).user?.max_content_rating || 'safe';
+        const allowedRatings = getAllowedRatings(maxContentRating, isAdmin);
+
+        if (!allowedRatings.includes(manga.getDataValue('content_rating'))) {
+            return res
+                .status(403)
+                .json({ error: 'You do not have permission to access this chapter' });
         }
 
         const chapterName =
@@ -358,11 +374,30 @@ router.get(
             const pageIndex = parseInt(req.params.pageIndex, 10);
             const format = (req.query.format as string)?.toLowerCase() || null;
 
+            if (isNaN(pageIndex) || pageIndex < 0) {
+                return res.status(400).json({ error: 'Invalid page index' });
+            }
+
             const chapter = await db.Chapters.findByPk(chapterId, {
-                attributes: ['id', 'file_path', 'type'],
+                attributes: ['id', 'file_path', 'type', 'manga_id'],
             });
             if (!chapter) {
                 return res.status(404).json({ error: 'Chapter not found' });
+            }
+
+            const manga = await db.Mangas.findByPk(chapter.getDataValue('manga_id'));
+            if (!manga) {
+                return res.status(404).json({ error: 'Manga not found' });
+            }
+
+            const isAdmin = (req as any).user?.role === 'admin';
+            const maxContentRating = (req as any).user?.max_content_rating || 'safe';
+            const allowedRatings = getAllowedRatings(maxContentRating, isAdmin);
+
+            if (!allowedRatings.includes(manga.getDataValue('content_rating'))) {
+                return res
+                    .status(403)
+                    .json({ error: 'You do not have permission to access this chapter' });
             }
 
             if (pageIndex === 0) {
