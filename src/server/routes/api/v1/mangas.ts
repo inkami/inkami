@@ -1,6 +1,6 @@
 import express, { Request, Response } from 'express';
 import logger from '../../../util/logging/logger.js';
-import { col, fn, Op } from 'sequelize';
+import { col, fn, Op, Order } from 'sequelize';
 import { body, validationResult } from 'express-validator';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
@@ -11,6 +11,7 @@ import path from 'path';
 import { DATA_PATH } from '../../../util/env.js';
 import { findCoverPath } from '../../../util/findCoverPath.js';
 import fs from 'fs';
+import { SortableMangaAttributes } from '../../../../common/interfaces/MangaAttributes.js';
 
 const router = express.Router();
 
@@ -55,6 +56,27 @@ router.get('/', async (req, res) => {
             return res.json(mangas);
         }
 
+        const sortBy = req.query.sortBy || SortableMangaAttributes[0];
+        if (!SortableMangaAttributes.includes(sortBy as any)) {
+            return res.status(400).json({ error: 'Invalid sort parameter' });
+        }
+
+        const sortOrder = (req.query.sortOrder || 'ASC').toString().toUpperCase();
+        if (!['ASC', 'DESC'].includes(sortOrder as string)) {
+            return res.status(400).json({ error: 'Invalid sort order parameter' });
+        }
+
+        let order: Order;
+        if (sortBy === 'last_updated') {
+            order = [
+                [fn('COALESCE', col('Mangas.updated_at'), col('Mangas.created_at')), sortOrder],
+            ];
+        } else if (sortBy === 'title') {
+            order = [[fn('COALESCE', col('Mangas.display_title'), col('Mangas.title')), sortOrder]];
+        } else {
+            order = [[sortBy as string, sortOrder]];
+        }
+
         const allowedRatings = getAllowedRatings(
             (req as any).user.max_content_rating,
             (req as any).user.role === 'admin'
@@ -76,6 +98,7 @@ router.get('/', async (req, res) => {
                     { content_rating: null },
                 ],
             },
+            order,
             group: ['Mangas.id'],
         });
 

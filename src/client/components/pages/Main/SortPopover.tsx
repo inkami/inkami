@@ -60,10 +60,10 @@ const SortPopover: FC<SortPopoverProps> = ({ sortBy, setSortBy, sortOrder, setSo
                         <input
                             type="radio"
                             name="sortBy"
-                            value="lastUpdated"
+                            value="last_updated"
                             className="input"
-                            checked={sortBy === 'lastUpdated'}
-                            onChange={() => setSortBy('lastUpdated')}
+                            checked={sortBy === 'last_updated'}
+                            onChange={() => setSortBy('last_updated')}
                         />
                         {t('main:sort_last_updated')}
                     </label>

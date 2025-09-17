@@ -37,3 +37,18 @@ export interface MinimalMangaAttributes {
     id: string;
     title: string;
 }
+
+export const FilterableMangaAttributes = [
+    'author',
+    'artist',
+    'status',
+    'content_rating',
+    'language',
+    'nsfw',
+] as const;
+
+export type FilterableMangaAttribute = (typeof FilterableMangaAttributes)[number];
+
+export const SortableMangaAttributes = ['title', 'last_updated', 'chapterCount'] as const;
+
+export type SortableMangaAttribute = (typeof SortableMangaAttributes)[number];

@@ -16,8 +16,12 @@ import { useTranslation } from 'react-i18next';
 function Main() {
     const { t } = useTranslation(['main']);
 
+    const [status, setStatus] = useState('all');
+    const [sortBy, setSortBy] = useState('title');
+    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+
     const { data, isLoading, error } = useApiQuery<MangaWithChapterCount[]>(
-        ['mangas'],
+        ['mangas', { sortBy, sortOrder }],
         '/api/v1/mangas'
     );
 
@@ -27,38 +31,15 @@ function Main() {
         error: continueError,
     } = useApiQuery<ContinueReadingData[]>(['continueReading'], '/api/v1/reading/continueReading');
 
-    const [status, setStatus] = useState('all');
-    const [sortBy, setSortBy] = useState('title');
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
-
     const displayedMangas =
-        data
-            ?.filter((manga) => {
-                if (status === 'all') return true;
-                if (status === 'completed') return manga.status === 'completed';
-                if (status === 'ongoing') return manga.status === 'ongoing';
-                if (status === 'hiatus') return manga.status === 'hiatus';
-                if (status === 'cancelled') return manga.status === 'cancelled';
-                return false;
-            })
-            ?.sort((a, b) => {
-                if (sortBy === 'title') {
-                    return sortOrder === 'asc'
-                        ? a.title.localeCompare(b.title)
-                        : b.title.localeCompare(a.title);
-                } else if (sortBy === 'chapterCount') {
-                    return sortOrder === 'asc'
-                        ? a.chapterCount - b.chapterCount
-                        : b.chapterCount - a.chapterCount;
-                } else if (sortBy === 'lastUpdated') {
-                    const lastBUpdate: Date = new Date(b.updated_at ?? b.created_at ?? new Date(0));
-                    const lastAUpdate: Date = new Date(a.updated_at ?? a.created_at ?? new Date(0));
-                    return sortOrder === 'asc'
-                        ? lastAUpdate.getTime() - lastBUpdate.getTime()
-                        : lastBUpdate.getTime() - lastAUpdate.getTime();
-                }
-                return 0;
-            }) || [];
+        data?.filter((manga) => {
+            if (status === 'all') return true;
+            if (status === 'completed') return manga.status === 'completed';
+            if (status === 'ongoing') return manga.status === 'ongoing';
+            if (status === 'hiatus') return manga.status === 'hiatus';
+            if (status === 'cancelled') return manga.status === 'cancelled';
+            return false;
+        }) || [];
 
     return (
         <Page title="Inkami">
