@@ -6,6 +6,6 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [tailwindcss(), react()],
     server: {
-        allowedHosts: ['mbjan.local'],
+        allowedHosts: ['mbjan.local', 'mbjan-2.local'],
     },
 });

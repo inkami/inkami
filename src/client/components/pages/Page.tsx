@@ -1,5 +1,4 @@
 import React, { ReactNode, useEffect } from 'react';
-import { useTheme } from '../../hooks/useTheme';
 
 interface PageProps {
     title?: string;
@@ -11,8 +10,6 @@ const Page: React.FC<PageProps> = ({ title, children }) => {
         if (!title) return;
         document.title = title;
     }, [title]);
-
-    useTheme();
 
     return <>{children}</>;
 };

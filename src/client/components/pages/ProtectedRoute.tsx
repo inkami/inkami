@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router';
 import { apiFetch } from '../../auth/apiFetch';
 import { Loader2 } from 'lucide-react';
+import { useTheme } from '../../hooks/useTheme';
 
 const fetchMe = async () => {
     const data = await apiFetch<any>('/api/v1/users/me');
@@ -21,6 +22,8 @@ export default function ProtectedRoute({
     unauthorizedPage,
     requiredRole,
 }: ProtectedRouteProps) {
+    useTheme();
+
     const { data, isLoading, isError } = useQuery({
         queryKey: ['me'],
         queryFn: fetchMe,

@@ -12,6 +12,7 @@ import DashboardPage from './components/pages/Dashboard/DashboardPage';
 import NotFoundPage from './components/pages/404/404';
 import { useEffect } from 'react';
 import i18n from '../i18n';
+import UnProtectedRoute from './components/pages/UnprotectedRoute';
 
 const queryClient = new QueryClient();
 
@@ -37,8 +38,22 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
         <BrowserRouter>
             <Routes>
                 {/* Public routes */}
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/login" element={<LoginPage />} />
+                <Route
+                    path="/register"
+                    element={
+                        <UnProtectedRoute>
+                            <RegisterPage />
+                        </UnProtectedRoute>
+                    }
+                />
+                <Route
+                    path="/login"
+                    element={
+                        <UnProtectedRoute>
+                            <LoginPage />
+                        </UnProtectedRoute>
+                    }
+                />
 
                 {/* Protected routes */}
                 <Route
