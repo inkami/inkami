@@ -1,6 +1,6 @@
 import express, { Request, Response } from 'express';
 import logger from '../../../util/logging/logger.js';
-import { col, fn, Op, Order } from 'sequelize';
+import { col, fn, literal, Op, Order, where } from 'sequelize';
 import { body, validationResult } from 'express-validator';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
@@ -105,6 +105,105 @@ router.get('/', async (req, res) => {
         res.json(mangas);
     } catch (error) {
         logger.error('Error fetching mangas:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+/**
+ * @openapi
+ * /mangas/search:
+ *   get:
+ *     summary: Search mangas
+ *     description: Search for mangas based on a query string.
+ *     tags: [Mangas]
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         required: true
+ *         description: The search query string.
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Successful response
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/MangaWithChapterCount'
+ *       '400':
+ *         $ref: '#/components/responses/400'
+ *       '401':
+ *         $ref: '#/components/responses/401'
+ *       '500':
+ *         $ref: '#/components/responses/500'
+ */
+router.get('/search', async (req, res) => {
+    try {
+        const q = String(req.query.q || '').trim();
+        if (!q) return res.status(400).json({ error: 'Invalid or missing search query' });
+
+        const allowedRatings = getAllowedRatings(
+            (req as any).user.max_content_rating,
+            (req as any).user.role === 'admin'
+        );
+
+        // Escape % and _ for LIKE
+        const like = q.replace(/[%_]/g, (s) => '\\' + s);
+
+        const ilike = (colName: string) =>
+            where(fn('LOWER', col(colName)), { [Op.like]: `%${like.toLowerCase()}%` });
+
+        const scoreExpr = literal(`
+      (CASE WHEN LOWER("Mangas"."title") LIKE '%${like.toLowerCase()}%' THEN 5 ELSE 0 END) +
+      (CASE WHEN LOWER("Mangas"."display_title") LIKE '%${like.toLowerCase()}%' THEN 5 ELSE 0 END) +
+      (CASE WHEN LOWER("Mangas"."alt_title") LIKE '%${like.toLowerCase()}%' THEN 4 ELSE 0 END) +
+      (CASE WHEN LOWER("Mangas"."tags") LIKE '%${like.toLowerCase()}%' THEN 3 ELSE 0 END) +
+      (CASE WHEN LOWER("Mangas"."description") LIKE '%${like.toLowerCase()}%' THEN 1 ELSE 0 END) +
+      (CASE WHEN LOWER("Mangas"."artist") LIKE '%${like.toLowerCase()}%' THEN 2 ELSE 0 END) +
+      (CASE WHEN LOWER("Mangas"."author") LIKE '%${like.toLowerCase()}%' THEN 2 ELSE 0 END) +
+      (CASE WHEN LOWER("Chapters"."title") LIKE '%${like.toLowerCase()}%' THEN 1 ELSE 0 END)
+    `);
+
+        const mangas = await db.Mangas.findAll({
+            attributes: {
+                include: [
+                    [fn('COUNT', col('Chapters.id')), 'chapterCount'],
+                    [scoreExpr, 'score'],
+                ],
+            },
+            include: [{ model: db.Chapters, attributes: [], required: false }],
+            where: {
+                [Op.and]: [
+                    {
+                        [Op.or]: [
+                            ilike('Mangas.title'),
+                            ilike('Mangas.display_title'),
+                            ilike('Mangas.alt_title'),
+                            ilike('Mangas.tags'),
+                            ilike('Mangas.description'),
+                            ilike('Mangas.artist'),
+                            ilike('Mangas.author'),
+                            ilike('Chapters.title'),
+                        ],
+                    },
+                ],
+                [Op.or]: [
+                    { content_rating: { [Op.in]: allowedRatings } },
+                    { content_rating: null },
+                ],
+            },
+            group: ['Mangas.id'],
+            order: [
+                [literal('score'), 'DESC'],
+                [fn('COALESCE', col('Mangas.display_title'), col('Mangas.title')), 'ASC'],
+            ],
+        });
+
+        res.json(mangas);
+    } catch (err) {
+        logger.error('Error searching mangas:', err);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });
