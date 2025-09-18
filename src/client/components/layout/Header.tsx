@@ -1,12 +1,14 @@
 import { Link } from 'react-router';
 import { useCurrentUser } from '../../hooks/useCurrentUser';
 import ProfilePicture from '../common/ProfilePicture';
-import { LogIn } from 'lucide-react';
+import { House, LogIn, Search } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 // Show borders for debugging (I'm leaving this here so I don't have to readd the borders when I'm updating the header...)
 const SHOW_BORDERS = false;
 
 const Header = () => {
+    const { t } = useTranslation(['common']);
     const { data: user, isLoading, isError } = useCurrentUser();
 
     return (
@@ -32,14 +34,26 @@ const Header = () => {
                         <img src="/logo.svg" alt="Inkami Logo" className="h-8 md:h-12" />
                         Inkami
                     </Link>
-                    <nav className="space-x-3 flex items-center">
+                    <nav className="flex items-center">
+                        <Link to="/" className="btn-ghost">
+                            <House />
+                            <span className="hidden sm:inline">{t('common:home')}</span>
+                        </Link>
+                        <Link to="/search" className="btn-ghost">
+                            <Search />
+                            <span className="hidden sm:inline">{t('common:search')}</span>
+                        </Link>
                         {user && !isLoading && !isError ? (
-                            <Link to="/dashboard" className="flex items-center gap-3 text-base">
-                                {user.username || 'User'}
+                            <Link
+                                to="/dashboard"
+                                className="flex items-center gap-2 text-base btn-ghost"
+                            >
+                                <span className="hidden sm:inline">{user.username || 'User'}</span>
                                 <ProfilePicture
                                     profile_picture={user.profile_picture}
                                     username={user.username}
-                                    height={8}
+                                    height={6}
+                                    className="h-6 w-6"
                                 />
                             </Link>
                         ) : (

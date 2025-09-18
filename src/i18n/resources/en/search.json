@@ -1,0 +1,8 @@
+{
+    "results_for_title": "Results for \"{{query}}\"",
+    "default_title": "Search Manga",
+    "search_placeholder": "Search...",
+    "no_results": "No mangas found.",
+    "searching": "Searching...",
+    "error_loading": "Error loading search results."
+}

@@ -28,5 +28,7 @@
     "done": "Done",
     "revoke": "Revoke",
     "id": "ID",
-    "role": "Role"
+    "role": "Role",
+    "home": "Home",
+    "search": "Search"
 }

@@ -141,8 +141,17 @@ router.get('/', async (req, res) => {
  */
 router.get('/search', async (req, res) => {
     try {
-        const q = String(req.query.q || '').trim();
-        if (!q) return res.status(400).json({ error: 'Invalid or missing search query' });
+        const q = String(req.query.q || '').trim() || '';
+
+        const limit = req.query.limit ? parseInt(String(req.query.limit)) : 50;
+        if (isNaN(limit) || limit <= 0 || limit > 100) {
+            return res.status(400).json({ error: 'Invalid limit parameter' });
+        }
+
+        const offset = req.query.offset ? parseInt(String(req.query.offset)) : 0;
+        if (isNaN(offset) || offset < 0) {
+            return res.status(400).json({ error: 'Invalid offset parameter' });
+        }
 
         const allowedRatings = getAllowedRatings(
             (req as any).user.max_content_rating,
@@ -167,13 +176,14 @@ router.get('/search', async (req, res) => {
     `);
 
         const mangas = await db.Mangas.findAll({
+            subQuery: false,
             attributes: {
                 include: [
                     [fn('COUNT', col('Chapters.id')), 'chapterCount'],
                     [scoreExpr, 'score'],
                 ],
             },
-            include: [{ model: db.Chapters, attributes: [], required: false }],
+            include: [{ model: db.Chapters, attributes: [], required: false, duplicating: false }],
             where: {
                 [Op.and]: [
                     {
@@ -199,6 +209,8 @@ router.get('/search', async (req, res) => {
                 [literal('score'), 'DESC'],
                 [fn('COALESCE', col('Mangas.display_title'), col('Mangas.title')), 'ASC'],
             ],
+            limit,
+            offset,
         });
 
         res.json(mangas);

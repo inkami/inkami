@@ -6,12 +6,13 @@ import SortPopover from './SortPopover';
 import FilterPopover from './FilterPopover';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
-import { CircleQuestionMark, Glasses, Library } from 'lucide-react';
+import { CircleQuestionMark, Glasses, Library, Search } from 'lucide-react';
 import Page from '../Page';
 import { ContinueReadingData } from '../../../../common/interfaces/ContinueReadingData';
 import ContinueReadingSection from './ContinueReadingSection';
 import { useApiQuery } from '../../../hooks/rq';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 function Main() {
     const { t } = useTranslation(['main']);
@@ -77,6 +78,10 @@ function Main() {
                         </h2>
 
                         <div className="flex items-center gap-2">
+                            <Link className="btn-outline" to={'/search'}>
+                                <Search />
+                                {t('main:library_search_button')}
+                            </Link>
                             <FilterPopover filterBy={status} setFilterBy={setStatus} />
                             <SortPopover
                                 sortBy={sortBy}

@@ -13,6 +13,7 @@ import NotFoundPage from './components/pages/404/404';
 import { useEffect } from 'react';
 import i18n from '../i18n';
 import UnProtectedRoute from './components/pages/UnprotectedRoute';
+import SearchPage from './components/pages/Search/SearchPage';
 
 const queryClient = new QueryClient();
 
@@ -69,6 +70,14 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
                     element={
                         <ProtectedRoute>
                             <MangaPage />
+                        </ProtectedRoute>
+                    }
+                />
+                <Route
+                    path="/search"
+                    element={
+                        <ProtectedRoute>
+                            <SearchPage />
                         </ProtectedRoute>
                     }
                 />

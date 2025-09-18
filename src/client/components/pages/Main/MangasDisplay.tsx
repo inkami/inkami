@@ -24,30 +24,6 @@ const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
                                        border-2 border-transparent group-hover:border-border 
                                        transition-colors duration-100 bg-secondary"
                     >
-                        {/* {manga.cover ? (
-                            <>
-                                <img
-                                    src={`/api/v1/mangas/${manga.id}/cover`}
-                                    alt={t('main:manga_cover', {
-                                        manga: manga.display_title || manga.title,
-                                    })}
-                                    onError={(e) => {
-                                        console.error(
-                                            'Failed to load cover image for manga',
-                                            manga.id
-                                        );
-                                        e.currentTarget.src = '/noImage.svg';
-                                        e.currentTarget.alt = t('main:placeholder_cover_image');
-                                    }}
-                                    className="w-full h-full object-cover rounded-md 
-                                           transition-transform duration-300 ease-out group-hover:scale-105"
-                                    loading="lazy"
-                                />
-                                <div className="absolute inset-0 bg-accent animate-pulse rounded-md -z-10"></div>
-                            </>
-                        ) : (
-                            <NoImage />
-                        )} */}
                         <MangaCover
                             manga={manga}
                             className="transition-transform duration-300 ease-out group-hover:scale-105"
