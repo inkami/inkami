@@ -6,6 +6,15 @@ import * as yazl from 'yazl';
 
 const IMAGE_RE = /\.(jpe?g|png|webp|gif|avif)$/i;
 
+const METADATA_EXT_RE = /\.(xml|json)$/i;
+const METADATA_BASENAMES = new Set(['comicinfo.xml', 'metadata.xml', 'metadata.json', 'info.json']);
+
+function isMetadataFile(name: string): boolean {
+    const base = path.basename(name).toLowerCase();
+    if (METADATA_BASENAMES.has(base)) return true;
+    return METADATA_EXT_RE.test(base);
+}
+
 function toArrayBuffer(buf: Buffer): ArrayBuffer {
     return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
 }
@@ -16,7 +25,10 @@ function toArrayBuffer(buf: Buffer): ArrayBuffer {
 export async function convertRarLikeToCbz(
     inputPath: string,
     outputPath?: string,
-    { includeNonImages = false }: { includeNonImages?: boolean } = {}
+    {
+        includeNonImages = false,
+        includeMetadata = true,
+    }: { includeNonImages?: boolean; includeMetadata?: boolean } = {}
 ): Promise<string> {
     const ext = path.extname(inputPath).toLowerCase();
     if (ext !== '.cbr' && ext !== '.rar') {
@@ -37,7 +49,11 @@ export async function convertRarLikeToCbz(
     zip.outputStream.pipe(outStream);
 
     const { files } = extractor.extract({
-        files: (fh) => !fh.flags.directory && (includeNonImages || IMAGE_RE.test(fh.name)),
+        files: (fh) =>
+            !fh.flags.directory &&
+            (includeNonImages ||
+                IMAGE_RE.test(fh.name) ||
+                (includeMetadata && isMetadataFile(fh.name))),
     });
 
     for (const f of files as Iterable<{ fileHeader: { name: string }; extraction?: Uint8Array }>) {
