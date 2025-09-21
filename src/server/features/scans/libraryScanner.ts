@@ -26,7 +26,7 @@ export async function scanLibrary(
     reporter: ScanReporter
 ): Promise<ScannedLibrary> {
     const dirents = await fs.readdir(libraryPath, { withFileTypes: true });
-    const mangaDirs = dirents.filter((d) => d.isDirectory());
+    const mangaDirs = dirents.filter((d) => d.isDirectory()).filter((d) => !d.name.startsWith('.'));
     const totalManga = mangaDirs.length;
     reporter?.onEnumerated?.(totalManga);
 
