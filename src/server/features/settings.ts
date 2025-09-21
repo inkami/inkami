@@ -7,14 +7,18 @@ export interface ServerSettings {
     convertUnsupportedToCbz: boolean;
     deleteOriginalAfterConversion: boolean;
     renameZipToCbz: boolean;
+    skipImageValidationDuringScan?: boolean;
+    metadataFetchConcurrency?: number;
 }
 
 export const defaultSettings: ServerSettings = {
-    concurrencyLimit: 5,
+    concurrencyLimit: 12,
     saveChapterCoversSeparately: false,
     convertUnsupportedToCbz: false,
     deleteOriginalAfterConversion: false,
     renameZipToCbz: false,
+    skipImageValidationDuringScan: true,
+    metadataFetchConcurrency: 5,
 };
 
 export const fetchServerSettings = async (): Promise<ServerSettings> => {

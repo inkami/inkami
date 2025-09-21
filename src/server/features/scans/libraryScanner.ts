@@ -1,7 +1,7 @@
 import path from 'path';
 import fs from 'fs/promises';
 import logger from '../../util/logging/logger.js';
-import { extractImagesFromCbz } from '../cbzFileExtractor.js';
+import { countPagesInCbz, countPagesInCbr } from '../fastArchiveCounter.js';
 import { Dirent } from 'fs';
 import plimit from 'p-limit';
 import { ScanReporter } from '../../../common/interfaces/Jobs.js';
@@ -11,7 +11,7 @@ import {
     ScannedLibrary,
     ScannedManga,
 } from '../../../common/interfaces/Scans.js';
-import { extractImagesFromCbr } from '../cbrFileExtractor.js';
+import { IMAGE_RE } from '../../util/imageIdentifier.js';
 
 /**
  * Scans the entire manga library directory for mangas and their chapters.
@@ -91,8 +91,7 @@ export async function scanManga(
 
 function findCover(entries: Dirent[], mangaName: string): string | null {
     const coverEntry = entries.find(
-        (e) =>
-            e.isFile() && !e.name.startsWith('.') && /\.(jpg|jpeg|png|webp|gif|avif)$/i.test(e.name)
+        (e) => e.isFile() && !e.name.startsWith('.') && IMAGE_RE.test(e.name)
     );
     return coverEntry ? path.join(mangaName, coverEntry.name) : null;
 }
@@ -152,11 +151,11 @@ async function countPages(chapter: ScannedChapter, libraryPath: string): Promise
     switch (chapter.type) {
         case ScannedChapterType.CBZ:
             try {
-                const files = await extractImagesFromCbz(fullPath);
-                return files ? files.length : 0;
+                const count = await countPagesInCbz(fullPath);
+                return count;
             } catch (error) {
                 logger.error(`Error reading ${chapter.path}:`, error);
-                throw new Error(`Failed to extract images from ${chapter.path}`, {
+                throw new Error(`Failed to count pages in ${chapter.path}`, {
                     cause: error,
                 });
             }
@@ -164,7 +163,9 @@ async function countPages(chapter: ScannedChapter, libraryPath: string): Promise
         case ScannedChapterType.Folder:
             try {
                 const files = await fs.readdir(fullPath);
-                return files.length;
+                // Filter by image extensions without reading file contents
+                const imageFiles = files.filter((f) => IMAGE_RE.test(f));
+                return imageFiles.length;
             } catch (error) {
                 logger.error(`Error reading folder ${chapter.path}:`, error);
                 throw new Error(`Failed to read folder ${chapter.path}`, {
@@ -174,11 +175,11 @@ async function countPages(chapter: ScannedChapter, libraryPath: string): Promise
 
         case ScannedChapterType.CBR:
             try {
-                const images = await extractImagesFromCbr(fullPath);
-                return images ? images.length : 0;
+                const count = await countPagesInCbr(fullPath);
+                return count;
             } catch (error) {
                 logger.error(`Error reading CBR ${chapter.path}:`, error);
-                throw new Error(`Failed to extract images from ${chapter.path}`, { cause: error });
+                throw new Error(`Failed to count pages in ${chapter.path}`, { cause: error });
             }
 
         // TODO: Implement PDF page counting

@@ -4,6 +4,7 @@ import path from 'path';
 import os from 'os';
 import unzipper from 'unzipper';
 import archiver from 'archiver';
+import { IMAGE_RE } from '../util/imageIdentifier.js';
 
 export async function deleteFirstImage(
     chapterId: string,
@@ -74,7 +75,7 @@ async function deleteFirstCbzImage(chapterPath: string, chapterId: string) {
 
 async function deleteFirstFolderImage(chapterPath: string) {
     const files = await fs.promises.readdir(chapterPath);
-    const imageFiles = files.filter((file) => /\.(jpg|jpeg|png|webp|gif|avif)$/i.test(file));
+    const imageFiles = files.filter((file) => IMAGE_RE.test(file));
 
     if (imageFiles.length === 0) {
         throw new Error('No image files found in the chapter folder.');

@@ -3,8 +3,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import { createExtractorFromData } from 'node-unrar-js';
 import * as yazl from 'yazl';
-
-const IMAGE_RE = /\.(jpe?g|png|webp|gif|avif)$/i;
+import { IMAGE_RE } from '../util/imageIdentifier.js';
 
 const METADATA_EXT_RE = /\.(xml|json)$/i;
 const METADATA_BASENAMES = new Set(['comicinfo.xml', 'metadata.xml', 'metadata.json', 'info.json']);

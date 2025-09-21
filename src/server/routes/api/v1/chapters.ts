@@ -479,8 +479,9 @@ router.get(
             const isAdmin = (req as any).user?.role === 'admin';
             const maxContentRating = (req as any).user?.max_content_rating || 'safe';
             const allowedRatings = getAllowedRatings(maxContentRating, isAdmin);
+            const mangaRating = manga.getDataValue('content_rating') || 'safe';
 
-            if (!allowedRatings.includes(manga.getDataValue('content_rating'))) {
+            if (!allowedRatings.includes(mangaRating)) {
                 return res
                     .status(403)
                     .json({ error: 'You do not have permission to access this chapter' });

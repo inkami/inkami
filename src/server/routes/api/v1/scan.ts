@@ -132,7 +132,7 @@ router.post('/fullscan', async (req, res) => {
 
                 await saveScannedLibrary(
                     scannedLibrary,
-                    serverSettings.concurrencyLimit,
+                    serverSettings.metadataFetchConcurrency || serverSettings.concurrencyLimit,
                     serverSettings.saveChapterCoversSeparately,
                     reporter
                 );

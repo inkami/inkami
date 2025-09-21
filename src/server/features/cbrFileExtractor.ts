@@ -1,8 +1,7 @@
 import fs from 'node:fs/promises';
 import { createExtractorFromData } from 'node-unrar-js';
 import { fileTypeFromBuffer } from 'file-type';
-
-const IMAGE_RE = /\.(jpg|jpeg|png|webp|gif|avif)$/i;
+import { IMAGE_RE } from '../util/imageIdentifier.js';
 
 const toArrayBuffer = (buf: Buffer): ArrayBuffer =>
     buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;

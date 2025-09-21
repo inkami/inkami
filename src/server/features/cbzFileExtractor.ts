@@ -1,5 +1,6 @@
 import { fileTypeFromBuffer } from 'file-type';
 import unzipper from 'unzipper';
+import { IMAGE_RE } from '../util/imageIdentifier.js';
 
 /**
  * @param path The path to the CBZ file from which to extract images.
@@ -9,9 +10,7 @@ export async function extractImagesFromCbz(path: string): Promise<unzipper.File[
     const directory = await unzipper.Open.file(path);
 
     // First filter by extension to reduce I/O
-    const possibleImages = directory.files.filter((f) =>
-        /\.(jpg|jpeg|png|webp|gif|avif)$/i.test(f.path)
-    );
+    const possibleImages = directory.files.filter((f) => IMAGE_RE.test(f.path));
 
     if (possibleImages.length === 0) return null;
 
