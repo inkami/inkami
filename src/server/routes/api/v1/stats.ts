@@ -6,6 +6,7 @@ import { requireRole } from '../../../middleware/requireRole.js';
 import logger from '../../../util/logging/logger.js';
 import { sequelize } from '../../../db/sequelize.js';
 import { Transaction } from 'sequelize';
+import cache from '../../../util/cache.js';
 
 const statsRouter = express.Router();
 
@@ -71,6 +72,9 @@ statsRouter.use(requireRole('admin'));
  */
 statsRouter.get('/', async (req, res) => {
     try {
+        const cachedStats = cache.get<StatsAttributes>('stats');
+        if (cachedStats) return res.json(cachedStats);
+
         const stats = await sequelize.transaction(
             {
                 isolationLevel: Transaction.ISOLATION_LEVELS.REPEATABLE_READ,
@@ -86,7 +90,6 @@ statsRouter.get('/', async (req, res) => {
                     erotica,
                     pornographic,
                     cbz,
-                    cbr,
                     folder,
                 ] = await Promise.all([
                     db.Mangas.count({ transaction: t }),
@@ -97,7 +100,6 @@ statsRouter.get('/', async (req, res) => {
                     db.Mangas.count({ where: { content_rating: 'erotica' }, transaction: t }),
                     db.Mangas.count({ where: { content_rating: 'pornographic' }, transaction: t }),
                     db.Chapters.count({ where: { type: 'cbz' }, transaction: t }),
-                    db.Chapters.count({ where: { type: 'cbr' }, transaction: t }),
                     db.Chapters.count({ where: { type: 'folder' }, transaction: t }),
                 ]);
 
@@ -106,12 +108,14 @@ statsRouter.get('/', async (req, res) => {
                     totalChapters,
                     totalPages: totalPagesRaw ?? 0,
                     mangasPerContentRating: { safe, suggestive, erotica, pornographic },
-                    chaptersPerChapterType: { cbz, cbr, folder },
+                    chaptersPerChapterType: { cbz, folder },
                 };
 
                 return stats;
             }
         );
+
+        cache.set('stats', stats, 300); // 5min
 
         res.json(stats);
     } catch (error) {
