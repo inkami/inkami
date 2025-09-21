@@ -6,6 +6,8 @@ data.sqlite
 data.sqlite-journal
 openapi.json
 docker-commands.txt
+inkami-amd64.tar
+inkami-arm64.tar
 
 # Logs
 logs
