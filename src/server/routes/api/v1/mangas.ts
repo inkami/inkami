@@ -348,14 +348,20 @@ router.get('/:mangaId/cover', async (req, res) => {
             return res.status(404).json({ error: 'Cover not found' });
         }
 
-        res.sendFile(fullCoverPath, (err) => {
-            if (err) {
-                logger.error('Error sending cover file:', err);
-                if (!res.headersSent) {
-                    res.status(500).json({ error: 'Internal Server Error' });
+        res.sendFile(
+            fullCoverPath,
+            {
+                root: path.isAbsolute(fullCoverPath) ? undefined : '.',
+            },
+            (err) => {
+                if (err) {
+                    logger.error('Error sending cover file:', err);
+                    if (!res.headersSent) {
+                        res.status(500).json({ error: 'Internal Server Error' });
+                    }
                 }
             }
-        });
+        );
     } catch (error) {
         logger.error('Error fetching manga cover:', error);
         res.status(500).json({ error: 'Internal Server Error' });
