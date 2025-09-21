@@ -206,7 +206,7 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                 )}
             </div>
             <Modal isOpen={deleteModalOpen} onClose={closeDeleteModal}>
-                <div className="p-6">
+                <div>
                     <h2 className="text-2xl font-semibold mb-4">{t('manga:delete_manga')}</h2>
                     <p className="mb-4">{t('manga:delete_manga_description')}</p>
                     <div className="form-control mb-4">
