@@ -78,6 +78,40 @@ router.get('/:chapterId', authenticate(), async (req: Request, res: Response) =>
     }
 });
 
+/**
+ * @openapi
+ * /chapters/{chapterId}:
+ *   delete:
+ *     summary: Delete chapter by ID
+ *     description: Delete a specific chapter by its ID. Optionally, delete the associated files from disk.
+ *     tags: [Chapters]
+ *     parameters:
+ *       - in: path
+ *         name: chapterId
+ *         required: true
+ *         description: The ID of the chapter to delete
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: removeFiles
+ *         required: false
+ *         description: Whether to delete the chapter files from disk (default is false)
+ *         schema:
+ *           type: boolean
+ *     responses:
+ *       204:
+ *         description: Chapter deleted successfully
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 router.delete(
     '/:chapterId',
     authenticate(),
