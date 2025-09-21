@@ -78,6 +78,56 @@ router.get('/:chapterId', authenticate(), async (req: Request, res: Response) =>
     }
 });
 
+router.delete(
+    '/:chapterId',
+    authenticate(),
+    requireRole('admin'),
+    async (req: Request, res: Response) => {
+        try {
+            if (!req.params.chapterId) {
+                return res.status(400).json({ error: 'Chapter ID is required' });
+            }
+
+            const chapterId = parseInt(req.params.chapterId, 10);
+            if (isNaN(chapterId)) {
+                return res.status(400).json({ error: 'Invalid chapter ID' });
+            }
+
+            const chapter = await db.Chapters.findByPk(chapterId);
+            if (!chapter) {
+                return res.status(404).json({ error: 'Chapter not found' });
+            }
+
+            const removeFiles = req.query.removeFiles === 'true';
+            console.log('removeFiles', removeFiles);
+
+            const chapterPath = path.join(dataPath, chapter.getDataValue('file_path'));
+
+            if (removeFiles && fs.existsSync(chapterPath)) {
+                const chapterType: ChapterType = chapter.getDataValue('type');
+
+                if (chapterType === 'folder') fs.rmdirSync(chapterPath, { recursive: true });
+                else fs.unlinkSync(chapterPath);
+            }
+
+            await chapter.destroy();
+
+            createActivity({
+                level: 'warning',
+                name: `Deleted chapter ${chapterId}`,
+                overview: removeFiles ? 'Chapter and files deleted' : 'Chapter deleted, files kept',
+                type: 'DeletedChapter',
+                userId: (req as any).user.id,
+            });
+
+            res.status(204).send();
+        } catch (error) {
+            logger.error('Error deleting chapter:', error);
+            res.status(500).json({ error: 'Internal Server Error' });
+        }
+    }
+);
+
 /**
  * @openapi
  * /chapters/{chapterId}/download:

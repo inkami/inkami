@@ -19,6 +19,7 @@ export type ActivityType =
     | 'UserOpdsPasswordReset'
     | 'UserDeleted'
     | 'DeletedFirstPage'
+    | 'DeletedChapter'
     | 'UserPasswordChanged';
 export const ActivityTypes: ActivityType[] = [
     'ServerStart',
@@ -38,6 +39,7 @@ export const ActivityTypes: ActivityType[] = [
     'UserOpdsPasswordReset',
     'UserDeleted',
     'DeletedFirstPage',
+    'DeletedChapter',
     'UserPasswordChanged',
 ];
 

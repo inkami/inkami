@@ -1,7 +1,15 @@
 import { Link } from 'react-router';
 import Modal from '../../common/Modal';
 import Popover from '../../common/Popover';
-import { BookCheck, BookX, Download, EllipsisVertical, FileMinus2, Pen } from 'lucide-react';
+import {
+    BookCheck,
+    BookX,
+    Download,
+    EllipsisVertical,
+    FileMinus2,
+    Pen,
+    Trash2,
+} from 'lucide-react';
 import { ButtonHTMLAttributes, FC, forwardRef, useState } from 'react';
 import { ChapterAttributesWithProgress } from '../../../../common/interfaces/ChapterAttributes';
 import { useCurrentUser } from '../../../hooks/useCurrentUser';
@@ -37,6 +45,9 @@ const ChapterComponent: FC<{
 
     const [popoverOpen, setPopoverOpen] = useState(false);
     const [deleteFirstImageConfirmOpen, setDeleteFirstImageConfirmOpen] = useState(false);
+    const [deleteChapterConfirmOpen, setDeleteChapterConfirmOpen] = useState(false);
+    const [deleteLocalFilesWhenDeletingChapter, setDeleteLocalFilesWhenDeletingChapter] =
+        useState(false);
 
     const queryClient = useQueryClient();
 
@@ -81,16 +92,52 @@ const ChapterComponent: FC<{
             if (!response.ok) {
                 throw new Error('Failed to delete first image');
             }
-            return response.json();
+            return;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({
                 queryKey: ['mangaChapters', mangaId],
+                exact: false,
             });
         },
         onError: (err) => {
             console.error('Failed to delete first image:', err);
             alert('Failed to delete first image');
+        },
+    });
+
+    const deleteChapter = useMutation({
+        mutationFn: async ({
+            chapterId,
+            removeFiles,
+        }: {
+            chapterId: string;
+            removeFiles: boolean;
+        }) => {
+            const response = await fetch(
+                `/api/v1/chapters/${chapterId}?removeFiles=${removeFiles}`,
+                {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                }
+            );
+            if (!response.ok) {
+                throw new Error('Failed to delete chapter');
+            }
+            return;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({
+                queryKey: ['mangaChapters', mangaId],
+                exact: false,
+            });
+        },
+        onError: (err) => {
+            console.error('Failed to delete chapter:', err);
+            alert('Failed to delete chapter');
         },
     });
 
@@ -189,6 +236,15 @@ const ChapterComponent: FC<{
                                     >
                                         <Pen /> {t('manga:edit_metadata')}
                                     </button>
+                                    <button
+                                        className="btn bg-transparent justify-start text-foreground shadow-none -mt-1 hover:bg-secondary"
+                                        onClick={() => {
+                                            setDeleteChapterConfirmOpen(true);
+                                            setPopoverOpen(false);
+                                        }}
+                                    >
+                                        <Trash2 /> {t('manga:delete_chapter')}
+                                    </button>
                                 </>
                             )}
                         </div>
@@ -228,6 +284,52 @@ const ChapterComponent: FC<{
                             onClick={() => {
                                 deleteFirstImage.mutate(chapter.id.toString());
                                 setDeleteFirstImageConfirmOpen(false);
+                            }}
+                        >
+                            {t('common:confirm_delete')}
+                        </button>
+                    </div>
+                </Modal>
+            )}
+            {deleteChapterConfirmOpen && (
+                <Modal
+                    isOpen={deleteChapterConfirmOpen}
+                    onClose={() => setDeleteChapterConfirmOpen(false)}
+                >
+                    <h2 className="text-xl font-semibold">{t('manga:delete_chapter')}</h2>
+                    <p>{t('manga:confirm_delete_chapter_description')}</p>
+                    <label className="inline-flex items-center">
+                        <input
+                            type="checkbox"
+                            className="input"
+                            checked={deleteLocalFilesWhenDeletingChapter}
+                            onChange={(e) => {
+                                setDeleteLocalFilesWhenDeletingChapter(e.target.checked);
+                            }}
+                        />
+                        <span className="ml-2">
+                            {t('manga:delete_local_files_when_deleting_chapter')}
+                        </span>
+                    </label>
+                    <div className="flex justify-end gap-2">
+                        <button
+                            className="btn bg-secondary"
+                            onClick={() => {
+                                setDeleteChapterConfirmOpen(false);
+                                setDeleteLocalFilesWhenDeletingChapter(false);
+                            }}
+                        >
+                            {t('common:cancel')}
+                        </button>
+                        <button
+                            className="btn-destructive"
+                            onClick={() => {
+                                deleteChapter.mutate({
+                                    chapterId: chapter.id.toString(),
+                                    removeFiles: deleteLocalFilesWhenDeletingChapter,
+                                });
+                                setDeleteChapterConfirmOpen(false);
+                                setDeleteLocalFilesWhenDeletingChapter(false);
                             }}
                         >
                             {t('common:confirm_delete')}
