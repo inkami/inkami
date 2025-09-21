@@ -348,7 +348,7 @@ router.get('/:mangaId/cover', async (req, res) => {
             return res.status(404).json({ error: 'Cover not found' });
         }
 
-        res.sendFile(fullCoverPath, { root: '.' }, (err) => {
+        res.sendFile(fullCoverPath, (err) => {
             if (err) {
                 logger.error('Error sending cover file:', err);
                 if (!res.headersSent) {
