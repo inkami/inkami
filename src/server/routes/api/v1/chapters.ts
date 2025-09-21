@@ -99,9 +99,9 @@ router.delete(
             }
 
             const removeFiles = req.query.removeFiles === 'true';
-            console.log('removeFiles', removeFiles);
-
             const chapterPath = path.join(dataPath, chapter.getDataValue('file_path'));
+
+            await chapter.destroy();
 
             if (removeFiles && fs.existsSync(chapterPath)) {
                 const chapterType: ChapterType = chapter.getDataValue('type');
@@ -110,7 +110,9 @@ router.delete(
                 else fs.unlinkSync(chapterPath);
             }
 
-            await chapter.destroy();
+            logger.info(
+                `Chapter ${chapterId} deleted by user ${(req as any).user.username} (${(req as any).user.id}). Files removed: ${removeFiles}`
+            );
 
             createActivity({
                 level: 'warning',

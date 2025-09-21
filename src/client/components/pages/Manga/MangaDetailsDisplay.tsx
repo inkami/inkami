@@ -1,4 +1,4 @@
-import { FC, JSX, memo } from 'react';
+import { FC, JSX, memo, useState } from 'react';
 import {
     ContentRating,
     MangaWithChapterCount,
@@ -14,13 +14,16 @@ import {
     Pen,
     Play,
     Smile,
+    Trash2,
     TriangleAlert,
 } from 'lucide-react';
 import { ReadingStateAttributes } from '../../../../common/interfaces/ReadingStateAttributes';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useCurrentUser } from '../../../hooks/useCurrentUser';
 import { useTranslation } from 'react-i18next';
 import MangaCover from '../../common/MangaCover';
+import Modal from '../../common/Modal';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 export interface EnhancedReadingState extends ReadingStateAttributes {
     current_page: number;
@@ -37,8 +40,42 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
     showEditMetadataModal,
     readingState,
 }) => {
+    const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const { t } = useTranslation(['common', 'manga']);
     const { data: user } = useCurrentUser();
+
+    const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+    const showDeleteModal = () => setDeleteModalOpen(true);
+    const closeDeleteModal = () => setDeleteModalOpen(false);
+    const [deleteFiles, setDeleteFiles] = useState(false);
+
+    const deleteManga = useMutation({
+        mutationFn: async ({ mangaId, removeFiles }: { mangaId: string; removeFiles: boolean }) => {
+            const response = await fetch(`/api/v1/mangas/${mangaId}?removeFiles=${removeFiles}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+            });
+            if (!response.ok) {
+                throw new Error('Failed to delete manga');
+            }
+            return;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({
+                queryKey: ['manga', manga.id],
+            });
+            queryClient.invalidateQueries({ queryKey: ['mangas'], exact: false });
+            navigate('/');
+        },
+        onError: (err) => {
+            console.error('Failed to delete manga:', err);
+            alert('Failed to delete manga');
+        },
+    });
 
     const warningTags = ['suggestive'];
     const alertTags = [
@@ -161,9 +198,56 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                             <Pen />
                             {t('manga:edit_metadata')}
                         </button>
+                        <button className="btn btn-secondary" onClick={showDeleteModal}>
+                            <Trash2 />
+                            {t('manga:delete_manga')}
+                        </button>
                     </>
                 )}
             </div>
+            <Modal isOpen={deleteModalOpen} onClose={closeDeleteModal}>
+                <div className="p-6">
+                    <h2 className="text-2xl font-semibold mb-4">{t('manga:delete_manga')}</h2>
+                    <p className="mb-4">{t('manga:delete_manga_description')}</p>
+                    <div className="form-control mb-4">
+                        <label className="cursor-pointer label">
+                            <input
+                                type="checkbox"
+                                className="input"
+                                checked={deleteFiles}
+                                onChange={(e) => setDeleteFiles(e.target.checked)}
+                            />
+                            <span className="label-text">
+                                {t('manga:delete_local_files_when_deleting_manga')}
+                            </span>
+                        </label>
+                    </div>
+                    <div className="flex justify-end gap-3">
+                        <button
+                            className="btn btn-secondary"
+                            onClick={() => {
+                                closeDeleteModal();
+                                setDeleteFiles(false);
+                            }}
+                        >
+                            {t('common:cancel')}
+                        </button>
+                        <button
+                            className="btn btn-destructive"
+                            onClick={() => {
+                                deleteManga.mutate({
+                                    mangaId: manga.id.toString(),
+                                    removeFiles: deleteFiles,
+                                });
+                                closeDeleteModal();
+                                setDeleteFiles(false);
+                            }}
+                        >
+                            {t('common:confirm_delete')}
+                        </button>
+                    </div>
+                </div>
+            </Modal>
         </div>
     );
 };

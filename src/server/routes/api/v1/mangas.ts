@@ -536,8 +536,15 @@ router.delete('/:mangaId', requireRole('admin'), async (req, res) => {
         if (!manga) return res.status(404).json({ error: 'Manga not found' });
         const mangaTitle = manga.getDataValue('title');
 
+        const removeFiles = req.query.removeFiles === 'true';
+        const mangaPath = path.join(DATA_PATH, manga.getDataValue('title'));
+
         await db.Chapters.destroy({ where: { manga_id: mangaId } });
         await db.Mangas.destroy({ where: { id: mangaId } });
+
+        if (removeFiles && fs.existsSync(mangaPath)) {
+            fs.rmdirSync(mangaPath, { recursive: true });
+        }
 
         logger.info(
             `${(req as any).user.username} (${
