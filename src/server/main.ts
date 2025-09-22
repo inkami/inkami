@@ -17,6 +17,7 @@ import i18next from 'i18next';
 import ICU from 'i18next-icu';
 import FsBackend from 'i18next-fs-backend';
 import Negotiator from 'negotiator';
+import cors from 'cors';
 
 (async () => {
     await initDatabase();
@@ -25,6 +26,7 @@ import Negotiator from 'negotiator';
     const app = express();
 
     app.use(cookieParser());
+    app.use(cors());
     app.use(express.json());
     app.use(express.urlencoded({ extended: true }));
 

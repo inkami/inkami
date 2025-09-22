@@ -10,6 +10,11 @@ import { generateOpdsPassword } from '../../../util/opdsPassword.js';
 import { db } from '../../../db/initDatabase.js';
 import { createActivity } from '../../../features/activities.js';
 import cache from '../../../util/cache.js';
+import path from 'path';
+import { CONFIG_PATH } from '../../../util/env.js';
+import multer from 'multer';
+import fs from 'fs/promises';
+import sharp from 'sharp';
 
 const userRouter = express.Router();
 
@@ -247,6 +252,52 @@ userRouter.get('/:id', authenticate(), async (req: Request, res: Response) => {
 
 /**
  * @openapi
+ * /users/{id}/profile-picture:
+ *   get:
+ *     summary: Get user's profile picture
+ *     description: Retrieve the profile picture of a user by their ID.
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The ID of the user whose profile picture to retrieve.
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Successful response with the profile picture
+ *         content:
+ *           image/jpeg:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+userRouter.get('/:id/profile-picture', async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+
+        const ppPath = path.join(CONFIG_PATH, 'users', id, 'profile_picture.png');
+
+        res.sendFile(ppPath, {
+            root: path.isAbsolute(ppPath) ? undefined : '.',
+        });
+    } catch (err) {
+        logger.error('Error fetching profile picture:', err);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+/**
+ * @openapi
  * /users:
  *   post:
  *     summary: Create a new user
@@ -376,6 +427,132 @@ userRouter.post(
             return res.status(201).json(sanitizedUser);
         } catch (error) {
             logger.error('Error creating user:', error);
+            return res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+);
+
+if (!(await fs.stat(path.join(CONFIG_PATH, 'temp')).catch(() => false))) {
+    await fs.mkdir(path.join(CONFIG_PATH, 'temp'), { recursive: true });
+}
+
+const storage = multer.diskStorage({
+    destination: (_, __, cb) => cb(null, path.join(CONFIG_PATH, 'temp')),
+    filename: (_, file, cb) => {
+        const ext = path.extname(file.originalname);
+        const base = path.basename(file.originalname, ext).replace(/\s+/g, '-');
+        cb(null, `${base}-${Date.now()}${ext}`);
+    },
+});
+
+const upload = multer({
+    storage,
+    fileFilter: (_, file, cb) => {
+        const ok =
+            /^(image\/jpeg|image\/png|image\/webp|image\/gif|image\/bmp|image\/svg\+xml)$/.test(
+                file.mimetype
+            );
+        if (!ok) return cb(null, false);
+        cb(null, true);
+    },
+    limits: {
+        fileSize: 5 * 1024 * 1024,
+    },
+});
+
+/**
+ * @openapi
+ * /users/{id}/profile-picture:
+ *   post:
+ *     summary: Upload or update a user's profile picture
+ *     description: Upload or update the profile picture for a user by their ID.
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: The ID of the user whose profile picture to upload or update.
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               profile_picture:
+ *                 type: string
+ *                 format: binary
+ *                 description: The profile picture file to upload.
+ *     responses:
+ *       201:
+ *         description: Profile picture uploaded successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Profile picture uploaded
+ *                 url:
+ *                   type: string
+ *                   example: /api/v1/users/1/profile-picture
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+userRouter.post(
+    '/:id/profile-picture',
+    authenticate(),
+    upload.single('profile_picture'),
+    async (req: Request, res: Response) => {
+        try {
+            const user = (req as any).user;
+            if (!user) {
+                return res.status(401).json({ error: 'Unauthorized' });
+            }
+
+            const id = parseInt(req.params.id, 10);
+            if (isNaN(id)) {
+                return res.status(400).json({ error: 'Invalid user ID' });
+            }
+
+            if (id !== user.id && user.role !== 'admin') {
+                return res.status(403).json({ error: 'Forbidden' });
+            }
+
+            const file = req.file;
+            if (!file) {
+                return res.status(400).json({ error: 'No file uploaded' });
+            }
+
+            const outputDir = path.join(CONFIG_PATH, 'users', String(id));
+            await fs.mkdir(outputDir, { recursive: true });
+
+            const outputPath = path.join(outputDir, `profile_picture.png`);
+
+            await sharp(file.path)
+                .resize(512, 512, {
+                    fit: 'cover',
+                })
+                .png({ quality: 90 })
+                .toFile(outputPath);
+
+            await fs.unlink(file.path).catch(() => {});
+
+            return res.status(201).json({
+                message: 'Profile picture uploaded',
+                url: `/api/v1/users/${id}/profile-picture`,
+            });
+        } catch (err) {
+            logger.error('Error fetching profile picture:', err);
             return res.status(500).json({ error: 'Internal server error' });
         }
     }

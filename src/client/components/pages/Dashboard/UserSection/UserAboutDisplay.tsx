@@ -1,26 +1,29 @@
 import { FC, useState } from 'react';
 import { CurrentUser } from '../../../../hooks/useCurrentUser';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SanitizedUserAttributes } from '../../../../../common/interfaces/UserAttributes';
 import ProfilePicture from '../../../common/ProfilePicture';
 import { IdCard, Pen, ShieldUser, User } from 'lucide-react';
 import { ErrorDisplay } from '../../../common/ErrorDisplay';
 import Modal from '../../../common/Modal';
+import FileInput from '../../../common/FileInput';
 
-async function updateProfilePicture(
+async function uploadProfilePictureFile(
     id: string | number,
-    profile_picture?: string | null
-): Promise<SanitizedUserAttributes | null> {
-    const res = await fetch(`/api/v1/users/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ profile_picture }),
+    file: File
+): Promise<{ url: string } | SanitizedUserAttributes | null> {
+    const form = new FormData();
+    form.append('profile_picture', file);
+
+    const res = await fetch(`/api/v1/users/${id}/profile-picture`, {
+        method: 'POST',
+        body: form,
     });
 
     if (!res.ok) {
         const errorJson = await res.json().catch(() => '');
-        throw new Error(errorJson.error || `Failed to update user ${id}`);
+        throw new Error(errorJson?.error || `Failed to upload profile picture for user ${id}`);
     }
 
     if (res.status === 204) return null;
@@ -36,41 +39,55 @@ async function updateProfilePicture(
 
 const UserAboutDisplay: FC<{ user: CurrentUser }> = ({ user }) => {
     const { t } = useTranslation(['common', 'dashboard']);
-    const queryClient = useQueryClient();
 
     const [editPPModalOpen, setEditPPModalOpen] = useState(false);
-    const [newProfilePicture, setNewProfilePicture] = useState<string | null>(null);
+    const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [newProfilePictureError, setNewProfilePictureError] = useState<string | null>(null);
 
     const openEditPPModal = () => setEditPPModalOpen(true);
-    const closeEditPPModal = () => setEditPPModalOpen(false);
+    const closeEditPPModal = () => {
+        setEditPPModalOpen(false);
+        setSelectedFile(null);
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(null);
+        setNewProfilePictureError(null);
+    };
 
-    const updatePPMutation = useMutation({
-        mutationFn: ({
-            id,
-            profile_picture,
-        }: {
-            id: string | number;
-            profile_picture?: string | null;
-        }) => updateProfilePicture(id, profile_picture),
+    const uploadMutation = useMutation({
+        mutationFn: ({ id, file }: { id: string | number; file: File }) =>
+            uploadProfilePictureFile(id, file),
         onError: (error: Error) => {
             setNewProfilePictureError(error.message);
             console.error(error);
-            setNewProfilePicture(null);
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['me'] });
-            queryClient.invalidateQueries({ queryKey: ['users'] });
             closeEditPPModal();
         },
     });
+
+    function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            setNewProfilePictureError(
+                t('dashboard:only_images_allowed') || 'Please choose an image file.'
+            );
+            return;
+        }
+        setNewProfilePictureError(null);
+        setSelectedFile(file);
+        const url = URL.createObjectURL(file);
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(url);
+    }
 
     return (
         <>
             <div className="card bg-secondary/70 flex-row items-center py-3 px-4 gap-4">
                 <button className="relative group cursor-pointer" onClick={openEditPPModal}>
                     <ProfilePicture
-                        profile_picture={user.profile_picture}
+                        profile_picture={`/api/v1/users/${user.id}/profile-picture?ts=${new Date().getTime()}`}
                         username={user.username}
                         height={12}
                         className="h-12 w-12"
@@ -101,35 +118,39 @@ const UserAboutDisplay: FC<{ user: CurrentUser }> = ({ user }) => {
                 {newProfilePictureError && <ErrorDisplay error={newProfilePictureError} />}
 
                 <div className="flex flex-col gap-4">
-                    <label className="flex flex-col gap-1">
-                        {t('dashboard:new_profile_picture')}
-                        <input
-                            type="text"
-                            className="input input-bordered w-full"
-                            value={newProfilePicture || ''}
-                            onChange={(e) =>
-                                setNewProfilePicture(
-                                    e.target.value.trim() === '' ? null : e.target.value.trim()
-                                )
-                            }
-                            placeholder={t('dashboard:profile_picture_placeholder') || undefined}
-                        />
-                    </label>
+                    <FileInput onImageUpload={onFileChange} />
+
+                    {previewUrl && (
+                        <div className="flex flex-col gap-2 w-full">
+                            <span className="text-sm opacity-80">{t('dashboard:preview')}</span>
+                            <img
+                                src={previewUrl}
+                                alt="preview"
+                                className="rounded-md border max-h-48 object-contain"
+                            />
+                        </div>
+                    )}
+
                     <div className="flex gap-2 justify-end">
-                        <button className="btn-secondary" onClick={closeEditPPModal}>
+                        <button
+                            className="btn-secondary"
+                            onClick={closeEditPPModal}
+                            disabled={uploadMutation.isPending}
+                        >
                             {t('common:cancel')}
                         </button>
                         <button
                             className="btn btn-primary"
+                            disabled={!selectedFile || uploadMutation.isPending}
                             onClick={() => {
+                                if (!selectedFile) return;
                                 setNewProfilePictureError(null);
-                                updatePPMutation.mutate({
-                                    id: user.id,
-                                    profile_picture: newProfilePicture,
-                                });
+                                uploadMutation.mutate({ id: user.id, file: selectedFile });
                             }}
                         >
-                            {t('common:save')}
+                            {uploadMutation.isPending
+                                ? t('common:uploading') || 'Uploading…'
+                                : t('common:save')}
                         </button>
                     </div>
                 </div>

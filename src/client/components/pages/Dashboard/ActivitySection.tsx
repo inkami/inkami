@@ -106,7 +106,7 @@ const ActivityDisplay: FC<{
                         {activity.user_id && activity.user ? (
                             <div className="flex flex-row items-center gap-2">
                                 <ProfilePicture
-                                    profile_picture={activity.user.profile_picture}
+                                    profile_picture={`/api/v1/users/${activity.user.id}/profile-picture?ts=${new Date().getTime()}`}
                                     username={activity.user.username}
                                     height={8}
                                 />

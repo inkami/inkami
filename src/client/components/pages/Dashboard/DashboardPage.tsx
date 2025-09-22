@@ -150,7 +150,7 @@ const DashboardPage = () => {
                 <nav className="flex flex-col gap-3 w-full md:w-min md:min-w-50">
                     <div className="flex items-center gap-3 pb-3 border-b-2 divider-color">
                         <ProfilePicture
-                            profile_picture={user.profile_picture}
+                            profile_picture={`/api/v1/users/${user.id}/profile-picture?ts=${new Date().getTime()}`}
                             username={user.username}
                             height={8}
                         />

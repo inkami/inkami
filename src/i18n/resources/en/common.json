@@ -30,5 +30,7 @@
     "id": "ID",
     "role": "Role",
     "home": "Home",
-    "search": "Search"
+    "search": "Search",
+    "drop_image_anywhere_to_upload": "Drop image anywhere to upload",
+    "drop_image_anywhere_or_click_to_upload": "Drop image anywhere or click to upload"
 }

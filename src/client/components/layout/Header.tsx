@@ -50,7 +50,7 @@ const Header = () => {
                             >
                                 <span className="hidden sm:inline">{user.username || 'User'}</span>
                                 <ProfilePicture
-                                    profile_picture={user.profile_picture}
+                                    profile_picture={`/api/v1/users/${user.id}/profile-picture?ts=${new Date().getTime()}`}
                                     username={user.username}
                                     height={6}
                                     className="h-6 w-6"
