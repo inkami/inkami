@@ -154,7 +154,7 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: number) {
 
         readStream.pipe(writeStream);
     } else {
-        // TODO: handle rar files
+        // TODO: handle pdf files
         throw new Error(`Unsupported chapter type for cover extraction: ${chapter.type}`);
     }
 }

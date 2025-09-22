@@ -18,6 +18,7 @@ import { DATA_PATH } from '../../../util/env.js';
 import { isImageName } from '../../../util/imageIdentifier.js';
 import { findCoverPath } from '../../../util/findCoverPath.js';
 import { getAllowedRatings } from '../../../util/allowedRatings.js';
+import { fetchServerSettings } from '../../../features/settings.js';
 
 const router = express.Router();
 
@@ -372,6 +373,10 @@ router.delete(
     requireRole('admin'),
     async (req: Request, res: Response) => {
         try {
+            if (!req.params.chapterId) {
+                return res.status(400).json({ error: 'Chapter ID is required' });
+            }
+
             const chapterId = parseInt(req.params.chapterId, 10);
             if (isNaN(chapterId)) {
                 return res.status(400).json({ error: 'Invalid chapter ID' });
@@ -390,7 +395,33 @@ router.delete(
 
             const chapterType: ChapterType = chapter.getDataValue('type');
 
+            const externalCoverPath = findCoverPath(
+                path.join(path.dirname(chapterPath), `.cover.chapter.${chapterId}`)
+            );
+            if (externalCoverPath && fs.existsSync(externalCoverPath)) {
+                fs.unlinkSync(externalCoverPath);
+            }
+
             await deleteFirstImage(chapterId.toString(), chapterPath, chapterType);
+
+            const serverSettings = await fetchServerSettings();
+
+            if (chapterType === 'cbz' && serverSettings.saveChapterCoversSeparately) {
+                const images = await extractImagesFromCbz(chapterPath);
+                if (!images || images.length === 0) return;
+
+                const coverPath = path.join(
+                    path.dirname(chapterPath),
+                    `.cover.chapter.${chapterId}${path.extname(images[0].path)}`
+                );
+
+                if (fs.existsSync(coverPath)) return;
+
+                const readStream = images[0].stream();
+                const writeStream = fs.createWriteStream(coverPath);
+
+                readStream.pipe(writeStream);
+            }
 
             createActivity({
                 level: 'warning',
