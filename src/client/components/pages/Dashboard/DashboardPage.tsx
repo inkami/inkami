@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import ServerSettingsSection from './ServerSettings';
 import ApiKeysSection from './ApiKeysSection';
 import UserSection from './UserSection/UserSection';
+import Footer from '../../layout/Footer';
 
 type Tab =
     | 'user_general'
@@ -145,7 +146,7 @@ const DashboardPage = () => {
     return (
         <>
             <Header />
-            <div className="flex flex-col md:flex-row gap-12 mb-6">
+            <div className="flex flex-col md:flex-row gap-12">
                 <nav className="flex flex-col gap-3 w-full md:w-min md:min-w-50">
                     <div className="flex items-center gap-3 pb-3 border-b-2 divider-color">
                         <ProfilePicture
@@ -214,6 +215,7 @@ const DashboardPage = () => {
                     {selectedTab === 'server_stats' && user.role === 'admin' && <StatsSection />}
                 </main>
             </div>
+            <Footer />
         </>
     );
 };

@@ -13,6 +13,7 @@ import ContinueReadingSection from './ContinueReadingSection';
 import { useApiQuery } from '../../../hooks/rq';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import Footer from '../../layout/Footer';
 
 function Main() {
     const { t } = useTranslation(['main']);
@@ -70,7 +71,7 @@ function Main() {
                         continueData &&
                         continueData.length > 0 && <ContinueReadingSection data={continueData} />}
                 </section>
-                <section className="mb-9">
+                <section>
                     <header className="mb-4 flex justify-between items-center pb-3 border-b-2 divider-color">
                         <h2 className="flex items-center gap-3 text-2xl font-bold">
                             <Library className="h-7 w-7" />
@@ -104,6 +105,7 @@ function Main() {
                     )}
                 </section>
             </main>
+            <Footer />
         </Page>
     );
 }
