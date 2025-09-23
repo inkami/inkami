@@ -247,17 +247,6 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                                     <span className="text-sm">
                                         {t('dashboard:profile_picture')}
                                     </span>
-                                    {/* <input
-                                        type="file"
-                                        accept="image/*"
-                                        className="file-input"
-                                        onChange={(e) => {
-                                            const f = e.target.files?.[0] || null;
-                                            setEditFile(f);
-                                            if (editPreview) URL.revokeObjectURL(editPreview);
-                                            setEditPreview(f ? URL.createObjectURL(f) : null);
-                                        }}
-                                    /> */}
                                     <FileInput
                                         onImageUpload={(e) => {
                                             const f = e.target.files?.[0] || null;
@@ -266,13 +255,6 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                                             setEditPreview(f ? URL.createObjectURL(f) : null);
                                         }}
                                     />
-                                    {/* {editPreview && (
-                                        <img
-                                            src={editPreview}
-                                            alt="preview"
-                                            className="max-h-32 mt-2 rounded-md object-contain border-border border-1"
-                                        />
-                                    )} */}
                                 </label>
 
                                 <label className="flex flex-col gap-1">
@@ -415,13 +397,11 @@ const UserManagementSection = () => {
         max_content_rating: 'pornographic',
     });
 
-    // file state for ADD modal
     const [addFile, setAddFile] = useState<File | null>(null);
     const [addPreview, setAddPreview] = useState<string | null>(null);
 
     const addMutation = useMutation({
         mutationFn: async () => {
-            // 1) create user
             const created = await createUser({
                 username: addForm.username.trim(),
                 password: addForm.password,
@@ -431,7 +411,6 @@ const UserManagementSection = () => {
                     : {}),
             });
 
-            // 2) optionally upload profile picture for the newly created user
             if (addFile) {
                 await uploadProfilePictureFile(created.id, addFile);
             }
