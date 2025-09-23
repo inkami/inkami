@@ -58,6 +58,5 @@ export interface ActivityAttributesWithUser extends ActivityAttributes {
     user: {
         id: number;
         username: string;
-        profile_picture: string | null;
     };
 }

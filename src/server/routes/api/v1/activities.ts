@@ -65,7 +65,7 @@ activityRouter.get('/', async (req, res) => {
                 {
                     model: db.Users,
                     as: 'user',
-                    attributes: ['id', 'username', 'profile_picture'],
+                    attributes: ['id', 'username'],
                     required: false,
                 },
             ],
@@ -146,7 +146,7 @@ activityRouter.get('/user/:userId', async (req, res) => {
                 {
                     model: db.Users,
                     as: 'user',
-                    attributes: ['id', 'username', 'profile_picture'],
+                    attributes: ['id', 'username'],
                     required: false,
                 },
             ],
@@ -218,7 +218,7 @@ activityRouter.get('/system', async (req, res) => {
                 {
                     model: db.Users,
                     as: 'user',
-                    attributes: ['id', 'username', 'profile_picture'],
+                    attributes: ['id', 'username'],
                     required: false,
                 },
             ],

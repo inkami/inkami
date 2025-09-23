@@ -6,7 +6,6 @@ export type CurrentUser = {
     id: number;
     username: string;
     role: UserRole;
-    profile_picture: string | null;
 };
 
 async function fetchMe(): Promise<CurrentUser> {
@@ -16,7 +15,6 @@ async function fetchMe(): Promise<CurrentUser> {
         id: data.id,
         username: data.username || 'User',
         role: data.role === 'admin' ? 'admin' : ('user' as UserRole),
-        profile_picture: data.profile_picture ?? null,
     };
 }
 

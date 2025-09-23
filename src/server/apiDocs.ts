@@ -51,11 +51,6 @@ export const openapiSpec = swaggerJSDoc({
                     properties: {
                         id: { type: 'integer', example: 1 },
                         username: { type: 'string', example: 'alice' },
-                        profile_picture: {
-                            type: 'string',
-                            nullable: true,
-                            example: 'https://cdn.example.com/avatar.png',
-                        },
                         password: { type: 'string', example: 'hashed', writeOnly: true },
                         created_at: { type: 'string', format: 'date-time' },
                         updated_at: { type: 'string', format: 'date-time' },
@@ -69,7 +64,6 @@ export const openapiSpec = swaggerJSDoc({
                     properties: {
                         id: { type: 'integer' },
                         username: { type: 'string' },
-                        profile_picture: { type: 'string', nullable: true },
                         created_at: { type: 'string', format: 'date-time' },
                         updated_at: { type: 'string', format: 'date-time' },
                         role: { $ref: '#/components/schemas/UserRole' },
@@ -81,7 +75,6 @@ export const openapiSpec = swaggerJSDoc({
                     properties: {
                         id: { type: 'integer' },
                         username: { type: 'string' },
-                        profile_picture: { type: 'string', nullable: true },
                         role: { $ref: '#/components/schemas/UserRole' },
                     },
                 },
@@ -217,7 +210,6 @@ export const openapiSpec = swaggerJSDoc({
                                     properties: {
                                         id: { type: 'integer' },
                                         username: { type: 'string' },
-                                        profile_picture: { type: 'string', nullable: true },
                                     },
                                 },
                             },
@@ -313,12 +305,6 @@ export const openapiSpec = swaggerJSDoc({
                         password: {
                             type: 'string',
                             example: 'securepassword',
-                        },
-                        profile_picture: {
-                            type: 'string',
-                            format: 'uri',
-                            nullable: true,
-                            example: 'https://cdn.example.com/avatar.png',
                         },
                         role: {
                             $ref: '#/components/schemas/UserRole',

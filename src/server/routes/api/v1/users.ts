@@ -45,7 +45,7 @@ userRouter.get('/me', authenticate(), async (req: Request, res: Response) => {
     }
 
     const { id, username, role } = user;
-    return res.json({ id, username, role, profile_picture: user.profile_picture || null });
+    return res.json({ id, username, role });
 });
 
 /**
@@ -319,11 +319,6 @@ userRouter.get('/:id/profile-picture', async (req: Request, res: Response) => {
  *               password:
  *                 type: string
  *                 example: 'securepassword'
- *               profile_picture:
- *                 type: string
- *                 format: uri
- *                 nullable: true
- *                 example: 'https://cdn.example.com/avatar.png'
  *               role:
  *                 $ref: '#/components/schemas/UserRole'
  *               max_content_rating:
@@ -363,10 +358,6 @@ userRouter.post(
             .withMessage('Password is required')
             .isLength({ min: 3 })
             .withMessage('Password must be at least 3 characters long'),
-        body('profile_picture')
-            .optional()
-            .isString()
-            .withMessage('Profile picture must be a string'),
         body('role')
             .optional()
             .isIn(UserRoles)
@@ -387,7 +378,7 @@ userRouter.post(
                 });
             }
 
-            const { username, password, profile_picture, role, max_content_rating } = req.body;
+            const { username, password, role, max_content_rating } = req.body;
 
             if (!/^[a-zA-Z0-9_]+$/.test(username)) {
                 return res.status(400).json({
@@ -412,7 +403,6 @@ userRouter.post(
                 password: hashedPassword,
                 opds_password: opdsPassword,
                 role: role || 'user',
-                profile_picture: profile_picture || null,
                 max_content_rating,
             });
 
@@ -593,7 +583,6 @@ userRouter.patch(
     authenticate(),
     [
         body('username').optional().isString(),
-        body('profile_picture').optional({ nullable: true }).isString(),
         body('role').optional().isIn(UserRoles),
         body('max_content_rating').optional({ nullable: true }).isIn(ContentRatings),
     ],
@@ -622,10 +611,9 @@ userRouter.patch(
                 });
             }
 
-            const { username, profile_picture, role, max_content_rating } = req.body;
+            const { username, role, max_content_rating } = req.body;
 
-            const noProfilePicture = !profile_picture && profile_picture !== null;
-            if (!username && noProfilePicture && !role && !max_content_rating) {
+            if (!username && !role && !max_content_rating) {
                 return res.status(400).json({ error: 'No fields to update' });
             }
 
@@ -636,8 +624,6 @@ userRouter.patch(
             const updateData: any = {};
 
             if (username) updateData.username = username;
-            if (profile_picture || profile_picture === null)
-                updateData.profile_picture = profile_picture;
             if (role) updateData.role = role;
             if (max_content_rating) updateData.max_content_rating = max_content_rating;
 

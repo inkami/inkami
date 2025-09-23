@@ -2,12 +2,14 @@ import { SanitizedUserAttributes } from '../../../../common/interfaces/UserAttri
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
 import { FC, useCallback, useMemo, useState } from 'react';
-import { OctagonAlert, Pencil, Trash, User, UserPlus } from 'lucide-react';
+import { OctagonAlert, Pencil, Trash, UserPlus } from 'lucide-react';
 import { useApiQuery } from '../../../hooks/rq';
 import Modal from '../../common/Modal';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ContentRatings } from '../../../../common/interfaces/MangaAttributes';
 import { Trans, useTranslation } from 'react-i18next';
+import ProfilePicture from '../../common/ProfilePicture';
+import FileInput from '../../common/FileInput';
 
 interface UserDisplayProps {
     user: SanitizedUserAttributes;
@@ -19,7 +21,6 @@ async function patchUser(
     id: string | number,
     body: {
         username?: string;
-        profile_picture?: string | null;
         role?: 'user' | 'admin';
         max_content_rating?: string | null;
     }
@@ -34,14 +35,10 @@ async function patchUser(
         const text = await res.text().catch(() => '');
         throw new Error(text || `Failed to update user ${id}`);
     }
-
     if (res.status === 204) return null;
 
     const ct = res.headers.get('content-type') || '';
-    if (ct.includes('application/json')) {
-        return res.json();
-    }
-
+    if (ct.includes('application/json')) return res.json();
     const text = await res.text();
     return text ? JSON.parse(text) : null;
 }
@@ -58,7 +55,6 @@ async function deleteUser(id: string | number) {
 async function createUser(body: {
     username: string;
     password: string;
-    profile_picture?: string | null;
     role?: 'user' | 'admin';
     max_content_rating?: string;
 }): Promise<SanitizedUserAttributes> {
@@ -80,8 +76,22 @@ async function createUser(body: {
             `Failed to create user`;
         throw new Error(msg);
     }
-
     return parse();
+}
+
+async function uploadProfilePictureFile(id: string | number, file: File) {
+    const form = new FormData();
+    form.append('profile_picture', file);
+    const res = await fetch(`/api/v1/users/${id}/profile-picture`, {
+        method: 'POST',
+        body: form,
+    });
+    if (!res.ok) {
+        const j = await res.json().catch(() => null);
+        throw new Error(j?.error || `Failed to upload profile picture for user ${id}`);
+    }
+
+    return;
 }
 
 const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
@@ -92,7 +102,6 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [form, setForm] = useState(() => ({
         username: user.username ?? '',
-        profile_picture: (user as any).profile_picture || undefined,
         role: (user.role as 'user' | 'admin') ?? 'user',
         max_content_rating:
             (user as any).max_content_rating !== undefined &&
@@ -101,10 +110,12 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                 : null,
     }));
 
+    const [editFile, setEditFile] = useState<File | null>(null);
+    const [editPreview, setEditPreview] = useState<string | null>(null);
+
     const openEditModal = useCallback(() => {
         setForm({
             username: user.username ?? '',
-            profile_picture: (user as any).profile_picture ?? '',
             role: (user.role as 'user' | 'admin') ?? 'user',
             max_content_rating:
                 (user as any).max_content_rating !== undefined &&
@@ -112,26 +123,37 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                     ? String((user as any).max_content_rating)
                     : null,
         });
+        setEditFile(null);
+        if (editPreview) URL.revokeObjectURL(editPreview);
+        setEditPreview(null);
         setShowEditModal(true);
-    }, [user]);
-    const closeEditModal = useCallback(() => setShowEditModal(false), []);
+    }, [user, editPreview]);
+
+    const closeEditModal = useCallback(() => {
+        setShowEditModal(false);
+        if (editPreview) URL.revokeObjectURL(editPreview);
+        setEditPreview(null);
+        setEditFile(null);
+    }, [editPreview]);
+
     const openDeleteModal = useCallback(() => setShowDeleteModal(true), []);
     const closeDeleteModal = useCallback(() => setShowDeleteModal(false), []);
 
     const updateMutation = useMutation({
-        mutationFn: () =>
-            patchUser(user.id, {
+        mutationFn: async () => {
+            await patchUser(user.id, {
                 username: form.username?.trim() || undefined,
-                profile_picture:
-                    form.profile_picture?.trim() === ''
-                        ? null
-                        : (form.profile_picture?.trim() as string),
                 role: form.role,
                 max_content_rating:
                     form.max_content_rating === '' || form.max_content_rating === undefined
                         ? null
                         : String(form.max_content_rating).trim(),
-            }),
+            });
+
+            if (editFile) await uploadProfilePictureFile(user.id, editFile);
+
+            return true;
+        },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['users'] });
             closeEditModal();
@@ -160,17 +182,12 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
     return (
         <div className="card px-4 py-3 gap-3 bg-secondary/70 flex flex-row items-center justify-between">
             <div className="flex items-center gap-3">
-                {user.profile_picture ? (
-                    <img
-                        src={user.profile_picture}
-                        alt={t('dashboard:profile')}
-                        className="w-8 h-8 rounded-full"
-                    />
-                ) : (
-                    <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center">
-                        <User className="text-gray-600 w-5 h-5" />
-                    </div>
-                )}
+                <ProfilePicture
+                    profile_picture={`/api/v1/users/${user.id}/profile-picture?ts=${new Date().getTime()}`}
+                    username={user.username}
+                    height={32}
+                    className="w-8 h-8"
+                />
                 <span>{user.username}</span>
                 {roleBadge}
             </div>
@@ -230,18 +247,32 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                                     <span className="text-sm">
                                         {t('dashboard:profile_picture')}
                                     </span>
-                                    <input
-                                        type="url"
-                                        value={form.profile_picture ?? ''}
-                                        onChange={(e) =>
-                                            setForm((f) => ({
-                                                ...f,
-                                                profile_picture: e.target.value,
-                                            }))
-                                        }
-                                        className="input"
-                                        placeholder="https://…"
+                                    {/* <input
+                                        type="file"
+                                        accept="image/*"
+                                        className="file-input"
+                                        onChange={(e) => {
+                                            const f = e.target.files?.[0] || null;
+                                            setEditFile(f);
+                                            if (editPreview) URL.revokeObjectURL(editPreview);
+                                            setEditPreview(f ? URL.createObjectURL(f) : null);
+                                        }}
+                                    /> */}
+                                    <FileInput
+                                        onImageUpload={(e) => {
+                                            const f = e.target.files?.[0] || null;
+                                            setEditFile(f);
+                                            if (editPreview) URL.revokeObjectURL(editPreview);
+                                            setEditPreview(f ? URL.createObjectURL(f) : null);
+                                        }}
                                     />
+                                    {/* {editPreview && (
+                                        <img
+                                            src={editPreview}
+                                            alt="preview"
+                                            className="max-h-32 mt-2 rounded-md object-contain border-border border-1"
+                                        />
+                                    )} */}
                                 </label>
 
                                 <label className="flex flex-col gap-1">
@@ -331,9 +362,7 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                             <Trans
                                 i18nKey="dashboard:are_you_sure_to_delete_user"
                                 values={{ username: user.username }}
-                                components={{
-                                    bold: <span className="font-semibold" />,
-                                }}
+                                components={{ bold: <span className="font-semibold" /> }}
                             />
                         </p>
                         <div className="flex justify-end gap-3">
@@ -377,41 +406,50 @@ const UserManagementSection = () => {
     const [addForm, setAddForm] = useState<{
         username: string;
         password: string;
-        profile_picture: string;
         role: 'user' | 'admin';
         max_content_rating: string;
     }>({
         username: '',
         password: '',
-        profile_picture: '',
         role: 'user',
         max_content_rating: 'pornographic',
     });
 
+    // file state for ADD modal
+    const [addFile, setAddFile] = useState<File | null>(null);
+    const [addPreview, setAddPreview] = useState<string | null>(null);
+
     const addMutation = useMutation({
-        mutationFn: () =>
-            createUser({
+        mutationFn: async () => {
+            // 1) create user
+            const created = await createUser({
                 username: addForm.username.trim(),
                 password: addForm.password,
-                profile_picture:
-                    addForm.profile_picture.trim() === ''
-                        ? undefined
-                        : addForm.profile_picture.trim(),
                 role: addForm.role,
                 ...(addForm.max_content_rating
                     ? { max_content_rating: String(addForm.max_content_rating) }
                     : {}),
-            }),
+            });
+
+            // 2) optionally upload profile picture for the newly created user
+            if (addFile) {
+                await uploadProfilePictureFile(created.id, addFile);
+            }
+
+            return created;
+        },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['users'] });
             closeAddModal();
             setAddForm({
                 username: '',
                 password: '',
-                profile_picture: '',
                 role: 'user',
                 max_content_rating: '',
             });
+            if (addPreview) URL.revokeObjectURL(addPreview);
+            setAddPreview(null);
+            setAddFile(null);
         },
     });
 
@@ -515,17 +553,23 @@ const UserManagementSection = () => {
                                         {t('dashboard:profile_picture')}
                                     </span>
                                     <input
-                                        type="url"
-                                        value={addForm.profile_picture}
-                                        onChange={(e) =>
-                                            setAddForm((f) => ({
-                                                ...f,
-                                                profile_picture: e.target.value,
-                                            }))
-                                        }
-                                        className="input"
-                                        placeholder="https://…"
+                                        type="file"
+                                        accept="image/*"
+                                        className="file-input"
+                                        onChange={(e) => {
+                                            const f = e.target.files?.[0] || null;
+                                            setAddFile(f);
+                                            if (addPreview) URL.revokeObjectURL(addPreview);
+                                            setAddPreview(f ? URL.createObjectURL(f) : null);
+                                        }}
                                     />
+                                    {addPreview && (
+                                        <img
+                                            src={addPreview}
+                                            alt="preview"
+                                            className="max-h-32 mt-2 rounded-md"
+                                        />
+                                    )}
                                 </label>
 
                                 <label className="flex flex-col gap-1">

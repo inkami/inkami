@@ -7,7 +7,6 @@ export const UserRoles: UserRole[] = ['admin', 'user'];
 export interface UserAttributes {
     id: number;
     username: string;
-    profile_picture?: string | null;
     password: string;
     created_at: Date;
     updated_at: Date;
@@ -19,7 +18,6 @@ export interface UserAttributes {
 export interface SanitizedUserAttributes {
     id: number;
     username: string;
-    profile_picture?: string | null;
     created_at: Date;
     updated_at: Date;
     role: UserRole;
@@ -27,12 +25,10 @@ export interface SanitizedUserAttributes {
 }
 
 export function sanitizeUser(user: UserAttributes): SanitizedUserAttributes {
-    const { id, username, profile_picture, created_at, updated_at, role, max_content_rating } =
-        user;
+    const { id, username, created_at, updated_at, role, max_content_rating } = user;
     return {
         id,
         username,
-        profile_picture: profile_picture || null,
         created_at,
         updated_at,
         role,

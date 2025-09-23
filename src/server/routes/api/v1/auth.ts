@@ -54,7 +54,7 @@ authRouter.post('/login', async (req, res) => {
 
         const user = await db.Users.findOne({
             where: { username },
-            attributes: ['id', 'username', 'password', 'role', 'profile_picture'],
+            attributes: ['id', 'username', 'password', 'role'],
         });
 
         if (!user) {
@@ -78,7 +78,6 @@ authRouter.post('/login', async (req, res) => {
                 id: user.getDataValue('id'),
                 username: user.getDataValue('username'),
                 role: user.getDataValue('role'),
-                profile_picture: user.getDataValue('profile_picture'),
             },
             JWT_SECRET,
             {
@@ -179,7 +178,7 @@ authRouter.post('/auth/refresh', async (req, res) => {
 
         const user = await db.Users.findOne({
             where: { id: rt.getDataValue('user_id') },
-            attributes: ['id', 'username', 'role', 'profile_picture'],
+            attributes: ['id', 'username', 'role'],
         });
 
         if (!user) {
@@ -192,7 +191,6 @@ authRouter.post('/auth/refresh', async (req, res) => {
                 id: user.getDataValue('id'),
                 username: user.getDataValue('username'),
                 role: user.getDataValue('role'),
-                profile_picture: user.getDataValue('profile_picture'),
             },
             JWT_SECRET,
             {

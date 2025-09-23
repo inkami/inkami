@@ -8,7 +8,6 @@ export function defineUser(sequelize: Sequelize) {
         {
             id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
             username: { type: DataTypes.STRING, allowNull: false, unique: true },
-            profile_picture: { type: DataTypes.STRING, allowNull: true },
             password: { type: DataTypes.STRING, allowNull: false },
             opds_password: { type: DataTypes.STRING, allowNull: true },
             role: {

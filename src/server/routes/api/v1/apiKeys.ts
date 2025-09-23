@@ -52,10 +52,6 @@ apiKeysRouter.use(authenticate());
  *                       username:
  *                         type: 'string'
  *                         example: 'alice'
- *                       profile_picture:
- *                         type: 'string'
- *                         nullable: true
- *                         example: 'https://cdn.example.com/avatar.png'
  *       401:
  *         $ref: '#/components/responses/401'
  *       403:
@@ -70,7 +66,7 @@ apiKeysRouter.get('/', requireRole('admin'), async (req, res) => {
             include: [
                 {
                     model: db.Users,
-                    attributes: ['id', 'username', 'profile_picture'],
+                    attributes: ['id', 'username'],
                 },
             ],
         });
