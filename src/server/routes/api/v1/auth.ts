@@ -8,6 +8,7 @@ import { db } from '../../../db/initDatabase.js';
 import { sequelize } from '../../../db/sequelize.js';
 import { createActivity } from '../../../features/activities.js';
 import { generateOpdsPassword } from '../../../util/opdsPassword.js';
+import { fetchServerSettings } from '../../../features/settings.js';
 
 const authRouter = express.Router();
 
@@ -254,12 +255,12 @@ authRouter.get('/logout', async (req, res) => {
     res.redirect('/login');
 });
 
-// Register route should only work if there are no users yet to create first admin user
 authRouter.post('/register', async (req, res) => {
-    const firstUser = await db.Users.findOne();
+    const serverSettings = await fetchServerSettings();
 
-    if (firstUser) {
-        return res.status(400).json({ error: 'A user already exists.' });
+    const firstUser = await db.Users.findOne();
+    if (!serverSettings.allowUserRegistration && firstUser) {
+        return res.status(400).json({ error: 'User registration is not allowed.' });
     }
 
     const { username, password, repeatPassword } = req.body;
@@ -300,7 +301,7 @@ authRouter.post('/register', async (req, res) => {
             username,
             password: hashedPassword,
             opds_password: opdsPassword,
-            role: 'admin',
+            role: firstUser ? 'user' : 'admin',
         });
 
         return res.status(201).json({

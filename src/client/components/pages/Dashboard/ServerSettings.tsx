@@ -22,6 +22,7 @@ const ServerSettingsSection = () => {
     const [deleteOriginalAfterConversion, setDeleteOriginalAfterConversion] =
         useState<boolean>(false);
     const [renameZipToCbz, setRenameZipToCbz] = useState<boolean>(false);
+    const [allowUserRegistration, setAllowUserRegistration] = useState<boolean>(false);
 
     useEffect(() => {
         if (settings?.concurrencyLimit != null) {
@@ -39,6 +40,9 @@ const ServerSettingsSection = () => {
         if (settings?.renameZipToCbz != null) {
             setRenameZipToCbz(settings.renameZipToCbz);
         }
+        if (settings?.allowUserRegistration != null) {
+            setAllowUserRegistration(settings.allowUserRegistration);
+        }
     }, [settings]);
 
     const [status, setStatus] = useState<Record<string, SaveState>>({
@@ -47,6 +51,7 @@ const ServerSettingsSection = () => {
         convertUnsupportedToCbz: 'idle',
         deleteOriginalAfterConversion: 'idle',
         renameZipToCbz: 'idle',
+        allowUserRegistration: 'idle',
     });
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -208,7 +213,6 @@ const ServerSettingsSection = () => {
                     />
                 </div>
 
-                {/* Delete original after conversion (switch row) */}
                 <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
                     <label htmlFor="deleteOriginalAfterConversion" className="cursor-pointer">
                         <div className="flex items-center gap-2">
@@ -262,6 +266,34 @@ const ServerSettingsSection = () => {
                             saveSetting('renameZipToCbz', val);
                         }}
                         aria-label={t('dashboard:rename_zip_to_cbz')}
+                    />
+                </div>
+
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <label htmlFor="allowUserRegistration" className="cursor-pointer">
+                        <div className="flex items-center gap-2">
+                            <span className="font-semibold">
+                                {t('dashboard:allow_user_registration')}
+                            </span>
+                            <FieldState k="allowUserRegistration" />
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t('dashboard:allow_user_registration_description')}
+                        </p>
+                    </label>
+
+                    <input
+                        id="allowUserRegistration"
+                        role="switch"
+                        type="checkbox"
+                        className="input hover:cursor-pointer"
+                        checked={allowUserRegistration}
+                        onChange={(e) => {
+                            const val = e.target.checked;
+                            setAllowUserRegistration(val);
+                            saveSetting('allowUserRegistration', val);
+                        }}
+                        aria-label={t('dashboard:allow_user_registration')}
                     />
                 </div>
             </div>

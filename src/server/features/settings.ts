@@ -9,6 +9,7 @@ export interface ServerSettings {
     renameZipToCbz: boolean;
     skipImageValidationDuringScan?: boolean;
     metadataFetchConcurrency?: number;
+    allowUserRegistration: boolean;
 }
 
 export const defaultSettings: ServerSettings = {
@@ -19,6 +20,7 @@ export const defaultSettings: ServerSettings = {
     renameZipToCbz: false,
     skipImageValidationDuringScan: true,
     metadataFetchConcurrency: 5,
+    allowUserRegistration: false,
 };
 
 export const fetchServerSettings = async (): Promise<ServerSettings> => {

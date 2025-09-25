@@ -109,5 +109,7 @@
     "delete_original_after_conversion_description": "If enabled, the original files will be deleted after conversion to CBZ format.",
     "reset_opds_password": "Reset OPDS Password",
     "reset_opds_password_confirmation": "Are you sure you want to reset the OPDS password? This will generate a new random password.",
-    "preview": "Preview"
+    "preview": "Preview",
+    "allow_user_registration": "Allow User Registration",
+    "allow_user_registration_description": "If enabled, new users can register an account themselves."
 }
