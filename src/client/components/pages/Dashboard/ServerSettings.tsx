@@ -1,6 +1,6 @@
 import { Check, OctagonAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { useApiQuery } from '../../../hooks/rq';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ServerSettings } from '../../../../server/features/settings';
@@ -324,7 +324,10 @@ const ServerSettingsSection = () => {
                             <FieldState k="skipImageValidationDuringScan" />
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
-                            {t('dashboard:skip_image_validation_during_scan_description')}
+                            <Trans
+                                i18nKey={'dashboard:skip_image_validation_during_scan_description'}
+                                components={{ b: <span className="font-semibold" /> }}
+                            />
                         </p>
                     </label>
 
