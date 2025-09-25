@@ -50,6 +50,37 @@ userRouter.get('/me', authenticate(), async (req: Request, res: Response) => {
 
 /**
  * @openapi
+ * /users/first-user-exists:
+ *   get:
+ *     summary: Check if any user exists
+ *     description: Check if at least one user exists in the system.
+ *     tags: [Users]
+ *     responses:
+ *       200:
+ *         description: User exists
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 exists:
+ *                   type: boolean
+ *                   example: true
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+userRouter.get('/first-user-exists', async (_req: Request, res: Response) => {
+    try {
+        const userCount = await db.Users.count();
+        return res.json({ exists: userCount > 0 });
+    } catch (err) {
+        logger.error('Error checking for first user existence:', err);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+/**
+ * @openapi
  * /users/me/opds-password:
  *   get:
  *     summary: Get current user's OPDS password
