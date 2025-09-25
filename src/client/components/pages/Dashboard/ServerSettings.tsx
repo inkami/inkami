@@ -22,6 +22,9 @@ const ServerSettingsSection = () => {
     const [deleteOriginalAfterConversion, setDeleteOriginalAfterConversion] =
         useState<boolean>(false);
     const [renameZipToCbz, setRenameZipToCbz] = useState<boolean>(false);
+    const [skipImageValidationDuringScan, setSkipImageValidationDuringScan] =
+        useState<boolean>(true);
+    const [metadataFetchConcurrency, setMetadataFetchConcurrency] = useState<number>(5);
     const [allowUserRegistration, setAllowUserRegistration] = useState<boolean>(false);
 
     useEffect(() => {
@@ -43,6 +46,12 @@ const ServerSettingsSection = () => {
         if (settings?.allowUserRegistration != null) {
             setAllowUserRegistration(settings.allowUserRegistration);
         }
+        if (settings?.skipImageValidationDuringScan != null) {
+            setSkipImageValidationDuringScan(settings.skipImageValidationDuringScan);
+        }
+        if (settings?.metadataFetchConcurrency != null) {
+            setMetadataFetchConcurrency(settings.metadataFetchConcurrency);
+        }
     }, [settings]);
 
     const [status, setStatus] = useState<Record<string, SaveState>>({
@@ -51,6 +60,8 @@ const ServerSettingsSection = () => {
         convertUnsupportedToCbz: 'idle',
         deleteOriginalAfterConversion: 'idle',
         renameZipToCbz: 'idle',
+        skipImageValidationDuringScan: 'idle',
+        metadataFetchConcurrency: 'idle',
         allowUserRegistration: 'idle',
     });
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -152,6 +163,41 @@ const ServerSettingsSection = () => {
                         onBlur={() => {
                             if (!Number.isNaN(concurrencyLimit) && concurrencyLimit >= 1) {
                                 saveSetting('concurrencyLimit', concurrencyLimit);
+                            }
+                        }}
+                    />
+                </div>
+
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <label htmlFor="metadataFetchConcurrency" className="cursor-pointer">
+                        <div className="flex items-center gap-2">
+                            <span className="font-semibold">
+                                {t('dashboard:metadata_fetch_concurrency')}
+                            </span>
+                            <FieldState k="metadataFetchConcurrency" />
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t('dashboard:metadata_fetch_concurrency_description')}
+                        </p>
+                    </label>
+
+                    <NumInput
+                        id="metadataFetchConcurrency"
+                        value={metadataFetchConcurrency}
+                        onChange={(v) => {
+                            setMetadataFetchConcurrency(v);
+                            if (!Number.isNaN(v) && v >= 1) {
+                                saveSetting('metadataFetchConcurrency', v);
+                            }
+                        }}
+                        min={1}
+                        step={1}
+                        onBlur={() => {
+                            if (
+                                !Number.isNaN(metadataFetchConcurrency) &&
+                                metadataFetchConcurrency >= 1
+                            ) {
+                                saveSetting('metadataFetchConcurrency', metadataFetchConcurrency);
                             }
                         }}
                     />
@@ -266,6 +312,34 @@ const ServerSettingsSection = () => {
                             saveSetting('renameZipToCbz', val);
                         }}
                         aria-label={t('dashboard:rename_zip_to_cbz')}
+                    />
+                </div>
+
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <label htmlFor="skipImageValidationDuringScan" className="cursor-pointer">
+                        <div className="flex items-center gap-2">
+                            <span className="font-semibold">
+                                {t('dashboard:skip_image_validation_during_scan')}
+                            </span>
+                            <FieldState k="skipImageValidationDuringScan" />
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t('dashboard:skip_image_validation_during_scan_description')}
+                        </p>
+                    </label>
+
+                    <input
+                        id="skipImageValidationDuringScan"
+                        role="switch"
+                        type="checkbox"
+                        className="input hover:cursor-pointer"
+                        checked={skipImageValidationDuringScan}
+                        onChange={(e) => {
+                            const val = e.target.checked;
+                            setSkipImageValidationDuringScan(val);
+                            saveSetting('skipImageValidationDuringScan', val);
+                        }}
+                        aria-label={t('dashboard:skip_image_validation_during_scan')}
                     />
                 </div>
 
