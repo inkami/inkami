@@ -318,6 +318,10 @@ userRouter.get('/:id/profile-picture', async (req: Request, res: Response) => {
 
         const ppPath = path.join(CONFIG_PATH, 'users', id, 'profile_picture.png');
 
+        if ((await fs.stat(ppPath).catch(() => false)) === false) {
+            return res.status(404).json({ error: 'Profile picture not found' });
+        }
+
         res.sendFile(ppPath, {
             root: path.isAbsolute(ppPath) ? undefined : '.',
         });

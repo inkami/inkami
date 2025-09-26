@@ -1,5 +1,5 @@
 import { User } from 'lucide-react';
-import { FC } from 'react';
+import { FC, useState } from 'react';
 
 const ProfilePicture: FC<{
     profile_picture: string | null;
@@ -7,12 +7,15 @@ const ProfilePicture: FC<{
     height: number;
     className?: string;
 }> = ({ profile_picture, username, height, className }) => {
-    if (profile_picture) {
+    const [hasError, setHasError] = useState(false);
+
+    if (profile_picture && !hasError) {
         return (
             <img
                 src={profile_picture}
                 alt={username}
                 className={`w-${height} h-${height} rounded-full ${className || ''}`}
+                onError={() => setHasError(true)}
             />
         );
     }
