@@ -47,30 +47,17 @@ function Main() {
         <Page title="Inkami">
             <Header />
             <main>
-                <section className="mb-9">
-                    <header className="mb-4 flex justify-between items-center pb-3 border-b-2 divider-color">
-                        <h2 className="flex items-center gap-3 text-2xl font-bold">
-                            <Glasses className="h-7 w-7" />
-                            {t('main:continue_reading_title')}
-                        </h2>
-                    </header>
-                    {continueLoading && !continueError && (
-                        <LoadingDisplay message={t('main:loading_chapters')} />
-                    )}
-                    {!continueLoading && continueError && <ErrorDisplay error={continueError} />}
-                    {!continueLoading &&
-                        !continueError &&
-                        (!continueData || continueData.length === 0) && (
-                            <ErrorDisplay
-                                error={t('main:continue_no_chapters')}
-                                icon={<CircleQuestionMark className="h-9 w-9" />}
-                            />
-                        )}
-                    {!continueLoading &&
-                        !continueError &&
-                        continueData &&
-                        continueData.length > 0 && <ContinueReadingSection data={continueData} />}
-                </section>
+                {!continueLoading && !continueError && continueData && continueData.length > 0 && (
+                    <section className="mb-9">
+                        <header className="mb-4 flex justify-between items-center pb-3 border-b-2 divider-color">
+                            <h2 className="flex items-center gap-3 text-2xl font-bold">
+                                <Glasses className="h-7 w-7" />
+                                {t('main:continue_reading_title')}
+                            </h2>
+                        </header>
+                        <ContinueReadingSection data={continueData} />
+                    </section>
+                )}
                 <section>
                     <header className="mb-4 flex justify-between items-center pb-3 border-b-2 divider-color">
                         <h2 className="flex items-center gap-3 text-2xl font-bold">
