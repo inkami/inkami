@@ -28,6 +28,7 @@ import {
 } from '../../../features/scans/reporters.js';
 import { ScannedChapterType } from '../../../../common/interfaces/Scans.js';
 import { convertIncompatibleChapters } from '../../../features/scans/convertIncompatible.js';
+import fs from 'fs/promises';
 
 const router = express.Router();
 
@@ -420,5 +421,51 @@ router.get('/jobs/:id', (req, res) => {
 
     res.json(job);
 });
+
+/**
+ * @openapi
+ * /scans/chaptercovers:
+ *   delete:
+ *     summary: Delete all saved chapter covers
+ *     description: Deletes all chapter cover saved seperately from chapters in the library. Does not delete manga covers or chapter covers embedded in chapter folders or CBZ files.
+ *     tags: [Scan]
+ *     responses:
+ *       204:
+ *         description: Chapter covers deleted successfully
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+router.delete('/chaptercovers', async (req, res) => {
+    try {
+        await deleteChapterCovers(DATA_PATH);
+
+        res.status(204).send();
+    } catch (error) {
+        logger.error('Failed to delete chapter covers:', error);
+        res.status(500).json({ error: 'Failed to delete chapter covers.' });
+    }
+});
+
+async function deleteChapterCovers(dir: string) {
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+
+    for (const entry of entries) {
+        const fullPath = path.join(dir, entry.name);
+
+        if (entry.isDirectory()) {
+            await deleteChapterCovers(fullPath);
+        } else if (entry.isFile() && entry.name.startsWith('.cover.chapter')) {
+            try {
+                await fs.unlink(fullPath);
+            } catch (err) {
+                logger.warn(`Failed to delete ${fullPath}:`, err);
+            }
+        }
+    }
+}
 
 export default router;
