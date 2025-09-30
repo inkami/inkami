@@ -106,20 +106,20 @@ const DashboardPage = () => {
             ),
         },
         {
-            id: 'server_users',
-            label: (
-                <>
-                    <Users />
-                    {t('dashboard:section_users')}
-                </>
-            ),
-        },
-        {
             id: 'server_scans',
             label: (
                 <>
                     <Radar />
                     {t('dashboard:section_scans')}
+                </>
+            ),
+        },
+        {
+            id: 'server_users',
+            label: (
+                <>
+                    <Users />
+                    {t('dashboard:section_users')}
                 </>
             ),
         },

@@ -115,5 +115,11 @@
     "skip_image_validation_during_scan": "Skip Image Validation During Scan",
     "skip_image_validation_during_scan_description": "If enabled, image validation will be skipped during the scanning process. This significantly speeds up scans and drastically reduces resource usage but may result in slightly wrong page counts. It is <b>recommended to keep this enabled</b> unless you frequently encounter issues with invalid images.",
     "metadata_fetch_concurrency": "Metadata Fetch Concurrency",
-    "metadata_fetch_concurrency_description": "Number of concurrent tasks for fetching metadata. Higher numbers can speed up the process but may increase resource usage."
+    "metadata_fetch_concurrency_description": "Number of concurrent tasks for fetching metadata. Higher numbers can speed up the process but may increase resource usage.",
+    "delete_separate_chapter_covers": "Delete Separate Chapter Covers",
+    "delete_separate_chapter_covers_description": "Delete all separately saved chapter cover images. This will not delete any embedded covers inside chapter archives.",
+    "failed_to_delete_chapter_covers": "Failed to delete chapter covers.",
+    "delete": "Delete",
+    "deleting": "Deleting...",
+    "deleted": "Deleted"
 }
