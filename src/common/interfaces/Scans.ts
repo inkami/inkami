@@ -22,5 +22,6 @@ export interface ScannedChapter {
     type: ScannedChapterType;
     chapterNumber: number;
     volumeNumber?: number;
+    standaloneVolume?: boolean;
     totalPages: number;
 }

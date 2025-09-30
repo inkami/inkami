@@ -183,9 +183,11 @@ async function saveChapterIfNeeded(
         return null;
     }
 
-    const title = chapter.volumeNumber
-        ? `Vol. ${chapter.volumeNumber} Ch. ${chapter.chapterNumber}`
-        : `Ch. ${chapter.chapterNumber}`;
+    const title = chapter.standaloneVolume
+        ? `Vol. ${chapter.volumeNumber}`
+        : chapter.volumeNumber
+          ? `Vol. ${chapter.volumeNumber} Ch. ${chapter.chapterNumber}`
+          : `Ch. ${chapter.chapterNumber}`;
 
     return (
         await db.Chapters.create(
