@@ -22,7 +22,10 @@ import {
 import { DATA_PATH } from '../../../util/env.js';
 import { fetchServerSettings } from '../../../features/settings.js';
 import { renameZipToCbz } from '../../../features/scans/renameZips.js';
-import { createFullScanReporter } from '../../../features/scans/reporters.js';
+import {
+    createFullScanReporter,
+    createMangaScanReporter,
+} from '../../../features/scans/reporters.js';
 import { ScannedChapterType } from '../../../../common/interfaces/Scans.js';
 import { convertIncompatibleChapters } from '../../../features/scans/convertIncompatible.js';
 
@@ -245,45 +248,66 @@ router.post('/mangas/:mangaid', async (req, res) => {
             updateJob(id, { status: 'running', startedAt: Date.now() });
 
             try {
-                const concurrencyLimit = 5;
+                const settings = await fetchServerSettings();
 
                 updateJob(id, { phase: 'scanning' });
 
-                const scanResult = await scanManga(
+                let scanResult = await scanManga(
                     path.join(DATA_PATH, title),
                     title,
                     DATA_PATH,
-                    concurrencyLimit
+                    settings.concurrencyLimit
                 );
 
                 if (!scanResult) {
                     throw new Error('No chapters found during scan.');
                 }
 
+                let scannedLibrary = { mangas: [scanResult] };
+
+                const reporter = createMangaScanReporter(id);
+
+                if (settings.convertUnsupportedToCbz) {
+                    await convertIncompatibleChapters(
+                        scannedLibrary,
+                        settings.concurrencyLimit,
+                        settings.deleteOriginalAfterConversion,
+                        DATA_PATH,
+                        reporter
+                    );
+                } else {
+                    scannedLibrary.mangas[0].chapters = scannedLibrary.mangas[0].chapters.filter(
+                        (ch) =>
+                            ch.type === ScannedChapterType.CBZ ||
+                            ch.type === ScannedChapterType.Folder
+                    );
+                    if (scannedLibrary.mangas[0].chapters.length === 0) {
+                        throw new Error('No supported chapters found after filtering.');
+                    }
+                }
+
+                if (settings.renameZipToCbz) {
+                    scannedLibrary = await renameZipToCbz(
+                        scannedLibrary,
+                        settings.concurrencyLimit,
+                        DATA_PATH,
+                        reporter
+                    );
+                }
+
+                scanResult = scannedLibrary.mangas[0];
+
                 updateJob(id, {
                     totalManga: 1,
                     scannedManga: 1,
                     scannedChapters: scanResult.chapters.length,
-                    progress: weightedProgress({ enumerating: 1, scanning: 1 }),
+                    progress: weightedProgress({
+                        enumerating: 1,
+                        scanning: 1,
+                        converting: 1,
+                        renaming: 1,
+                    }),
                 });
-
-                const reporter = {
-                    onWriteStep: (saved: number, total: number) => {
-                        const p = weightedProgress({
-                            enumerating: 1,
-                            scanning: 1,
-                            writing: total ? saved / total : 0,
-                        });
-                        updateJob(id, {
-                            phase: 'writing',
-                            savedChapters: saved,
-                            totalChapters: total,
-                            progress: p,
-                        });
-                    },
-                };
-
-                const settings = await fetchServerSettings();
 
                 await saveMangaChapters(
                     mangaId,
