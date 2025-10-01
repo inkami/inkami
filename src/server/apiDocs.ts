@@ -421,6 +421,10 @@ export const openapiSpec = swaggerJSDoc({
                 description: 'User related endpoints',
             },
             {
+                name: 'Tags',
+                description: 'Tag related endpoints',
+            },
+            {
                 name: 'Activities',
                 description: 'Activity related endpoints',
             },

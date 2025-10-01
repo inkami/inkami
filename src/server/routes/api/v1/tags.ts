@@ -20,9 +20,9 @@ tagsRouter.use(authenticate());
  *         content:
  *           application/json:
  *             schema:
- *              type: 'array'
+ *               type: array
  *               items:
- *                $ref: '#/components/schemas/Tag'
+ *                 $ref: '#/components/schemas/Tag'
  *       401:
  *         $ref: '#/components/responses/401'
  *       500:
