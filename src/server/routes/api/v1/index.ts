@@ -2,7 +2,7 @@ import express, { Request, Response } from 'express';
 import scanRouter from './scan.js';
 import mangaRouter from './mangas.js';
 import chaptersRouter from './chapters.js';
-import { fetchMetadata } from '../../../features/metadataFetcher.js';
+import { fetchMetadata } from '../../../features/metadatafetcher/metadataFetcher.js';
 import logger from '../../../util/logging/logger.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';

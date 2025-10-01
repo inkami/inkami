@@ -9,6 +9,7 @@ import { defineChapterProgress } from './ChapterProgress.js';
 import { defineActivity } from './Activities.js';
 import { defineServerSettings } from './ServerSettings.js';
 import { defineApiKeys } from './ApiKeys.js';
+import { defineMangaTag, defineTag } from './Tags.js';
 
 export type DbModels = {
     Mangas: ModelStatic<Model>;
@@ -20,6 +21,8 @@ export type DbModels = {
     Activities: ModelStatic<Model>;
     ServerSettings: ModelStatic<Model>;
     ApiKeys: ModelStatic<Model>;
+    Tags: ModelStatic<Model>;
+    MangaTags: ModelStatic<Model>;
 };
 
 export function initModels(sequelize: Sequelize): DbModels {
@@ -32,6 +35,8 @@ export function initModels(sequelize: Sequelize): DbModels {
     const Activities = defineActivity(sequelize);
     const ServerSettings = defineServerSettings(sequelize);
     const ApiKeys = defineApiKeys(sequelize);
+    const Tags = defineTag(sequelize);
+    const MangaTags = defineMangaTag(sequelize);
 
     Mangas.hasMany(Chapters, { foreignKey: 'manga_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Chapters.belongsTo(Mangas, {
@@ -128,6 +133,9 @@ export function initModels(sequelize: Sequelize): DbModels {
         onUpdate: 'CASCADE',
     });
 
+    Mangas.belongsToMany(Tags, { through: MangaTags, foreignKey: 'manga_id', otherKey: 'tag_id' });
+    Tags.belongsToMany(Mangas, { through: MangaTags, foreignKey: 'tag_id', otherKey: 'manga_id' });
+
     return {
         Mangas,
         Chapters,
@@ -136,6 +144,8 @@ export function initModels(sequelize: Sequelize): DbModels {
         ReadingStates,
         ChapterProgress,
         Activities,
+        Tags,
+        MangaTags,
         ServerSettings,
         ApiKeys,
     };

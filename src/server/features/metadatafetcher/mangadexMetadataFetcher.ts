@@ -1,20 +1,8 @@
-import logger from '../util/logging/logger.js';
-import { ContentRating } from '../../common/interfaces/MangaAttributes.js';
-import { VERSION } from '../../common/version.js';
+import { VERSION } from '../../../common/version.js';
+import logger from '../../util/logging/logger.js';
+import { MangaMetadata } from './metadataFetcher.js';
 
-export interface MangaMetadata {
-    mangadexId?: string;
-    title: string;
-    description: string | null;
-    tags: string[];
-    coverUrl: string | null;
-    author: string | null;
-    artist: string | null;
-    status: string | null;
-    contentRating: ContentRating | null;
-}
-
-export async function fetchMetadata(title: string): Promise<MangaMetadata | null> {
+export async function fetchMangadexMetadata(title: string): Promise<MangaMetadata | null> {
     const contentRatings = ['safe', 'suggestive', 'erotica', 'pornographic'];
     const contentRatingParams = contentRatings.map((r) => `contentRating[]=${r}`).join('&');
 
@@ -80,7 +68,7 @@ export async function fetchMetadata(title: string): Promise<MangaMetadata | null
             contentRating: manga.attributes.contentRating || null,
         } as MangaMetadata;
     } catch (error) {
-        logger.error('Failed to fetch metadata:', error);
+        logger.error('Failed to fetch metadata from mangadex:', error);
         throw new Error(
             `Failed to fetch metadata for "${title}": ${
                 error instanceof Error ? error.message : String(error)
