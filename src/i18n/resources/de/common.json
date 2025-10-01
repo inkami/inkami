@@ -10,6 +10,7 @@
   "yes": "Ja",
   "no": "Nein",
   "save": "Speichern",
+  "saved": "Gespeichert",
   "save_changes": "Änderungen speichern",
   "saving": "Speichern...",
   "content_rating_safe": "Sicher",
@@ -27,5 +28,18 @@
   "done": "Fertig",
   "revoke": "Widerrufen",
   "id": "ID",
-  "role": "Rolle"
+  "role": "Rolle",
+  "home": "Start",
+  "search": "Suche",
+  "drop_image_anywhere_to_upload": "Ziehe ein Bild zum Hochladen an eine beliebige Stelle",
+  "drop_image_anywhere_or_click_to_upload": "Ziehe ein Bild an eine beliebige Stelle oder klicke zum Hochladen",
+  "color_normal": "Normal",
+  "color_yellow": "Gelb",
+  "color_red": "Rot",
+  "tags_loading": "Tags werden geladen...",
+  "no_matching_tags_found": "Keine passenden Tags gefunden",
+  "new_tag": "Neuer Tag",
+  "existing_tag": "Existierender Tag",
+  "tag_selector_help": "Tippe, um nach vorhandenen Tags zu suchen, oder drücke die Eingabetaste, um neue hinzuzufügen",
+  "tag_selector_placeholder": "Tippe, um zu suchen oder Tags hinzuzufügen..."
 }
