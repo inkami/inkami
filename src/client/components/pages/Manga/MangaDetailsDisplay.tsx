@@ -103,9 +103,14 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
             <div className="w-full flex flex-col md:flex-row gap-6">
                 <MangaCover manga={manga} noImgClassName="w-50 min-w-50" />
                 <div>
-                    <h1 className="text-4xl mb-3 font-semibold">
+                    <h1 className="text-4xl mb-1.5 font-semibold">
                         {manga.display_title || manga.title}
                     </h1>
+                    {manga.alt_title && (
+                        <span className="text-xl font-normal text-muted-foreground mb-3 block">
+                            {manga.alt_title}
+                        </span>
+                    )}
                     <div className="flex flex-wrap gap-1.5 mb-3">
                         {manga.nsfw && (
                             <span className="badge bg-destructive">
