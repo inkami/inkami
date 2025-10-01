@@ -4,7 +4,7 @@ import pLimit from 'p-limit';
 import logger from '../../util/logging/logger.js';
 import path from 'path';
 import { convertRarLikeToCbz } from '../rarlikeToCbz.js';
-import fs from 'fs';
+import fs from 'fs/promises';
 
 export async function convertIncompatibleChapters(
     scannedLibrary: ScannedLibrary,
@@ -44,7 +44,7 @@ export async function convertIncompatibleChapters(
 
                             if (deleteOriginalAfterConversion) {
                                 try {
-                                    fs.unlinkSync(fullPath);
+                                    await fs.unlink(fullPath);
                                 } catch (unlinkErr) {
                                     logger.warn(
                                         `Failed to delete original file after conversion: ${fullPath}`,
