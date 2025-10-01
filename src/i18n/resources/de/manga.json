@@ -39,5 +39,11 @@
   "add_to_collection": "Zur Sammlung hinzufügen",
   "untitled_chapter": "Unbenanntes Kapitel",
   "chapter_num": "Kapitel {{num}}",
-  "no_chapter_num": "Keine Kapitelnummer"
+  "no_chapter_num": "Keine Kapitelnummer",
+  "delete_chapter": "Kapitel löschen",
+  "confirm_delete_chapter_description": "Möchten Sie dieses Kapitel wirklich löschen? Dadurch wird das Kapitel aus Inkami gelöscht. Das Kapitel wird beim Scannen erneut hinzugefügt, sofern die Dateien noch auf der Festplatte vorhanden sind. Sie können die Kapiteldateien auch von der Festplatte löschen. Dieser Vorgang kann nicht rückgängig gemacht werden.",
+  "delete_local_files_when_deleting_chapter": "Lokale Dateien beim Löschen des Kapitels löschen",
+  "delete_manga": "Manga löschen",
+  "delete_manga_description": "Möchten Sie diesen Manga wirklich löschen? Dadurch werden der Manga und alle Kapitel aus Inkami gelöscht. Der Manga und die Kapitel werden beim Scannen erneut hinzugefügt, sofern die Dateien noch auf der Festplatte vorhanden sind. Sie können die Manga-Dateien auch von der Festplatte löschen. Diese Aktion kann nicht rückgängig gemacht werden.",
+  "delete_local_files_when_deleting_manga": "Lokale Dateien beim Löschen des Mangas löschen"
 }
