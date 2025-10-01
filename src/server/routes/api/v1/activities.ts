@@ -233,4 +233,58 @@ activityRouter.get('/system', async (req, res) => {
     }
 });
 
+activityRouter.get('/export', async (req, res) => {
+    try {
+        const activities = await db.Activities.findAll({
+            include: [
+                {
+                    model: db.Users,
+                    as: 'user',
+                    attributes: ['id', 'username'],
+                    required: false,
+                },
+            ],
+            order: [['created_at', 'DESC']],
+        });
+
+        const csvHeaders = [
+            'ID',
+            'Level',
+            'Type',
+            'Name',
+            'Overview',
+            'User ID',
+            'Username',
+            'Created At',
+        ];
+        const csvRows = activities.map((activity) => {
+            const act = activity.get({ plain: true });
+            return [
+                act.id,
+                act.level,
+                act.type,
+                act.name,
+                act.overview || '',
+                act.user ? act.user.id : '',
+                act.user ? act.user.username : '',
+                act.created_at.toISOString(),
+            ];
+        });
+
+        const csvContent = [
+            csvHeaders.join(','),
+            ...csvRows.map((row) =>
+                row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(',')
+            ),
+        ].join('\n');
+
+        res.setHeader('Content-Disposition', 'attachment; filename="activities.csv"');
+        res.setHeader('Content-Type', 'text/csv');
+        res.send(csvContent);
+    } catch (error) {
+        logger.error('Error exporting activities:', error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
 export default activityRouter;

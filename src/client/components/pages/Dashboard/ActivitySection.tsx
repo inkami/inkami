@@ -6,7 +6,7 @@ import {
     ActivityAttributesWithUser,
     ActivityLevel,
 } from '../../../../common/interfaces/ActivityAttributes';
-import { ChevronDown, ChevronLeft, ChevronRight, Settings } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Settings } from 'lucide-react';
 import ProfilePicture from '../../common/ProfilePicture';
 import { useTranslation } from 'react-i18next';
 
@@ -162,6 +162,15 @@ const ActivitySection = () => {
         <section>
             <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
                 {t('dashboard:section_activity')}
+
+                <a
+                    className="btn-sm-secondary float-right"
+                    href="/api/v1/activities/export"
+                    download
+                >
+                    <Download />
+                    <span>Download CSV</span>
+                </a>
             </h2>
             {isLoading && <LoadingDisplay />}
 
