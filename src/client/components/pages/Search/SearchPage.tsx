@@ -24,8 +24,8 @@ const SearchPage = () => {
     const debouncedQuery = useDebounce(query, 300);
 
     const { data, isLoading, error } = useApiQuery<MangaWithChapterCount[]>(
-        ['mangas', { q: debouncedQuery }],
-        '/api/v1/mangas/search'
+        debouncedQuery ? ['mangas', { q: debouncedQuery }] : ['mangas'],
+        debouncedQuery ? '/api/v1/mangas/search' : '/api/v1/mangas'
     );
 
     useEffect(() => {
