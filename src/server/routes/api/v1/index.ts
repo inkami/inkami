@@ -13,6 +13,7 @@ import sessionsRouter from './sessions.js';
 import statsRouter from './stats.js';
 import settingsRouter from './settings.js';
 import apiKeysRouter from './apiKeys.js';
+import tagsRouter from './tags.js';
 
 const router = express.Router();
 
@@ -30,6 +31,7 @@ router.use('/sessions', sessionsRouter);
 router.use('/stats', statsRouter);
 router.use('/settings', settingsRouter);
 router.use('/apikeys', apiKeysRouter);
+router.use('/tags', tagsRouter);
 
 /**
  * @openapi
