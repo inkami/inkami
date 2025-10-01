@@ -4,6 +4,7 @@ export const TagColors: TagColor[] = ['normal', 'yellow', 'red'];
 
 export interface TagAttributes {
     id: number;
+    slug: string;
     name: string;
     color: TagColor;
     created_at?: Date;

@@ -12,6 +12,7 @@ import { DATA_PATH } from '../../../util/env.js';
 import { findCoverPath } from '../../../util/findCoverPath.js';
 import fs from 'fs';
 import { SortableMangaAttributes } from '../../../../common/interfaces/MangaAttributes.js';
+import { associateTagsWithManga } from '../../../util/tagManagement.js';
 
 const router = express.Router();
 
@@ -91,6 +92,12 @@ router.get('/', async (req, res) => {
                     attributes: [],
                     required: false,
                 },
+                {
+                    model: db.Tags,
+                    attributes: ['id', 'slug', 'name', 'color'],
+                    required: false,
+                    through: { attributes: [] },
+                },
             ],
             where: {
                 [Op.or]: [
@@ -99,7 +106,7 @@ router.get('/', async (req, res) => {
                 ],
             },
             order,
-            group: ['Mangas.id'],
+            group: ['Mangas.id', 'Tags.id'],
         });
 
         res.json(mangas);
@@ -168,7 +175,7 @@ router.get('/search', async (req, res) => {
       (CASE WHEN LOWER("Mangas"."title") LIKE '%${like.toLowerCase()}%' THEN 5 ELSE 0 END) +
       (CASE WHEN LOWER("Mangas"."display_title") LIKE '%${like.toLowerCase()}%' THEN 5 ELSE 0 END) +
       (CASE WHEN LOWER("Mangas"."alt_title") LIKE '%${like.toLowerCase()}%' THEN 4 ELSE 0 END) +
-      (CASE WHEN LOWER("Mangas"."tags") LIKE '%${like.toLowerCase()}%' THEN 3 ELSE 0 END) +
+      (CASE WHEN LOWER("Tags"."name") LIKE '%${like.toLowerCase()}%' THEN 3 ELSE 0 END) +
       (CASE WHEN LOWER("Mangas"."description") LIKE '%${like.toLowerCase()}%' THEN 1 ELSE 0 END) +
       (CASE WHEN LOWER("Mangas"."artist") LIKE '%${like.toLowerCase()}%' THEN 2 ELSE 0 END) +
       (CASE WHEN LOWER("Mangas"."author") LIKE '%${like.toLowerCase()}%' THEN 2 ELSE 0 END) +
@@ -183,7 +190,16 @@ router.get('/search', async (req, res) => {
                     [scoreExpr, 'score'],
                 ],
             },
-            include: [{ model: db.Chapters, attributes: [], required: false, duplicating: false }],
+            include: [
+                { model: db.Chapters, attributes: [], required: false, duplicating: false },
+                {
+                    model: db.Tags,
+                    attributes: [],
+                    required: false,
+                    duplicating: false,
+                    through: { attributes: [] },
+                },
+            ],
             where: {
                 [Op.and]: [
                     {
@@ -191,7 +207,7 @@ router.get('/search', async (req, res) => {
                             ilike('Mangas.title'),
                             ilike('Mangas.display_title'),
                             ilike('Mangas.alt_title'),
-                            ilike('Mangas.tags'),
+                            ilike('Tags.name'),
                             ilike('Mangas.description'),
                             ilike('Mangas.artist'),
                             ilike('Mangas.author'),
@@ -204,7 +220,7 @@ router.get('/search', async (req, res) => {
                     { content_rating: null },
                 ],
             },
-            group: ['Mangas.id'],
+            group: ['Mangas.id', 'Tags.id'],
             order: [
                 [literal('score'), 'DESC'],
                 [fn('COALESCE', col('Mangas.display_title'), col('Mangas.title')), 'ASC'],
@@ -265,6 +281,14 @@ router.get('/:mangaId', async (req, res) => {
                     { content_rating: null },
                 ],
             },
+            include: [
+                {
+                    model: db.Tags,
+                    attributes: ['id', 'slug', 'name', 'color'],
+                    required: false,
+                    through: { attributes: [] },
+                },
+            ],
         });
 
         if (!manga) {
@@ -400,7 +424,10 @@ router.get('/:mangaId/cover', async (req, res) => {
  *               author:
  *                 type: string
  *               tags:
- *                 type: string
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 description: Array of tag names
  *               content_rating:
  *                 $ref: '#/components/schemas/ContentRating'
  *               nsfw:
@@ -436,7 +463,8 @@ router.patch(
         body('description').optional().isString().trim(),
         body('artist').optional().isString().trim(),
         body('author').optional().isString().trim(),
-        body('tags').optional().isString().trim(),
+        body('tags').optional().isArray().withMessage('Tags must be an array'),
+        body('tags.*').isString().trim().withMessage('Each tag must be a string'),
         body('content_rating').optional().isIn(['safe', 'suggestive', 'erotica', 'pornographic']),
         body('nsfw').optional().isBoolean(),
         body('status').optional().isIn(['ongoing', 'completed', 'hiatus', 'cancelled']),
@@ -465,7 +493,6 @@ router.patch(
                 'description',
                 'artist',
                 'author',
-                'tags',
                 'content_rating',
                 'nsfw',
                 'status',
@@ -488,7 +515,15 @@ router.patch(
                 }
             }
 
-            await manga.update(updateData);
+            // Handle tags separately
+            const tags = req.body.tags;
+            if (tags !== undefined) {
+                await associateTagsWithManga(parseInt(mangaId), tags);
+            }
+
+            if (Object.keys(updateData).length > 0) {
+                await manga.update(updateData);
+            }
 
             logger.info(
                 `${(req as any).user.username} (${
@@ -546,6 +581,7 @@ router.delete('/:mangaId', requireRole('admin'), async (req, res) => {
         const mangaPath = path.join(DATA_PATH, manga.getDataValue('title'));
 
         await db.Chapters.destroy({ where: { manga_id: mangaId } });
+        await db.MangaTags.destroy({ where: { manga_id: mangaId } });
         await db.Mangas.destroy({ where: { id: mangaId } });
 
         if (removeFiles && fs.existsSync(mangaPath)) {

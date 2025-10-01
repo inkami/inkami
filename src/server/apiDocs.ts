@@ -1,5 +1,6 @@
 import swaggerJSDoc from 'swagger-jsdoc';
 import { VERSION } from '../common/version.js';
+import { TagColors } from '../common/interfaces/TagAttributes.js';
 
 export const openapiSpec = swaggerJSDoc({
     definition: {
@@ -79,6 +80,18 @@ export const openapiSpec = swaggerJSDoc({
                     },
                 },
 
+                TagColor: { type: 'string', enum: Object.values(TagColors), example: 'normal' },
+
+                Tag: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'integer', example: 1 },
+                        slug: { type: 'string', example: 'slice-of-life' },
+                        name: { type: 'string', example: 'Slice of Life' },
+                        color: { $ref: '#/components/schemas/TagColor' },
+                    },
+                },
+
                 Manga: {
                     type: 'object',
                     properties: {
@@ -87,7 +100,17 @@ export const openapiSpec = swaggerJSDoc({
                         display_title: { type: 'string', nullable: true },
                         alt_title: { type: 'string', nullable: true },
                         description: { type: 'string', nullable: true },
-                        tags: { type: 'string', nullable: true },
+                        tags: {
+                            type: 'string',
+                            description: 'Comma-separated list of tag names',
+                            nullable: true,
+                            deprecated: true,
+                        },
+                        Tags: {
+                            type: 'array',
+                            items: { $ref: '#/components/schemas/Tag' },
+                            nullable: true,
+                        },
                         content_rating: { $ref: '#/components/schemas/ContentRating' },
                         nsfw: { type: 'boolean' },
                         cover: { type: 'string', nullable: true },

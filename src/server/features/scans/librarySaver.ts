@@ -10,8 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import { DATA_PATH } from '../../util/env.js';
 import { ScannedChapter, ScannedLibrary, ScannedManga } from '../../../common/interfaces/Scans.js';
-import { TagColor } from '../../../common/interfaces/TagAttributes.js';
-import tagColors from './tagColors.json' with { type: 'json' };
+import { associateTagsWithManga } from '../../util/tagManagement.js';
 
 type FetchAllResult = {
     manga: ScannedManga;
@@ -244,84 +243,6 @@ async function findOrCreateManga(
     }
 
     return existingManga;
-}
-
-/**
- * Find or create a tag by name and return its ID.
- * @param tagName The name of the tag to find or create.
- * @param transaction The database transaction to use for the operation.
- * @returns The ID of the found or created tag.
- */
-async function findOrCreateTag(tagName: string, transaction: any): Promise<number> {
-    const tagSlug = createTagSlug(tagName);
-    const tagColor = getTagColor(tagSlug);
-
-    const [tag] = await db.Tags.findOrCreate({
-        where: { slug: tagSlug },
-        defaults: { name: tagName, color: tagColor, slug: tagSlug },
-        transaction,
-    });
-    return tag.getDataValue('id');
-}
-
-/**
- * Associate tags with a manga through the MangaTags junction table.
- * @param mangaId The ID of the manga to associate tags with.
- * @param tags Array of tag names to associate with the manga.
- * @param transaction The database transaction to use for the operation.
- */
-async function associateTagsWithManga(
-    mangaId: number,
-    tags: string[],
-    transaction: any
-): Promise<void> {
-    await db.MangaTags.destroy({
-        where: { manga_id: mangaId },
-        transaction,
-    });
-
-    if (!tags || tags.length === 0) {
-        return;
-    }
-
-    for (const tagName of tags) {
-        const tagId = await findOrCreateTag(tagName.trim(), transaction);
-        await db.MangaTags.create(
-            {
-                manga_id: mangaId,
-                tag_id: tagId,
-            },
-            { transaction }
-        );
-    }
-}
-
-/**
- * Create a URL-friendly slug from a tag name.
- * @param tag The tag name to convert to a slug.
- * @returns The generated slug.
- */
-function createTagSlug(tag: string): string {
-    return tag
-        .trim()
-        .toLowerCase()
-        .normalize('NFKD') // decompose accents (e.g. café → café)
-        .replace(/[\u0300-\u036f]/g, '') // strip accents
-        .replace(/[^a-z0-9\s-]/g, '') // remove non-alphanumeric except spaces/hyphens
-        .replace(/\s+/g, '-') // collapse whitespace into hyphens
-        .replace(/-+/g, '-') // collapse multiple hyphens
-        .replace(/^-|-$/g, ''); // trim leading & trailing hyphens
-}
-
-/**
- * Get the color for a tag based on its slug.
- * @param slug The slug of the tag.
- * @returns The color associated with the tag.
- */
-function getTagColor(slug: string): TagColor {
-    if (tagColors.red.includes(slug)) return 'red';
-    if (tagColors.yellow.includes(slug)) return 'yellow';
-    return 'normal';
 }
 
 /**

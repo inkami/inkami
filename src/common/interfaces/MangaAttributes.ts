@@ -1,3 +1,5 @@
+import { TagAttributes } from './TagAttributes.js';
+
 export type ContentRating = 'safe' | 'suggestive' | 'erotica' | 'pornographic';
 
 export const ContentRatings: ContentRating[] = ['safe', 'suggestive', 'erotica', 'pornographic'];
@@ -16,7 +18,9 @@ export interface MangaAttributes {
     display_title?: string | null;
     alt_title?: string | null;
     description?: string | null;
+    /** @deprecated Use Tags instead */
     tags?: string | null;
+    Tags: TagAttributes[];
     content_rating?: ContentRating | null;
     nsfw: boolean;
     cover?: string | null;

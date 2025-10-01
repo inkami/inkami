@@ -77,20 +77,6 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
         },
     });
 
-    const warningTags = ['suggestive'];
-    const alertTags = [
-        'pornographic',
-        'explicit',
-        'hentai',
-        'doujinshi',
-        'ecchi',
-        'nsfw',
-        'gore',
-        'sexual violence',
-        'sexual content',
-        'sexual',
-    ];
-
     const contentRatingIconMap: Record<ContentRating, JSX.Element> = {
         safe: <Smile className="h-4 w-4" />,
         suggestive: <Moon className="h-4 w-4" />,
@@ -98,19 +84,18 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
         pornographic: <OctagonAlert className="h-4 w-4" />,
     };
 
-    // alert tags first, then warning tags, then others
-    const sortedTags = manga.tags
-        ? manga.tags
-              .split(',')
-              .map((tag) => tag.trim().toLowerCase())
-              .sort((a, b) => {
-                  if (alertTags.includes(a) && !alertTags.includes(b)) return -1;
-                  if (!alertTags.includes(a) && alertTags.includes(b)) return 1;
-                  if (warningTags.includes(a) && !warningTags.includes(b)) return -1;
-                  if (!warningTags.includes(a) && warningTags.includes(b)) return 1;
-                  return a.localeCompare(b);
-              })
-        : [];
+    // sort by tag color (red tags first, the yellow ones, then the normal ones)
+    const sortedTags = manga.Tags.sort((a, b) => {
+        const colorPriority = {
+            red: 1,
+            yellow: 2,
+            normal: 3,
+        };
+        return (
+            (colorPriority[a.color as keyof typeof colorPriority] || 4) -
+            (colorPriority[b.color as keyof typeof colorPriority] || 4)
+        );
+    }).map((tag) => tag);
 
     return (
         <div className="flex flex-col gap-6">
@@ -131,15 +116,17 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                             sortedTags.map((tag, index) => (
                                 <span
                                     className={
-                                        warningTags.includes(tag.toLowerCase())
-                                            ? 'badge bg-orange-400'
-                                            : alertTags.includes(tag.toLowerCase())
-                                              ? 'badge-destructive'
+                                        tag.color === 'yellow'
+                                            ? 'badge-secondary border-orange-300 text-orange-300'
+                                            : tag.color === 'red'
+                                              ? 'badge-secondary border-red-500 text-red-500'
                                               : 'badge-secondary'
                                     }
                                     key={index}
+                                    data-tag-id={tag.id}
+                                    data-tag-slug={tag.slug}
                                 >
-                                    {tag.trim().toUpperCase()}
+                                    {tag.name.trim()}
                                 </span>
                             ))}
                     </div>
