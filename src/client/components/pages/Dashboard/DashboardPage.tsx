@@ -25,7 +25,7 @@ import { useTranslation } from 'react-i18next';
 import ServerSettingsSection from './ServerSettings';
 import ApiKeysSection from './ApiKeysSection';
 import UserSection from './UserSection/UserSection';
-import Footer from '../../layout/Footer';
+import { VERSION } from '../../../../common/version';
 
 type Tab =
     | 'user_general'
@@ -195,6 +195,10 @@ const DashboardPage = () => {
                             ))}
                         </>
                     )}
+
+                    <span className="mt-0 ml-3 text-xs text-muted-foreground">
+                        Inkami v{VERSION}
+                    </span>
                 </nav>
                 <main className="grow">
                     {selectedTab === 'user_general' && <UserSection user={user} />}
@@ -215,7 +219,6 @@ const DashboardPage = () => {
                     {selectedTab === 'server_stats' && user.role === 'admin' && <StatsSection />}
                 </main>
             </div>
-            <Footer />
         </>
     );
 };

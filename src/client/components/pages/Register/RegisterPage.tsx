@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router';
 import Page from '../Page';
 import { useTranslation } from 'react-i18next';
 import Header from '../../layout/Header';
-import Footer from '../../layout/Footer';
 
 interface RegisterForm {
     username: string;
@@ -120,8 +119,6 @@ const RegisterPage = () => {
                     </form>
                 </div>
             </main>
-
-            <Footer />
         </Page>
     );
 };

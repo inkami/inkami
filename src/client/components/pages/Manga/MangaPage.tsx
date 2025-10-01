@@ -17,7 +17,6 @@ import Page from '../Page';
 import { useApiQuery } from '../../../hooks/rq';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
-import Footer from '../../layout/Footer';
 
 const DEFAULT_LIMIT = 50;
 const SMALLEST_LIMIT = 25;
@@ -265,7 +264,6 @@ const MangaPage = () => {
                     </>
                 )}
             </main>
-            <Footer />
         </Page>
     );
 };

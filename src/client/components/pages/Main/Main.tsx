@@ -13,7 +13,6 @@ import ContinueReadingSection from './ContinueReadingSection';
 import { useApiQuery } from '../../../hooks/rq';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import Footer from '../../layout/Footer';
 
 function Main() {
     const { t } = useTranslation(['main']);
@@ -92,7 +91,6 @@ function Main() {
                     )}
                 </section>
             </main>
-            <Footer />
         </Page>
     );
 }

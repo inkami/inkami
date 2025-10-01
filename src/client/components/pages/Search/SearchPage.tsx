@@ -11,7 +11,6 @@ import MangaCover from '../../common/MangaCover';
 import { useTranslation } from 'react-i18next';
 import useDebounce from '../../../hooks/useDebounce';
 import { useNavigate } from 'react-router';
-import Footer from '../../layout/Footer';
 
 const SearchPage = () => {
     const navigate = useNavigate();
@@ -122,7 +121,6 @@ const SearchPage = () => {
                     )}
                 </div>
             </main>
-            <Footer />
         </Page>
     );
 };
