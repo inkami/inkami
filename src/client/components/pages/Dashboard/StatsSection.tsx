@@ -3,6 +3,7 @@ import { StatsAttributes } from '../../../../common/interfaces/StatsAttributes';
 import { useApiQuery } from '../../../hooks/rq';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
 import { Pie } from 'react-chartjs-2';
+import Tag from '../../common/Tag';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -61,6 +62,31 @@ const StatsSection = () => {
         ],
     };
 
+    const tagColorsChartData = {
+        labels: [t('common:color_normal'), t('common:color_yellow'), t('common:color_red')],
+        datasets: [
+            {
+                label: t('dashboard:num_of_tags'),
+                data: [
+                    stats?.tagsPerColor.normal,
+                    stats?.tagsPerColor.yellow,
+                    stats?.tagsPerColor.red,
+                ],
+                backgroundColor: [
+                    'rgba(107, 114, 128, 0.5)', // Normal - gray
+                    'rgba(250, 204, 21, 0.5)', // Yellow - yellow
+                    'rgba(239, 68, 68, 0.5)', // Red - red
+                ],
+                borderColor: [
+                    'rgba(107, 114, 128, 1)',
+                    'rgba(250, 204, 21, 1)',
+                    'rgba(239, 68, 68, 1)',
+                ],
+                borderWidth: 2,
+            },
+        ],
+    };
+
     return (
         <section>
             <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
@@ -110,6 +136,47 @@ const StatsSection = () => {
                                 {t('dashboard:manga_content_ratings')}:
                             </span>
                             <Pie data={contentRatingChartData} />
+                        </div>
+                        <div className="card p-4 bg-secondary/70">
+                            <span className="text-sm text-muted-foreground">
+                                {t('dashboard:tags_by_color')}:
+                            </span>
+                            <Pie data={tagColorsChartData} />
+                        </div>
+                        <div className="card p-4 bg-secondary/70">
+                            <span className="text-sm text-muted-foreground">
+                                {t('dashboard:top_tags')}:
+                            </span>
+                            <table className="w-full text-left">
+                                <thead>
+                                    <tr>
+                                        <th className="p-2">{t('dashboard:color')}</th>
+                                        <th className="p-2 text-right">
+                                            {t('dashboard:usage_count')}
+                                        </th>
+                                        <th className="p-2 text-right">
+                                            {t('dashboard:usage_percentage')}
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {stats.topTags.map((tag) => (
+                                        <tr key={tag.id} className="border-t border-border">
+                                            <td className="p-2">
+                                                <Tag name={tag.name} color={tag.color} />
+                                            </td>
+                                            <td className="p-2 text-right">{tag.usageCount}</td>
+                                            <td className="p-2 text-right">
+                                                {(
+                                                    (tag.usageCount / stats.totalManga) *
+                                                    100
+                                                ).toFixed()}
+                                                %
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>

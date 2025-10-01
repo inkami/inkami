@@ -121,5 +121,11 @@
     "failed_to_delete_chapter_covers": "Failed to delete chapter covers.",
     "delete": "Delete",
     "deleting": "Deleting...",
-    "deleted": "Deleted"
+    "deleted": "Deleted",
+    "tags_by_color": "Tags by Color",
+    "num_of_tags": "# of Tags",
+    "top_tags": "Top Tags",
+    "color": "Color",
+    "usage_count": "Usage Count",
+    "usage_percentage": "Usage Percentage"
 }

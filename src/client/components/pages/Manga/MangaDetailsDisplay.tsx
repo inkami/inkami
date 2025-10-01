@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 import MangaCover from '../../common/MangaCover';
 import Modal from '../../common/Modal';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import Tag from '../../common/Tag';
 
 export interface EnhancedReadingState extends ReadingStateAttributes {
     current_page: number;
@@ -114,20 +115,7 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                         )}
                         {sortedTags.length > 0 &&
                             sortedTags.map((tag, index) => (
-                                <span
-                                    className={
-                                        tag.color === 'yellow'
-                                            ? 'badge-secondary border-orange-300 text-orange-300'
-                                            : tag.color === 'red'
-                                              ? 'badge-secondary border-red-500 text-red-500'
-                                              : 'badge-secondary'
-                                    }
-                                    key={index}
-                                    data-tag-id={tag.id}
-                                    data-tag-slug={tag.slug}
-                                >
-                                    {tag.name.trim()}
-                                </span>
+                                <Tag name={tag.name} color={tag.color} key={index} />
                             ))}
                     </div>
                     {manga.description && (
