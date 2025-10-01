@@ -13,6 +13,7 @@ import { findCoverPath } from '../../../util/findCoverPath.js';
 import fs from 'fs';
 import { SortableMangaAttributes } from '../../../../common/interfaces/MangaAttributes.js';
 import { associateTagsWithManga } from '../../../util/tagManagement.js';
+import { sequelize } from '../../../db/sequelize.js';
 
 const router = express.Router();
 
@@ -472,6 +473,8 @@ router.patch(
         body('cover').optional().isString().trim(),
     ],
     async (req: Request, res: Response) => {
+        const t = await sequelize.transaction();
+
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {
@@ -482,7 +485,7 @@ router.patch(
             }
 
             const mangaId = req.params.mangaId;
-            const manga = await db.Mangas.findByPk(mangaId);
+            const manga = await db.Mangas.findByPk(mangaId, { transaction: t });
             if (!manga) {
                 return res.status(404).json({ error: 'Manga not found' });
             }
@@ -518,11 +521,11 @@ router.patch(
             // Handle tags separately
             const tags = req.body.tags;
             if (tags !== undefined) {
-                await associateTagsWithManga(parseInt(mangaId), tags);
+                await associateTagsWithManga(parseInt(mangaId), tags, t);
             }
 
             if (Object.keys(updateData).length > 0) {
-                await manga.update(updateData);
+                await manga.update(updateData, { transaction: t });
             }
 
             logger.info(
@@ -540,8 +543,10 @@ router.patch(
                 userId: (req as any).user.id,
             });
 
+            await t.commit();
             return res.json(manga);
         } catch (error) {
+            await t.rollback();
             logger.error('Error updating manga:', error);
             res.status(500).json({ error: 'Internal Server Error' });
         }

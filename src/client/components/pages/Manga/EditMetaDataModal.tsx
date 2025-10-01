@@ -7,6 +7,7 @@ import {
 import Modal from '../../common/Modal';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import TagSelector from '../../common/TagSelector';
 
 interface EditMetaDataModalProps {
     manga: MangaWithChapterCount;
@@ -24,7 +25,7 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
     const [author, setAuthor] = useState(manga.author || '');
     const [artist, setArtist] = useState(manga.artist || '');
 
-    const [tags, setTags] = useState(manga.tags || '');
+    const [tags, setTags] = useState<string[]>(manga.Tags.map((tag) => tag.name) || []);
     const [contentRating, setContentRating] = useState<ContentRating>(
         manga.content_rating || 'safe'
     );
@@ -38,7 +39,19 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
         data,
     }: {
         mangaId: string;
-        data: Partial<MangaWithChapterCount>;
+        data: Partial<{
+            title: string;
+            alt_title: string;
+            description: string;
+            author: string;
+            artist: string;
+            tags: string[];
+            content_rating: ContentRating;
+            nsfw: boolean;
+            status: MangaStatus;
+            language: string;
+            cover: string;
+        }>;
     }) => {
         const res = await fetch(`/api/v1/mangas/${mangaId}`, {
             method: 'PATCH',
@@ -230,15 +243,7 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                             <div className="form grid gap-6">
                                 <div className="grid gap-3">
                                     <label htmlFor="tags">{t('manga:edit_metadata_tags')}</label>
-                                    <input
-                                        type="text"
-                                        id="tags"
-                                        placeholder={
-                                            manga.tags || t('manga:edit_metadata_tags_example')
-                                        }
-                                        defaultValue={tags}
-                                        onChange={(e) => setTags(e.target.value)}
-                                    />
+                                    <TagSelector tags={tags} onChange={setTags} />
                                 </div>
                                 <div className="flex flex-col md:flex-row gap-3 w-full">
                                     <div className="grid gap-3 grow">

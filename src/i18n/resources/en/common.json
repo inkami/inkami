@@ -35,5 +35,11 @@
     "drop_image_anywhere_or_click_to_upload": "Drop image anywhere or click to upload",
     "color_normal": "Normal",
     "color_yellow": "Yellow",
-    "color_red": "Red"
+    "color_red": "Red",
+    "tags_loading": "Loading tags...",
+    "no_matching_tags_found": "No matching tags found",
+    "new_tag": "New Tag",
+    "existing_tag": "Existing Tag",
+    "tag_selector_help": "Type to search existing tags or press Enter to add new ones",
+    "tag_selector_placeholder": "Type to search or add tags..."
 }
