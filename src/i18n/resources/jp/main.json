@@ -25,5 +25,7 @@
     "chapter_cover": "チャプター{{chapter}}の表紙",
     "untitled_chapter": "無題のチャプター",
     "chapter_num": "チャプター {{count}}",
-    "no_chapter_num": "チャプター番号なし"
+    "no_chapter_num": "チャプター番号なし",
+    "library_no_mangas": "ライブラリにマンガがありません。スキャンを開始して追加してください！",
+    "library_search_button": "検索"
 }
