@@ -178,7 +178,7 @@ const MangaPage = () => {
     return (
         <Page title={mangaData ? mangaData.title : t('manga:loading_details')}>
             <Header />
-            <main>
+            <main className="mb-6">
                 {mangaDataLoading && (
                     <LoadingDisplay message={t('manga:loading_details')} className="py-9" />
                 )}

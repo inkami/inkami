@@ -42,7 +42,7 @@ const SearchPage = () => {
     return (
         <Page title="Search">
             <Header />
-            <main>
+            <main className="mb-6">
                 <h1 className="flex items-center gap-3 text-2xl font-bold mb-6">
                     {debouncedQuery ? (
                         <>

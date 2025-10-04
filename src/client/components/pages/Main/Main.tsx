@@ -45,7 +45,7 @@ function Main() {
     return (
         <Page title="Inkami">
             <Header />
-            <main>
+            <main className="mb-6">
                 {!continueLoading && !continueError && continueData && continueData.length > 0 && (
                     <section className="mb-9">
                         <header className="mb-4 flex justify-between items-center pb-3 border-b-2 divider-color">

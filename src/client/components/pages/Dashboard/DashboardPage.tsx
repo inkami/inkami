@@ -146,7 +146,7 @@ const DashboardPage = () => {
     return (
         <>
             <Header />
-            <div className="flex flex-col md:flex-row gap-12">
+            <div className="flex flex-col md:flex-row gap-12 mb-6">
                 <nav className="flex flex-col gap-3 w-full md:w-min md:min-w-50">
                     <div className="flex items-center gap-3 pb-3 border-b-2 divider-color">
                         <ProfilePicture
