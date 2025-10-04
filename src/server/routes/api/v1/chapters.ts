@@ -200,7 +200,7 @@ router.delete(
  *       500:
  *         $ref: '#/components/responses/500'
  */
-router.get('/:chapterId/download', authenticate(), async (req: Request, res: Response) => {
+router.get('/:chapterId/download', authenticate(true), async (req: Request, res: Response) => {
     try {
         if (!req.params.chapterId) {
             return res.status(400).json({ error: 'Chapter ID is required' });

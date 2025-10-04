@@ -41,6 +41,7 @@
         "negotiator": "^1.0.0",
         "node-cache": "^5.1.2",
         "node-unrar-js": "^2.0.2",
+        "opds-ts": "^1.0.3",
         "p-limit": "^7.1.1",
         "pwa-asset-generator": "^8.1.1",
         "react": "^19.1.1",

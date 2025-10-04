@@ -1,171 +1,62 @@
-import express, { Request } from 'express';
-import { create } from 'xmlbuilder2';
+import express from 'express';
 import { db } from '../../db/initDatabase.js';
+import { Entry, Feed } from 'opds-ts';
+import { getAllowedRatings } from '../../util/allowedRatings.js';
+import { Op } from 'sequelize';
 
 const router = express.Router();
 
-function buildOpdsFeed({
-    req,
-    id,
-    title,
-    updated,
-    entries,
-    kind = 'navigation',
-}: {
-    req: express.Request;
-    id: string;
-    title: string;
-    updated: string;
-    entries: {
-        id: string;
-        title: string;
-        updated: string;
-        author?: string;
-        summary?: string;
-        cover?: string | null;
-        links?: {
-            rel: string;
-            href: string;
-            type?: string;
-        }[];
-    }[];
-    kind?: 'navigation' | 'acquisition';
-}) {
-    const baseUrl = `${req.protocol}://${req.get('host')}`;
-
-    const doc = create({ version: '1.0', encoding: 'utf-8' })
-        .ele('feed', {
-            xmlns: 'http://www.w3.org/2005/Atom',
-            'xmlns:opds': 'http://opds-spec.org/2010/catalog',
-            'xmlns:dcterms': 'http://purl.org/dc/terms/',
-            'xml:lang': 'en',
-        })
-        .ele('id')
-        .txt(id)
-        .up()
-        .ele('title')
-        .txt(title)
-        .up()
-        .ele('updated')
-        .txt(updated)
-        .up()
-        .ele('author')
-        .ele('name')
-        .txt('Inkami')
-        .up()
-        .up()
-        // self link
-        .ele('link', {
-            rel: 'self',
-            href: `${baseUrl}${req.originalUrl}`,
-            type: `application/atom+xml;profile=opds-catalog;kind=${kind}`,
-        })
-        .up()
-        // start link
-        .ele('link', {
-            rel: 'start',
-            href: `${baseUrl}/opds`,
-            type: 'application/atom+xml;profile=opds-catalog;kind=navigation',
-        })
-        .up();
-
-    for (const e of entries) {
-        const entry = doc.ele('entry');
-        entry.ele('id').txt(e.id).up();
-        entry.ele('title').txt(e.title).up();
-        entry.ele('updated').txt(e.updated).up();
-
-        if (e.author) entry.ele('author').ele('name').txt(e.author).up().up();
-        if (e.summary) entry.ele('summary', { type: 'text' }).txt(e.summary).up();
-
-        if (e.cover) {
-            const coverUrl = e.cover.startsWith('http')
-                ? e.cover
-                : `${baseUrl}${e.cover.startsWith('/') ? '' : '/'}${e.cover}`;
-            entry
-                .ele('link', {
-                    rel: 'http://opds-spec.org/image',
-                    type: 'image/jpeg',
-                    href: coverUrl,
-                })
-                .up()
-                .ele('link', {
-                    rel: 'http://opds-spec.org/image/thumbnail',
-                    type: 'image/jpeg',
-                    href: coverUrl,
-                })
-                .up();
-        }
-
-        for (const link of e.links || []) {
-            const absHref = link.href.startsWith('http')
-                ? link.href
-                : `${baseUrl}${link.href.startsWith('/') ? '' : '/'}${link.href}`;
-            entry.ele('link', { ...link, href: absHref }).up();
-        }
-
-        entry.up();
-    }
-
-    return doc.end({ prettyPrint: true });
-}
-
-const getCoverURL = (req: Request, mangaId: string, cover?: string | null) => {
-    if (!cover)
-        return `${req.protocol}://${req.get('host')}/api/v1/mangas/${mangaId}/fallbackcover`;
-    if (cover.startsWith('http')) return cover;
-    return `${req.protocol}://${req.get('host')}/data/${cover}`;
-};
-
-const getFullFileUrl = (req: Request, filePath: string) => {
-    if (filePath.startsWith('http')) return filePath;
-    return `${req.protocol}://${req.get('host')}/data${
-        filePath.startsWith('/') ? '' : '/'
-    }${filePath}`;
-};
-
-const getFullImageUrl = (req: Request, chapterId: string, pageNumber: string = '{pageNumber}') => {
-    return `${req.protocol}://${req.get(
-        'host'
-    )}/api/v1/chapters/${chapterId}/images/${pageNumber}?format=jpeg`;
-};
-
-const getFullMangaOpdsUrl = (req: Request, mangaId: string) => {
-    return `${req.protocol}://${req.get('host')}/opds/v1.2/manga/${mangaId}`;
+const getFullImageUrl = (
+    baseUrl: string,
+    chapterId: string,
+    pageNumber: string = '{pageNumber}'
+) => {
+    return `${baseUrl}/api/v1/chapters/${chapterId}/images/${pageNumber}?format=jpeg`;
 };
 
 router.get('/', async (req, res) => {
-    const mangas = await db.Mangas.findAll({ order: [['title', 'ASC']] });
+    const allowedRatings = getAllowedRatings(
+        (req as any).user.max_content_rating,
+        (req as any).user.role === 'admin'
+    );
+    const mangas = await db.Mangas.findAll({
+        order: [['title', 'ASC']],
+        where: {
+            [Op.or]: [{ content_rating: { [Op.in]: allowedRatings } }, { content_rating: null }],
+        },
+    });
+
+    const opdsBaseUrl = `${req.protocol}://${req.get('host')}/opds/v1.2`;
+    const inkamiBaseUrl = `${req.protocol}://${req.get('host')}`;
+
+    const feed = new Feed('mangas', 'Manga Catalog')
+        .setUpdated(new Date().toISOString())
+        .setAuthor('Inkami')
+        .setKind('navigation')
+        .setLang('en')
+        .addSelfLink('/')
+        .addStartLink('/');
 
     const entries = mangas.map((manga) => {
         const id = manga.getDataValue('id');
-        return {
-            id: `manga:${id}`,
-            title: manga.getDataValue('display_title') || manga.getDataValue('title'),
-            updated: new Date(manga.getDataValue('updated_at')).toISOString(),
-            author: manga.getDataValue('author') || 'Unknown Author',
-            summary: manga.getDataValue('description') || '',
-            cover: getCoverURL(req, id, manga.getDataValue('cover')),
-            links: [
-                {
-                    rel: 'subsection',
-                    href: getFullMangaOpdsUrl(req, id),
-                    type: 'application/atom+xml;profile=opds-catalog;kind=navigation',
-                },
-            ],
-        };
+        const coverUrl = `${inkamiBaseUrl}/api/v1/mangas/${id}/cover?format=jpeg`;
+        return new Entry(
+            `manga:${id}`,
+            manga.getDataValue('display_title') || manga.getDataValue('title')
+        )
+            .setUpdated(new Date(manga.getDataValue('updated_at')).toISOString())
+            .setAuthor(manga.getDataValue('author') || 'Unknown Author')
+            .setSummary(manga.getDataValue('description') || '')
+            .addImage(coverUrl, 'image/jpeg')
+            .addThumbnail(coverUrl, 'image/jpeg')
+            .addSubsection(`${opdsBaseUrl}/manga/${id}`, 'navigation');
     });
 
-    const xml = buildOpdsFeed({
-        req,
-        id: 'mangas',
-        title: 'Manga Catalog',
-        updated: new Date().toISOString(),
-        entries,
-        kind: 'navigation',
-    });
+    feed.addEntries(entries);
 
-    res.type('application/atom+xml;profile=opds-catalog;kind=navigation').send(xml);
+    res.type('application/atom+xml;profile=opds-catalog;kind=navigation').send(
+        feed.toXml({ baseUrl: opdsBaseUrl })
+    );
 });
 
 router.get('/manga/:id', async (req, res) => {
@@ -174,6 +65,15 @@ router.get('/manga/:id', async (req, res) => {
     const manga = await db.Mangas.findByPk(req.params.id);
     if (!manga) return res.status(404).send('Manga not found');
 
+    const allowedRatings = getAllowedRatings(
+        (req as any).user.max_content_rating,
+        (req as any).user.role === 'admin'
+    );
+    const mangaRating = manga.getDataValue('content_rating') || 'safe';
+    if (!allowedRatings.includes(mangaRating)) {
+        return res.status(403).json({ error: 'You do not have permission to access this chapter' });
+    }
+
     const chapters = await db.Chapters.findAll({
         where: { manga_id: manga.getDataValue('id') },
         order: [['chapter_number', 'ASC']],
@@ -181,59 +81,56 @@ router.get('/manga/:id', async (req, res) => {
 
     const mimeMap: Record<string, string> = {
         cbz: 'application/x-cbz',
-        cbr: 'application/x-cbr',
-        folder: 'application/octet-stream',
+        folder: 'application/zip',
     };
 
+    const opdsBaseUrl = `${req.protocol}://${req.get('host')}/opds/v1.2`;
+    const inkamiBaseUrl = `${req.protocol}://${req.get('host')}`;
+
+    const id = manga.getDataValue('id');
+
+    const feed = new Feed(
+        `manga:${id}`,
+        manga.getDataValue('display_title') || manga.getDataValue('title')
+    )
+        .setUpdated(new Date().toISOString())
+        .setAuthor('Inkami')
+        .setKind('navigation')
+        .setLang('en')
+        .addSelfLink(`/manga/${id}`)
+        .addStartLink(`/manga/${id}`);
+
     const entries = chapters.map((ch) => {
-        const filePath = ch.getDataValue('file_path');
-        return {
-            id: `chapter:${ch.getDataValue('id')}`,
-            title: `Ch.${ch.getDataValue('chapter_number')}${
-                ch.getDataValue('title') ? ` - ${ch.getDataValue('title')}` : ''
-            }`,
-            updated: new Date(ch.getDataValue('updated_at')).toISOString(),
-            links: [
-                {
-                    type: 'image/jpeg',
-                    rel: 'http://opds-spec.org/image/thumbnail',
-                    href: getFullImageUrl(req, ch.getDataValue('id'), '0'),
-                },
-                {
-                    type: 'image/jpeg',
-                    rel: 'http://opds-spec.org/image',
-                    href: getFullImageUrl(req, ch.getDataValue('id'), '0'),
-                },
-                {
-                    rel: 'http://opds-spec.org/acquisition/open-access',
-                    type: mimeMap[ch.getDataValue('type')] || 'application/octet-stream',
-                    href: getFullFileUrl(req, filePath),
-                },
-                {
-                    'xmlns:pse': 'http://vaemendis.net/opds-pse/ns',
-                    rel: 'http://vaemendis.net/opds-pse/stream',
-                    type: 'image/jpeg',
-                    href: getFullImageUrl(req, ch.getDataValue('id')),
-                    'pse:count': ch.getDataValue('total_pages').toString(),
-                },
-            ],
-            content: {
-                type: mimeMap[ch.getDataValue('type')] || 'application/octet-stream',
-                value: getFullFileUrl(req, filePath),
-            },
-        };
+        const fileType = ch.getDataValue('type');
+        const fileMime = mimeMap[fileType] || 'application/octet-stream';
+        const downloadUrl = `${inkamiBaseUrl}/api/v1/chapters/${ch.getDataValue('id')}/download`;
+
+        return new Entry(
+            `chapter:${ch.getDataValue('id')}`,
+            ch.getDataValue('title')
+                ? `${ch.getDataValue('title')}`
+                : `Ch.${ch.getDataValue('chapter_number')}`
+        )
+            .setUpdated(new Date(ch.getDataValue('updated_at')).toISOString())
+            .addImage(getFullImageUrl(inkamiBaseUrl, ch.getDataValue('id'), '0'), 'image/jpeg')
+            .addThumbnail(getFullImageUrl(inkamiBaseUrl, ch.getDataValue('id'), '0'), 'image/jpeg')
+            .addAcquisition(downloadUrl, fileMime, false)
+            .addPageStream(
+                getFullImageUrl(inkamiBaseUrl, ch.getDataValue('id')),
+                'image/jpeg',
+                ch.getDataValue('total_pages')
+            )
+            .setContent({
+                type: fileMime,
+                value: downloadUrl,
+            });
     });
 
-    const xml = buildOpdsFeed({
-        req,
-        id: `manga:${manga.getDataValue('id')}`,
-        title: manga.getDataValue('display_title') || manga.getDataValue('title'),
-        updated: new Date().toISOString(),
-        entries,
-        kind: 'navigation',
-    });
+    feed.addEntries(entries);
 
-    res.type('application/atom+xml;profile=opds-catalog;kind=navigation').send(xml);
+    res.type('application/atom+xml;profile=opds-catalog;kind=navigation').send(
+        feed.toXml({ baseUrl: opdsBaseUrl })
+    );
 });
 
 export default router;

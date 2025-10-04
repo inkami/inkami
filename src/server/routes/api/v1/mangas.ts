@@ -14,10 +14,9 @@ import fs from 'fs';
 import { SortableMangaAttributes } from '../../../../common/interfaces/MangaAttributes.js';
 import { associateTagsWithManga } from '../../../util/tagManagement.js';
 import { sequelize } from '../../../db/sequelize.js';
+import sharp from 'sharp';
 
 const router = express.Router();
-
-router.use(authenticate());
 
 /**
  * @openapi
@@ -47,7 +46,7 @@ router.use(authenticate());
  *       '500':
  *         $ref: '#/components/responses/500'
  */
-router.get('/', async (req, res) => {
+router.get('/', authenticate(), async (req, res) => {
     try {
         const minimal = req.query.minimal; // Only return manga ids and names
         if (minimal) {
@@ -147,7 +146,7 @@ router.get('/', async (req, res) => {
  *       '500':
  *         $ref: '#/components/responses/500'
  */
-router.get('/search', async (req, res) => {
+router.get('/search', authenticate(), async (req, res) => {
     try {
         const q = String(req.query.q || '').trim() || '';
 
@@ -265,7 +264,7 @@ router.get('/search', async (req, res) => {
  *       '500':
  *         $ref: '#/components/responses/500'
  */
-router.get('/:mangaId', async (req, res) => {
+router.get('/:mangaId', authenticate(), async (req, res) => {
     const mangaId = req.params.mangaId;
 
     try {
@@ -313,7 +312,7 @@ router.get('/:mangaId', async (req, res) => {
  * /mangas/{mangaId}/cover:
  *   get:
  *     summary: Get manga cover image
- *     description: Retrieve the cover image for a specific manga.
+ *     description: Retrieve the cover image for a specific manga. Can convert to JPEG using ?format=jpeg
  *     tags: [Mangas]
  *     parameters:
  *       - in: path
@@ -322,6 +321,13 @@ router.get('/:mangaId', async (req, res) => {
  *         description: The ID of the manga to retrieve the cover for.
  *         schema:
  *           type: string
+ *       - in: query
+ *         name: format
+ *         required: false
+ *         description: Convert image to specified format (e.g., jpeg)
+ *         schema:
+ *           type: string
+ *           enum: [jpeg]
  *     responses:
  *       '200':
  *         description: Successful response with the cover image.
@@ -337,8 +343,9 @@ router.get('/:mangaId', async (req, res) => {
  *       '500':
  *         $ref: '#/components/responses/500'
  */
-router.get('/:mangaId/cover', async (req, res) => {
+router.get('/:mangaId/cover', authenticate(true), async (req, res) => {
     const mangaId = req.params.mangaId;
+    const format = req.query.format as string | undefined;
 
     try {
         const manga = await db.Mangas.findByPk(mangaId);
@@ -352,32 +359,38 @@ router.get('/:mangaId/cover', async (req, res) => {
 
         const overrideCoverPath = findCoverPath(basePath);
 
-        if (overrideCoverPath && fs.existsSync(overrideCoverPath)) {
-            return res.sendFile(overrideCoverPath, { root: '.' }, (err) => {
-                if (err) {
-                    logger.error('Error sending override cover file:', err);
-                    if (!res.headersSent) {
-                        res.status(500).json({ error: 'Internal Server Error' });
-                    }
-                }
-            });
+        let coverFilePath = null;
+        if (overrideCoverPath) {
+            if (fs.existsSync(overrideCoverPath) && !fs.statSync(overrideCoverPath).isDirectory()) {
+                coverFilePath = overrideCoverPath;
+            }
         }
 
-        const coverPath = manga.getDataValue('cover');
-        if (!coverPath) return res.status(404).json({ error: 'Cover not found' });
+        const coverInDB = manga.getDataValue('cover');
+        if (!coverFilePath && coverInDB) {
+            const dbCoverPath = path.join(DATA_PATH, coverInDB);
+            if (fs.existsSync(dbCoverPath) && !fs.statSync(dbCoverPath).isDirectory()) {
+                coverFilePath = dbCoverPath;
+            }
+        }
 
-        const fullCoverPath = path.join(DATA_PATH, coverPath);
-
-        if (!fs.existsSync(fullCoverPath)) {
-            logger.warn(`Cover file for manga ${mangaId} not found at full path: ${fullCoverPath}`);
+        if (!coverFilePath) {
             return res.status(404).json({ error: 'Cover not found' });
         }
 
+        if (!fs.existsSync(coverFilePath) && !fs.statSync(coverFilePath).isDirectory()) {
+            return res.status(404).json({ error: 'Cover not found' });
+        }
+
+        if (format === 'jpeg') {
+            const imageBuffer = await sharp(coverFilePath).jpeg().toBuffer();
+            res.set('Content-Type', 'image/jpeg');
+            return res.send(imageBuffer);
+        }
+
         res.sendFile(
-            fullCoverPath,
-            {
-                root: path.isAbsolute(fullCoverPath) ? undefined : '.',
-            },
+            coverFilePath,
+            { root: path.isAbsolute(coverFilePath) ? undefined : '.' },
             (err) => {
                 if (err) {
                     logger.error('Error sending cover file:', err);
@@ -457,6 +470,7 @@ router.get('/:mangaId/cover', async (req, res) => {
  */
 router.patch(
     '/:mangaId',
+    authenticate(),
     requireRole('admin'),
     [
         body('title').optional().isString().trim(),
@@ -575,7 +589,7 @@ router.patch(
  *       '500':
  *         $ref: '#/components/responses/500'
  */
-router.delete('/:mangaId', requireRole('admin'), async (req, res) => {
+router.delete('/:mangaId', authenticate(), requireRole('admin'), async (req, res) => {
     try {
         const mangaId = req.params.mangaId;
         const manga = await db.Mangas.findByPk(mangaId);
@@ -664,7 +678,7 @@ router.delete('/:mangaId', requireRole('admin'), async (req, res) => {
  *       '500':
  *         $ref: '#/components/responses/500'
  */
-router.get('/:mangaId/chapters', async (req: Request, res: Response) => {
+router.get('/:mangaId/chapters', authenticate(), async (req: Request, res: Response) => {
     try {
         const mangaId = req.params.mangaId;
         const userId = (req as any).user.id;
