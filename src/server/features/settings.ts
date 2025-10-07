@@ -10,6 +10,7 @@ export interface ServerSettings {
     skipImageValidationDuringScan?: boolean;
     metadataFetchConcurrency?: number;
     allowUserRegistration: boolean;
+    createOptimisedMangaCovers: boolean;
 }
 
 export const defaultSettings: ServerSettings = {
@@ -21,6 +22,7 @@ export const defaultSettings: ServerSettings = {
     skipImageValidationDuringScan: true,
     metadataFetchConcurrency: 5,
     allowUserRegistration: false,
+    createOptimisedMangaCovers: false,
 };
 
 export const fetchServerSettings = async (): Promise<ServerSettings> => {

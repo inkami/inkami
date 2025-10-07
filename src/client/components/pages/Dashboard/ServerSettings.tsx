@@ -26,6 +26,7 @@ const ServerSettingsSection = () => {
         useState<boolean>(true);
     const [metadataFetchConcurrency, setMetadataFetchConcurrency] = useState<number>(5);
     const [allowUserRegistration, setAllowUserRegistration] = useState<boolean>(false);
+    const [createOptimisedMangaCovers, setCreateOptimisedMangaCovers] = useState<boolean>(false);
 
     useEffect(() => {
         if (settings?.concurrencyLimit != null) {
@@ -52,6 +53,9 @@ const ServerSettingsSection = () => {
         if (settings?.metadataFetchConcurrency != null) {
             setMetadataFetchConcurrency(settings.metadataFetchConcurrency);
         }
+        if (settings?.createOptimisedMangaCovers != null) {
+            setCreateOptimisedMangaCovers(settings.createOptimisedMangaCovers);
+        }
     }, [settings]);
 
     const [status, setStatus] = useState<Record<string, SaveState>>({
@@ -64,6 +68,7 @@ const ServerSettingsSection = () => {
         metadataFetchConcurrency: 'idle',
         allowUserRegistration: 'idle',
         deleteChapterCovers: 'idle',
+        createOptimisedMangaCovers: 'idle',
     });
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -253,6 +258,34 @@ const ServerSettingsSection = () => {
                             saveSetting('saveChapterCoversSeparately', val);
                         }}
                         aria-label={t('dashboard:save_chapter_covers_separately')}
+                    />
+                </div>
+
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <label htmlFor="createOptimisedMangaCovers" className="cursor-pointer">
+                        <div className="flex items-center gap-2">
+                            <span className="font-semibold">
+                                {t('dashboard:create_optimised_manga_covers')}
+                            </span>
+                            <FieldState k="createOptimisedMangaCovers" />
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t('dashboard:create_optimised_manga_covers_description')}
+                        </p>
+                    </label>
+
+                    <input
+                        id="createOptimisedMangaCovers"
+                        role="switch"
+                        type="checkbox"
+                        className="input hover:cursor-pointer"
+                        checked={createOptimisedMangaCovers}
+                        onChange={(e) => {
+                            const val = e.target.checked;
+                            setCreateOptimisedMangaCovers(val);
+                            saveSetting('createOptimisedMangaCovers', val);
+                        }}
+                        aria-label={t('dashboard:create_optimised_manga_covers')}
                     />
                 </div>
 

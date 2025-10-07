@@ -138,6 +138,7 @@ router.post('/fullscan', async (req, res) => {
                     scannedLibrary,
                     serverSettings.metadataFetchConcurrency || serverSettings.concurrencyLimit,
                     serverSettings.saveChapterCoversSeparately,
+                    serverSettings.createOptimisedMangaCovers,
                     reporter
                 );
 

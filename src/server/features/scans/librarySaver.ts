@@ -18,8 +18,10 @@ import os from 'os';
 sharp.concurrency(Math.max(1, Math.floor(os.cpus().length / 2)));
 sharp.cache({ memory: 100, files: 200, items: 200 });
 
-const SHARP_WIDTH = 400;
-const SHARP_HEIGHT = 600;
+const CHAPTER_COVER_WIDTH = 400;
+const CHAPTER_COVER_HEIGHT = 600;
+const MANGA_COVER_WIDTH = 400;
+const MANGA_COVER_HEIGHT = 600;
 const SHARP_QUALITY = 80;
 
 type FetchAllResult = {
@@ -38,6 +40,7 @@ export async function saveScannedLibrary(
     scannedLibrary: ScannedLibrary,
     concurrency: number = 5,
     saveChapterCoversSeparately: boolean = false,
+    createOptimisedMangaCovers: boolean = false,
     reporter?: SaveReporter
 ) {
     const mangas = scannedLibrary.mangas;
@@ -59,6 +62,7 @@ export async function saveScannedLibrary(
         mangaMetadataResults,
         concurrency,
         saveChapterCoversSeparately,
+        createOptimisedMangaCovers,
         () => {
             saved += 1;
             reporter?.onWriteStep?.(saved, totalChapters);
@@ -99,6 +103,7 @@ async function saveMangasAndChapters(
     results: FetchAllResult,
     concurrencyLimit: number,
     saveChapterCoversSeparately: boolean,
+    createOptimisedMangaCovers: boolean,
     onChapterSaved?: () => void
 ) {
     const transaction = await sequelize.transaction();
@@ -108,6 +113,24 @@ async function saveMangasAndChapters(
     try {
         for (const { manga, metadata } of results) {
             const existingManga = await findOrCreateManga(manga, metadata, transaction);
+
+            if (createOptimisedMangaCovers && manga.coverPath) {
+                coverTasks.push(
+                    coverLimit(async () => {
+                        try {
+                            await saveOptimisedMangaCover(
+                                existingManga.getDataValue('id'),
+                                manga.coverPath
+                            );
+                        } catch (err) {
+                            logger.error(
+                                `Error saving manga cover with id '${existingManga.getDataValue('id')}' and cover path '${manga.coverPath}':`,
+                                err
+                            );
+                        }
+                    })
+                );
+            }
 
             for (const chapter of manga.chapters) {
                 const chapterId = await saveChapterIfNeeded(
@@ -140,6 +163,49 @@ async function saveMangasAndChapters(
 }
 
 /**
+ * Save an optimised manga cover in webp format.
+ * @param mangaId The ID of the manga.
+ * @param coverPath The path to the original cover image.
+ * @returns A promise that resolves when the cover has been saved.
+ */
+async function saveOptimisedMangaCover(mangaId: number, coverPath: string | null) {
+    if (!coverPath) return;
+
+    const outExt = '.webp';
+    const outPath = path.join(
+        DATA_PATH,
+        path.dirname(coverPath),
+        `.cover.manga.${mangaId}${outExt}`
+    );
+
+    try {
+        await fs.promises.access(outPath, fs.constants.F_OK);
+        return;
+    } catch {
+        // not exists
+    }
+
+    const readStream = fs.createReadStream(path.join(DATA_PATH, coverPath));
+
+    const transformer = sharp()
+        .resize(MANGA_COVER_WIDTH, MANGA_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
+        .webp({ quality: SHARP_QUALITY, effort: 4, smartSubsample: true });
+
+    const writeStream = fs.createWriteStream(outPath, { flags: 'wx' }); // 'wx' fails if file exists
+
+    try {
+        await pipeline(readStream, transformer, writeStream);
+    } catch (err) {
+        try {
+            await fs.promises.unlink(outPath);
+        } catch {
+            // ignore
+        }
+        throw err;
+    }
+}
+
+/**
  * Save the cover image of a chapter separately in the same directory as the chapter file.
  * @param chapter The chapter object containing information about the chapter.
  * @param chapterId The ID of the chapter to which the cover image belongs.
@@ -166,11 +232,10 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: number) {
             // not exists
         }
 
-        // images[0].stream() should be a readable stream for the image file inside the CBZ
         const readStream = images[0].stream();
 
         const transformer = sharp()
-            .resize(SHARP_WIDTH, SHARP_HEIGHT, { fit: 'cover', position: 'centre' })
+            .resize(CHAPTER_COVER_WIDTH, CHAPTER_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
             .webp({ quality: SHARP_QUALITY, effort: 4, smartSubsample: true });
 
         const writeStream = fs.createWriteStream(coverPath, { flags: 'wx' }); // 'wx' fails if file exists

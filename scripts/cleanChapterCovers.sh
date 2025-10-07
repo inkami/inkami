@@ -13,5 +13,6 @@ if [ ! -d "$FOLDER" ]; then
 fi
 
 find "$FOLDER" -type f -name ".cover.chapter*" -exec rm -f {} +
+find "$FOLDER" -type f -name ".cover.manga*" -exec rm -f {} +
 
-echo "Cleaned all .cover.chapter* files in $FOLDER"
+echo "Cleaned all .cover.chapter* and .cover.manga* files in $FOLDER"

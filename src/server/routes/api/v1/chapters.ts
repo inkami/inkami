@@ -19,6 +19,7 @@ import { isImageName } from '../../../util/imageIdentifier.js';
 import { findCoverPath } from '../../../util/findCoverPath.js';
 import { getAllowedRatings } from '../../../util/allowedRatings.js';
 import { fetchServerSettings } from '../../../features/settings.js';
+import { guessMimeType } from '../../../util/guessMimeType.js';
 
 const router = express.Router();
 
@@ -479,7 +480,7 @@ router.delete(
  *       - in: query
  *         name: allowExternal
  *         required: false
- *         description: Whether to return separate cover image if pageIndex is 0 (default: true)
+ *         description: Whether to return separate cover image if pageIndex is 0 (default - true)
  *         schema:
  *           type: boolean
  *     responses:
@@ -635,30 +636,6 @@ async function serveFolderImage(
     } else {
         res.setHeader('Content-Type', guessMimeType(imagePath));
         fs.createReadStream(imagePath).pipe(res);
-    }
-}
-
-/**
- * Guesses the MIME type based on the file extension.
- * @param fileName The name of the file to guess the MIME type for.
- * @returns The guessed MIME type.
- */
-function guessMimeType(fileName: string): string {
-    const ext = path.extname(fileName).toLowerCase();
-    switch (ext) {
-        case '.jpg':
-        case '.jpeg':
-            return 'image/jpeg';
-        case '.png':
-            return 'image/png';
-        case '.webp':
-            return 'image/webp';
-        case '.gif':
-            return 'image/gif';
-        case '.avif':
-            return 'image/avif';
-        default:
-            return 'application/octet-stream';
     }
 }
 

@@ -15,6 +15,7 @@ import { SortableMangaAttributes } from '../../../../common/interfaces/MangaAttr
 import { associateTagsWithManga } from '../../../util/tagManagement.js';
 import { sequelize } from '../../../db/sequelize.js';
 import sharp from 'sharp';
+import { guessMimeType } from '../../../util/guessMimeType.js';
 
 const router = express.Router();
 
@@ -353,24 +354,24 @@ router.get('/:mangaId/cover', authenticate(true), async (req, res) => {
 
         const basePath = path.join(
             DATA_PATH,
-            path.dirname(manga.getDataValue('title')),
+            manga.getDataValue('title'),
             `.cover.manga.${mangaId}`
         );
 
         const overrideCoverPath = findCoverPath(basePath);
 
         let coverFilePath = null;
-        if (overrideCoverPath) {
-            if (fs.existsSync(overrideCoverPath) && !fs.statSync(overrideCoverPath).isDirectory()) {
-                coverFilePath = overrideCoverPath;
-            }
-        }
-
         const coverInDB = manga.getDataValue('cover');
         if (!coverFilePath && coverInDB) {
             const dbCoverPath = path.join(DATA_PATH, coverInDB);
             if (fs.existsSync(dbCoverPath) && !fs.statSync(dbCoverPath).isDirectory()) {
                 coverFilePath = dbCoverPath;
+            }
+        }
+
+        if (overrideCoverPath) {
+            if (fs.existsSync(overrideCoverPath) && !fs.statSync(overrideCoverPath).isDirectory()) {
+                coverFilePath = overrideCoverPath;
             }
         }
 
@@ -388,18 +389,19 @@ router.get('/:mangaId/cover', authenticate(true), async (req, res) => {
             return res.send(imageBuffer);
         }
 
-        res.sendFile(
-            coverFilePath,
-            { root: path.isAbsolute(coverFilePath) ? undefined : '.' },
-            (err) => {
-                if (err) {
-                    logger.error('Error sending cover file:', err);
-                    if (!res.headersSent) {
-                        res.status(500).json({ error: 'Internal Server Error' });
-                    }
-                }
+        // Custom file sending, because express's res.sendFile sometimes fails especially with certain file names
+        const fileStream = fs.createReadStream(coverFilePath);
+        res.setHeader('Content-Type', guessMimeType(coverFilePath));
+        fileStream.pipe(res);
+
+        fileStream.on('error', (err) => {
+            logger.error('Error reading cover file:', err);
+            if (!res.headersSent) {
+                res.status(500).json({ error: 'Internal Server Error' });
+            } else {
+                res.destroy(err);
             }
-        );
+        });
     } catch (error) {
         logger.error('Error fetching manga cover:', error);
         res.status(500).json({ error: 'Internal Server Error' });
