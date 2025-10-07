@@ -316,7 +316,7 @@ userRouter.get('/:id/profile-picture', async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
 
-        const ppPath = path.join(CONFIG_PATH, 'users', id, 'profile_picture.png');
+        const ppPath = path.join(CONFIG_PATH, 'users', id, 'profile_picture.webp');
 
         if ((await fs.stat(ppPath).catch(() => false)) === false) {
             return res.status(404).json({ error: 'Profile picture not found' });
@@ -561,13 +561,13 @@ userRouter.post(
             const outputDir = path.join(CONFIG_PATH, 'users', String(id));
             await fs.mkdir(outputDir, { recursive: true });
 
-            const outputPath = path.join(outputDir, `profile_picture.png`);
+            const outputPath = path.join(outputDir, `profile_picture.webp`);
 
             await sharp(file.path)
                 .resize(512, 512, {
                     fit: 'cover',
                 })
-                .png({ quality: 90 })
+                .webp({ quality: 90 })
                 .toFile(outputPath);
 
             await fs.unlink(file.path).catch(() => {});
