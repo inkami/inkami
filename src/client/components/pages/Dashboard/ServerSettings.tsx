@@ -315,90 +315,6 @@ const ServerSettingsSection = () => {
                 </div>
 
                 <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
-                    <label>
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                                {t('dashboard:delete_separate_chapter_covers')}
-                            </span>
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('dashboard:delete_separate_chapter_covers_description')}
-                        </p>
-                    </label>
-
-                    <button
-                        className="btn-destructive"
-                        onClick={
-                            status.deleteChapterCovers === 'saving'
-                                ? undefined
-                                : deleteChapterCovers
-                        }
-                        disabled={status.deleteChapterCovers === 'saving'}
-                        aria-label={t('dashboard:delete_separate_chapter_covers')}
-                    >
-                        {status.deleteChapterCovers === 'saving' ? (
-                            <>
-                                <LoaderCircle className="animate-spin" />
-                                {t('dashboard:deleting')}
-                            </>
-                        ) : status.deleteChapterCovers === 'success' ? (
-                            <>
-                                <CheckIcon />
-                                {t('dashboard:deleted')}
-                            </>
-                        ) : status.deleteChapterCovers === 'error' ? (
-                            t('common:error')
-                        ) : (
-                            <>
-                                <Trash />
-                                {t('dashboard:delete')}
-                            </>
-                        )}
-                    </button>
-                </div>
-
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
-                    <label>
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                                {t('dashboard:delete_optimised_manga_covers')}
-                            </span>
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('dashboard:delete_optimised_manga_covers_description')}
-                        </p>
-                    </label>
-
-                    <button
-                        className="btn-destructive"
-                        onClick={
-                            status.deleteMangaCovers === 'saving' ? undefined : deleteMangaCovers
-                        }
-                        disabled={status.deleteMangaCovers === 'saving'}
-                        aria-label={t('dashboard:delete_optimised_manga_covers')}
-                    >
-                        {status.deleteMangaCovers === 'saving' ? (
-                            <>
-                                <LoaderCircle className="animate-spin" />
-                                {t('dashboard:deleting')}
-                            </>
-                        ) : status.deleteMangaCovers === 'success' ? (
-                            <>
-                                <CheckIcon />
-                                {t('dashboard:deleted')}
-                            </>
-                        ) : status.deleteMangaCovers === 'error' ? (
-                            t('common:error')
-                        ) : (
-                            <>
-                                <Trash />
-                                {t('dashboard:delete')}
-                            </>
-                        )}
-                    </button>
-                </div>
-
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
                     <label htmlFor="convertUnsupportedToCbz" className="cursor-pointer">
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">
@@ -511,6 +427,90 @@ const ServerSettingsSection = () => {
                         }}
                         aria-label={t('dashboard:skip_image_validation_during_scan')}
                     />
+                </div>
+
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <label>
+                        <div className="flex items-center gap-2">
+                            <span className="font-semibold">
+                                {t('dashboard:delete_separate_chapter_covers')}
+                            </span>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t('dashboard:delete_separate_chapter_covers_description')}
+                        </p>
+                    </label>
+
+                    <button
+                        className="btn-destructive"
+                        onClick={
+                            status.deleteChapterCovers === 'saving'
+                                ? undefined
+                                : deleteChapterCovers
+                        }
+                        disabled={status.deleteChapterCovers === 'saving'}
+                        aria-label={t('dashboard:delete_separate_chapter_covers')}
+                    >
+                        {status.deleteChapterCovers === 'saving' ? (
+                            <>
+                                <LoaderCircle className="animate-spin" />
+                                {t('dashboard:deleting')}
+                            </>
+                        ) : status.deleteChapterCovers === 'success' ? (
+                            <>
+                                <CheckIcon />
+                                {t('dashboard:deleted')}
+                            </>
+                        ) : status.deleteChapterCovers === 'error' ? (
+                            t('common:error')
+                        ) : (
+                            <>
+                                <Trash />
+                                {t('dashboard:delete')}
+                            </>
+                        )}
+                    </button>
+                </div>
+
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <label>
+                        <div className="flex items-center gap-2">
+                            <span className="font-semibold">
+                                {t('dashboard:delete_optimised_manga_covers')}
+                            </span>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t('dashboard:delete_optimised_manga_covers_description')}
+                        </p>
+                    </label>
+
+                    <button
+                        className="btn-destructive"
+                        onClick={
+                            status.deleteMangaCovers === 'saving' ? undefined : deleteMangaCovers
+                        }
+                        disabled={status.deleteMangaCovers === 'saving'}
+                        aria-label={t('dashboard:delete_optimised_manga_covers')}
+                    >
+                        {status.deleteMangaCovers === 'saving' ? (
+                            <>
+                                <LoaderCircle className="animate-spin" />
+                                {t('dashboard:deleting')}
+                            </>
+                        ) : status.deleteMangaCovers === 'success' ? (
+                            <>
+                                <CheckIcon />
+                                {t('dashboard:deleted')}
+                            </>
+                        ) : status.deleteMangaCovers === 'error' ? (
+                            t('common:error')
+                        ) : (
+                            <>
+                                <Trash />
+                                {t('dashboard:delete')}
+                            </>
+                        )}
+                    </button>
                 </div>
 
                 <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
