@@ -18,6 +18,8 @@ import sharp from 'sharp';
 
 const userRouter = express.Router();
 
+const PROFILE_PICTURE_FILENAME = 'profile_picture.webp';
+
 /**
  * @openapi
  * /users/me:
@@ -316,7 +318,7 @@ userRouter.get('/:id/profile-picture', async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
 
-        const ppPath = path.join(CONFIG_PATH, 'users', id, 'profile_picture.webp');
+        const ppPath = path.join(CONFIG_PATH, 'users', id, PROFILE_PICTURE_FILENAME);
 
         if ((await fs.stat(ppPath).catch(() => false)) === false) {
             return res.status(404).json({ error: 'Profile picture not found' });
@@ -561,7 +563,7 @@ userRouter.post(
             const outputDir = path.join(CONFIG_PATH, 'users', String(id));
             await fs.mkdir(outputDir, { recursive: true });
 
-            const outputPath = path.join(outputDir, `profile_picture.webp`);
+            const outputPath = path.join(outputDir, PROFILE_PICTURE_FILENAME);
 
             await sharp(file.path)
                 .resize(512, 512, {
