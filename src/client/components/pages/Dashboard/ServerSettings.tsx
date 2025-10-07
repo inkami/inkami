@@ -68,6 +68,7 @@ const ServerSettingsSection = () => {
         metadataFetchConcurrency: 'idle',
         allowUserRegistration: 'idle',
         deleteChapterCovers: 'idle',
+        deleteMangaCovers: 'idle',
         createOptimisedMangaCovers: 'idle',
     });
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -118,6 +119,30 @@ const ServerSettingsSection = () => {
             }, 1500);
         } catch (err: any) {
             setStatus((s) => ({ ...s, deleteChapterCovers: 'error' }));
+            setErrorMsg(err?.message || 'Unknown error');
+        }
+    };
+
+    const deleteMangaCovers = async () => {
+        setErrorMsg(null);
+        setStatus((s) => ({ ...s, deleteMangaCovers: 'saving' }));
+
+        try {
+            const res = await fetch(`/api/v1/scans/mangacovers`, {
+                method: 'DELETE',
+            });
+
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                throw new Error(data?.error || t('dashboard:failed_to_delete_manga_covers'));
+            }
+
+            setStatus((s) => ({ ...s, deleteMangaCovers: 'success' }));
+            setTimeout(() => {
+                setStatus((s) => ({ ...s, deleteMangaCovers: 'idle' }));
+            }, 1500);
+        } catch (err: any) {
+            setStatus((s) => ({ ...s, deleteMangaCovers: 'error' }));
             setErrorMsg(err?.message || 'Unknown error');
         }
     };
@@ -322,6 +347,47 @@ const ServerSettingsSection = () => {
                                 {t('dashboard:deleted')}
                             </>
                         ) : status.deleteChapterCovers === 'error' ? (
+                            t('common:error')
+                        ) : (
+                            <>
+                                <Trash />
+                                {t('dashboard:delete')}
+                            </>
+                        )}
+                    </button>
+                </div>
+
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <label>
+                        <div className="flex items-center gap-2">
+                            <span className="font-semibold">
+                                {t('dashboard:delete_optimised_manga_covers')}
+                            </span>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t('dashboard:delete_optimised_manga_covers_description')}
+                        </p>
+                    </label>
+
+                    <button
+                        className="btn-destructive"
+                        onClick={
+                            status.deleteMangaCovers === 'saving' ? undefined : deleteMangaCovers
+                        }
+                        disabled={status.deleteMangaCovers === 'saving'}
+                        aria-label={t('dashboard:delete_optimised_manga_covers')}
+                    >
+                        {status.deleteMangaCovers === 'saving' ? (
+                            <>
+                                <LoaderCircle className="animate-spin" />
+                                {t('dashboard:deleting')}
+                            </>
+                        ) : status.deleteMangaCovers === 'success' ? (
+                            <>
+                                <CheckIcon />
+                                {t('dashboard:deleted')}
+                            </>
+                        ) : status.deleteMangaCovers === 'error' ? (
                             t('common:error')
                         ) : (
                             <>

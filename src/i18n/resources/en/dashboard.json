@@ -129,5 +129,8 @@
     "usage_count": "Usage Count",
     "usage_percentage": "Usage Percentage",
     "create_optimised_manga_covers": "Create Optimised Manga Covers",
-    "create_optimised_manga_covers_description": "If enabled, optimised manga cover images will be created during the scanning process. This can improve performance when loading manga lists, but uses additional disk space (~20-50KB per manga)."
+    "create_optimised_manga_covers_description": "If enabled, optimised manga cover images will be created during the scanning process. This can improve performance when loading manga lists, but uses additional disk space (~20-50KB per manga).",
+    "failed_to_delete_manga_covers": "Failed to delete manga covers.",
+    "delete_optimised_manga_covers": "Delete Optimised Manga Covers",
+    "delete_optimised_manga_covers_description": "Delete all optimised manga cover images. This will not delete any original cover images."
 }

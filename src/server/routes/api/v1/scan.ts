@@ -469,4 +469,50 @@ async function deleteChapterCovers(dir: string) {
     }
 }
 
+/**
+ * @openapi
+ * /scans/mangacovers:
+ *   delete:
+ *     summary: Delete all saved manga covers
+ *     description: Deletes all manga covers saved separately from chapters in the library. Does not delete chapter covers or chapter covers embedded in chapter folders or CBZ files.
+ *     tags: [Scan]
+ *     responses:
+ *       204:
+ *         description: Manga covers deleted successfully
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+router.delete('/mangacovers', async (req, res) => {
+    try {
+        await deleteMangaCovers(DATA_PATH);
+
+        res.status(204).send();
+    } catch (error) {
+        logger.error('Failed to delete manga covers:', error);
+        res.status(500).json({ error: 'Failed to delete manga covers.' });
+    }
+});
+
+async function deleteMangaCovers(dir: string) {
+    const entries = await fs.readdir(dir, { withFileTypes: true });
+
+    for (const entry of entries) {
+        const fullPath = path.join(dir, entry.name);
+
+        if (entry.isDirectory()) {
+            await deleteMangaCovers(fullPath);
+        } else if (entry.isFile() && entry.name.startsWith('.cover.manga')) {
+            try {
+                await fs.unlink(fullPath);
+            } catch (err) {
+                logger.warn(`Failed to delete ${fullPath}:`, err);
+            }
+        }
+    }
+}
+
 export default router;
