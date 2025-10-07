@@ -718,6 +718,7 @@ router.get('/:mangaId/chapters', authenticate(), async (req: Request, res: Respo
             file_path: chapter.file_path,
             type: chapter.type,
             total_pages: chapter.total_pages,
+            cover_version: chapter.cover_version,
             current_page: chapter.ChapterProgresses?.[0]?.current_page ?? 0,
         }));
 

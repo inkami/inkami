@@ -12,6 +12,7 @@ export interface ChapterAttributes {
     file_path?: string;
     type: ChapterType;
     total_pages: number;
+    cover_version: number;
     created_at?: Date;
     updated_at?: Date;
 }

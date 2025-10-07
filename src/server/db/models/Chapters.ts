@@ -18,6 +18,7 @@ export function defineChapter(sequelize: Sequelize) {
             file_path: { type: DataTypes.STRING, allowNull: false },
             type: { type: DataTypes.ENUM, allowNull: false, values: ChapterTypes },
             total_pages: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+            cover_version: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
         },
         {
             timestamps: true,

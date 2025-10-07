@@ -147,6 +147,7 @@ export const openapiSpec = swaggerJSDoc({
                         file_path: { type: 'string' },
                         type: { $ref: '#/components/schemas/ChapterType' },
                         total_pages: { type: 'integer' },
+                        cover_version: { type: 'integer' },
                         created_at: { type: 'string', format: 'date-time' },
                         updated_at: { type: 'string', format: 'date-time' },
                     },

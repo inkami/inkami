@@ -145,6 +145,8 @@ router.delete(
                 else fs.unlinkSync(chapterPath);
             }
 
+            cache.del(`chapter:${chapterId}`);
+
             logger.info(
                 `Chapter ${chapterId} deleted by user ${(req as any).user.username} (${(req as any).user.id}). Files removed: ${removeFiles}`
             );
@@ -422,6 +424,13 @@ router.delete(
 
                 readStream.pipe(writeStream);
             }
+
+            await chapter.update({
+                total_pages: Math.max(0, chapter.getDataValue('total_pages') - 1),
+                cover_version: chapter.getDataValue('cover_version') + 1,
+            });
+
+            cache.del(`chapter:${chapterId}`);
 
             createActivity({
                 level: 'warning',
