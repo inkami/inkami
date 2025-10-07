@@ -14,6 +14,7 @@ import { associateTagsWithManga } from '../../util/tagManagement.js';
 import sharp from 'sharp';
 import { pipeline } from 'stream/promises';
 import os from 'os';
+import { isImageName } from '../../util/imageIdentifier.js';
 
 sharp.concurrency(Math.max(1, Math.floor(os.cpus().length / 2)));
 sharp.cache({ memory: 100, files: 200, items: 200 });
@@ -212,7 +213,46 @@ async function saveOptimisedMangaCover(mangaId: number, coverPath: string | null
  * @returns A promise that resolves when the cover image has been saved.
  */
 async function saveChapterCover(chapter: ScannedChapter, chapterId: number) {
-    if (chapter.type === 'folder') return;
+    if (chapter.type === 'folder') {
+        const images = await fs.promises.readdir(path.join(DATA_PATH, chapter.path));
+        const imageFiles = images.filter(isImageName);
+        if (imageFiles.length === 0) return;
+        imageFiles.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+        const outExt = '.webp';
+        const coverPath = path.join(
+            DATA_PATH,
+            path.dirname(chapter.path),
+            `.cover.chapter.${chapterId}${outExt}`
+        );
+
+        try {
+            await fs.promises.access(coverPath, fs.constants.F_OK);
+            return;
+        } catch {
+            // not exists
+        }
+
+        const readStream = fs.createReadStream(path.join(DATA_PATH, chapter.path, imageFiles[0]));
+
+        const transformer = sharp()
+            .resize(CHAPTER_COVER_WIDTH, CHAPTER_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
+            .webp({ quality: SHARP_QUALITY, effort: 4, smartSubsample: true });
+
+        const writeStream = fs.createWriteStream(coverPath, { flags: 'wx' }); // 'wx' fails if file exists
+
+        try {
+            await pipeline(readStream, transformer, writeStream);
+        } catch (err) {
+            try {
+                await fs.promises.unlink(coverPath);
+            } catch {
+                // ignore
+            }
+            throw err;
+        }
+        return;
+    }
 
     if (chapter.type === 'cbz') {
         const images = await extractImagesFromCbz(path.join(DATA_PATH, chapter.path));
@@ -250,10 +290,10 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: number) {
             }
             throw err;
         }
-    } else {
-        // TODO: handle pdf files
-        throw new Error(`Unsupported chapter type for cover extraction: ${chapter.type}`);
+        return;
     }
+
+    throw new Error(`Unsupported chapter type for cover extraction: ${chapter.type}`);
 }
 
 /**
