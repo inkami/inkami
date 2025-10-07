@@ -476,6 +476,12 @@ router.delete(
  *         description: The desired image format (e.g., jpeg, png)
  *         schema:
  *           type: string
+ *       - in: query
+ *         name: allowExternal
+ *         required: false
+ *         description: Whether to return separate cover image if pageIndex is 0 (default: true)
+ *         schema:
+ *           type: boolean
  *     responses:
  *       200:
  *         description: Page image fetched successfully
@@ -499,6 +505,7 @@ router.get(
             const chapterId = req.params.chapterId;
             const pageIndex = parseInt(req.params.pageIndex, 10);
             const format = (req.query.format as string)?.toLowerCase() || null;
+            const allowExternal = req.query.allowExternal !== 'false';
 
             if (isNaN(pageIndex) || pageIndex < 0) {
                 return res.status(400).json({ error: 'Invalid page index' });
@@ -527,7 +534,7 @@ router.get(
                     .json({ error: 'You do not have permission to access this chapter' });
             }
 
-            if (pageIndex === 0) {
+            if (pageIndex === 0 && allowExternal) {
                 const basePath = path.join(
                     DATA_PATH,
                     path.dirname(chapter.getDataValue('file_path')),

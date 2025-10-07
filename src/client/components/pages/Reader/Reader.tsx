@@ -244,7 +244,7 @@ const Reader: FC = () => {
         for (let i = start; i <= end; i++) {
             newVisiblePages.push({
                 page: i,
-                url: `/api/v1/chapters/${chapterid}/images/${i}`,
+                url: `/api/v1/chapters/${chapterid}/images/${i}?allowExternal=false`,
             });
         }
 

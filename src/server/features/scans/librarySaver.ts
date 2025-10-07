@@ -11,6 +11,16 @@ import path from 'path';
 import { DATA_PATH } from '../../util/env.js';
 import { ScannedChapter, ScannedLibrary, ScannedManga } from '../../../common/interfaces/Scans.js';
 import { associateTagsWithManga } from '../../util/tagManagement.js';
+import sharp from 'sharp';
+import { pipeline } from 'stream/promises';
+import os from 'os';
+
+sharp.concurrency(Math.max(1, Math.floor(os.cpus().length / 2)));
+sharp.cache({ memory: 100, files: 200, items: 200 });
+
+const SHARP_WIDTH = 400;
+const SHARP_HEIGHT = 600;
+const SHARP_QUALITY = 80;
 
 type FetchAllResult = {
     manga: ScannedManga;
@@ -142,18 +152,39 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: number) {
         const images = await extractImagesFromCbz(path.join(DATA_PATH, chapter.path));
         if (!images || images.length === 0) return;
 
+        const outExt = '.webp';
         const coverPath = path.join(
             DATA_PATH,
             path.dirname(chapter.path),
-            `.cover.chapter.${chapterId}${path.extname(images[0].path)}`
+            `.cover.chapter.${chapterId}${outExt}`
         );
 
-        if (fs.existsSync(coverPath)) return;
+        try {
+            await fs.promises.access(coverPath, fs.constants.F_OK);
+            return;
+        } catch {
+            // not exists
+        }
 
+        // images[0].stream() should be a readable stream for the image file inside the CBZ
         const readStream = images[0].stream();
-        const writeStream = fs.createWriteStream(coverPath);
 
-        readStream.pipe(writeStream);
+        const transformer = sharp()
+            .resize(SHARP_WIDTH, SHARP_HEIGHT, { fit: 'cover', position: 'centre' })
+            .webp({ quality: SHARP_QUALITY, effort: 4, smartSubsample: true });
+
+        const writeStream = fs.createWriteStream(coverPath, { flags: 'wx' }); // 'wx' fails if file exists
+
+        try {
+            await pipeline(readStream, transformer, writeStream);
+        } catch (err) {
+            try {
+                await fs.promises.unlink(coverPath);
+            } catch {
+                // ignore
+            }
+            throw err;
+        }
     } else {
         // TODO: handle pdf files
         throw new Error(`Unsupported chapter type for cover extraction: ${chapter.type}`);
