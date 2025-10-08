@@ -10,6 +10,7 @@ import { defineActivity } from './Activities.js';
 import { defineServerSettings } from './ServerSettings.js';
 import { defineApiKeys } from './ApiKeys.js';
 import { defineMangaTag, defineTag } from './Tags.js';
+import { defineReadingList } from './ReadingList.js';
 
 export type DbModels = {
     Mangas: ModelStatic<Model>;
@@ -23,6 +24,7 @@ export type DbModels = {
     ApiKeys: ModelStatic<Model>;
     Tags: ModelStatic<Model>;
     MangaTags: ModelStatic<Model>;
+    ReadingLists: ModelStatic<Model>;
 };
 
 export function initModels(sequelize: Sequelize): DbModels {
@@ -37,6 +39,7 @@ export function initModels(sequelize: Sequelize): DbModels {
     const ApiKeys = defineApiKeys(sequelize);
     const Tags = defineTag(sequelize);
     const MangaTags = defineMangaTag(sequelize);
+    const ReadingLists = defineReadingList(sequelize);
 
     Mangas.hasMany(Chapters, { foreignKey: 'manga_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Chapters.belongsTo(Mangas, {
@@ -136,6 +139,22 @@ export function initModels(sequelize: Sequelize): DbModels {
     Mangas.belongsToMany(Tags, { through: MangaTags, foreignKey: 'manga_id', otherKey: 'tag_id' });
     Tags.belongsToMany(Mangas, { through: MangaTags, foreignKey: 'tag_id', otherKey: 'manga_id' });
 
+    Mangas.belongsToMany(Users, {
+        through: ReadingLists,
+        foreignKey: 'manga_id',
+        otherKey: 'user_id',
+    });
+    Users.belongsToMany(Mangas, {
+        through: ReadingLists,
+        foreignKey: 'user_id',
+        otherKey: 'manga_id',
+    });
+
+    ReadingLists.belongsTo(Mangas, { foreignKey: 'manga_id' });
+    ReadingLists.belongsTo(Users, { foreignKey: 'user_id' });
+    Mangas.hasMany(ReadingLists, { foreignKey: 'manga_id' });
+    Users.hasMany(ReadingLists, { foreignKey: 'user_id' });
+
     return {
         Mangas,
         Chapters,
@@ -148,5 +167,6 @@ export function initModels(sequelize: Sequelize): DbModels {
         MangaTags,
         ServerSettings,
         ApiKeys,
+        ReadingLists,
     };
 }
