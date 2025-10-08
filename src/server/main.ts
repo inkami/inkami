@@ -18,10 +18,13 @@ import ICU from 'i18next-icu';
 import FsBackend from 'i18next-fs-backend';
 import Negotiator from 'negotiator';
 import cors from 'cors';
+import { TokenCleanupService } from './util/tokenCleanup.js';
 
 (async () => {
     await initDatabase();
     logger.info('Database ready.');
+
+    TokenCleanupService.startScheduledCleanup();
 
     const app = express();
 
