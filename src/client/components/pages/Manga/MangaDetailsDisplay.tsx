@@ -4,10 +4,14 @@ import {
     MangaWithChapterCount,
 } from '../../../../common/interfaces/MangaAttributes';
 import {
+    BookmarkMinus,
+    BookmarkPlus,
     BookOpenText,
     Brush,
+    CircleX,
     Flame,
     Grid2X2Plus,
+    LoaderCircle,
     Moon,
     NotebookPen,
     OctagonAlert,
@@ -25,6 +29,8 @@ import MangaCover from '../../common/MangaCover';
 import Modal from '../../common/Modal';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Tag from '../../common/Tag';
+import { useApiQuery } from '../../../hooks/rq';
+import { ReadingListMangaAttributes } from '../../../../common/interfaces/ReadingListAttributes';
 
 export interface EnhancedReadingState extends ReadingStateAttributes {
     current_page: number;
@@ -51,6 +57,12 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
     const closeDeleteModal = () => setDeleteModalOpen(false);
     const [deleteFiles, setDeleteFiles] = useState(false);
 
+    const {
+        data: readingList,
+        isLoading: readingListLoading,
+        error: readingListError,
+    } = useApiQuery<ReadingListMangaAttributes[], Error>(['readingList'], '/api/v1/readinglists');
+
     const deleteManga = useMutation({
         mutationFn: async ({ mangaId, removeFiles }: { mangaId: string; removeFiles: boolean }) => {
             const response = await fetch(`/api/v1/mangas/${mangaId}?removeFiles=${removeFiles}`, {
@@ -75,6 +87,56 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
         onError: (err) => {
             console.error('Failed to delete manga:', err);
             alert('Failed to delete manga');
+        },
+    });
+
+    const addMangaToReadingList = useMutation({
+        mutationFn: async (mangaId: string) => {
+            const response = await fetch(`/api/v1/readinglists/${mangaId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+            });
+            if (!response.ok) {
+                throw new Error('Failed to add manga to reading list');
+            }
+            return;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({
+                queryKey: ['readingList'],
+            });
+        },
+        onError: (err) => {
+            console.error('Failed to add manga to reading list:', err);
+            alert('Failed to add manga to reading list');
+        },
+    });
+
+    const removeMangaFromReadingList = useMutation({
+        mutationFn: async (mangaId: string) => {
+            const response = await fetch(`/api/v1/readinglists/${mangaId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+            });
+            if (!response.ok) {
+                throw new Error('Failed to remove manga from reading list');
+            }
+            return;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({
+                queryKey: ['readingList'],
+            });
+        },
+        onError: (err) => {
+            console.error('Failed to remove manga from reading list:', err);
+            alert('Failed to remove manga from reading list');
         },
     });
 
@@ -168,12 +230,57 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                         {t('manga:continue_reading')}
                     </Link>
                 )}
-                <button className="btn btn-secondary">
-                    <Grid2X2Plus />
-                    {t('manga:add_to_collection')}
-                </button>
+                {!readingListLoading &&
+                    !readingListError &&
+                    !removeMangaFromReadingList.isPending &&
+                    !addMangaToReadingList.isPending &&
+                    (readingList?.some((item) => item.id.toString() === manga.id.toString()) ? (
+                        <button
+                            className="btn btn-secondary"
+                            onClick={() => removeMangaFromReadingList.mutate(manga.id.toString())}
+                        >
+                            <BookmarkMinus />
+                            {t('manga:remove_from_reading_list')}
+                        </button>
+                    ) : (
+                        <button
+                            className="btn btn-secondary"
+                            onClick={() => addMangaToReadingList.mutate(manga.id.toString())}
+                        >
+                            <BookmarkPlus />
+                            {t('manga:add_to_reading_list')}
+                        </button>
+                    ))}
+                {(readingListLoading ||
+                    removeMangaFromReadingList.isPending ||
+                    addMangaToReadingList.isPending) && (
+                    <button
+                        className="btn btn-secondary"
+                        onClick={() => removeMangaFromReadingList.mutate(manga.id.toString())}
+                        disabled
+                    >
+                        <LoaderCircle className="animate-spin" />
+                        {t('common:loading')}
+                    </button>
+                )}
+                {(readingListError ||
+                    removeMangaFromReadingList.isError ||
+                    addMangaToReadingList.isError) && (
+                    <button
+                        className="btn btn-secondary"
+                        onClick={() => removeMangaFromReadingList.mutate(manga.id.toString())}
+                        disabled
+                    >
+                        <CircleX />
+                        {t('common:error')}
+                    </button>
+                )}
                 {user && user.role === 'admin' && (
                     <>
+                        <button className="btn btn-secondary">
+                            <Grid2X2Plus />
+                            {t('manga:add_to_collection')}
+                        </button>
                         <button className="btn btn-secondary" onClick={showEditMetadataModal}>
                             <Pen />
                             {t('manga:edit_metadata')}

@@ -24,7 +24,7 @@ readingListsRouter.use(authenticate());
  *               type: array
  *               items:
  *                 allOf:
- *                   - $ref: '#/components/schemas/Manga'
+ *                   - $ref: '#/components/schemas/MangaWithChapterCount'
  *                   - type: object
  *                     properties:
  *                       addedAt:
@@ -45,23 +45,44 @@ readingListsRouter.get('/', async (req, res) => {
                 {
                     model: db.Mangas,
                     through: { attributes: ['addedAt'] },
+                    include: [
+                        {
+                            model: db.Chapters,
+                            attributes: [],
+                            required: false,
+                        },
+                        {
+                            model: db.Tags,
+                            attributes: ['id', 'slug', 'name', 'color'],
+                            required: false,
+                            through: { attributes: [] },
+                        },
+                    ],
                 },
             ],
         });
 
-        const mangas = ((user as any)?.Mangas || [])
-            .map((manga: any) => {
+        const mangasWithCounts = await Promise.all(
+            ((user as any)?.Mangas || []).map(async (manga: any) => {
                 const mangaData = manga.toJSON();
+
+                const chapterCount = await db.Chapters.count({
+                    where: { manga_id: manga.id },
+                });
+
                 return {
                     ...mangaData,
+                    chapterCount,
                     addedAt: manga.ReadingLists?.addedAt,
                     ReadingLists: undefined,
                 };
             })
-            .sort(
-                (a: ReadingListMangaAttributes, b: ReadingListMangaAttributes) =>
-                    new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()
-            );
+        );
+
+        const mangas = mangasWithCounts.sort(
+            (a: ReadingListMangaAttributes, b: ReadingListMangaAttributes) =>
+                new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()
+        );
 
         res.json(mangas);
     } catch (error) {
@@ -133,20 +154,15 @@ readingListsRouter.post('/:mangaId', async (req, res) => {
             return res.status(400).json({ error: 'Invalid manga ID' });
         }
 
-        try {
-            const [entry, created] = await db.ReadingLists.findOrCreate({
-                where: { user_id: userId, manga_id: mangaId },
-            });
+        const [entry, created] = await db.ReadingLists.findOrCreate({
+            where: { user_id: userId, manga_id: mangaId },
+        });
 
-            if (!created) {
-                return res.status(409).json({ error: 'Manga already in reading list' });
-            }
-
-            res.status(201).json(entry);
-        } catch (error) {
-            console.error('Error adding to reading list:', error);
-            res.status(500).json({ error: 'Internal server error' });
+        if (!created) {
+            return res.status(409).json({ error: 'Manga already in reading list' });
         }
+
+        res.status(201).json(entry);
     } catch (error) {
         logger.error('Error adding to reading list:', error);
         res.status(500).json({ error: 'Internal server error' });

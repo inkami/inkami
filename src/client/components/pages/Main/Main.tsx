@@ -6,13 +6,14 @@ import SortPopover from './SortPopover';
 import FilterPopover from './FilterPopover';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
-import { CircleQuestionMark, Glasses, Library, Search } from 'lucide-react';
+import { Bookmark, BookOpenText, CircleQuestionMark, Library, Search } from 'lucide-react';
 import Page from '../Page';
 import { ContinueReadingData } from '../../../../common/interfaces/ContinueReadingData';
 import ContinueReadingSection from './ContinueReadingSection';
 import { useApiQuery } from '../../../hooks/rq';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { ReadingListMangaAttributes } from '../../../../common/interfaces/ReadingListAttributes';
 
 function Main() {
     const { t } = useTranslation(['main']);
@@ -32,6 +33,12 @@ function Main() {
         error: continueError,
     } = useApiQuery<ContinueReadingData[]>(['continueReading'], '/api/v1/reading/continueReading');
 
+    const {
+        data: readingListData,
+        isLoading: readingListLoading,
+        error: readingListError,
+    } = useApiQuery<ReadingListMangaAttributes[]>(['readingLists'], '/api/v1/readinglists');
+
     const displayedMangas =
         data?.filter((manga) => {
             if (status === 'all') return true;
@@ -50,13 +57,27 @@ function Main() {
                     <section className="mb-9">
                         <header className="mb-4 flex justify-between items-center pb-3 border-b-2 divider-color">
                             <h2 className="flex items-center gap-3 text-2xl font-bold">
-                                <Glasses className="h-7 w-7" />
+                                <BookOpenText className="h-7 w-7" />
                                 {t('main:continue_reading_title')}
                             </h2>
                         </header>
                         <ContinueReadingSection data={continueData} />
                     </section>
                 )}
+                {!readingListLoading &&
+                    !readingListError &&
+                    readingListData &&
+                    readingListData.length > 0 && (
+                        <section className="mb-9">
+                            <header className="mb-4 flex justify-between items-center pb-3 border-b-2 divider-color">
+                                <h2 className="flex items-center gap-3 text-2xl font-bold">
+                                    <Bookmark className="h-7 w-7" />
+                                    {t('main:reading_list_title')}
+                                </h2>
+                            </header>
+                            <MangasDisplay mangas={readingListData} />
+                        </section>
+                    )}
                 <section>
                     <header className="mb-4 flex justify-between items-center pb-3 border-b-2 divider-color">
                         <h2 className="flex items-center gap-3 text-2xl font-bold">

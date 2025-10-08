@@ -27,5 +27,7 @@
     "chapter_num": "Chapter {{count}}",
     "no_chapter_num": "No chapter number",
     "library_no_mangas": "No mangas in your library. Start a scan to add some!",
-    "library_search_button": "Search"
+    "library_search_button": "Search",
+    "reading_list_title": "Reading List",
+    "error": "Error"
 }
