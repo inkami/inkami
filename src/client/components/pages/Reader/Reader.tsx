@@ -54,13 +54,14 @@ const Reader: FC = () => {
     const [readingDirection, setReadingDirection] = useState<ReadingDirection>('rtl');
     const [navDir, setNavDir] = useState<'left' | 'right' | null>(null);
     const [prevPage, setPrevPage] = useState<number>(initialPage);
+    const [imageFilter, setImageFilter] = useState<string>('');
 
     const { data, isLoading, error } = useApiQuery<ReaderData>(
         ['readerdata', chapterid],
         '/api/v1/chapters/' + chapterid + '/readerdata'
     );
 
-    const { data: userSettings, isLoading: isLoadingUserSettings } = useApiQuery<UserSettings>(
+    const { data: userSettings } = useApiQuery<UserSettings>(
         ['usersettings'],
         '/api/v1/usersettings'
     );
@@ -440,9 +441,34 @@ const Reader: FC = () => {
     }, []);
 
     useEffect(() => {
-        const previousBackground = document.body.style.backgroundColor;
+        if (!userSettings) return;
 
-        if (userSettings?.readerBgColor && userSettings.readerBgColor !== 'transparent') {
+        if (userSettings.readerGrayScale) {
+            setImageFilter((f) => (f.includes('grayscale(100%)') ? f : f + ' grayscale(100%)'));
+        }
+
+        if (userSettings.readerInvert) {
+            setImageFilter((f) => (f.includes('invert(100%)') ? f : f + ' invert(100%)'));
+        }
+
+        const brightness = userSettings.readerBrightness
+            ? Math.round(userSettings.readerBrightness * 100)
+            : 100;
+        setImageFilter((f) => f.replace(/brightness\(\d+%\)/, '').trim());
+        if (brightness !== 100) {
+            setImageFilter((f) => f + ` brightness(${brightness}%)`);
+        }
+
+        const contrast = userSettings.readerContrast
+            ? Math.round(userSettings.readerContrast * 100)
+            : 100;
+        setImageFilter((f) => f.replace(/contrast\(\d+%\)/, '').trim());
+        if (contrast !== 100) {
+            setImageFilter((f) => f + ` contrast(${contrast}%)`);
+        }
+
+        const previousBackground = document.body.style.backgroundColor;
+        if (userSettings.readerBgColor && userSettings.readerBgColor !== 'transparent') {
             document.body.style.backgroundColor = userSettings.readerBgColor;
         } else {
             document.body.style.backgroundColor = previousBackground;
@@ -697,6 +723,7 @@ const Reader: FC = () => {
                                 isActive ? '' : 'reader-page--hidden',
                                 motionClass,
                             ].join(' ')}
+                            style={{ filter: imageFilter }}
                         />
                     );
                 })}
