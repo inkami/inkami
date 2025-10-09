@@ -20,6 +20,7 @@ import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ReadingDirection } from '../../../../common/interfaces/MangaAttributes';
 import KeyboardShortcutsModal from './KeyboardShortcutsModal';
 import './reader.css';
+import { UserSettings } from '../../../../server/features/UserSettingsService';
 
 interface MangaPage {
     page: number;
@@ -57,6 +58,11 @@ const Reader: FC = () => {
     const { data, isLoading, error } = useApiQuery<ReaderData>(
         ['readerdata', chapterid],
         '/api/v1/chapters/' + chapterid + '/readerdata'
+    );
+
+    const { data: userSettings, isLoading: isLoadingUserSettings } = useApiQuery<UserSettings>(
+        ['usersettings'],
+        '/api/v1/usersettings'
     );
 
     const PAGE_BUFFER = 3;
@@ -432,6 +438,20 @@ const Reader: FC = () => {
             window.removeEventListener('mousemove', handleMouseMove);
         };
     }, []);
+
+    useEffect(() => {
+        const previousBackground = document.body.style.backgroundColor;
+
+        if (userSettings?.readerBgColor && userSettings.readerBgColor !== 'transparent') {
+            document.body.style.backgroundColor = userSettings.readerBgColor;
+        } else {
+            document.body.style.backgroundColor = previousBackground;
+        }
+
+        return () => {
+            document.body.style.backgroundColor = previousBackground || '';
+        };
+    }, [userSettings]);
 
     if (!chapterid) return <p>Error: Chapter ID is required.</p>;
     if (isLoading)
