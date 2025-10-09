@@ -1,5 +1,6 @@
 import {
     Activity,
+    BookOpen,
     ChartLine,
     KeyRound,
     LogOut,
@@ -26,9 +27,11 @@ import ServerSettingsSection from './ServerSettings';
 import ApiKeysSection from './ApiKeysSection';
 import UserSection from './UserSection/UserSection';
 import { VERSION } from '../../../../common/version';
+import ReaderSection from './ReaderSection';
 
 type Tab =
     | 'user_general'
+    | 'user_reader_settings'
     | 'user_api_keys'
     | 'user_sessions'
     | 'server_settings'
@@ -72,6 +75,15 @@ const DashboardPage = () => {
                 <>
                     <User />
                     {t('dashboard:section_general')}
+                </>
+            ),
+        },
+        {
+            id: 'user_reader_settings',
+            label: (
+                <>
+                    <BookOpen />
+                    {t('dashboard:section_reader_settings')}
                 </>
             ),
         },
@@ -202,6 +214,7 @@ const DashboardPage = () => {
                 </nav>
                 <main className="grow">
                     {selectedTab === 'user_general' && <UserSection user={user} />}
+                    {selectedTab === 'user_reader_settings' && <ReaderSection />}
                     {selectedTab === 'user_api_keys' && <ApiKeysSection />}
                     {selectedTab === 'user_sessions' && <SessionsSection />}
                     {selectedTab === 'server_settings' && user.role === 'admin' && (

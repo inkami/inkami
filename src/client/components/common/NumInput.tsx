@@ -1,4 +1,4 @@
-import { Minus } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 
 interface NumInputProps {
     id: string;
@@ -11,6 +11,11 @@ interface NumInputProps {
     className?: string;
     disabled?: boolean;
 }
+
+const roundToStep = (val: number, step = 1) => {
+    const precision = step.toString().split('.')[1]?.length || 0;
+    return Number(val.toFixed(precision));
+};
 
 const NumInput = ({
     id,
@@ -25,11 +30,11 @@ const NumInput = ({
 }: NumInputProps) => {
     return (
         <div
-            className={`flex items-center ${className} border border-input rounded-md overflow-hidden bg-secondary/70`}
+            className={`flex items-center ${className} border border-input rounded-md overflow-hidden bg-secondary/70 min-w-fit`}
         >
             <button
                 className="btn-icon-secondary bg-transparent"
-                onClick={() => onChange(Math.max(min || 1, value - (step || 1)))}
+                onClick={() => onChange(roundToStep(Math.max(min ?? 1, value - (step ?? 1)), step))}
                 disabled={disabled}
             >
                 <Minus />
@@ -38,7 +43,7 @@ const NumInput = ({
                 id={id}
                 type="number"
                 value={value}
-                onChange={(e) => onChange(Number(e.currentTarget.value))}
+                onChange={(e) => onChange(roundToStep(Number(e.currentTarget.value), step))}
                 onBlur={onBlur}
                 min={min}
                 max={max}
@@ -51,10 +56,12 @@ const NumInput = ({
             />
             <button
                 className="btn-icon-secondary bg-transparent"
-                onClick={() => onChange(Math.min(max || Infinity, value + (step || 1)))}
+                onClick={() =>
+                    onChange(roundToStep(Math.min(max ?? Infinity, value + (step ?? 1)), step))
+                }
                 disabled={disabled}
             >
-                +
+                <Plus />
             </button>
             <style>{`
                 input[type='number']::-webkit-inner-spin-button,
