@@ -11,6 +11,7 @@ import { defineServerSettings } from './ServerSettings.js';
 import { defineApiKeys } from './ApiKeys.js';
 import { defineMangaTag, defineTag } from './Tags.js';
 import { defineReadingList } from './ReadingList.js';
+import { defineUserSettings } from './UserSettings.js';
 
 export type DbModels = {
     Mangas: ModelStatic<Model>;
@@ -25,6 +26,7 @@ export type DbModels = {
     Tags: ModelStatic<Model>;
     MangaTags: ModelStatic<Model>;
     ReadingLists: ModelStatic<Model>;
+    UserSettings: ModelStatic<Model>;
 };
 
 export function initModels(sequelize: Sequelize): DbModels {
@@ -40,6 +42,7 @@ export function initModels(sequelize: Sequelize): DbModels {
     const Tags = defineTag(sequelize);
     const MangaTags = defineMangaTag(sequelize);
     const ReadingLists = defineReadingList(sequelize);
+    const UserSettings = defineUserSettings(sequelize);
 
     Mangas.hasMany(Chapters, { foreignKey: 'manga_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Chapters.belongsTo(Mangas, {
@@ -155,6 +158,9 @@ export function initModels(sequelize: Sequelize): DbModels {
     Mangas.hasMany(ReadingLists, { foreignKey: 'manga_id' });
     Users.hasMany(ReadingLists, { foreignKey: 'user_id' });
 
+    UserSettings.belongsTo(Users, { foreignKey: 'user_id' });
+    Users.hasMany(UserSettings, { foreignKey: 'user_id' });
+
     return {
         Mangas,
         Chapters,
@@ -168,5 +174,6 @@ export function initModels(sequelize: Sequelize): DbModels {
         ServerSettings,
         ApiKeys,
         ReadingLists,
+        UserSettings,
     };
 }

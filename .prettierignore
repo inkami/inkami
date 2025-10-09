@@ -9,3 +9,4 @@ library
 .github
 pnpm-lock.yaml
 src/i18n/resources/**
+express.d.ts

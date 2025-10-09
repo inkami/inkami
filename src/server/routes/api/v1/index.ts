@@ -15,6 +15,7 @@ import settingsRouter from './settings.js';
 import apiKeysRouter from './apiKeys.js';
 import tagsRouter from './tags.js';
 import readingListsRouter from './readingLists.js';
+import userSettingsRouter from './userSettings.js';
 
 const router = express.Router();
 
@@ -34,6 +35,7 @@ router.use('/settings', settingsRouter);
 router.use('/apikeys', apiKeysRouter);
 router.use('/tags', tagsRouter);
 router.use('/readinglists', readingListsRouter);
+router.use('/usersettings', userSettingsRouter);
 
 /**
  * @openapi

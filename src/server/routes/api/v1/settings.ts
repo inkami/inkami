@@ -10,18 +10,12 @@ import { requireRole } from '../../../middleware/requireRole.js';
 import { db } from '../../../db/initDatabase.js';
 import { body } from 'express-validator';
 import cache from '../../../util/cache.js';
+import { jsTypeToDbType } from '../../../util/jsTypeToDbType.js';
 
 const settingsRouter = express.Router();
 
 settingsRouter.use(authenticate());
 settingsRouter.use(requireRole('admin'));
-
-const jsTypeToDbType = (val: any): string => {
-    if (typeof val === 'number') return 'number';
-    if (typeof val === 'boolean') return 'boolean';
-    if (typeof val === 'object') return 'json';
-    return 'string';
-};
 
 /**
  * @openapi

@@ -24,6 +24,13 @@ export interface SanitizedUserAttributes {
     max_content_rating: ContentRating;
 }
 
+export interface AuthUser {
+    id: number;
+    username: string;
+    role: UserRole;
+    max_content_rating: ContentRating;
+}
+
 export function sanitizeUser(user: UserAttributes): SanitizedUserAttributes {
     const { id, username, created_at, updated_at, role, max_content_rating } = user;
     return {
