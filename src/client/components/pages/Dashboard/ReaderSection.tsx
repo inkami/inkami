@@ -5,6 +5,7 @@ import NumInput from '../../common/NumInput';
 import { useApiQuery } from '../../../hooks/rq';
 import { UserSettings } from '../../../../server/features/UserSettingsService';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
+import ColorInput from '../../common/ColorInput';
 
 type SaveState = 'idle' | 'saving' | 'success' | 'error';
 
@@ -132,18 +133,13 @@ const ReaderSection = () => {
                         </p>
                     </label>
 
-                    <input
-                        id="readerBgColor"
-                        type="text"
-                        className="input hover:cursor-pointer"
+                    <ColorInput
                         value={readerBgColor}
-                        onChange={(e) => {
-                            const val = e.target.value;
+                        onChange={(val) => {
                             setReaderBgColor(val);
                             saveSetting('readerBgColor', val);
                         }}
-                        placeholder="e.g. white, #ffffff, rgb(255,255,255), transparent"
-                        aria-label={t('dashboard:reader_background_color')}
+                        allowTransparent={true}
                     />
                 </div>
 
