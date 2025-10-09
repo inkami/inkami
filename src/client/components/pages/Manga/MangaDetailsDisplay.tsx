@@ -281,13 +281,21 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                             <Grid2X2Plus />
                             {t('manga:add_to_collection')}
                         </button>
-                        <button className="btn btn-secondary" onClick={showEditMetadataModal}>
+                        <button
+                            className="btn btn-secondary"
+                            onClick={showEditMetadataModal}
+                            title={t('manga:edit_metadata')}
+                        >
                             <Pen />
-                            {t('manga:edit_metadata')}
+                            <span className="md:hidden">{t('manga:edit_metadata')}</span>
                         </button>
-                        <button className="btn btn-secondary" onClick={showDeleteModal}>
+                        <button
+                            className="btn btn-secondary"
+                            onClick={showDeleteModal}
+                            title={t('manga:delete_manga')}
+                        >
                             <Trash2 />
-                            {t('manga:delete_manga')}
+                            <span className="md:hidden">{t('manga:delete_manga')}</span>
                         </button>
                     </>
                 )}
