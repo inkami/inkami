@@ -6,6 +6,9 @@ export const METADATA_PROVIDERS: MetadataProvider[] = [
     'mangabaka-api',
     'mangadex',
 ];
+export function isMetadataProvider(value: string): value is MetadataProvider {
+    return METADATA_PROVIDERS.includes(value as MetadataProvider);
+}
 
 export interface MangaMetadata {
     mangadexId?: string;

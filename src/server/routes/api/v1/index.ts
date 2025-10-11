@@ -17,6 +17,7 @@ import readingListsRouter from './readingLists.js';
 import userSettingsRouter from './userSettings.js';
 import { MetadataService } from '../../../features/MetadataService.js';
 import { fetchServerSettings } from '../../../features/settings.js';
+import { isMetadataProvider } from '../../../../common/interfaces/MetadataSevriceAttributes.js';
 
 const router = express.Router();
 
@@ -77,14 +78,32 @@ router.get(
             }
 
             const serverSettings = await fetchServerSettings();
-            const metadataService = new MetadataService(serverSettings.metadataProviders);
+            let metadataProviders = serverSettings.metadataProviders;
+            if (req.query.metadataProviders && typeof req.query.metadataProviders === 'string') {
+                const overrideProviders = req.query.metadataProviders as string;
+                metadataProviders = overrideProviders
+                    .split(',')
+                    .map((provider) => provider.trim())
+                    .filter(isMetadataProvider);
+            }
+
+            if (metadataProviders.length === 0) {
+                return res.status(400).json({
+                    error: 'Bad Request',
+                    message: 'No valid metadata providers configured.',
+                });
+            }
+
+            const metadataService = new MetadataService(metadataProviders);
             const data = await metadataService.fetchMetadata(title);
+
             if (!data) {
                 return res.status(404).json({
                     error: 'Not Found',
                     message: `No metadata found for title: ${title}`,
                 });
             }
+
             res.json(data);
         } catch (error) {
             logger.error('Error fetching metadata:', error);
