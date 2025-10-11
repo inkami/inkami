@@ -1,7 +1,8 @@
 import { MetadataProvider } from '../../common/interfaces/MetadataSevriceAttributes.js';
-import logger from '../util/logging/logger.js';
 import { MangabakaApiMetadataFetcher } from './metadatafetcher/MangabakaApiMetadataFetcher.js';
+import { MangabakaDumpMetadataFetcher } from './metadatafetcher/MangabakaDumpMetadataFetcher.js';
 import { MangadexMetadataFetcher } from './metadatafetcher/MangadexMetadataFetcher.js';
+import logger from '../util/logging/logger.js';
 
 /**
  * Service to manage and fetch manga metadata from various providers.
@@ -28,6 +29,7 @@ export class MetadataService {
             case 'mangabaka-api':
                 return new MangabakaApiMetadataFetcher();
             case 'mangabaka-local':
+                return new MangabakaDumpMetadataFetcher();
             default:
                 throw new Error(`Unsupported metadata provider: ${provider}`);
         }

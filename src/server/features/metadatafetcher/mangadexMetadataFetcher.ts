@@ -4,7 +4,7 @@ import logger from '../../util/logging/logger.js';
 import { MetadataFetcher } from './MetadataFetcher.js';
 
 export class MangadexMetadataFetcher extends MetadataFetcher {
-    async fetchMetadata(title: string): Promise<MangaMetadata | null> {
+    override async fetchMetadata(title: string): Promise<MangaMetadata | null> {
         const contentRatings = ['safe', 'suggestive', 'erotica', 'pornographic'];
         const contentRatingParams = contentRatings.map((r) => `contentRating[]=${r}`).join('&');
 

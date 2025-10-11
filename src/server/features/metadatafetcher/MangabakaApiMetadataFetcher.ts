@@ -120,7 +120,7 @@ interface SourceEntry {
 }
 
 export class MangabakaApiMetadataFetcher extends MetadataFetcher {
-    async fetchMetadata(title: string): Promise<MangaMetadata | null> {
+    override async fetchMetadata(title: string): Promise<MangaMetadata | null> {
         let contentratingsOptions = '';
         for (const rating of ContentRatings) {
             contentratingsOptions += `&content_rating=${encodeURIComponent(rating)}`;
