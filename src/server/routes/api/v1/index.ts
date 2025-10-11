@@ -2,7 +2,6 @@ import express, { Request, Response } from 'express';
 import scanRouter from './scan.js';
 import mangaRouter from './mangas.js';
 import chaptersRouter from './chapters.js';
-import { fetchMetadata } from '../../../features/metadatafetcher/metadataFetcher.js';
 import logger from '../../../util/logging/logger.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
@@ -16,6 +15,8 @@ import apiKeysRouter from './apiKeys.js';
 import tagsRouter from './tags.js';
 import readingListsRouter from './readingLists.js';
 import userSettingsRouter from './userSettings.js';
+import { MetadataService } from '../../../features/MetadataService.js';
+import { fetchServerSettings } from '../../../features/settings.js';
 
 const router = express.Router();
 
@@ -75,7 +76,9 @@ router.get(
                 });
             }
 
-            const data = await fetchMetadata(title);
+            const serverSettings = await fetchServerSettings();
+            const metadataService = new MetadataService(serverSettings.metadataProviders);
+            const data = await metadataService.fetchMetadata(title);
             if (!data) {
                 return res.status(404).json({
                     error: 'Not Found',

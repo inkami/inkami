@@ -1,5 +1,6 @@
 import { db } from '../db/initDatabase.js';
 import cache from '../util/cache.js';
+import { MetadataProvider } from '../../common/interfaces/MetadataSevriceAttributes.js';
 
 export interface ServerSettings {
     concurrencyLimit: number;
@@ -11,6 +12,7 @@ export interface ServerSettings {
     metadataFetchConcurrency?: number;
     allowUserRegistration: boolean;
     createOptimisedMangaCovers: boolean;
+    metadataProviders: MetadataProvider[];
 }
 
 export const defaultSettings: ServerSettings = {
@@ -23,6 +25,7 @@ export const defaultSettings: ServerSettings = {
     metadataFetchConcurrency: 5,
     allowUserRegistration: false,
     createOptimisedMangaCovers: false,
+    metadataProviders: ['mangabaka-api', 'mangadex'],
 };
 
 export const fetchServerSettings = async (): Promise<ServerSettings> => {

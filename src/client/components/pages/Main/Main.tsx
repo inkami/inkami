@@ -22,7 +22,7 @@ function Main() {
     const [sortBy, setSortBy] = useState('title');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
-    const { data, isLoading, error } = useApiQuery<MangaWithChapterCount[]>(
+    const { data, isLoading, error } = useApiQuery<{ items: MangaWithChapterCount[] }>(
         ['mangas', { sortBy, sortOrder }],
         '/api/v1/mangas'
     );
@@ -40,7 +40,7 @@ function Main() {
     } = useApiQuery<ReadingListMangaAttributes[]>(['readingLists'], '/api/v1/readinglists');
 
     const displayedMangas =
-        data?.filter((manga) => {
+        data?.items.filter((manga) => {
             if (status === 'all') return true;
             if (status === 'completed') return manga.status === 'completed';
             if (status === 'ongoing') return manga.status === 'ongoing';
@@ -101,13 +101,13 @@ function Main() {
                     </header>
                     {isLoading && !error && <LoadingDisplay message={t('main:loading_mangas')} />}
                     {!isLoading && error && <ErrorDisplay error={error} />}
-                    {!isLoading && !error && (!data || data.length === 0) && (
+                    {!isLoading && !error && (!data || data.items.length === 0) && (
                         <ErrorDisplay
                             error={t('main:library_no_mangas')}
                             icon={<CircleQuestionMark className="h-9 w-9" />}
                         />
                     )}
-                    {!isLoading && !error && data && data.length > 0 && (
+                    {!isLoading && !error && data && data.items.length > 0 && (
                         <MangasDisplay mangas={displayedMangas} />
                     )}
                 </section>

@@ -1,7 +1,6 @@
 import pLimit from 'p-limit';
 import { ContentRating } from '../../../common/interfaces/MangaAttributes.js';
 import logger from '../../util/logging/logger.js';
-import { fetchMetadata, MangaMetadata } from '../metadatafetcher/metadataFetcher.js';
 import { sequelize } from '../../db/sequelize.js';
 import { db } from '../../db/initDatabase.js';
 import { MangaSaveReporter, SaveReporter } from '../../../common/interfaces/Jobs.js';
@@ -15,6 +14,8 @@ import sharp from 'sharp';
 import { pipeline } from 'stream/promises';
 import os from 'os';
 import { isImageName } from '../../util/imageIdentifier.js';
+import { MetadataService } from '../MetadataService.js';
+import { MangaMetadata } from '../../../common/interfaces/MetadataSevriceAttributes.js';
 
 sharp.concurrency(Math.max(1, Math.floor(os.cpus().length / 2)));
 sharp.cache({ memory: 100, files: 200, items: 200 });
@@ -39,6 +40,7 @@ type FetchAllResult = {
 
 export async function saveScannedLibrary(
     scannedLibrary: ScannedLibrary,
+    metadataService: MetadataService,
     concurrency: number = 5,
     saveChapterCoversSeparately: boolean = false,
     createOptimisedMangaCovers: boolean = false,
@@ -49,10 +51,15 @@ export async function saveScannedLibrary(
     const metaTotal = mangas.length;
     let metaDone = 0;
 
-    const mangaMetadataResults = await fetchAllMetadata(mangas, concurrency, () => {
-        metaDone += 1;
-        reporter?.onMetadataStep?.(metaDone, metaTotal);
-    });
+    const mangaMetadataResults = await fetchAllMetadata(
+        mangas,
+        concurrency,
+        metadataService,
+        () => {
+            metaDone += 1;
+            reporter?.onMetadataStep?.(metaDone, metaTotal);
+        }
+    );
 
     // Phase: writing
     let totalChapters = 0;
@@ -80,12 +87,13 @@ export async function saveScannedLibrary(
 async function fetchAllMetadata(
     mangas: ScannedManga[],
     concurrency: number,
+    metadataService: MetadataService,
     onOne?: () => void
 ): Promise<FetchAllResult> {
     const limit = pLimit(concurrency);
     const promises = mangas.map((manga) =>
         limit(async () => {
-            const metadata = await fetchMetadata(manga.name).catch((e) => {
+            const metadata = await metadataService.fetchMetadata(manga.name).catch((e) => {
                 logger.warn('metadata fetch failed for %s: %s', manga.name, e?.message || e);
                 return null;
             });

@@ -29,6 +29,7 @@ import {
 import { ScannedChapterType } from '../../../../common/interfaces/Scans.js';
 import { convertIncompatibleChapters } from '../../../features/scans/convertIncompatible.js';
 import fs from 'fs/promises';
+import { MetadataService } from '../../../features/MetadataService.js';
 
 const router = express.Router();
 
@@ -134,8 +135,11 @@ router.post('/fullscan', async (req, res) => {
                     );
                 }
 
+                const metadataService = new MetadataService(serverSettings.metadataProviders);
+
                 await saveScannedLibrary(
                     scannedLibrary,
+                    metadataService,
                     serverSettings.metadataFetchConcurrency || serverSettings.concurrencyLimit,
                     serverSettings.saveChapterCoversSeparately,
                     serverSettings.createOptimisedMangaCovers,

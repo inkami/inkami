@@ -1,0 +1,196 @@
+import {
+    ContentRating,
+    ContentRatings,
+    isMangaStatus,
+    MangaStatus,
+} from '../../../common/interfaces/MangaAttributes.js';
+import { MangaMetadata } from '../../../common/interfaces/MetadataSevriceAttributes.js';
+import { VERSION } from '../../../common/version.js';
+import logger from '../../util/logging/logger.js';
+import { MetadataFetcher } from './MetadataFetcher.js';
+
+interface MangaResponse {
+    status: number;
+    pagination: Pagination;
+    data: Manga[];
+}
+
+export interface Pagination {
+    count: number;
+    next: string | null;
+    previous: string | null;
+    page: number;
+    limit: number;
+}
+
+interface Manga {
+    id: number;
+    state: string;
+    merged_with: number | null;
+    title: string;
+    native_title?: string;
+    romanized_title?: string;
+    secondary_titles?: Record<string, SecondaryTitleEntry[]>;
+
+    cover: MangaCover;
+    authors?: string[];
+    artists?: string[];
+    description?: string;
+    year?: number;
+    status?: string;
+    is_licensed?: boolean;
+    has_anime?: boolean;
+    anime?: any | null;
+
+    content_rating?: ContentRating;
+    type?: string;
+    rating?: number;
+    final_volume?: string | null;
+    final_chapter?: string | null;
+    total_chapters?: string | null;
+
+    links?: string[];
+    publishers?: Publisher[];
+    genres_v2?: GenreV2[];
+    genres?: string[];
+    tags_v2?: any[] | null;
+    tags?: string[];
+
+    last_updated_at?: string;
+    relationships?: Relationships;
+    source?: MangaSource;
+}
+
+interface SecondaryTitleEntry {
+    type: string;
+    title: string;
+}
+
+interface MangaCover {
+    raw: string;
+    default: string;
+    small: string;
+    x150: ResponsiveImageSet;
+    x250: ResponsiveImageSet;
+    x350: ResponsiveImageSet;
+}
+
+interface ResponsiveImageSet {
+    x1: string;
+    x2: string;
+    x3: string;
+}
+
+interface Publisher {
+    name: string;
+    type: string;
+    note: string | null;
+}
+
+interface GenreV2 {
+    id: number;
+    parent_id: number | null;
+    name: string;
+    name_path: string;
+    description: string | null;
+    is_spoiler: boolean;
+    content_rating: string;
+    series_count: number;
+    level: number;
+}
+
+interface Relationships {
+    alternative?: number[];
+}
+
+interface MangaSource {
+    anilist?: SourceEntry;
+    anime_planet?: SourceEntry;
+    anime_news_network?: SourceEntry;
+    kitsu?: SourceEntry;
+    manga_updates?: SourceEntry;
+    mangadex?: SourceEntry;
+    my_anime_list?: SourceEntry;
+    shikimori?: SourceEntry;
+}
+
+interface SourceEntry {
+    id: number | string | null;
+    rating: number | null;
+}
+
+export class MangabakaApiMetadataFetcher extends MetadataFetcher {
+    async fetchMetadata(title: string): Promise<MangaMetadata | null> {
+        let contentratingsOptions = '';
+        for (const rating of ContentRatings) {
+            contentratingsOptions += `&content_rating=${encodeURIComponent(rating)}`;
+        }
+        const apiUrl = `https://api.mangabaka.dev/v1/series/search?q=${encodeURIComponent(title)}${contentratingsOptions}`;
+        logger.debug(`Fetching metadata for title from Mangabaka API: ${title} from ${apiUrl}`);
+        try {
+            const response = await fetch(apiUrl, {
+                headers: {
+                    'Content-Type': 'application/json',
+                    'User-Agent': `Inkami/${VERSION} (Self-Hosted; +https://github.com/KartoffelChipss/inkami)`,
+                },
+            });
+            if (!response.ok)
+                throw new Error('Network response was not ok: ' + response.statusText);
+            const data = await response.json();
+            const manga = this.findManga(data, title);
+            if (!manga) return null;
+            return this.parseManga(manga);
+        } catch (error) {
+            logger.error(`Error fetching metadata from Mangabaka API for title "${title}":`, error);
+            return null;
+        }
+    }
+
+    private findManga(data: MangaResponse, title: string): Manga | null {
+        if (!data || !data.data || data.data.length === 0) return null;
+
+        const normalizedInput = this.normalizeTitle(title);
+
+        const manga = data.data.find((manga) => {
+            const mainTitle = manga.title || '';
+            const romanizedTitle = manga.romanized_title || '';
+
+            if (this.normalizeTitle(mainTitle) === normalizedInput) return true;
+            if (this.normalizeTitle(romanizedTitle) === normalizedInput) return true;
+
+            if (manga.secondary_titles) {
+                for (const [, value] of Object.entries(manga.secondary_titles)) {
+                    if (Array.isArray(value)) {
+                        for (const entry of value) {
+                            if (this.normalizeTitle(entry.title) === normalizedInput) return true;
+                        }
+                    }
+                }
+            }
+        });
+
+        return manga || null;
+    }
+
+    private parseManga(manga: Manga): MangaMetadata {
+        const author = manga.authors && manga.authors.length > 0 ? manga.authors[0] : null;
+        const artist = manga.artists && manga.artists.length > 0 ? manga.artists[0] : null;
+
+        const status =
+            manga.status && isMangaStatus(manga.status) ? (manga.status as MangaStatus) : null;
+
+        const tags = manga.genres?.map((tag) => tag.trim().replace(/_/g, ' ')) || [];
+
+        return {
+            mangabakaId: manga.id.toString(),
+            title: manga.title,
+            description: manga.description || '',
+            author,
+            artist,
+            coverUrl: manga.cover ? manga.cover.default : null,
+            contentRating: manga.content_rating || null,
+            status,
+            tags,
+        };
+    }
+}

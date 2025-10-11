@@ -1,0 +1,53 @@
+import { MetadataProvider } from '../../common/interfaces/MetadataSevriceAttributes.js';
+import logger from '../util/logging/logger.js';
+import { MangabakaApiMetadataFetcher } from './metadatafetcher/MangabakaApiMetadataFetcher.js';
+import { MangadexMetadataFetcher } from './metadatafetcher/MangadexMetadataFetcher.js';
+
+/**
+ * Service to manage and fetch manga metadata from various providers.
+ */
+export class MetadataService {
+    protected providers: MetadataProvider[] = [];
+
+    constructor(providers: MetadataProvider[]) {
+        this.providers = providers;
+    }
+
+    getProviders(): MetadataProvider[] {
+        return this.providers;
+    }
+
+    setProviders(providers: MetadataProvider[]) {
+        this.providers = providers;
+    }
+
+    private getFetcherInstance(provider: MetadataProvider) {
+        switch (provider) {
+            case 'mangadex':
+                return new MangadexMetadataFetcher();
+            case 'mangabaka-api':
+                return new MangabakaApiMetadataFetcher();
+            case 'mangabaka-local':
+            default:
+                throw new Error(`Unsupported metadata provider: ${provider}`);
+        }
+    }
+
+    /**
+     * Fetch metadata from the configured providers in order.
+     * @param title The title of the manga to fetch metadata for.
+     * @returns The fetched metadata or null if not found.
+     */
+    public async fetchMetadata(title: string): Promise<any> {
+        for (const provider of this.providers) {
+            try {
+                const fetcher = this.getFetcherInstance(provider);
+                const metadata = await fetcher.fetchMetadata(title);
+                if (metadata) return metadata;
+            } catch (error) {
+                logger.error(`Error fetching metadata from ${provider}:`, error);
+            }
+        }
+        return null;
+    }
+}
