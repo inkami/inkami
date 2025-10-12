@@ -15,8 +15,8 @@ import apiKeysRouter from './apiKeys.js';
 import tagsRouter from './tags.js';
 import readingListsRouter from './readingLists.js';
 import userSettingsRouter from './userSettings.js';
-import { MetadataService } from '../../../features/MetadataService.js';
-import { fetchServerSettings } from '../../../features/settings.js';
+import { MetadataService } from '../../../services/MetadataService.js';
+import { fetchServerSettings } from '../../../services/settings.js';
 import { isMetadataProvider } from '../../../../common/interfaces/MetadataSevriceAttributes.js';
 
 const router = express.Router();

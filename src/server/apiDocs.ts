@@ -284,7 +284,14 @@ export const openapiSpec = swaggerJSDoc({
                         },
                         phase: {
                             type: 'string',
-                            enum: ['enumerating', 'scanning', 'metadata', 'writing', 'finalizing'],
+                            enum: [
+                                'enumerating',
+                                'scanning',
+                                'metadata',
+                                'downloading-db',
+                                'writing',
+                                'finalizing',
+                            ],
                         },
                         progress: { type: 'number', format: 'float', minimum: 0, maximum: 1 },
                         totalManga: { type: 'integer', nullable: true },

@@ -5,6 +5,7 @@ import logger from '../../util/logging/logger.js';
 import { QueryTypes, Sequelize } from 'sequelize';
 import { MangaBakaDownloadService } from '../MangaBakaDownloadService.js';
 import levenshtein from 'fast-levenshtein';
+import { updateJob, getActiveJob } from '../jobs.js';
 
 const mangabakaDb = new Sequelize({
     dialect: 'sqlite',
@@ -64,7 +65,26 @@ export class MangabakaDumpMetadataFetcher extends MetadataFetcher {
     override async fetchMetadata(title: string): Promise<MangaMetadata | null> {
         if (!fs.existsSync(MangaBakaDownloadService.getSqlitePath())) {
             logger.info('Mangabaka SQLite not found. Downloading...');
-            await MangaBakaDownloadService.downloadMangabakaSqlite();
+
+            // Check if there's an active job to report database download progress
+            const activeJob = getActiveJob();
+            let reporter;
+
+            if (activeJob) {
+                reporter = {
+                    onDownloadProgress: (phase: string, progress?: number) => {
+                        updateJob(activeJob.id, {
+                            phase: 'downloading-db',
+                            progress: progress || 0,
+                        });
+                        logger.info(
+                            `Database download: ${phase} (${Math.round((progress || 0) * 100)}%)`
+                        );
+                    },
+                };
+            }
+
+            await MangaBakaDownloadService.downloadMangabakaSqlite(reporter);
         }
 
         let userInput = title.trim();

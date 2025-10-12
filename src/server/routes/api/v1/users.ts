@@ -8,7 +8,7 @@ import { requireRole } from '../../../middleware/requireRole.js';
 import bcrypt from 'bcrypt';
 import { generateOpdsPassword } from '../../../util/opdsPassword.js';
 import { db } from '../../../db/initDatabase.js';
-import { createActivity } from '../../../features/activities.js';
+import { createActivity } from '../../../services/activities.js';
 import cache from '../../../util/cache.js';
 import path from 'path';
 import { CONFIG_PATH } from '../../../util/env.js';

@@ -25,7 +25,7 @@ export const defaultSettings: ServerSettings = {
     metadataFetchConcurrency: 5,
     allowUserRegistration: false,
     createOptimisedMangaCovers: false,
-    metadataProviders: ['mangabaka-api', 'mangadex'],
+    metadataProviders: ['mangabaka-local', 'mangabaka-api', 'mangadex'],
 };
 
 export const fetchServerSettings = async (): Promise<ServerSettings> => {

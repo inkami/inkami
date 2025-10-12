@@ -6,9 +6,9 @@ import logger from '../../../util/logging/logger.js';
 import crypto from 'crypto';
 import { db } from '../../../db/initDatabase.js';
 import { sequelize } from '../../../db/sequelize.js';
-import { createActivity } from '../../../features/activities.js';
+import { createActivity } from '../../../services/activities.js';
 import { generateOpdsPassword } from '../../../util/opdsPassword.js';
-import { fetchServerSettings } from '../../../features/settings.js';
+import { fetchServerSettings } from '../../../services/settings.js';
 
 const authRouter = express.Router();
 

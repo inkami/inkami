@@ -1,7 +1,7 @@
 import express from 'express';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import logger from '../../../util/logging/logger.js';
-import { UserSettings, UserSettingsService } from '../../../features/UserSettingsService.js';
+import { UserSettings, UserSettingsService } from '../../../services/UserSettingsService.js';
 import { body, validationResult } from 'express-validator';
 import { Request, Response } from 'express';
 import { jsTypeToDbType } from '../../../util/jsTypeToDbType.js';

@@ -52,6 +52,7 @@ export const PHASE_WEIGHTS = {
     scanning: 0.4, // read folders/archives + count pages
     renaming: 0.2, // optional renaming step
     converting: 0.2, // optional conversion step
+    'downloading-db': 0.1, // download metadata database
     metadata: 0.25, // fetch metadata
     writing: 0.25, // write to DB
 } as const;

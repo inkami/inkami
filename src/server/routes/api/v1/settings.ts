@@ -3,7 +3,7 @@ import {
     defaultSettings,
     fetchServerSettings,
     ServerSettings,
-} from '../../../features/settings.js';
+} from '../../../services/settings.js';
 import logger from '../../../util/logging/logger.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';

@@ -6,6 +6,7 @@ import { Readable } from 'stream';
 import logger from '../util/logging/logger.js';
 import crypto from 'crypto';
 import { CONFIG_PATH } from '../util/env.js';
+import cron from 'node-cron';
 
 const MANGABAKA_SQLITE_PATH = path.join(CONFIG_PATH, 'mangabaka.sqlite');
 const MANGABAKA_DOWNLOAD_PATH = path.join(CONFIG_PATH, 'temp', 'mangabaka.sqlite.tar.gz');
@@ -13,16 +14,53 @@ const MANGABAKA_EXTRACT_PATH = path.join(CONFIG_PATH, 'temp', 'mangabaka');
 const MANGABAKA_SHA1_URL = 'https://api.mangabaka.dev/v1/database/series.sqlite.tar.gz.sha1';
 const MANGABAKA_SQLITE_URL = 'https://api.mangabaka.dev/v1/database/series.sqlite.tar.gz';
 
+interface DownloadReporter {
+    onDownloadProgress?: (phase: string, progress?: number) => void;
+}
+
 export class MangaBakaDownloadService {
-    public static async downloadMangabakaSqlite(): Promise<void> {
+    private static task?: cron.ScheduledTask;
+    private static isDownloading = false;
+    private static downloadPromise?: Promise<void>;
+
+    /**
+     * Download the Mangabaka SQLite database, verify its integrity, and extract it
+     */
+    public static async downloadMangabakaSqlite(reporter?: DownloadReporter): Promise<void> {
+        if (this.isDownloading) {
+            logger.warn(
+                'Mangabaka SQLite download is already in progress. Waiting for completion...'
+            );
+            if (this.downloadPromise) {
+                await this.downloadPromise;
+            }
+            return;
+        }
+
+        this.isDownloading = true;
+
+        this.downloadPromise = this._performDownload(reporter);
+
+        try {
+            await this.downloadPromise;
+        } finally {
+            this.isDownloading = false;
+            this.downloadPromise = undefined;
+        }
+    }
+
+    private static async _performDownload(reporter?: DownloadReporter): Promise<void> {
+        reporter?.onDownloadProgress?.('Retrieving database information', 0.1);
+
         const expectedHash = await this.getDumpSha1Hash();
         if (!expectedHash) {
             logger.error('Could not retrieve expected SHA1 hash for Mangabaka SQLite.');
-            return;
+            throw new Error('Could not retrieve expected SHA1 hash for Mangabaka SQLite.');
         }
 
         try {
             logger.info('Starting download of Mangabaka SQLite...');
+            reporter?.onDownloadProgress?.('Downloading Mangabaka database', 0.2);
 
             const response = await fetch(MANGABAKA_SQLITE_URL);
             if (!response.ok) {
@@ -41,6 +79,7 @@ export class MangaBakaDownloadService {
 
             logger.info('Download completed.');
             logger.info('Verifying Mangabaka SQLite integrity...');
+            reporter?.onDownloadProgress?.('Verifying database integrity', 0.7);
 
             const fileBuffer = fs.readFileSync(MANGABAKA_DOWNLOAD_PATH);
             const actualHash = crypto.createHash('sha1').update(fileBuffer).digest('hex');
@@ -51,6 +90,7 @@ export class MangaBakaDownloadService {
 
             logger.info('Mangabaka SQLite downloaded and verified successfully.');
             logger.info('Extracting Mangabaka SQLite...');
+            reporter?.onDownloadProgress?.('Extracting database', 0.8);
 
             await tar.x({
                 file: MANGABAKA_DOWNLOAD_PATH,
@@ -66,6 +106,7 @@ export class MangaBakaDownloadService {
             }
 
             fs.renameSync(extractedFilePath, MANGABAKA_SQLITE_PATH);
+            reporter?.onDownloadProgress?.('Database ready', 1.0);
 
             if (fs.existsSync(MANGABAKA_DOWNLOAD_PATH)) fs.rmSync(MANGABAKA_DOWNLOAD_PATH);
             if (fs.existsSync(MANGABAKA_EXTRACT_PATH))
@@ -76,6 +117,8 @@ export class MangaBakaDownloadService {
             if (fs.existsSync(MANGABAKA_DOWNLOAD_PATH)) fs.rmSync(MANGABAKA_DOWNLOAD_PATH);
             if (fs.existsSync(MANGABAKA_EXTRACT_PATH))
                 fs.rmSync(MANGABAKA_EXTRACT_PATH, { recursive: true });
+
+            throw error;
         }
     }
 
@@ -100,5 +143,64 @@ export class MangaBakaDownloadService {
 
     public static getSqlitePath(): string {
         return MANGABAKA_SQLITE_PATH;
+    }
+
+    public static isSqliteAvailable(): boolean {
+        return fs.existsSync(MANGABAKA_SQLITE_PATH);
+    }
+
+    /**
+     * Start the scheduled task to download the Mangabaka SQLite weekly at 2:00 AM every Monday
+     */
+    public static startScheduledDownload(): void {
+        if (this.task) {
+            logger.warn(
+                'Mangabaka SQLite download task could not be started: task is already running.'
+            );
+            return;
+        }
+
+        // Schedule the download to run weekly at 2:00 AM every Monday
+        this.task = cron.schedule(
+            '0 2 * * 1',
+            async () => {
+                logger.info('Running scheduled Mangabaka SQLite download...');
+
+                if (this.isDownloading) {
+                    logger.warn(
+                        'Mangabaka SQLite download is already in progress. Skipping this run.'
+                    );
+                    return;
+                }
+
+                try {
+                    await this.downloadMangabakaSqlite();
+                } catch (error) {
+                    logger.error('Scheduled Mangabaka SQLite download failed:', error);
+                }
+            },
+            {
+                timezone: 'UTC',
+            }
+        );
+
+        this.task.start();
+        logger.info(
+            'Started scheduled Mangabaka SQLite download task to run weekly at 2:00 AM UTC every Monday.'
+        );
+    }
+
+    /**
+     * Stop the scheduled download task if running
+     */
+    public static stopScheduledDownload(): void {
+        if (!this.task) {
+            logger.warn('Mangabaka SQLite download task is not running.');
+            return;
+        }
+
+        this.task.stop();
+        this.task = undefined;
+        logger.info('Stopped scheduled Mangabaka SQLite download task.');
     }
 }

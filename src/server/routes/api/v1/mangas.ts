@@ -5,7 +5,7 @@ import { body, validationResult } from 'express-validator';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
 import { db } from '../../../db/initDatabase.js';
-import { createActivity } from '../../../features/activities.js';
+import { createActivity } from '../../../services/activities.js';
 import { getAllowedRatings } from '../../../util/allowedRatings.js';
 import path from 'path';
 import { DATA_PATH } from '../../../util/env.js';

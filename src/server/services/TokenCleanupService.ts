@@ -1,6 +1,6 @@
 import { Op } from 'sequelize';
 import { db } from '../db/initDatabase.js';
-import logger from './logging/logger.js';
+import logger from '../util/logging/logger.js';
 import cron from 'node-cron';
 
 /**

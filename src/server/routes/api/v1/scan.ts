@@ -1,13 +1,13 @@
 import express from 'express';
-import { scanLibrary, scanManga } from '../../../features/scans/libraryScanner.js';
-import { saveMangaChapters, saveScannedLibrary } from '../../../features/scans/librarySaver.js';
+import { scanLibrary, scanManga } from '../../../services/scans/libraryScanner.js';
+import { saveMangaChapters, saveScannedLibrary } from '../../../services/scans/librarySaver.js';
 import logger from '../../../util/logging/logger.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
 import cache from '../../../util/cache.js';
 import path from 'path';
 import { db } from '../../../db/initDatabase.js';
-import { createActivity } from '../../../features/activities.js';
+import { createActivity } from '../../../services/activities.js';
 import {
     completeJob,
     generateJobId,
@@ -18,18 +18,18 @@ import {
     setJob,
     updateJob,
     weightedProgress,
-} from '../../../features/jobs.js';
+} from '../../../services/jobs.js';
 import { DATA_PATH } from '../../../util/env.js';
-import { fetchServerSettings } from '../../../features/settings.js';
-import { renameZipToCbz } from '../../../features/scans/renameZips.js';
+import { fetchServerSettings } from '../../../services/settings.js';
+import { renameZipToCbz } from '../../../services/scans/renameZips.js';
 import {
     createFullScanReporter,
     createMangaScanReporter,
-} from '../../../features/scans/reporters.js';
+} from '../../../services/scans/reporters.js';
 import { ScannedChapterType } from '../../../../common/interfaces/Scans.js';
-import { convertIncompatibleChapters } from '../../../features/scans/convertIncompatible.js';
+import { convertIncompatibleChapters } from '../../../services/scans/convertIncompatible.js';
 import fs from 'fs/promises';
-import { MetadataService } from '../../../features/MetadataService.js';
+import { MetadataService } from '../../../services/MetadataService.js';
 
 const router = express.Router();
 

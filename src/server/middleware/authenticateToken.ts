@@ -4,7 +4,7 @@ import { JWT_SECRET } from '../util/env.js';
 import crypto from 'crypto';
 import logger from '../util/logging/logger.js';
 import { db } from '../db/initDatabase.js';
-import { constantTimeEqualHex, hashApiKey } from '../features/apiKeyHelpers.js';
+import { constantTimeEqualHex, hashApiKey } from '../services/apiKeyHelpers.js';
 
 const TOKEN_ISSUER = 'Inkami';
 const TOKEN_AUDIENCE = 'inkami-api';

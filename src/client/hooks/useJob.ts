@@ -12,6 +12,7 @@ export function useJob(jobUrl: string | null) {
             if (RUNNING.includes(data.status)) {
                 if (data.phase === 'writing') return 1800;
                 if (data.phase === 'metadata') return 1400;
+                if (data.phase === 'downloading-db') return 1200;
                 return 1000;
             }
             return false;

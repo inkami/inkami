@@ -2,7 +2,7 @@ import express from 'express';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
 import { db } from '../../../db/initDatabase.js';
-import { generateApiKey, hashApiKey } from '../../../features/apiKeyHelpers.js';
+import { generateApiKey, hashApiKey } from '../../../services/apiKeyHelpers.js';
 import logger from '../../../util/logging/logger.js';
 
 const apiKeysRouter = express.Router();

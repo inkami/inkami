@@ -6,6 +6,7 @@ export type JobPhase =
     | 'converting'
     | 'renaming'
     | 'metadata'
+    | 'downloading-db'
     | 'writing'
     | 'finalizing'
     | 'idle';

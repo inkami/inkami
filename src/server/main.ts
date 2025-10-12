@@ -9,7 +9,7 @@ import authRouter from './routes/api/v1/auth.js';
 import cookieParser from 'cookie-parser';
 import { authenticate } from './middleware/authenticateToken.js';
 import { initDatabase } from './db/initDatabase.js';
-import { createActivity } from './features/activities.js';
+import { createActivity } from './services/activities.js';
 import { openapiSpec } from './apiDocs.js';
 import swaggerUi from 'swagger-ui-express';
 import path from 'node:path';
@@ -18,13 +18,21 @@ import ICU from 'i18next-icu';
 import FsBackend from 'i18next-fs-backend';
 import Negotiator from 'negotiator';
 import cors from 'cors';
-import { TokenCleanupService } from './util/tokenCleanup.js';
+import { TokenCleanupService } from './services/TokenCleanupService.js';
+import { MangaBakaDownloadService } from './services/MangaBakaDownloadService.js';
 
 (async () => {
     await initDatabase();
     logger.info('Database ready.');
 
     TokenCleanupService.startScheduledCleanup();
+
+    MangaBakaDownloadService.startScheduledDownload();
+    if (!MangaBakaDownloadService.isSqliteAvailable()) {
+        MangaBakaDownloadService.downloadMangabakaSqlite().catch((err) => {
+            logger.error('Initial Mangabaka download failed:', err);
+        });
+    }
 
     const app = express();
 
