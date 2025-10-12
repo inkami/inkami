@@ -7,6 +7,7 @@ import logger from '../util/logging/logger.js';
 import crypto from 'crypto';
 import { CONFIG_PATH } from '../util/env.js';
 import cron from 'node-cron';
+import { createActivity } from './activities.js';
 
 const MANGABAKA_SQLITE_PATH = path.join(CONFIG_PATH, 'mangabaka.sqlite');
 const MANGABAKA_DOWNLOAD_PATH = path.join(CONFIG_PATH, 'temp', 'mangabaka.sqlite.tar.gz');
@@ -46,6 +47,12 @@ export class MangaBakaDownloadService {
         } finally {
             this.isDownloading = false;
             this.downloadPromise = undefined;
+
+            createActivity({
+                level: 'info',
+                type: 'MangabakaSQLiteDownloadCompleted',
+                name: 'Completed downloading Mangabaka SQLite database',
+            });
         }
     }
 
@@ -59,11 +66,23 @@ export class MangaBakaDownloadService {
         }
 
         try {
+            createActivity({
+                level: 'info',
+                type: 'MangabakaSQLiteDownloadStarted',
+                name: 'Started downloading Mangabaka SQLite database',
+            });
+
             logger.info('Starting download of Mangabaka SQLite...');
             reporter?.onDownloadProgress?.('Downloading Mangabaka database', 0.2);
 
             const response = await fetch(MANGABAKA_SQLITE_URL);
             if (!response.ok) {
+                createActivity({
+                    level: 'error',
+                    type: 'MangabakaSQLiteDownloadFailed',
+                    name: 'Failed downloading Mangabaka SQLite database',
+                    overview: `Failed to download file: ${response.status} ${response.statusText}`,
+                });
                 throw new Error(
                     `Failed to download file: ${response.status} ${response.statusText}`
                 );
@@ -85,6 +104,12 @@ export class MangaBakaDownloadService {
             const actualHash = crypto.createHash('sha1').update(fileBuffer).digest('hex');
 
             if (actualHash !== expectedHash) {
+                createActivity({
+                    level: 'error',
+                    type: 'MangabakaSQLiteDownloadFailed',
+                    name: 'Failed downloading Mangabaka SQLite database',
+                    overview: 'Downloaded file hash does not match expected SHA1 hash.',
+                });
                 throw new Error('Downloaded file hash does not match expected SHA1 hash.');
             }
 
@@ -102,6 +127,12 @@ export class MangaBakaDownloadService {
             const extractedFilePath = path.join(MANGABAKA_EXTRACT_PATH, 'series.sqlite');
 
             if (!fs.existsSync(extractedFilePath)) {
+                createActivity({
+                    level: 'error',
+                    type: 'MangabakaSQLiteDownloadFailed',
+                    name: 'Failed extracting Mangabaka SQLite database',
+                    overview: 'Extracted file series.sqlite not found in the archive.',
+                });
                 throw new Error('Extraction failed: series.sqlite not found');
             }
 

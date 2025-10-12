@@ -20,7 +20,10 @@ export type ActivityType =
     | 'UserDeleted'
     | 'DeletedFirstPage'
     | 'DeletedChapter'
-    | 'UserPasswordChanged';
+    | 'UserPasswordChanged'
+    | 'MangabakaSQLiteDownloadStarted'
+    | 'MangabakaSQLiteDownloadCompleted'
+    | 'MangabakaSQLiteDownloadFailed';
 export const ActivityTypes: ActivityType[] = [
     'ServerStart',
     'ServerRestart',
@@ -41,6 +44,9 @@ export const ActivityTypes: ActivityType[] = [
     'DeletedFirstPage',
     'DeletedChapter',
     'UserPasswordChanged',
+    'MangabakaSQLiteDownloadStarted',
+    'MangabakaSQLiteDownloadCompleted',
+    'MangabakaSQLiteDownloadFailed',
 ];
 
 export interface ActivityAttributes {
