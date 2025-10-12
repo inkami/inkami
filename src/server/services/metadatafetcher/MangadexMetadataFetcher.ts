@@ -28,7 +28,6 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
             if (!data.data || data.data.length === 0) return null;
 
             const normalizedInput = this.normalizeTitle(title);
-
             logger.debug('Normalized Input:', normalizedInput);
 
             const manga = data.data.find((m: any) => {
@@ -38,11 +37,13 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
                 const mainMatches = Object.values(mainTitles).some(
                     (t: any) => typeof t === 'string' && this.normalizeTitle(t) === normalizedInput
                 );
+
                 Object.values(mainTitles).forEach((t: any) =>
                     logger.debug(
                         `Comparing title: "${this.normalizeTitle(t)}" -> "${normalizedInput}"`
                     )
                 );
+
                 if (mainMatches) return true;
 
                 const altTitles = Array.isArray(attrs.altTitles) ? attrs.altTitles : [];
@@ -53,47 +54,13 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
                             this.normalizeTitle(altTitle) === normalizedInput
                     )
                 );
-                if (altMatches) return true;
 
-                return false;
+                return altMatches;
             });
 
             if (!manga) return null;
 
-            const tags: string[] = Array.isArray(manga.attributes.tags)
-                ? manga.attributes.tags.map((tag: any) => {
-                      const nameObj = tag?.attributes?.name || {};
-                      const firstName = Object.values(nameObj).find((v) => typeof v === 'string');
-                      return (firstName as string) || 'Unknown';
-                  })
-                : [];
-
-            const coverArt = manga.relationships.find((rel: any) => rel.type === 'cover_art');
-            const coverUrl = coverArt
-                ? `https://uploads.mangadex.org/covers/${manga.id}/${coverArt.id}`
-                : null;
-
-            const authorRel = manga.relationships.find((rel: any) => rel.type === 'author');
-            const artistRel = manga.relationships.find((rel: any) => rel.type === 'artist');
-
-            const firstMainTitle = Object.values(manga.attributes.title).find(
-                (t) => typeof t === 'string'
-            );
-
-            return {
-                mangadexId: manga.id,
-                title: firstMainTitle || 'Unknown',
-                description:
-                    manga.attributes.description['en'] ||
-                    manga.attributes.description['de'] ||
-                    null,
-                tags: tags || [],
-                coverUrl,
-                author: authorRel?.attributes?.name || null,
-                artist: artistRel?.attributes?.name || null,
-                status: manga.attributes.status || null,
-                contentRating: manga.attributes.contentRating || null,
-            } as MangaMetadata;
+            return this.parse(manga);
         } catch (error) {
             logger.error('Failed to fetch metadata from mangadex:', error);
             throw new Error(
@@ -102,5 +69,47 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
                 }`
             );
         }
+    }
+
+    /**
+     * Parses a single MangaDex manga object into a MangaMetadata object.
+     * @param manga - A single manga object from the MangaDex API response
+     * @returns MangaMetadata or null if invalid
+     */
+    private parse(manga: any): MangaMetadata | null {
+        if (!manga || !manga.attributes) return null;
+
+        const attrs = manga.attributes;
+        const relationships = Array.isArray(manga.relationships) ? manga.relationships : [];
+
+        const tags: string[] = Array.isArray(attrs.tags)
+            ? attrs.tags.map((tag: any) => {
+                  const nameObj = tag?.attributes?.name || {};
+                  const firstName = Object.values(nameObj).find((v) => typeof v === 'string');
+                  return (firstName as string) || 'Unknown';
+              })
+            : [];
+
+        const coverArt = relationships.find((rel: any) => rel.type === 'cover_art');
+        const authorRel = relationships.find((rel: any) => rel.type === 'author');
+        const artistRel = relationships.find((rel: any) => rel.type === 'artist');
+
+        const coverUrl = coverArt
+            ? `https://uploads.mangadex.org/covers/${manga.id}/${coverArt.id}`
+            : null;
+
+        const firstMainTitle = Object.values(attrs.title).find((t) => typeof t === 'string');
+
+        return {
+            mangadexId: manga.id,
+            title: firstMainTitle || 'Unknown',
+            description: attrs.description?.['en'] || attrs.description?.['de'] || null,
+            tags,
+            coverUrl,
+            author: authorRel?.attributes?.name || null,
+            artist: artistRel?.attributes?.name || null,
+            status: attrs.status || null,
+            contentRating: attrs.contentRating || null,
+        } as MangaMetadata;
     }
 }
