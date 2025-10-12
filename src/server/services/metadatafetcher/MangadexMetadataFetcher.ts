@@ -29,7 +29,7 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
 
             const normalizedInput = this.normalizeTitle(title);
 
-            console.log('Normalized Input:', normalizedInput);
+            logger.debug('Normalized Input:', normalizedInput);
 
             const manga = data.data.find((m: any) => {
                 const attrs = m.attributes || {};
@@ -39,8 +39,8 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
                     (t: any) => typeof t === 'string' && this.normalizeTitle(t) === normalizedInput
                 );
                 Object.values(mainTitles).forEach((t: any) =>
-                    console.log(
-                        `Comparing title: "${this.normalizeTitle(t)}" -> "${this.normalizeTitle(t)}"`
+                    logger.debug(
+                        `Comparing title: "${this.normalizeTitle(t)}" -> "${normalizedInput}"`
                     )
                 );
                 if (mainMatches) return true;
