@@ -212,18 +212,20 @@ const ScanManagementSection = () => {
                                                 )}
                                             </div>
                                             <code className="text-xs bg-black/5 px-2 py-1 rounded">
-                                                /api/v1/scans/jobs/{job.id}
+                                                {t('dashboard:job_id', { id: job.id })}
                                             </code>
                                         </div>
 
                                         <div className="flex items-center gap-2 text-sm mb-2">
                                             <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                                                {job.status}
+                                                {t(`dashboard:jobstatus_${job.status}`)}
                                             </span>
                                             <span className="text-muted-foreground">
                                                 {t('dashboard:phase')}:
                                             </span>
-                                            <span className="font-medium">{job.phase}</span>
+                                            <span className="font-medium">
+                                                {t(`dashboard:phase_${job.phase}`)}
+                                            </span>
                                         </div>
 
                                         <div className="w-full h-3 bg-muted rounded-full overflow-hidden">
@@ -307,7 +309,9 @@ const ScanManagementSection = () => {
                                                     </>
                                                 )}
                                             </div>
-                                            <span className="badge">{job.status}</span>
+                                            <span className="badge">
+                                                {t(`dashboard:jobstatus_${job.status}`)}
+                                            </span>
                                         </div>
 
                                         <div className="w-full h-3 bg-muted rounded-full overflow-hidden">
