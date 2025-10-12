@@ -370,6 +370,7 @@ async function findOrCreateManga(
         existingManga = await db.Mangas.create(
             {
                 title: manga.name,
+                alt_title: metadata?.altTitle || null,
                 cover: manga.coverPath,
                 author: metadata?.author || null,
                 artist: metadata?.artist || null,

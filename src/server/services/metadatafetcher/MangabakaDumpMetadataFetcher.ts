@@ -197,6 +197,7 @@ export class MangabakaDumpMetadataFetcher extends MetadataFetcher {
         return {
             mangabakaId: (r as any).id.toString(),
             title: (r as any).title,
+            altTitle: (r as any).native_title || undefined,
             description: (r as any).description,
             tags: JSON.parse((r as any).genres || '[]'),
             coverUrl: (r as any).cover_default || null,

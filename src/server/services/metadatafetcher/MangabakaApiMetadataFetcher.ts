@@ -184,6 +184,7 @@ export class MangabakaApiMetadataFetcher extends MetadataFetcher {
         return {
             mangabakaId: manga.id.toString(),
             title: manga.title,
+            altTitle: manga.native_title || undefined,
             description: manga.description || '',
             author,
             artist,

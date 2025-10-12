@@ -14,6 +14,7 @@ export interface MangaMetadata {
     mangadexId?: string;
     mangabakaId?: string;
     title: string;
+    altTitle?: string;
     description: string | null;
     tags: string[];
     coverUrl: string | null;
