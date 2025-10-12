@@ -19,13 +19,14 @@ Inkami is a self-hosted manga server and reader that makes it easy to manage and
 - OPDS integration for external reader apps
 - Supports `.cbz`, `.zip`, `.cbr`, `.rar`, and plain image folders
 - Built-in reader optimized for desktop and mobile
+- Per-user reading lists
 - PWA with a native app feel
 - Simple deployment via Docker
 
 ### Roadmap
 
 - Customizable themes
-- Per-user reading lists
+- Per sercer collections
 - OPDS v2 support
 - Plugin system
 
@@ -100,10 +101,7 @@ To connect your reader app, add the following URL:
 http(s)://your-server(:52000)/opds/v1.2/
 ```
 
-The OPDS v1.2 feed also implements the [OPDS Page Streaming Extension 1.2](https://anansi-project.github.io/docs/opds-pse/intro)
-
-> [!NOTE]
-> For manga stored as simple folders containing images, only page streaming is supported!
+The OPDS v1.2 feed also implements the [OPDS Page Streaming Extension 1.2](https://anansi-project.github.io/docs/opds-pse/intro).
 
 ### OPDS v2
 
@@ -118,8 +116,6 @@ http(s)://your-server(:52000)/api/docs/
 ```
 
 This documentation always reflects the version of the server you’re currently using.
-
-For the latest Inkami release, you can also view the official API docs online at: https://inkami.org/docs/.
 
 ## Localization
 
