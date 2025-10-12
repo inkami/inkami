@@ -179,7 +179,7 @@ export class MangabakaApiMetadataFetcher extends MetadataFetcher {
         const status =
             manga.status && isMangaStatus(manga.status) ? (manga.status as MangaStatus) : null;
 
-        const tags = manga.genres?.map((tag) => tag.trim().replace(/_/g, ' ')) || [];
+        const tags = manga.genres_v2?.map((tag) => tag.name.trim()) || [];
 
         return {
             mangabakaId: manga.id.toString(),
