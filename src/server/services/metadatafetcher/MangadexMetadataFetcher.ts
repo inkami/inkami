@@ -10,7 +10,7 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
 
         const apiUrl = `https://api.mangadex.org/manga?title=${encodeURIComponent(
             title
-        )}&${contentRatingParams}&includes[]=author&includes[]=artist`;
+        )}&${contentRatingParams}&includes[]=author&includes[]=artist&includes[]=cover_art`;
 
         logger.debug(`Fetching metadata for title from mangadex: ${title} from ${apiUrl}`);
 
@@ -95,7 +95,7 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
         const artistRel = relationships.find((rel: any) => rel.type === 'artist');
 
         const coverUrl = coverArt
-            ? `https://uploads.mangadex.org/covers/${manga.id}/${coverArt.id}`
+            ? `https://uploads.mangadex.org/covers/${manga.id}/${coverArt.attributes.fileName}`
             : null;
 
         const firstMainTitle = Object.values(attrs.title).find((t) => typeof t === 'string');
@@ -111,5 +111,43 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
             status: attrs.status || null,
             contentRating: attrs.contentRating || null,
         } as MangaMetadata;
+    }
+
+    override async searchMetadata(query: string): Promise<MangaMetadata[]> {
+        const contentRatings = ['safe', 'suggestive', 'erotica', 'pornographic'];
+        const contentRatingParams = contentRatings.map((r) => `contentRating[]=${r}`).join('&');
+
+        const apiUrl = `https://api.mangadex.org/manga?title=${encodeURIComponent(
+            query
+        )}&${contentRatingParams}&includes[]=author&includes[]=artist&limit=10&includes[]=cover_art`;
+
+        logger.debug(`Searching metadata for query from mangadex: ${query} from ${apiUrl}`);
+
+        try {
+            const response = await fetch(apiUrl, {
+                headers: {
+                    'Content-Type': 'application/json',
+                    'User-Agent': `Inkami/${VERSION} (Self-Hosted; +https://github.com/KartoffelChipss/inkami)`,
+                },
+            });
+
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+            const data = await response.json();
+            if (!data.data || data.data.length === 0) return [];
+
+            const results: MangaMetadata[] = data.data
+                .map((manga: any) => this.parse(manga))
+                .filter((meta: MangaMetadata | null) => meta !== null);
+
+            return results;
+        } catch (error) {
+            logger.error('Failed to search metadata from mangadex:', error);
+            throw new Error(
+                `Failed to search metadata for "${query}": ${
+                    error instanceof Error ? error.message : String(error)
+                }`
+            );
+        }
     }
 }

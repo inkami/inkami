@@ -22,7 +22,7 @@ export class MetadataService {
         this.providers = providers;
     }
 
-    private getFetcherInstance(provider: MetadataProvider) {
+    private static getFetcherInstance(provider: MetadataProvider) {
         switch (provider) {
             case 'mangadex':
                 return new MangadexMetadataFetcher();
@@ -43,7 +43,7 @@ export class MetadataService {
     public async fetchMetadata(title: string): Promise<any> {
         for (const provider of this.providers) {
             try {
-                const fetcher = this.getFetcherInstance(provider);
+                const fetcher = MetadataService.getFetcherInstance(provider);
                 const metadata = await fetcher.fetchMetadata(title);
                 if (metadata) return metadata;
             } catch (error) {
@@ -51,5 +51,22 @@ export class MetadataService {
             }
         }
         return null;
+    }
+
+    /**
+     * Search metadata from a specific provider.
+     * @param title The title of the manga to search metadata for.
+     * @param provider The metadata provider to use for the search.
+     * @returns An array of search results.
+     */
+    public static async searchMetadata(query: string, provider: MetadataProvider): Promise<any[]> {
+        let results: any[] = [];
+        try {
+            const fetcher = MetadataService.getFetcherInstance(provider);
+            results = await fetcher.searchMetadata(query);
+        } catch (error) {
+            logger.error(`Error searching metadata from ${provider}:`, error);
+        }
+        return results;
     }
 }

@@ -194,4 +194,33 @@ export class MangabakaApiMetadataFetcher extends MetadataFetcher {
             tags,
         };
     }
+
+    override async searchMetadata(query: string): Promise<MangaMetadata[]> {
+        let contentratingsOptions = '';
+        for (const rating of ContentRatings) {
+            contentratingsOptions += `&content_rating=${encodeURIComponent(rating)}`;
+        }
+        const apiUrl = `https://api.mangabaka.dev/v1/series/search?q=${encodeURIComponent(query)}${contentratingsOptions}`;
+
+        logger.debug(`Searching metadata for query from Mangabaka API: ${query} from ${apiUrl}`);
+
+        try {
+            const response = await fetch(apiUrl, {
+                headers: {
+                    'Content-Type': 'application/json',
+                    'User-Agent': `Inkami/${VERSION} (Self-Hosted; +https://github.com/KartoffelChipss/inkami)`,
+                },
+            });
+            if (!response.ok)
+                throw new Error('Network response was not ok: ' + response.statusText);
+            const data: MangaResponse = await response.json();
+            console.log(data);
+            return data.data
+                .map((manga) => this.parseManga(manga))
+                .filter((manga) => manga !== null);
+        } catch (error) {
+            logger.error(`Error fetching metadata from Mangabaka API for query "${query}":`, error);
+            return [];
+        }
+    }
 }

@@ -45,6 +45,11 @@ export const openapiSpec = swaggerJSDoc({
                         'DeletedFirstPage',
                     ],
                 },
+                MetaDataProvider: {
+                    type: 'string',
+                    enum: ['mangabaka-local', 'mangabaka-api', 'mangadex'],
+                    example: 'mangabaka-local',
+                },
 
                 // --- Core ---
                 User: {
@@ -447,6 +452,10 @@ export const openapiSpec = swaggerJSDoc({
             {
                 name: 'Scan',
                 description: 'Scan related endpoints',
+            },
+            {
+                name: 'Metadata',
+                description: 'Metadata fetching related endpoints',
             },
             {
                 name: 'Settings',
