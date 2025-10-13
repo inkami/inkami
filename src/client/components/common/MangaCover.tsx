@@ -21,7 +21,7 @@ const MangaCover = ({
         <img
             src={`/api/v1/mangas/${manga.id}/cover`}
             alt={manga.title + ' cover image'}
-            className={`aspect-2/3 w-50 object-cover rounded-md ${className}`}
+            className={`object-cover rounded-md ${className}`}
             loading="lazy"
             onError={() => {
                 console.error('Failed to load cover image for manga', manga.id);

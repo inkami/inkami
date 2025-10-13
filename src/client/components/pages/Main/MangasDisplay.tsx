@@ -22,12 +22,14 @@ const MangasDisplay: FC<MangasDisplayProps> = ({ mangas }) => {
                     <div
                         className="relative w-full aspect-[2/3] overflow-hidden rounded-md mb-2 
                                        border-2 border-transparent group-hover:border-border 
-                                       transition-colors duration-100 bg-secondary"
+                                       transition-colors duration-100"
                     >
                         <MangaCover
                             manga={manga}
-                            className="transition-transform duration-300 ease-out group-hover:scale-105"
+                            className="transition-transform duration-300 ease-out group-hover:scale-105 h-full w-full"
                         />
+
+                        <div className="absolute inset-0 bg-accent animate-pulse rounded-md -z-10"></div>
                     </div>
                     <span className="text-center font-semibold line-clamp-1">
                         {manga.display_title || manga.title}
