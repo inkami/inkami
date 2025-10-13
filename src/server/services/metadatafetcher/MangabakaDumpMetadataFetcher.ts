@@ -5,6 +5,7 @@ import logger from '../../util/logging/logger.js';
 import { QueryTypes, Sequelize } from 'sequelize';
 import { MangaBakaDownloadService } from '../MangaBakaDownloadService.js';
 import { updateJob, getActiveJob } from '../jobs.js';
+import { MangaStatus } from '../../../common/interfaces/MangaAttributes.js';
 
 const mangabakaDb = new Sequelize({
     dialect: 'sqlite',
@@ -93,6 +94,25 @@ export class MangabakaDumpMetadataFetcher extends MetadataFetcher {
         }
     }
 
+    private mangabakaStatusToMangaStatus(status?: string | null): MangaStatus | null {
+        if (!status) return null;
+        switch (status) {
+            case 'releasing':
+                return 'ongoing';
+            case 'completed':
+                return 'completed';
+            case 'hiatus':
+                return 'hiatus';
+            case 'cancelled':
+                return 'cancelled';
+            case 'upcoming':
+                return 'upcoming';
+            case 'unknown':
+            default:
+                return null;
+        }
+    }
+
     private parseMangaData(row: any): MangaMetadata | null {
         if (!row) return null;
 
@@ -105,7 +125,7 @@ export class MangabakaDumpMetadataFetcher extends MetadataFetcher {
             coverUrl: (row as any).cover_default || null,
             artist: JSON.parse((row as any).artists || '[]')[0] || null,
             author: JSON.parse((row as any).authors || '[]')[0] || null,
-            status: (row as any).status || null,
+            status: this.mangabakaStatusToMangaStatus((row as any).status),
             contentRating: (row as any).content_rating || null,
         };
     }

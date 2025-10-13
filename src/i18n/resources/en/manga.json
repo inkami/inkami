@@ -47,5 +47,9 @@
     "delete_manga_description": "Are you sure you want to delete this manga? This will delete the manga and all its chapters from Inkami. The manga and chapters will be added again when scanning if the files are still present on disk. You can choose to also delete the manga files from disk. This action cannot be undone.",
     "delete_local_files_when_deleting_manga": "Delete local files when deleting manga",
     "add_to_reading_list": "Add to Reading List",
-    "remove_from_reading_list": "Remove from Reading List"
+    "remove_from_reading_list": "Remove from Reading List",
+    "edit_metadata_rediscover": "Rediscover Metadata",
+    "edit_metadata_searching": "Searching...",
+    "edit_metadata_no_results": "No results found.",
+    "edit_metadata_use_this": "Use this"
 }

@@ -1,7 +1,6 @@
 import {
     ContentRating,
     ContentRatings,
-    isMangaStatus,
     MangaStatus,
 } from '../../../common/interfaces/MangaAttributes.js';
 import { MangaMetadata } from '../../../common/interfaces/MetadataSevriceAttributes.js';
@@ -37,7 +36,7 @@ interface Manga {
     artists?: string[];
     description?: string;
     year?: number;
-    status?: string;
+    status?: 'cancelled' | 'completed' | 'hiatus' | 'releasing' | 'unknown' | 'upcoming';
     is_licensed?: boolean;
     has_anime?: boolean;
     anime?: any | null;
@@ -172,12 +171,29 @@ export class MangabakaApiMetadataFetcher extends MetadataFetcher {
         return manga || null;
     }
 
+    private mangabakaStatusToMangaStatus(status: string): MangaStatus | null {
+        switch (status) {
+            case 'releasing':
+                return 'ongoing';
+            case 'completed':
+                return 'completed';
+            case 'hiatus':
+                return 'hiatus';
+            case 'cancelled':
+                return 'cancelled';
+            case 'upcoming':
+                return 'upcoming';
+            case 'unknown':
+            default:
+                return null;
+        }
+    }
+
     private parseManga(manga: Manga): MangaMetadata {
         const author = manga.authors && manga.authors.length > 0 ? manga.authors[0] : null;
         const artist = manga.artists && manga.artists.length > 0 ? manga.artists[0] : null;
 
-        const status =
-            manga.status && isMangaStatus(manga.status) ? (manga.status as MangaStatus) : null;
+        const status = manga.status ? this.mangabakaStatusToMangaStatus(manga.status) : null;
 
         const tags = manga.genres_v2?.map((tag) => tag.name.trim()) || [];
 

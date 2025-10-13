@@ -134,9 +134,10 @@ metadataRouter.get('/search', async (req: Request, res: Response) => {
         const data = await MetadataService.searchMetadata(query, metadataProvider);
 
         if (!data || data.length === 0) {
-            return res.status(404).json({
-                error: 'Not Found',
-                message: `No metadata found for query: ${query}`,
+            return res.status(200).json({
+                items: [],
+                total: 0,
+                provider: metadataProvider,
             });
         }
 
