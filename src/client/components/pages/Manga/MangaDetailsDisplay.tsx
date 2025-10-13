@@ -163,7 +163,11 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
     return (
         <div className="flex flex-col gap-6">
             <div className="w-full flex flex-col md:flex-row gap-6">
-                <MangaCover manga={manga} noImgClassName="w-50 min-w-50" />
+                <MangaCover
+                    manga={manga}
+                    noImgClassName="w-60 min-w-57 h-85"
+                    className="w-auto max-w-50 md:max-w-none md:h-85 object-contain"
+                />
                 <div>
                     <h1 className="text-4xl mb-1.5 font-semibold">
                         {manga.display_title || manga.title}
