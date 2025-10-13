@@ -47,6 +47,21 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
     const [query, setQuery] = useState<string>(manga.title || '');
     const debouncedQuery = useDebounce(query, 300);
 
+    const resetForm = () => {
+        setTitle(manga.display_title || '');
+        setAltTitle(manga.alt_title || '');
+        setDescription(manga.description || '');
+        setAuthor(manga.author || '');
+        setArtist(manga.artist || '');
+        setTags(manga.Tags.map((tag) => tag.name) || []);
+        setContentRating(manga.content_rating || 'safe');
+        setNsfw(manga.nsfw || false);
+        setStatus(manga.status || 'ongoing');
+        setLanguage(manga.language || '');
+        setCover(manga.cover || '');
+        setActiveTab('general');
+    };
+
     const { data, isLoading, error } = useApiQuery<{ items: MangaMetadata[] }>(
         ['metadataSearch', { q: debouncedQuery, provider: metadataProvider }],
         `/api/v1/metadata/search?query=${encodeURIComponent(debouncedQuery)}&provider=${encodeURIComponent(metadataProvider)}`,
@@ -464,25 +479,6 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                                                         </p>
                                                     )}
                                                 </div>
-                                                {/* <button
-                                                    type="button"
-                                                    className="btn-sm mt-2 ml-auto"
-                                                    onClick={() => {
-                                                        setTitle(result.title);
-                                                        setAltTitle(result.altTitle || '');
-                                                        setAuthor(result.author || '');
-                                                        setArtist(result.artist || '');
-                                                        setDescription(result.description || '');
-                                                        setTags(result.tags || []);
-                                                        setContentRating(
-                                                            result.contentRating || 'safe'
-                                                        );
-                                                        setStatus(result.status || 'ongoing');
-                                                        setActiveTab('general');
-                                                    }}
-                                                >
-                                                    {t('manga:edit_metadata_use_this')}
-                                                </button> */}
                                             </div>
                                         ))}
                                     </div>
@@ -490,7 +486,14 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                             </div>
                         )}
                         <div className="flex items-center justify-end gap-3">
-                            <button type="button" className="btn-ghost" onClick={onClose}>
+                            <button
+                                type="button"
+                                className="btn-ghost"
+                                onClick={() => {
+                                    resetForm();
+                                    onClose();
+                                }}
+                            >
                                 {t('common:cancel')}
                             </button>
                             <button className="btn" type="submit" disabled={mutation.isPending}>
