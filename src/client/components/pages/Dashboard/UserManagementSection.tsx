@@ -185,8 +185,7 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                 <ProfilePicture
                     profile_picture={`/api/v1/users/${user.id}/profile-picture?ts=${new Date().getTime()}`}
                     username={user.username}
-                    height={32}
-                    className="w-8 h-8"
+                    height={8}
                 />
                 <span>{user.username}</span>
                 {roleBadge}
