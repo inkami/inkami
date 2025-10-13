@@ -8,15 +8,7 @@ import Modal from '../../common/Modal';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import TagSelector from '../../common/TagSelector';
-import useDebounce from '../../../hooks/useDebounce';
-import { useApiQuery } from '../../../hooks/rq';
-import { LoadingDisplay } from '../../common/LoadingDisplay';
-import { ErrorDisplay } from '../../common/ErrorDisplay';
-import {
-    MangaMetadata,
-    MetadataProvider,
-} from '../../../../common/interfaces/MetadataSevriceAttributes';
-import Tag from '../../common/Tag';
+import RediscoverMetadataSection from './RediscoverMetadataSection';
 
 interface EditMetaDataModalProps {
     manga: MangaWithChapterCount;
@@ -43,10 +35,6 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
     const [language, setLanguage] = useState(manga.language || '');
     const [cover, setCover] = useState(manga.cover || '');
 
-    const [metadataProvider, setMetadataProvider] = useState<MetadataProvider>('mangabaka-local');
-    const [query, setQuery] = useState<string>(manga.title || '');
-    const debouncedQuery = useDebounce(query, 300);
-
     const resetForm = () => {
         setTitle(manga.display_title || '');
         setAltTitle(manga.alt_title || '');
@@ -61,14 +49,6 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
         setCover(manga.cover || '');
         setActiveTab('general');
     };
-
-    const { data, isLoading, error } = useApiQuery<{ items: MangaMetadata[] }>(
-        ['metadataSearch', { q: debouncedQuery, provider: metadataProvider }],
-        `/api/v1/metadata/search?query=${encodeURIComponent(debouncedQuery)}&provider=${encodeURIComponent(metadataProvider)}`,
-        {
-            enabled: debouncedQuery.length > 0,
-        }
-    );
 
     const updateManga = async ({
         mangaId,
@@ -393,97 +373,20 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                             </div>
                         )}
                         {section.id === 'rediscover' && (
-                            <div className="grid gap-6">
-                                <div className="flex gap-3">
-                                    <input
-                                        className="input"
-                                        type="text"
-                                        defaultValue={manga.title}
-                                        onChange={(e) => setQuery(e.target.value)}
-                                        placeholder="Enter manga title"
-                                    />
-                                    <select
-                                        className="select"
-                                        value={metadataProvider}
-                                        onChange={(e) =>
-                                            setMetadataProvider(e.target.value as MetadataProvider)
-                                        }
-                                    >
-                                        <option value="mangabaka-local">mangabaka-local</option>
-                                        <option value="mangabaka-api">mangabaka-api</option>
-                                        <option value="mangadex">mangadex</option>
-                                    </select>
-                                </div>
-                                {isLoading && !error && (
-                                    <LoadingDisplay message={t('manga:edit_metadata_searching')} />
-                                )}
-                                {error && !isLoading && <ErrorDisplay error={error} />}
-                                {!isLoading && !error && (!data || data.items.length === 0) && (
-                                    <ErrorDisplay
-                                        error={t('manga:edit_metadata_no_results')}
-                                        icon={<></>}
-                                    />
-                                )}
-                                {data && !isLoading && !error && data.items.length > 0 && (
-                                    <div className="flex flex-col gap-6 max-h-96 overflow-y-auto custom-scrollbar">
-                                        {data.items.map((result) => (
-                                            <div
-                                                key={result.mangabakaId || result.mangadexId}
-                                                className="flex items-center group"
-                                            >
-                                                <img
-                                                    src={result.coverUrl || ''}
-                                                    alt={result.title}
-                                                    className="w-24 h-32 object-cover rounded shadow-md mr-4"
-                                                />
-                                                <div className="flex flex-col gap-1.5 h-full mr-6">
-                                                    <button
-                                                        type="button"
-                                                        className="font-bold text-xl text-start cursor-pointer"
-                                                        onClick={() => {
-                                                            setTitle(result.title);
-                                                            setAltTitle(result.altTitle || '');
-                                                            setAuthor(result.author || '');
-                                                            setArtist(result.artist || '');
-                                                            setDescription(
-                                                                result.description || ''
-                                                            );
-                                                            setTags(result.tags || []);
-                                                            setContentRating(
-                                                                result.contentRating || 'safe'
-                                                            );
-                                                            setStatus(result.status || 'ongoing');
-                                                            setActiveTab('general');
-                                                        }}
-                                                    >
-                                                        {result.title}
-                                                    </button>
-                                                    <div className="flex flex-wrap gap-1.5">
-                                                        {result.tags && result.tags.length > 0 ? (
-                                                            result.tags.map((tag) => (
-                                                                <Tag
-                                                                    key={tag}
-                                                                    name={tag}
-                                                                    color="normal"
-                                                                />
-                                                            ))
-                                                        ) : (
-                                                            <span className="italic text-sm text-muted-foreground">
-                                                                No tags
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    {result.description && (
-                                                        <p className="line-clamp-2 text-sm text-muted-foreground">
-                                                            {result.description}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
+                            <RediscoverMetadataSection
+                                manga={manga}
+                                onMetadataRediscovered={(result) => {
+                                    setTitle(result.title);
+                                    setAltTitle(result.altTitle || '');
+                                    setAuthor(result.author || '');
+                                    setArtist(result.artist || '');
+                                    setDescription(result.description || '');
+                                    setTags(result.tags || []);
+                                    setContentRating(result.contentRating || 'safe');
+                                    setStatus(result.status || 'ongoing');
+                                    setActiveTab('general');
+                                }}
+                            />
                         )}
                         <div className="flex items-center justify-end gap-3">
                             <button
