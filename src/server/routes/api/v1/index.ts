@@ -16,6 +16,12 @@ import metadataRouter from './metadata.js';
 
 const router = express.Router();
 
+router.use(async (req, res, next) => {
+    res.setTimeout(3000, () => {
+        next();
+    });
+});
+
 router.get('/status', (req, res) => {
     res.json({ status: 'ok' });
 });

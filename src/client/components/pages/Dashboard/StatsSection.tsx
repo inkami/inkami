@@ -4,6 +4,8 @@ import { useApiQuery } from '../../../hooks/rq';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
 import { Pie } from 'react-chartjs-2';
 import Tag from '../../common/Tag';
+import { LoadingDisplay } from '../../common/LoadingDisplay';
+import { ErrorDisplay } from '../../common/ErrorDisplay';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -93,8 +95,8 @@ const StatsSection = () => {
                 {t('dashboard:section_stats')}
             </h2>
 
-            {isLoading && <p>{t('dashboard:loading_stats')}</p>}
-            {isError && <p>{t('dashboard:error_loading_stats')}</p>}
+            {isLoading && <LoadingDisplay message={t('dashboard:loading_stats')} />}
+            {isError && <ErrorDisplay error={t('dashboard:error_loading_stats')} />}
 
             {!isError && !isLoading && stats! && (
                 <div className="flex flex-col gap-3">

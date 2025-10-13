@@ -4,6 +4,8 @@ import { RefreshTokensAttributes } from '../../../../common/interfaces/RefreshTo
 import { UAParser } from 'ua-parser-js';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { LoadingDisplay } from '../../common/LoadingDisplay';
+import { ErrorDisplay } from '../../common/ErrorDisplay';
 
 const SessionDisplay = ({ session }: { session: RefreshTokensAttributes }) => {
     const { t } = useTranslation(['dashboard']);
@@ -80,8 +82,8 @@ const SessionsSection = () => {
             </h2>
 
             <div className="grid gap-4">
-                {isLoading && <div>{t('common:loading')}</div>}
-                {error && <div>{t('dashboard:error_loading_sessions')}</div>}
+                {isLoading && <LoadingDisplay />}
+                {error && <ErrorDisplay error={t('dashboard:error_loading_sessions')} />}
                 {sessions &&
                     sessions.map((session) => (
                         <SessionDisplay key={session.id} session={session} />
