@@ -132,6 +132,30 @@ Inkami is a self-hosted manga server and reader designed for **organizing and ac
 - You are responsible for ensuring that any manga you host and read through Inkami is obtained legally.
 - The maintainers of Inkami do not condone copyright infringement and will not be held liable for misuse of this software.
 
+## Metadata and Attribution
+
+Inkami uses external metadata providers to enrich manga information such as titles, authors, covers, and descriptions.
+
+### Sources
+
+- [MangaBaka](https://mangabaka.dev) — aggregated metadata from:
+    - [AniList](https://anilist.co)
+    - [Kitsu](https://kitsu.io)
+    - [MangaUpdates](https://www.mangaupdates.com)
+    - [MyAnimeList](https://myanimelist.net)
+- [MangaDex](https://mangadex.org)
+
+### Rights and Attribution
+
+All metadata remains the property of its respective providers.  
+By using Inkami, you agree to comply with the **Acceptable Usage Policies** and **Terms of Service** of all upstream data sources:
+
+- [AniList ToS](https://anilist.co/terms)
+- [Kitsu ToS](https://kitsu.io/terms)
+- [MangaUpdates AUP](https://www.mangaupdates.com/about.html)
+- [MyAnimeList ToS](https://myanimelist.net/about/terms_of_use)
+- [MangaDex ToS](https://mangadex.org/compliance/terms)
+
 ## License
 
 This project is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).  
