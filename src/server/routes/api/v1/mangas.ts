@@ -110,8 +110,12 @@ const router = express.Router();
  *                   type: integer
  *                 limit:
  *                   type: integer
+ *                   description: The maximum number of mangas returned
+ *                   default: 50
  *                 offset:
  *                   type: integer
+ *                   description: The offset for pagination
+ *                   default: 0
  *       '400':
  *         $ref: '#/components/responses/400'
  *       '401':
@@ -327,9 +331,21 @@ router.get('/', authenticate(), async (req, res) => {
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/MangaWithChapterCount'
+ *               type: object
+ *               properties:
+ *                 items:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/MangaWithChapterCount'
+ *                 total:
+ *                   type: integer
+ *                   description: The total number of mangas found
+ *                 limit:
+ *                   type: integer
+ *                   description: The maximum number of mangas returned
+ *                 offset:
+ *                   type: integer
+ *                   description: The offset for pagination
  *       '400':
  *         $ref: '#/components/responses/400'
  *       '401':
@@ -420,7 +436,12 @@ router.get('/search', authenticate(), async (req, res) => {
             offset,
         });
 
-        res.json(mangas);
+        res.json({
+            items: mangas,
+            total: mangas.length,
+            limit,
+            offset,
+        });
     } catch (err) {
         logger.error('Error searching mangas:', err);
         res.status(500).json({ error: 'Internal Server Error' });

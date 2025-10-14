@@ -22,8 +22,10 @@ const SearchPage = () => {
     const [query, setQuery] = useState<string>(initialQuery);
     const debouncedQuery = useDebounce(query, 300);
 
-    const { data, isLoading, error } = useApiQuery<MangaWithChapterCount[]>(
-        debouncedQuery ? ['mangas', { q: debouncedQuery }] : ['mangas'],
+    const { data, isLoading, error } = useApiQuery<{ items: MangaWithChapterCount[] }>(
+        debouncedQuery
+            ? ['searchMangas', { q: debouncedQuery }]
+            : ['mangas', { sortBy: 'title', sortOrder: 'asc' }],
         debouncedQuery ? '/api/v1/mangas/search' : '/api/v1/mangas'
     );
 
@@ -77,15 +79,15 @@ const SearchPage = () => {
                 <div className="results">
                     {isLoading && !error && <LoadingDisplay message={t('search:searching')} />}
                     {error && !isLoading && <ErrorDisplay error={error} />}
-                    {!isLoading && !error && (!data || data.length === 0) && (
+                    {!isLoading && !error && (!data || data.items.length === 0) && (
                         <ErrorDisplay
                             error={t('search:no_results')}
                             icon={<CircleQuestionMark className="h-9 w-9" />}
                         />
                     )}
-                    {data && !isLoading && !error && data.length > 0 && (
+                    {data && !isLoading && !error && data.items.length > 0 && (
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
-                            {data.map((manga) => (
+                            {data.items.map((manga) => (
                                 <Link
                                     key={manga.id}
                                     className="flex flex-col items-center group"
