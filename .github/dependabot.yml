@@ -5,11 +5,7 @@
 
 version: 2
 updates:
-  - package-ecosystem: "npm"  # use "npm" even for pnpm
-    directory: "/"            # location of your package.json
+  - package-ecosystem: "npm"
+    directory: "/"
     schedule:
       interval: "weekly"
-    registries:
-      npm-registry:
-        type: "npm-registry"
-        url: "https://registry.npmjs.org"
