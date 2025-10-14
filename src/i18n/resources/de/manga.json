@@ -47,5 +47,9 @@
   "delete_manga_description": "Möchten Sie diesen Manga wirklich löschen? Dadurch werden der Manga und alle Kapitel aus Inkami gelöscht. Der Manga und die Kapitel werden beim Scannen erneut hinzugefügt, sofern die Dateien noch auf der Festplatte vorhanden sind. Sie können die Manga-Dateien auch von der Festplatte löschen. Diese Aktion kann nicht rückgängig gemacht werden.",
   "delete_local_files_when_deleting_manga": "Lokale Dateien beim Löschen des Mangas löschen",
   "add_to_reading_list": "Zur Leseliste hinzufügen",
-  "remove_from_reading_list": "Aus der Leseliste entfernen"
+  "remove_from_reading_list": "Aus der Leseliste entfernen",
+  "edit_metadata_rediscover": "Metadaten neu entdecken",
+  "edit_metadata_searching": "Sucht...",
+  "edit_metadata_no_results": "Keine Ergebnisse gefunden.",
+  "edit_metadata_use_this": "Nutze dies"
 }
