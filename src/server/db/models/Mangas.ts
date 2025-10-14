@@ -14,6 +14,7 @@ export function defineManga(sequelize: Sequelize) {
             content_rating: { type: DataTypes.ENUM, allowNull: true, values: ContentRatings },
             nsfw: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
             cover: { type: DataTypes.STRING, allowNull: true },
+            cover_version: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
             author: { type: DataTypes.STRING, allowNull: true },
             artist: { type: DataTypes.STRING, allowNull: true },
             status: { type: DataTypes.ENUM, allowNull: true, values: MangaStatuses },

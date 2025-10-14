@@ -19,7 +19,7 @@ const MangaCover = ({
 
     return (
         <img
-            src={`/api/v1/mangas/${manga.id}/cover`}
+            src={`/api/v1/mangas/${manga.id}/cover?v=${manga.cover_version}`}
             alt={manga.title + ' cover image'}
             className={`object-cover rounded-md ${className}`}
             loading="lazy"

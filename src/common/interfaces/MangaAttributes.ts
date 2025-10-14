@@ -43,6 +43,7 @@ export interface MangaAttributes {
     content_rating?: ContentRating | null;
     nsfw: boolean;
     cover?: string | null;
+    cover_version: number;
     author?: string | null;
     artist?: string | null;
     status?: MangaStatus | null;

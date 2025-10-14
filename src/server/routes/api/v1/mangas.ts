@@ -880,6 +880,8 @@ router.patch(
 
             await fsPromises.unlink(path.join(CONFIG_PATH, 'temp', fileName));
 
+            await manga.update({ cover_version: (manga.getDataValue('cover_version') || 0) + 1 });
+
             res.status(204).send();
         } catch (error) {
             logger.error('Error updating manga cover:', error);
