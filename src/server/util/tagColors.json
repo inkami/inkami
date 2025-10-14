@@ -15,7 +15,18 @@
         "loli",
         "shotacon",
         "bestiality",
-        "sexual-violence"
+        "sexual-violence",
+        "lolicon",
+        "snuff",
+        "non-con",
+        "mind-break",
+        "explicit-sexual-content",
+        "underage",
+        "sexual-gore",
+        "fetish",
+        "bdsm",
+        "sexual-humiliation",
+        "necrophilia"
     ],
     "yellow": [
         "romance",
@@ -29,6 +40,7 @@
         "tragedy",
         "nudity",
         "violence-mild",
-        "drama"
+        "drama",
+        "seinen"
     ]
 }
