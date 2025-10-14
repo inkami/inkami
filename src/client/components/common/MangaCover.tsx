@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MangaWithChapterCount } from '../../../common/interfaces/MangaAttributes';
 import NoImage from '../icons/NoImage';
 
@@ -13,7 +13,12 @@ const MangaCover = ({
 }) => {
     const [hasError, setHasError] = useState(false);
 
-    if (!manga.cover || hasError) {
+    // Reset error state if manga or cover version changes
+    useEffect(() => {
+        setHasError(false);
+    }, [manga.id, manga.cover_version]);
+
+    if (hasError) {
         return <NoImage className={`aspect-2/3 rounded-md bg-secondary ${noImgClassName}`} />;
     }
 
