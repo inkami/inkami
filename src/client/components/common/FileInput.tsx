@@ -5,9 +5,10 @@ import { useTranslation } from 'react-i18next';
 
 type DragAndDropFileInputProps = {
     onImageUpload: (e: ChangeEvent<HTMLInputElement>) => void;
+    accept?: string;
 };
 
-const FileInput: FC<DragAndDropFileInputProps> = ({ onImageUpload }) => {
+const FileInput: FC<DragAndDropFileInputProps> = ({ onImageUpload, accept = 'image/*' }) => {
     const { t } = useTranslation('common');
     const [isDragging, setIsDragging] = useState(false);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -96,7 +97,7 @@ const FileInput: FC<DragAndDropFileInputProps> = ({ onImageUpload }) => {
                     className="hidden"
                     onChange={handleImageUpload}
                     type="file"
-                    accept="image/*"
+                    accept={accept}
                 />
 
                 <div className="flex flex-col items-center p-5 rounded-md bg-background/70 z-10">

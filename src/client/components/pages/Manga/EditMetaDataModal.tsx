@@ -9,12 +9,68 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import TagSelector from '../../common/TagSelector';
 import RediscoverMetadataSection from './RediscoverMetadataSection';
+import FileInput from '../../common/FileInput';
 
 interface EditMetaDataModalProps {
     manga: MangaWithChapterCount;
     isOpen: boolean;
     onClose: () => void;
 }
+
+async function uploadMangaCover(id: string | number, file: File): Promise<string | null> {
+    const form = new FormData();
+    form.append('cover', file);
+
+    const res = await fetch(`/api/v1/mangas/${id}/cover`, {
+        method: 'PATCH',
+        body: form,
+    });
+
+    if (!res.ok) {
+        const errorJson = await res.json().catch(() => '');
+        throw new Error(errorJson?.error || `Failed to upload cover for manga #${id}`);
+    }
+
+    if (res.status === 204) return null;
+
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('application/json')) {
+        return res.json();
+    }
+
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+}
+
+const ButtonBar = ({
+    resetForm,
+    onClose,
+    mutation,
+}: {
+    resetForm: () => void;
+    onClose: () => void;
+    mutation: any;
+}) => {
+    const { t } = useTranslation('common');
+
+    return (
+        <div className="flex items-center justify-end gap-3">
+            <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => {
+                    resetForm();
+                    onClose();
+                }}
+            >
+                {t('common:cancel')}
+            </button>
+            <button className="btn" type="submit" disabled={mutation.isPending}>
+                {mutation.isPending ? t('common:saving') : t('common:save_changes')}
+            </button>
+        </div>
+    );
+};
 
 const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose }) => {
     const { t } = useTranslation(['common', 'manga']);
@@ -35,6 +91,9 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
     const [language, setLanguage] = useState(manga.language || '');
     const [cover, setCover] = useState(manga.cover || '');
 
+    const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const [newCoverError, setNewCoverError] = useState<string | null>(null);
+
     const resetForm = () => {
         setTitle(manga.display_title || '');
         setAltTitle(manga.alt_title || '');
@@ -48,6 +107,8 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
         setLanguage(manga.language || '');
         setCover(manga.cover || '');
         setActiveTab('general');
+        setSelectedFile(null);
+        setNewCoverError(null);
     };
 
     const updateManga = async ({
@@ -117,6 +178,32 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
         },
     });
 
+    const uploadMutation = useMutation({
+        mutationFn: ({ id, file }: { id: string | number; file: File }) =>
+            uploadMangaCover(id, file),
+        onError: (error: Error) => {
+            setNewCoverError(error.message);
+            console.error(error);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({
+                queryKey: ['manga', manga.id.toString()],
+            });
+            closeModal();
+        },
+    });
+
+    function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            setNewCoverError(t('dashboard:only_images_allowed') || 'Please choose an image file.');
+            return;
+        }
+        setNewCoverError(null);
+        setSelectedFile(file);
+    }
+
     const sections = [
         {
             id: 'general',
@@ -136,10 +223,15 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
         },
     ];
 
+    const closeModal = () => {
+        resetForm();
+        onClose();
+    };
+
     if (!isOpen) return null;
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose}>
+        <Modal isOpen={isOpen} onClose={closeModal}>
             <form
                 onSubmit={(e) => {
                     e.preventDefault();
@@ -188,189 +280,231 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                         className={`grid gap-6 ${activeTab === section.id ? 'block' : 'hidden'}`}
                     >
                         {section.id === 'general' && (
-                            <div className="form grid gap-6">
-                                <div className="flex flex-col md:flex-row gap-3">
-                                    <div className="grid gap-3 grow">
-                                        <label htmlFor="title">
-                                            {t('manga:edit_metadata_title')}
+                            <>
+                                <div className="form grid gap-6">
+                                    <div className="flex flex-col md:flex-row gap-3">
+                                        <div className="grid gap-3 grow">
+                                            <label htmlFor="title">
+                                                {t('manga:edit_metadata_title')}
+                                            </label>
+                                            <input
+                                                type="text"
+                                                id="title"
+                                                value={title}
+                                                placeholder={manga.title}
+                                                onChange={(e) => setTitle(e.target.value)}
+                                            />
+                                        </div>
+                                        <div className="grid gap-3 grow">
+                                            <label htmlFor="alttitle">
+                                                {t('manga:edit_metadata_alt_title')}
+                                            </label>
+                                            <input
+                                                type="text"
+                                                id="alttitle"
+                                                placeholder={t(
+                                                    'manga:edit_metadata_alt_title_example'
+                                                )}
+                                                value={altTitle}
+                                                onChange={(e) => setAltTitle(e.target.value)}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="grid gap-3">
+                                        <label htmlFor="description">
+                                            {t('manga:edit_metadata_description')}
                                         </label>
-                                        <input
-                                            type="text"
-                                            id="title"
-                                            value={title}
-                                            placeholder={manga.title}
-                                            onChange={(e) => setTitle(e.target.value)}
+                                        <textarea
+                                            id="description"
+                                            className="textarea textarea-bordered w-full custom-scrollbar max-h-100"
+                                            placeholder={t('manga:edit_metadata_description')}
+                                            onChange={(e) => setDescription(e.target.value)}
+                                            rows={5}
+                                            value={description}
                                         />
                                     </div>
-                                    <div className="grid gap-3 grow">
-                                        <label htmlFor="alttitle">
-                                            {t('manga:edit_metadata_alt_title')}
-                                        </label>
-                                        <input
-                                            type="text"
-                                            id="alttitle"
-                                            placeholder={t('manga:edit_metadata_alt_title_example')}
-                                            value={altTitle}
-                                            onChange={(e) => setAltTitle(e.target.value)}
-                                        />
+                                    <div className="flex flex-col md:flex-row gap-3">
+                                        <div className="grid gap-3 grow">
+                                            <label htmlFor="author">
+                                                {t('manga:edit_metadata_author')}
+                                            </label>
+                                            <input
+                                                type="text"
+                                                id="author"
+                                                value={author}
+                                                placeholder={
+                                                    manga.author ||
+                                                    t('manga:edit_metadata_author_example')
+                                                }
+                                                onChange={(e) => setAuthor(e.target.value)}
+                                            />
+                                        </div>
+                                        <div className="grid gap-3 grow">
+                                            <label htmlFor="artist">
+                                                {t('manga:edit_metadata_artist')}
+                                            </label>
+                                            <input
+                                                type="text"
+                                                id="artist"
+                                                placeholder={
+                                                    manga.artist ||
+                                                    t('manga:edit_metadata_artist_example')
+                                                }
+                                                value={artist}
+                                                onChange={(e) => setArtist(e.target.value)}
+                                            />
+                                        </div>
                                     </div>
                                 </div>
-                                <div className="grid gap-3">
-                                    <label htmlFor="description">
-                                        {t('manga:edit_metadata_description')}
-                                    </label>
-                                    <textarea
-                                        id="description"
-                                        className="textarea textarea-bordered w-full custom-scrollbar max-h-100"
-                                        placeholder={t('manga:edit_metadata_description')}
-                                        onChange={(e) => setDescription(e.target.value)}
-                                        rows={5}
-                                        value={description}
-                                    />
-                                </div>
-                                <div className="flex flex-col md:flex-row gap-3">
-                                    <div className="grid gap-3 grow">
-                                        <label htmlFor="author">
-                                            {t('manga:edit_metadata_author')}
-                                        </label>
-                                        <input
-                                            type="text"
-                                            id="author"
-                                            value={author}
-                                            placeholder={
-                                                manga.author ||
-                                                t('manga:edit_metadata_author_example')
-                                            }
-                                            onChange={(e) => setAuthor(e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="grid gap-3 grow">
-                                        <label htmlFor="artist">
-                                            {t('manga:edit_metadata_artist')}
-                                        </label>
-                                        <input
-                                            type="text"
-                                            id="artist"
-                                            placeholder={
-                                                manga.artist ||
-                                                t('manga:edit_metadata_artist_example')
-                                            }
-                                            value={artist}
-                                            onChange={(e) => setArtist(e.target.value)}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
+                                <ButtonBar
+                                    onClose={onClose}
+                                    mutation={mutation}
+                                    resetForm={resetForm}
+                                />
+                            </>
                         )}
                         {section.id === 'tags-content' && (
-                            <div className="form grid gap-6">
-                                <div className="grid gap-3">
-                                    <label htmlFor="tags">{t('manga:edit_metadata_tags')}</label>
-                                    <TagSelector tags={tags} onChange={setTags} />
+                            <>
+                                <div className="form grid gap-6">
+                                    <div className="grid gap-3">
+                                        <label htmlFor="tags">
+                                            {t('manga:edit_metadata_tags')}
+                                        </label>
+                                        <TagSelector tags={tags} onChange={setTags} />
+                                    </div>
+                                    <div className="flex flex-col md:flex-row gap-3 w-full">
+                                        <div className="grid gap-3 grow">
+                                            <label htmlFor="content-rating">
+                                                {t('manga:edit_metadata_content_rating')}
+                                            </label>
+                                            <select
+                                                className="select w-full"
+                                                id="content-rating"
+                                                value={contentRating}
+                                                onChange={(e) =>
+                                                    setContentRating(
+                                                        e.target.value as ContentRating
+                                                    )
+                                                }
+                                            >
+                                                <option value="safe">
+                                                    {t('common:content_rating_safe')}
+                                                </option>
+                                                <option value="suggestive">
+                                                    {t('common:content_rating_suggestive')}
+                                                </option>
+                                                <option value="erotica">
+                                                    {t('common:content_rating_erotica')}
+                                                </option>
+                                                <option value="pornographic">
+                                                    {t('common:content_rating_pornographic')}
+                                                </option>
+                                            </select>
+                                        </div>
+                                        <div className="grid gap-3 grow">
+                                            <label htmlFor="nsfw">
+                                                {t('manga:edit_metadata_nsfw')}
+                                            </label>
+                                            <select
+                                                className="select w-full"
+                                                id="nsfw"
+                                                value={nsfw ? 'yes' : 'no'}
+                                                onChange={(e) => setNsfw(e.target.value === 'yes')}
+                                            >
+                                                <option value="yes">{t('common:yes')}</option>
+                                                <option value="no">{t('common:no')}</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-col md:flex-row gap-3 w-full">
+                                        <div className="grid gap-3 grow">
+                                            <label htmlFor="lang">
+                                                {t('manga:edit_metadata_language')}
+                                            </label>
+                                            <input
+                                                type="text"
+                                                id="lang"
+                                                placeholder={
+                                                    manga.language ||
+                                                    t('manga:edit_metadata_language_example')
+                                                }
+                                                value={language}
+                                                onChange={(e) => setLanguage(e.target.value)}
+                                            />
+                                        </div>
+                                        <div className="grid gap-3 grow">
+                                            <label htmlFor="status">
+                                                {t('manga:edit_metadata_status')}
+                                            </label>
+                                            <select
+                                                className="select w-full"
+                                                id="status"
+                                                value={status}
+                                                onChange={(e) =>
+                                                    setStatus(e.target.value as MangaStatus)
+                                                }
+                                            >
+                                                <option value="ongoing">
+                                                    {t('common:status_ongoing')}
+                                                </option>
+                                                <option value="completed">
+                                                    {t('common:status_completed')}
+                                                </option>
+                                                <option value="hiatus">
+                                                    {t('common:status_hiatus')}
+                                                </option>
+                                                <option value="cancelled">
+                                                    {t('common:status_cancelled')}
+                                                </option>
+                                            </select>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div className="flex flex-col md:flex-row gap-3 w-full">
-                                    <div className="grid gap-3 grow">
-                                        <label htmlFor="content-rating">
-                                            {t('manga:edit_metadata_content_rating')}
-                                        </label>
-                                        <select
-                                            className="select w-full"
-                                            id="content-rating"
-                                            value={contentRating}
-                                            onChange={(e) =>
-                                                setContentRating(e.target.value as ContentRating)
-                                            }
-                                        >
-                                            <option value="safe">
-                                                {t('common:content_rating_safe')}
-                                            </option>
-                                            <option value="suggestive">
-                                                {t('common:content_rating_suggestive')}
-                                            </option>
-                                            <option value="erotica">
-                                                {t('common:content_rating_erotica')}
-                                            </option>
-                                            <option value="pornographic">
-                                                {t('common:content_rating_pornographic')}
-                                            </option>
-                                        </select>
-                                    </div>
-                                    <div className="grid gap-3 grow">
-                                        <label htmlFor="nsfw">
-                                            {t('manga:edit_metadata_nsfw')}
-                                        </label>
-                                        <select
-                                            className="select w-full"
-                                            id="nsfw"
-                                            value={nsfw ? 'yes' : 'no'}
-                                            onChange={(e) => setNsfw(e.target.value === 'yes')}
-                                        >
-                                            <option value="yes">{t('common:yes')}</option>
-                                            <option value="no">{t('common:no')}</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div className="flex flex-col md:flex-row gap-3 w-full">
-                                    <div className="grid gap-3 grow">
-                                        <label htmlFor="lang">
-                                            {t('manga:edit_metadata_language')}
-                                        </label>
-                                        <input
-                                            type="text"
-                                            id="lang"
-                                            placeholder={
-                                                manga.language ||
-                                                t('manga:edit_metadata_language_example')
-                                            }
-                                            value={language}
-                                            onChange={(e) => setLanguage(e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="grid gap-3 grow">
-                                        <label htmlFor="status">
-                                            {t('manga:edit_metadata_status')}
-                                        </label>
-                                        <select
-                                            className="select w-full"
-                                            id="status"
-                                            value={status}
-                                            onChange={(e) =>
-                                                setStatus(e.target.value as MangaStatus)
-                                            }
-                                        >
-                                            <option value="ongoing">
-                                                {t('common:status_ongoing')}
-                                            </option>
-                                            <option value="completed">
-                                                {t('common:status_completed')}
-                                            </option>
-                                            <option value="hiatus">
-                                                {t('common:status_hiatus')}
-                                            </option>
-                                            <option value="cancelled">
-                                                {t('common:status_cancelled')}
-                                            </option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
+                                <ButtonBar
+                                    onClose={onClose}
+                                    mutation={mutation}
+                                    resetForm={resetForm}
+                                />
+                            </>
                         )}
                         {section.id === 'cover' && (
-                            <div className="form grid gap-6">
-                                <div className="grid gap-3">
-                                    <label htmlFor="tags">{t('manga:edit_metadata_cover')}</label>
-                                    <input
-                                        type="text"
-                                        id="tags"
-                                        placeholder={
-                                            manga.cover ||
-                                            'e.g. https://example.com/cover.jpg, /path/to/cover.jpg'
-                                        }
-                                        defaultValue={cover}
-                                        onChange={(e) => setCover(e.target.value)}
-                                    />
+                            <>
+                                <div className="form grid gap-6">
+                                    <FileInput onImageUpload={onFileChange} />
+                                    {newCoverError && (
+                                        <p className="text-red-500 text-sm">{newCoverError}</p>
+                                    )}
                                 </div>
-                            </div>
+                                <div className="flex items-center justify-end gap-3">
+                                    <button
+                                        type="button"
+                                        className="btn-ghost"
+                                        onClick={() => {
+                                            resetForm();
+                                            onClose();
+                                        }}
+                                    >
+                                        {t('common:cancel')}
+                                    </button>
+                                    <button
+                                        className="btn"
+                                        type="button"
+                                        disabled={uploadMutation.isPending || !selectedFile}
+                                        onClick={() => {
+                                            if (!selectedFile) return;
+                                            setNewCoverError(null);
+                                            uploadMutation.mutate({
+                                                id: manga.id,
+                                                file: selectedFile,
+                                            });
+                                        }}
+                                    >
+                                        {uploadMutation.isPending
+                                            ? t('common:saving')
+                                            : t('common:save_changes')}
+                                    </button>
+                                </div>
+                            </>
                         )}
                         {section.id === 'rediscover' && (
                             <RediscoverMetadataSection
@@ -388,21 +522,6 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                                 }}
                             />
                         )}
-                        <div className="flex items-center justify-end gap-3">
-                            <button
-                                type="button"
-                                className="btn-ghost"
-                                onClick={() => {
-                                    resetForm();
-                                    onClose();
-                                }}
-                            >
-                                {t('common:cancel')}
-                            </button>
-                            <button className="btn" type="submit" disabled={mutation.isPending}>
-                                {mutation.isPending ? t('common:saving') : t('common:save_changes')}
-                            </button>
-                        </div>
                     </div>
                 ))}
             </form>
