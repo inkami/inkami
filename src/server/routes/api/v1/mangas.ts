@@ -9,7 +9,6 @@ import { createActivity } from '../../../services/activities.js';
 import { getAllowedRatings } from '../../../util/allowedRatings.js';
 import path from 'path';
 import { CONFIG_PATH, DATA_PATH } from '../../../util/env.js';
-import { findCoverPath } from '../../../util/findCoverPath.js';
 import fs from 'fs';
 import { SortableMangaAttributes } from '../../../../common/interfaces/MangaAttributes.js';
 import { associateTagsWithManga } from '../../../util/tagManagement.js';
@@ -23,6 +22,7 @@ import {
     MANGA_COVER_WIDTH,
     SHARP_QUALITY,
 } from '../../../util/optimisedCoverConstants.js';
+import { IMAGE_RE } from '../../../util/imageIdentifier.js';
 
 const router = express.Router();
 
@@ -569,28 +569,23 @@ router.get('/:mangaId/cover', authenticate(true), async (req, res) => {
     try {
         const manga = await db.Mangas.findByPk(mangaId);
         if (!manga) return res.status(404).json({ error: 'Manga not found' });
-
-        const basePath = path.join(
-            DATA_PATH,
-            manga.getDataValue('title'),
-            `.cover.manga.${mangaId}`
-        );
-
-        const overrideCoverPath = findCoverPath(basePath);
+        const mangaName = manga.getDataValue('title');
+        const mangaDir = path.join(DATA_PATH, mangaName);
 
         let coverFilePath = null;
-        const coverInDB = manga.getDataValue('cover');
-        if (!coverFilePath && coverInDB) {
-            const dbCoverPath = path.join(DATA_PATH, coverInDB);
-            if (fs.existsSync(dbCoverPath) && !fs.statSync(dbCoverPath).isDirectory()) {
-                coverFilePath = dbCoverPath;
-            }
-        }
 
-        if (overrideCoverPath) {
-            if (fs.existsSync(overrideCoverPath) && !fs.statSync(overrideCoverPath).isDirectory()) {
-                coverFilePath = overrideCoverPath;
-            }
+        let entries = await fsPromises.readdir(mangaDir, {
+            withFileTypes: true,
+        });
+        entries = entries.filter((e) => !e.name.startsWith('.'));
+        const coverEntry = entries.find(
+            (e) => e.isFile() && !e.name.startsWith('.') && IMAGE_RE.test(e.name)
+        );
+        if (coverEntry) coverFilePath = path.join(mangaDir, coverEntry.name);
+
+        const overrideCoverPath = path.join(mangaDir, `.cover.manga.${mangaId}.webp`);
+        if (fs.existsSync(overrideCoverPath) && fs.statSync(overrideCoverPath).isFile()) {
+            coverFilePath = overrideCoverPath;
         }
 
         if (!coverFilePath) {

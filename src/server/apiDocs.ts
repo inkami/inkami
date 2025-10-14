@@ -145,7 +145,8 @@ export const openapiSpec = swaggerJSDoc({
                             nullable: true,
                             example: 'One Piece/cover.jpg',
                             description:
-                                'Path to the cover image file relative to the manga folder. This will probably be deprecated soon.',
+                                'Path to the cover image file relative to the manga folder. Not actively used anymore',
+                            deprecated: true,
                         },
                         author: { type: 'string', nullable: true, example: 'Eiichiro Oda' },
                         artist: { type: 'string', nullable: true, example: 'Eiichiro Oda' },
