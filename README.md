@@ -55,6 +55,10 @@ Inkami is a self-hosted manga server and reader that makes it easy to manage and
   </tr>
 </table>
 
+## Installation
+
+[> Installation Guide](https://inkami.org/docs/getting_started/installation)
+
 ## Getting Started with Development
 
 > [!NOTE]
