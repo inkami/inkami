@@ -101,10 +101,30 @@ export const openapiSpec = swaggerJSDoc({
                     type: 'object',
                     properties: {
                         id: { type: 'integer' },
-                        title: { type: 'string' },
-                        display_title: { type: 'string', nullable: true },
-                        alt_title: { type: 'string', nullable: true },
-                        description: { type: 'string', nullable: true },
+                        title: {
+                            type: 'string',
+                            example: 'One Piece',
+                            description:
+                                'Main title of the manga. This is the name of the folder on disk and will not be changed by metadata updates.',
+                        },
+                        display_title: {
+                            type: 'string',
+                            nullable: true,
+                            example: 'One Piece (My favoritee!)',
+                            description: 'User-defined title for display purposes',
+                        },
+                        alt_title: {
+                            type: 'string',
+                            nullable: true,
+                            example: 'ワンピース',
+                            description: 'Alternative title in original language',
+                        },
+                        description: {
+                            type: 'string',
+                            nullable: true,
+                            example: 'A story about pirates...',
+                            description: 'Description or synopsis of the manga',
+                        },
                         tags: {
                             type: 'string',
                             description: 'Comma-separated list of tag names',
@@ -117,10 +137,18 @@ export const openapiSpec = swaggerJSDoc({
                             nullable: true,
                         },
                         content_rating: { $ref: '#/components/schemas/ContentRating' },
-                        nsfw: { type: 'boolean' },
-                        cover: { type: 'string', nullable: true },
-                        author: { type: 'string', nullable: true },
-                        artist: { type: 'string', nullable: true },
+                        nsfw: {
+                            type: 'boolean',
+                        },
+                        cover: {
+                            type: 'string',
+                            nullable: true,
+                            example: 'One Piece/cover.jpg',
+                            description:
+                                'Path to the cover image file relative to the manga folder. This will probably be deprecated soon.',
+                        },
+                        author: { type: 'string', nullable: true, example: 'Eiichiro Oda' },
+                        artist: { type: 'string', nullable: true, example: 'Eiichiro Oda' },
                         status: { $ref: '#/components/schemas/MangaStatus' },
                         language: { type: 'string', nullable: true },
                         reading_direction: { $ref: '#/components/schemas/ReadingDirection' },
@@ -134,7 +162,7 @@ export const openapiSpec = swaggerJSDoc({
                         {
                             type: 'object',
                             properties: {
-                                chapterCount: { type: 'integer' },
+                                chapterCount: { type: 'integer', example: 42 },
                             },
                         },
                     ],

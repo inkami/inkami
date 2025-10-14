@@ -8,7 +8,7 @@ import { db } from '../../../db/initDatabase.js';
 import { createActivity } from '../../../services/activities.js';
 import { getAllowedRatings } from '../../../util/allowedRatings.js';
 import path from 'path';
-import { DATA_PATH } from '../../../util/env.js';
+import { CONFIG_PATH, DATA_PATH } from '../../../util/env.js';
 import { findCoverPath } from '../../../util/findCoverPath.js';
 import fs from 'fs';
 import { SortableMangaAttributes } from '../../../../common/interfaces/MangaAttributes.js';
@@ -16,6 +16,13 @@ import { associateTagsWithManga } from '../../../util/tagManagement.js';
 import { sequelize } from '../../../db/sequelize.js';
 import sharp from 'sharp';
 import { guessMimeType } from '../../../util/guessMimeType.js';
+import multer from 'multer';
+import fsPromises from 'fs/promises';
+import {
+    MANGA_COVER_HEIGHT,
+    MANGA_COVER_WIDTH,
+    SHARP_QUALITY,
+} from '../../../util/optimisedCoverConstants.js';
 
 const router = express.Router();
 
@@ -775,6 +782,107 @@ router.patch(
         } catch (error) {
             await t.rollback();
             logger.error('Error updating manga:', error);
+            res.status(500).json({ error: 'Internal Server Error' });
+        }
+    }
+);
+
+const mangaCoverStorage = multer.diskStorage({
+    destination: (_, __, cb) => cb(null, path.join(CONFIG_PATH, 'temp')),
+    filename: (_, file, cb) => {
+        const currentTimeName = Date.now().toString();
+        const ext = path.extname(file.originalname);
+        const base = path.basename(file.originalname, ext).replace(/\s+/g, '-');
+        cb(null, `${base}-${currentTimeName}${ext}`);
+    },
+});
+
+const mangaCoverUpload = multer({
+    storage: mangaCoverStorage,
+    fileFilter: (_, file, cb) => {
+        const ok =
+            /^(image\/jpeg|image\/png|image\/webp|image\/gif|image\/bmp|image\/svg\+xml)$/.test(
+                file.mimetype
+            );
+        if (!ok) return cb(null, false);
+        cb(null, true);
+    },
+    limits: {
+        fileSize: 5 * 1024 * 1024, // 5 MB file size limit
+    },
+});
+
+/**
+ * @openapi
+ * /mangas/{mangaId}/cover:
+ *   patch:
+ *     summary: Update manga cover image
+ *     description: Update the cover image for a specific manga.
+ *     tags: [Mangas]
+ *     parameters:
+ *       - in: path
+ *         name: mangaId
+ *         required: true
+ *         description: The ID of the manga to update the cover for.
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               cover:
+ *                 type: string
+ *                 format: binary
+ *                 description: The new cover image file.
+ *     responses:
+ *       '204':
+ *         description: Cover updated successfully
+ *       '400':
+ *         $ref: '#/components/responses/400'
+ *       '401':
+ *         $ref: '#/components/responses/401'
+ *       '404':
+ *         $ref: '#/components/responses/404'
+ *       '500':
+ *         $ref: '#/components/responses/500'
+ */
+router.patch(
+    '/:mangaId/cover',
+    authenticate(),
+    requireRole('admin'),
+    mangaCoverUpload.single('cover'),
+    async (req, res) => {
+        try {
+            const mangaId = req.params.mangaId;
+            const fileName = req.file ? req.file.filename : null;
+
+            const manga = await db.Mangas.findByPk(mangaId);
+            if (!manga) return res.status(404).json({ error: 'Manga not found' });
+
+            if (!fileName) {
+                return res.status(400).json({ error: 'No valid cover image uploaded' });
+            }
+
+            const overrideCoverPath = path.join(
+                DATA_PATH,
+                manga.getDataValue('title'),
+                `.cover.manga.${mangaId}.webp`
+            );
+            if (fs.existsSync(overrideCoverPath)) await fsPromises.unlink(overrideCoverPath);
+
+            await sharp(path.join(CONFIG_PATH, 'temp', fileName))
+                .resize(MANGA_COVER_WIDTH, MANGA_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
+                .webp({ quality: SHARP_QUALITY })
+                .toFile(overrideCoverPath);
+
+            await fsPromises.unlink(path.join(CONFIG_PATH, 'temp', fileName));
+
+            res.status(204).send();
+        } catch (error) {
+            logger.error('Error updating manga cover:', error);
             res.status(500).json({ error: 'Internal Server Error' });
         }
     }

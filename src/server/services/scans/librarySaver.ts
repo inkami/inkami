@@ -16,15 +16,16 @@ import os from 'os';
 import { isImageName } from '../../util/imageIdentifier.js';
 import { MetadataService } from '../MetadataService.js';
 import { MangaMetadata } from '../../../common/interfaces/MetadataSevriceAttributes.js';
+import {
+    CHAPTER_COVER_HEIGHT,
+    CHAPTER_COVER_WIDTH,
+    MANGA_COVER_HEIGHT,
+    MANGA_COVER_WIDTH,
+    SHARP_QUALITY,
+} from '../../util/optimisedCoverConstants.js';
 
 sharp.concurrency(Math.max(1, Math.floor(os.cpus().length / 2)));
 sharp.cache({ memory: 100, files: 200, items: 200 });
-
-const CHAPTER_COVER_WIDTH = 400;
-const CHAPTER_COVER_HEIGHT = 600;
-const MANGA_COVER_WIDTH = 400;
-const MANGA_COVER_HEIGHT = 600;
-const SHARP_QUALITY = 80;
 
 type FetchAllResult = {
     manga: ScannedManga;

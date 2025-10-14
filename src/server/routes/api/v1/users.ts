@@ -459,10 +459,6 @@ userRouter.post(
     }
 );
 
-if (!(await fs.stat(path.join(CONFIG_PATH, 'temp')).catch(() => false))) {
-    await fs.mkdir(path.join(CONFIG_PATH, 'temp'), { recursive: true });
-}
-
 const storage = multer.diskStorage({
     destination: (_, __, cb) => cb(null, path.join(CONFIG_PATH, 'temp')),
     filename: (_, file, cb) => {

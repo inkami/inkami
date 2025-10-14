@@ -1,6 +1,6 @@
 import express, { Response, Request } from 'express';
 import ViteExpress from 'vite-express';
-import { PORT } from './util/env.js';
+import { CONFIG_PATH, PORT } from './util/env.js';
 import logger from './util/logging/logger.js';
 import apiv1Router from './routes/api/v1/index.js';
 import { localesPath } from './util/paths.js';
@@ -20,8 +20,15 @@ import Negotiator from 'negotiator';
 import cors from 'cors';
 import { TokenCleanupService } from './services/TokenCleanupService.js';
 import { MangaBakaDownloadService } from './services/MangaBakaDownloadService.js';
+import fs from 'fs/promises';
 
 (async () => {
+    logger.info('Starting server...');
+
+    if (!(await fs.stat(path.join(CONFIG_PATH, 'temp')).catch(() => false))) {
+        await fs.mkdir(path.join(CONFIG_PATH, 'temp'), { recursive: true });
+    }
+
     await initDatabase();
     logger.info('Database ready.');
 
