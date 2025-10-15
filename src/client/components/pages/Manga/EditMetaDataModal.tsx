@@ -17,13 +17,31 @@ interface EditMetaDataModalProps {
     onClose: () => void;
 }
 
-async function uploadMangaCover(id: string | number, file: File): Promise<string | null> {
-    const form = new FormData();
-    form.append('cover', file);
+async function uploadMangaCover(
+    id: string | number,
+    file: File | null,
+    coverUrl: string | null
+): Promise<string | null> {
+    let body = null;
+    let contentType = undefined;
+    if (file) {
+        const form = new FormData();
+        form.append('cover', file);
+        body = form;
+        // Let the browser set the correct Content-Type with boundary for multipart/form-data
+    } else if (coverUrl) {
+        body = JSON.stringify({ cover_url: coverUrl });
+        contentType = 'application/json';
+    } else {
+        throw new Error('No file or cover URL provided');
+    }
 
     const res = await fetch(`/api/v1/mangas/${id}/cover`, {
         method: 'PATCH',
-        body: form,
+        body,
+        headers: {
+            ...(contentType ? { 'Content-Type': contentType } : {}),
+        },
     });
 
     if (!res.ok) {
@@ -92,7 +110,9 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
     const [cover, setCover] = useState(manga.cover || '');
 
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const [coverUrl, setCoverUrl] = useState('');
     const [newCoverError, setNewCoverError] = useState<string | null>(null);
+    const [coverSource, setCoverSource] = useState<'url' | 'upload'>('upload');
 
     const resetForm = () => {
         setTitle(manga.display_title || '');
@@ -179,8 +199,14 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
     });
 
     const uploadMutation = useMutation({
-        mutationFn: ({ id, file }: { id: string | number; file: File }) =>
-            uploadMangaCover(id, file),
+        mutationFn: ({
+            id,
+            file,
+        }: {
+            id: string | number;
+            file: File | null;
+            coverUrl: string | null;
+        }) => uploadMangaCover(id, file, coverUrl),
         onError: (error: Error) => {
             setNewCoverError(error.message);
             console.error(error);
@@ -470,7 +496,53 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                         {section.id === 'cover' && (
                             <>
                                 <div className="form grid gap-6">
-                                    <FileInput onImageUpload={onFileChange} />
+                                    <div className="tabs w-full">
+                                        <nav
+                                            role="tablist"
+                                            aria-orientation="horizontal"
+                                            className="w-full"
+                                        >
+                                            <button
+                                                className="tab tab-bordered"
+                                                type="button"
+                                                role="tab"
+                                                aria-selected={coverSource === 'upload'}
+                                                id={`tab-upload`}
+                                                aria-controls={`tabpanel-upload`}
+                                                onClick={() => setCoverSource('upload')}
+                                            >
+                                                {t('manga:edit_metadata_upload_cover')}
+                                            </button>
+                                            <button
+                                                className="tab tab-bordered"
+                                                type="button"
+                                                role="tab"
+                                                aria-selected={coverSource === 'url'}
+                                                id={`tab-url`}
+                                                aria-controls={`tabpanel-url`}
+                                                onClick={() => setCoverSource('url')}
+                                            >
+                                                {t('manga:edit_metadata_cover_url')}
+                                            </button>
+                                        </nav>
+                                    </div>
+                                    {coverSource === 'upload' && (
+                                        <FileInput onImageUpload={onFileChange} />
+                                    )}
+                                    {coverSource === 'url' && (
+                                        <div className="grid gap-3">
+                                            <label htmlFor="cover-url">
+                                                {t('manga:edit_metadata_cover_url')}
+                                            </label>
+                                            <input
+                                                type="text"
+                                                id="cover-url"
+                                                value={coverUrl}
+                                                placeholder={'https://...'}
+                                                onChange={(e) => setCoverUrl(e.target.value)}
+                                            />
+                                        </div>
+                                    )}
                                     {newCoverError && (
                                         <p className="text-red-500 text-sm">{newCoverError}</p>
                                     )}
@@ -489,13 +561,16 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                                     <button
                                         className="btn"
                                         type="button"
-                                        disabled={uploadMutation.isPending || !selectedFile}
+                                        disabled={
+                                            uploadMutation.isPending || (!selectedFile && !coverUrl)
+                                        }
                                         onClick={() => {
-                                            if (!selectedFile) return;
+                                            if (!selectedFile && !coverUrl) return;
                                             setNewCoverError(null);
                                             uploadMutation.mutate({
                                                 id: manga.id,
                                                 file: selectedFile,
+                                                coverUrl,
                                             });
                                         }}
                                     >

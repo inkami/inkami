@@ -859,7 +859,14 @@ router.patch(
     '/:mangaId/cover',
     authenticate(),
     requireRole('admin'),
-    mangaCoverUpload.single('cover'),
+    (req: Request, res: Response, next: express.NextFunction) => {
+        const contentType = req.get('content-type') || '';
+        if (contentType.includes('multipart/form-data')) {
+            mangaCoverUpload.single('cover')(req, res, next);
+        } else {
+            next();
+        }
+    },
     [body('cover_url').optional().isString().trim()],
     async (req: Request, res: Response) => {
         try {
