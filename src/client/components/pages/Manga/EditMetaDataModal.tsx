@@ -273,7 +273,11 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                 }}
             >
                 <div className="tabs w-full">
-                    <nav role="tablist" aria-orientation="horizontal" className="w-full mb-6">
+                    <nav
+                        role="tablist"
+                        aria-orientation="horizontal"
+                        className="w-full mb-6 overflow-scroll"
+                    >
                         {sections.map((section) => (
                             <button
                                 key={section.id}
