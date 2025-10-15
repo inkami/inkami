@@ -22,6 +22,8 @@
     "filter_nsfw_only_nsfw": "Only NSFW",
     "filter_nsfw_hide_nsfw": "Hide NSFW",
     "filter_language": "Language",
+    "filter_author": "Author",
+    "filter_artist": "Artist",
     "sort_by": "Sort By",
     "sort_title": "Title",
     "sort_chapter_count": "Chapter Count",

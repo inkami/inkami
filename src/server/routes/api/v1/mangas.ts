@@ -375,6 +375,96 @@ router.get('/filters/languages', authenticate(), async (req, res) => {
 
 /**
  * @openapi
+ * /mangas/filters/authors:
+ *   get:
+ *     summary: Get manga authors
+ *     description: Retrieve a list of distinct authors of mangas.
+ *     tags: [Mangas]
+ *     responses:
+ *       '200':
+ *         description: Successful response
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   name:
+ *                     type: string
+ *                     description: Author name
+ *                     example: John Doe
+ *       '401':
+ *         $ref: '#/components/responses/401'
+ *       '500':
+ *         $ref: '#/components/responses/500'
+ */
+router.get('/filters/authors', authenticate(), async (req, res) => {
+    try {
+        const authors = await db.Mangas.findAll({
+            attributes: [[fn('DISTINCT', col('author')), 'author']],
+        });
+        const authorList = authors
+            .map((author) => author.getDataValue('author'))
+            .filter((author) => author !== null && author !== undefined && author.trim() !== '')
+            .sort((a, b) => a.localeCompare(b))
+            .map((author) => ({
+                name: author,
+            }));
+        return res.json(authorList);
+    } catch (error) {
+        logger.error('Error fetching authors:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+/**
+ * @openapi
+ * /mangas/filters/artists:
+ *   get:
+ *     summary: Get manga artists
+ *     description: Retrieve a list of distinct artists of mangas.
+ *     tags: [Mangas]
+ *     responses:
+ *       '200':
+ *         description: Successful response
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   name:
+ *                     type: string
+ *                     description: Artist name
+ *                     example: Jane Doe
+ *       '401':
+ *         $ref: '#/components/responses/401'
+ *       '500':
+ *         $ref: '#/components/responses/500'
+ */
+router.get('/filters/artists', authenticate(), async (req, res) => {
+    try {
+        const artists = await db.Mangas.findAll({
+            attributes: [[fn('DISTINCT', col('artist')), 'artist']],
+        });
+        const artistList = artists
+            .map((artist) => artist.getDataValue('artist'))
+            .filter((artist) => artist !== null && artist !== undefined && artist.trim() !== '')
+            .sort((a, b) => a.localeCompare(b))
+            .map((artist) => ({
+                name: artist,
+            }));
+        return res.json(artistList);
+    } catch (error) {
+        logger.error('Error fetching artists:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+/**
+ * @openapi
  * /mangas/search:
  *   get:
  *     summary: Search mangas

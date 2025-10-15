@@ -14,6 +14,10 @@ interface FilterPopoverProps {
         setNsfw: (value: boolean | undefined) => void;
         language?: string;
         setLanguage: (value: string | undefined) => void;
+        author?: string;
+        setAuthor: (value: string | undefined) => void;
+        artist?: string;
+        setArtist: (value: string | undefined) => void;
     };
 }
 
@@ -79,6 +83,16 @@ const FilterPopover: FC<FilterPopoverProps> = ({ filters }) => {
     const { data: filterLanguages } = useApiQuery<{ code: string; name: string }[]>(
         ['filter_languages'],
         '/api/v1/mangas/filters/languages'
+    );
+
+    const { data: filterAuthors } = useApiQuery<{ name: string }[]>(
+        ['filter_authors'],
+        '/api/v1/mangas/filters/authors'
+    );
+
+    const { data: filterArtists } = useApiQuery<{ name: string }[]>(
+        ['filter_artists'],
+        '/api/v1/mangas/filters/artists'
     );
 
     const statusFilterable = [
@@ -208,6 +222,48 @@ const FilterPopover: FC<FilterPopoverProps> = ({ filters }) => {
                             {lang.name} ({lang.code})
                         </label>
                     ))}
+                </AccordionSection>
+
+                <AccordionSection
+                    title={t('main:filter_author')}
+                    isOpen={openAccordion === 'author'}
+                    onToggle={() => setOpenAccordion(openAccordion === 'author' ? null : 'author')}
+                >
+                    <select
+                        className="select w-full"
+                        value={filters.author || ''}
+                        onChange={(e) =>
+                            filters.setAuthor(e.target.value === '' ? undefined : e.target.value)
+                        }
+                    >
+                        <option value="">All</option>
+                        {filterAuthors?.map((author) => (
+                            <option key={author.name} value={author.name}>
+                                {author.name}
+                            </option>
+                        ))}
+                    </select>
+                </AccordionSection>
+
+                <AccordionSection
+                    title={t('main:filter_artist')}
+                    isOpen={openAccordion === 'artist'}
+                    onToggle={() => setOpenAccordion(openAccordion === 'artist' ? null : 'artist')}
+                >
+                    <select
+                        className="select w-full"
+                        value={filters.artist || ''}
+                        onChange={(e) =>
+                            filters.setArtist(e.target.value === '' ? undefined : e.target.value)
+                        }
+                    >
+                        <option value="">All</option>
+                        {filterArtists?.map((artist) => (
+                            <option key={artist.name} value={artist.name}>
+                                {artist.name}
+                            </option>
+                        ))}
+                    </select>
                 </AccordionSection>
             </section>
         </Popover>
