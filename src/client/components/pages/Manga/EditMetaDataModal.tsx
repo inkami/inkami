@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import TagSelector from '../../common/TagSelector';
 import RediscoverMetadataSection from './RediscoverMetadataSection';
 import FileInput from '../../common/FileInput';
+import ISO6391 from 'iso-639-1';
 
 interface EditMetaDataModalProps {
     manga: MangaWithChapterCount;
@@ -390,7 +391,7 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                                         </label>
                                         <TagSelector tags={tags} onChange={setTags} />
                                     </div>
-                                    <div className="flex flex-col md:flex-row gap-3 w-full">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
                                         <div className="grid gap-3 grow">
                                             <label htmlFor="content-rating">
                                                 {t('manga:edit_metadata_content_rating')}
@@ -433,22 +434,27 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                                                 <option value="no">{t('common:no')}</option>
                                             </select>
                                         </div>
-                                    </div>
-                                    <div className="flex flex-col md:flex-row gap-3 w-full">
                                         <div className="grid gap-3 grow">
                                             <label htmlFor="lang">
                                                 {t('manga:edit_metadata_language')}
                                             </label>
-                                            <input
-                                                type="text"
+                                            <select
                                                 id="lang"
-                                                placeholder={
-                                                    manga.language ||
-                                                    t('manga:edit_metadata_language_example')
-                                                }
+                                                className="select w-full"
                                                 value={language}
                                                 onChange={(e) => setLanguage(e.target.value)}
-                                            />
+                                            >
+                                                <option value="">
+                                                    -- {t('manga:edit_metadata_select_language')} --
+                                                </option>
+                                                {ISO6391.getAllNames()
+                                                    .sort((a, b) => a.localeCompare(b))
+                                                    .map((langName) => (
+                                                        <option key={langName} value={langName}>
+                                                            {langName} ({ISO6391.getCode(langName)})
+                                                        </option>
+                                                    ))}
+                                            </select>
                                         </div>
                                         <div className="grid gap-3 grow">
                                             <label htmlFor="status">

@@ -53,5 +53,6 @@
     "edit_metadata_no_results": "No results found.",
     "edit_metadata_use_this": "Use this",
     "edit_metadata_upload_cover": "Upload Cover",
-    "edit_metadata_cover_url": "Cover URL"
+    "edit_metadata_cover_url": "Cover URL",
+    "edit_metadata_select_language": "Select Language"
 }
