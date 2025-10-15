@@ -2,6 +2,7 @@ import { ButtonHTMLAttributes, FC, forwardRef, useState, useRef, useEffect } fro
 import Popover from '../../common/Popover';
 import { ChevronDown, Funnel } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useApiQuery } from '../../../hooks/rq';
 
 interface FilterPopoverProps {
     filters: {
@@ -11,6 +12,8 @@ interface FilterPopoverProps {
         setContentRating: (value: string | undefined) => void;
         nsfw?: boolean;
         setNsfw: (value: boolean | undefined) => void;
+        language?: string;
+        setLanguage: (value: string | undefined) => void;
     };
 }
 
@@ -72,6 +75,11 @@ const FilterPopover: FC<FilterPopoverProps> = ({ filters }) => {
     const { t } = useTranslation(['main']);
     const [popoverOpen, setPopoverOpen] = useState(false);
     const [openAccordion, setOpenAccordion] = useState<string | null>(null);
+
+    const { data: filterLanguages } = useApiQuery<{ code: string; name: string }[]>(
+        ['filter_languages'],
+        '/api/v1/mangas/filters/languages'
+    );
 
     const statusFilterable = [
         { label: t('main:filter_status_all'), value: undefined },
@@ -165,6 +173,39 @@ const FilterPopover: FC<FilterPopoverProps> = ({ filters }) => {
                                 onChange={() => filters.setNsfw(filter.value)}
                             />
                             {filter.label}
+                        </label>
+                    ))}
+                </AccordionSection>
+
+                <AccordionSection
+                    title={t('main:filter_language')}
+                    isOpen={openAccordion === 'language'}
+                    onToggle={() =>
+                        setOpenAccordion(openAccordion === 'language' ? null : 'language')
+                    }
+                >
+                    <label className="label" key={'all'}>
+                        <input
+                            type="radio"
+                            name="filter_language"
+                            value={undefined}
+                            className="input"
+                            checked={filters.language === undefined}
+                            onChange={() => filters.setLanguage(undefined)}
+                        />
+                        All
+                    </label>
+                    {filterLanguages?.map((lang) => (
+                        <label className="label" key={lang.code}>
+                            <input
+                                type="radio"
+                                name="filter_language"
+                                value={lang.code}
+                                className="input"
+                                checked={filters.language === lang.code}
+                                onChange={() => filters.setLanguage(lang.code)}
+                            />
+                            {lang.name} ({lang.code})
                         </label>
                     ))}
                 </AccordionSection>

@@ -449,11 +449,14 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                                                 </option>
                                                 {ISO6391.getAllNames()
                                                     .sort((a, b) => a.localeCompare(b))
-                                                    .map((langName) => (
-                                                        <option key={langName} value={langName}>
-                                                            {langName} ({ISO6391.getCode(langName)})
-                                                        </option>
-                                                    ))}
+                                                    .map((langName) => {
+                                                        const langCode = ISO6391.getCode(langName);
+                                                        return (
+                                                            <option key={langCode} value={langCode}>
+                                                                {langName} ({langCode})
+                                                            </option>
+                                                        );
+                                                    })}
                                             </select>
                                         </div>
                                         <div className="grid gap-3 grow">

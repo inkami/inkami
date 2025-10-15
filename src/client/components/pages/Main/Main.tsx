@@ -21,6 +21,7 @@ function Main() {
     const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
     const [contentRatingFilter, setContentRatingFilter] = useState<string | undefined>(undefined);
     const [nsfwFilter, setNsfwFilter] = useState<boolean | undefined>(undefined);
+    const [languageFilter, setLanguageFilter] = useState<string | undefined>(undefined);
 
     const [sortBy, setSortBy] = useState('title');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
@@ -34,6 +35,7 @@ function Main() {
                 status: statusFilter,
                 content_rating: contentRatingFilter,
                 nsfw: nsfwFilter,
+                language: languageFilter,
             },
         ],
         '/api/v1/mangas'
@@ -100,6 +102,8 @@ function Main() {
                                     setContentRating: setContentRatingFilter,
                                     nsfw: nsfwFilter,
                                     setNsfw: setNsfwFilter,
+                                    language: languageFilter,
+                                    setLanguage: setLanguageFilter,
                                 }}
                             />
                             <SortPopover

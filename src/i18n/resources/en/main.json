@@ -21,6 +21,7 @@
     "filter_nsfw_all": "All",
     "filter_nsfw_only_nsfw": "Only NSFW",
     "filter_nsfw_hide_nsfw": "Hide NSFW",
+    "filter_language": "Language",
     "sort_by": "Sort By",
     "sort_title": "Title",
     "sort_chapter_count": "Chapter Count",

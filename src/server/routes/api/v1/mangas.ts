@@ -25,6 +25,7 @@ import {
 import { IMAGE_RE } from '../../../util/imageIdentifier.js';
 import { pipeline } from 'stream/promises';
 import { fileTypeFromFile } from 'file-type';
+import ISO6391 from 'iso-639-1';
 
 const router = express.Router();
 
@@ -316,6 +317,58 @@ router.get('/', authenticate(), async (req, res) => {
         });
     } catch (error) {
         logger.error('Error fetching mangas:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+/**
+ * @openapi
+ * /mangas/filters/languages:
+ *   get:
+ *     summary: Get manga languages
+ *     description: Retrieve a list of distinct languages used in mangas.
+ *     tags: [Mangas]
+ *     responses:
+ *       '200':
+ *         description: Successful response
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   code:
+ *                     type: string
+ *                     description: ISO 639-1 language code
+ *                     example: en
+ *                   name:
+ *                     type: string
+ *                     description: Language name
+ *                     example: English
+ *       '401':
+ *         $ref: '#/components/responses/401'
+ *       '500':
+ *         $ref: '#/components/responses/500'
+ */
+router.get('/filters/languages', authenticate(), async (req, res) => {
+    try {
+        const languages = await db.Mangas.findAll({
+            attributes: [[fn('DISTINCT', col('language')), 'language']],
+        });
+        const isoLanguages = ISO6391.getAllCodes();
+        const languageList = languages
+            .map((lang) => lang.getDataValue('language'))
+            .filter((lang) => lang !== null && lang !== undefined && lang.trim() !== '')
+            .filter((lang) => lang && isoLanguages.includes(lang.trim().toLowerCase()))
+            .sort((a, b) => a.localeCompare(b))
+            .map((lang) => ({
+                code: lang,
+                name: ISO6391.getName(lang) || lang,
+            }));
+        return res.json(languageList);
+    } catch (error) {
+        logger.error('Error fetching languages:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });
