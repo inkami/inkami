@@ -18,12 +18,24 @@ import { ReadingListMangaAttributes } from '../../../../common/interfaces/Readin
 function Main() {
     const { t } = useTranslation(['main']);
 
-    const [status, setStatus] = useState('all');
+    const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
+    const [contentRatingFilter, setContentRatingFilter] = useState<string | undefined>(undefined);
+    const [nsfwFilter, setNsfwFilter] = useState<boolean | undefined>(undefined);
+
     const [sortBy, setSortBy] = useState('title');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
     const { data, isLoading, error } = useApiQuery<{ items: MangaWithChapterCount[] }>(
-        ['mangas', { sortBy, sortOrder }],
+        [
+            'mangas',
+            {
+                sortBy,
+                sortOrder,
+                status: statusFilter,
+                content_rating: contentRatingFilter,
+                nsfw: nsfwFilter,
+            },
+        ],
         '/api/v1/mangas'
     );
 
@@ -38,16 +50,6 @@ function Main() {
         isLoading: readingListLoading,
         error: readingListError,
     } = useApiQuery<ReadingListMangaAttributes[]>(['readingLists'], '/api/v1/readinglists');
-
-    const displayedMangas =
-        data?.items.filter((manga) => {
-            if (status === 'all') return true;
-            if (status === 'completed') return manga.status === 'completed';
-            if (status === 'ongoing') return manga.status === 'ongoing';
-            if (status === 'hiatus') return manga.status === 'hiatus';
-            if (status === 'cancelled') return manga.status === 'cancelled';
-            return false;
-        }) || [];
 
     return (
         <Page title="Inkami">
@@ -90,7 +92,16 @@ function Main() {
                                 <Search />
                                 {t('main:library_search_button')}
                             </Link>
-                            <FilterPopover filterBy={status} setFilterBy={setStatus} />
+                            <FilterPopover
+                                filters={{
+                                    status: statusFilter,
+                                    setStatus: setStatusFilter,
+                                    content_rating: contentRatingFilter,
+                                    setContentRating: setContentRatingFilter,
+                                    nsfw: nsfwFilter,
+                                    setNsfw: setNsfwFilter,
+                                }}
+                            />
                             <SortPopover
                                 sortBy={sortBy}
                                 setSortBy={setSortBy}
@@ -108,7 +119,7 @@ function Main() {
                         />
                     )}
                     {!isLoading && !error && data && data.items.length > 0 && (
-                        <MangasDisplay mangas={displayedMangas} />
+                        <MangasDisplay mangas={data.items} />
                     )}
                 </section>
             </main>
