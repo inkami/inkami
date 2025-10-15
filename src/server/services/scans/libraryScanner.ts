@@ -107,9 +107,7 @@ async function scanChapters(
 
         const chapters: ScannedChapter[] = entries
             .filter((e) => !e.name.startsWith('.'))
-            .filter(
-                (e) => (e.isFile() && /\.(cbz|cbr|zip|rar|pdf)$/i.test(e.name)) || e.isDirectory()
-            )
+            .filter((e) => (e.isFile() && /\.(cbz|cbr|zip|rar)$/i.test(e.name)) || e.isDirectory())
             .map((e) => {
                 const parsedName = parseNumbersFromName(e.name);
                 return {
@@ -215,7 +213,7 @@ export function parseNumbersFromName(name: string): {
     volumeNumber?: number;
     standaloneVolume?: boolean;
 } {
-    const baseName = name.replace(/\.(zip|rar|cbz|cbr|pdf)$/i, '').trim();
+    const baseName = name.replace(/\.(zip|rar|cbz|cbr)$/i, '').trim();
 
     let volumeNumber: number | undefined;
     let chapterNumber: number = NaN;
