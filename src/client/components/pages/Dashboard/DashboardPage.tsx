@@ -15,7 +15,7 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import Header from '../../layout/Header';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import UserManagementSection from './UserManagementSection';
 import ActivitySection from './ActivitySection';
 import ProfilePicture from '../../common/ProfilePicture';
@@ -28,6 +28,8 @@ import ApiKeysSection from './ApiKeysSection';
 import UserSection from './UserSection/UserSection';
 import { VERSION } from '../../../../common/version';
 import ReaderSection from './ReaderSection';
+import Page from '../Page';
+import { useNavigate } from 'react-router';
 
 type Tab =
     | 'user_general'
@@ -45,10 +47,37 @@ interface TabEntry {
     label: ReactNode;
 }
 
+function isTab(value: string): value is Tab {
+    return [
+        'user_general',
+        'user_reader_settings',
+        'user_api_keys',
+        'user_sessions',
+        'server_settings',
+        'server_users',
+        'server_activity',
+        'server_scans',
+        'server_stats',
+    ].includes(value);
+}
+
 const DashboardPage = () => {
+    const navigate = useNavigate();
+
+    const section = new URLSearchParams(window.location.search).get('section') || '';
+    const [initialSection] = useState<string>(isTab(section) ? section : 'user_general');
+
     const { t } = useTranslation(['dashboard']);
-    const [selectedTab, setSelectedTab] = useState<Tab>('user_general');
+    const [selectedTab, setSelectedTab] = useState<Tab>((initialSection as Tab) || 'user_general');
     const { data: user, isLoading, isError } = useCurrentUser();
+
+    useEffect(() => {
+        if (selectedTab) {
+            navigate(`?section=${encodeURIComponent(selectedTab)}`, { replace: true });
+        } else {
+            navigate('', { replace: true });
+        }
+    }, [selectedTab, navigate]);
 
     if (isLoading) {
         return (
@@ -156,7 +185,7 @@ const DashboardPage = () => {
     ];
 
     return (
-        <>
+        <Page title={t('dashboard:title')}>
             <Header />
             <div className="flex flex-col md:flex-row gap-12 mb-6">
                 <nav className="flex flex-col gap-3 w-full md:w-min md:min-w-50">
@@ -232,7 +261,7 @@ const DashboardPage = () => {
                     {selectedTab === 'server_stats' && user.role === 'admin' && <StatsSection />}
                 </main>
             </div>
-        </>
+        </Page>
     );
 };
 
