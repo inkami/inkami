@@ -63,11 +63,11 @@ async function uploadMangaCover(
 const ButtonBar = ({
     resetForm,
     onClose,
-    mutation,
+    saveMutation,
 }: {
     resetForm: () => void;
     onClose: () => void;
-    mutation: any;
+    saveMutation: any;
 }) => {
     const { t } = useTranslation('common');
 
@@ -83,8 +83,8 @@ const ButtonBar = ({
             >
                 {t('common:cancel')}
             </button>
-            <button className="btn" type="submit" disabled={mutation.isPending}>
-                {mutation.isPending ? t('common:saving') : t('common:save_changes')}
+            <button className="btn" type="submit" disabled={saveMutation.isPending}>
+                {saveMutation.isPending ? t('common:saving') : t('common:save_changes')}
             </button>
         </div>
     );
@@ -129,48 +129,55 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
         setActiveTab('general');
         setSelectedFile(null);
         setNewCoverError(null);
-    };
-
-    const updateManga = async ({
-        mangaId,
-        data,
-    }: {
-        mangaId: string;
-        data: Partial<{
-            title: string;
-            alt_title: string;
-            description: string;
-            author: string;
-            artist: string;
-            tags: string[];
-            content_rating: ContentRating;
-            nsfw: boolean;
-            status: MangaStatus;
-            language: string;
-            cover: string;
-        }>;
-    }) => {
-        const res = await fetch(`/api/v1/mangas/${mangaId}`, {
-            method: 'PATCH',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(data),
-        });
-        if (!res.ok) {
-            const cause = await res.json();
-            console.log('Failed to update manga:', cause);
-            throw new Error('Failed to update manga', {
-                cause,
-            });
-        }
-        return res.json();
+        setCoverUrl('');
+        setCoverSource('upload');
     };
 
     const queryClient = useQueryClient();
 
-    const mutation = useMutation({
-        mutationFn: updateManga,
+    const saveMutation = useMutation({
+        mutationFn: async ({
+            mangaId,
+            data,
+            coverFile,
+            coverUrl: newCoverUrl,
+        }: {
+            mangaId: string;
+            data: Partial<{
+                title: string;
+                alt_title: string;
+                description: string;
+                author: string;
+                artist: string;
+                tags: string[];
+                content_rating: ContentRating;
+                nsfw: boolean;
+                status: MangaStatus;
+                language: string;
+                cover: string;
+            }>;
+            coverFile: File | null;
+            coverUrl: string | null;
+        }) => {
+            const metadataRes = await fetch(`/api/v1/mangas/${mangaId}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data),
+            });
+            if (!metadataRes.ok) {
+                const cause = await metadataRes.json();
+                console.log('Failed to update manga metadata:', cause);
+                throw new Error('Failed to update manga metadata', { cause });
+            }
+
+            if (coverFile || newCoverUrl) {
+                await uploadMangaCover(mangaId, coverFile, newCoverUrl);
+            }
+
+            return metadataRes.json();
+        },
         onMutate: async ({ mangaId, data }) => {
             await queryClient.cancelQueries({ queryKey: ['manga', mangaId] });
             const previousManga = queryClient.getQueryData(['manga', mangaId]);
@@ -187,35 +194,17 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
             if (context?.previousManga) {
                 queryClient.setQueryData(['manga', variables.mangaId], context.previousManga);
             }
+            if (err.message.includes('cover')) {
+                setNewCoverError(err.message);
+            }
         },
         onSuccess: () => {
-            onClose();
+            closeModal();
         },
         onSettled: (data, error, variables) => {
             queryClient.invalidateQueries({
                 queryKey: ['manga', variables.mangaId],
             });
-        },
-    });
-
-    const uploadMutation = useMutation({
-        mutationFn: ({
-            id,
-            file,
-        }: {
-            id: string | number;
-            file: File | null;
-            coverUrl: string | null;
-        }) => uploadMangaCover(id, file, coverUrl),
-        onError: (error: Error) => {
-            setNewCoverError(error.message);
-            console.error(error);
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: ['manga', manga.id.toString()],
-            });
-            closeModal();
         },
     });
 
@@ -261,7 +250,8 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
             <form
                 onSubmit={(e) => {
                     e.preventDefault();
-                    mutation.mutate({
+                    setNewCoverError(null);
+                    saveMutation.mutate({
                         mangaId: manga.id.toString(),
                         data: {
                             title,
@@ -276,6 +266,8 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                             language,
                             cover,
                         },
+                        coverFile: selectedFile,
+                        coverUrl: coverUrl || null,
                     });
                 }}
             >
@@ -384,7 +376,7 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                                 </div>
                                 <ButtonBar
                                     onClose={onClose}
-                                    mutation={mutation}
+                                    saveMutation={saveMutation}
                                     resetForm={resetForm}
                                 />
                             </>
@@ -488,7 +480,7 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                                 </div>
                                 <ButtonBar
                                     onClose={onClose}
-                                    mutation={mutation}
+                                    saveMutation={saveMutation}
                                     resetForm={resetForm}
                                 />
                             </>
@@ -547,38 +539,11 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                                         <p className="text-red-500 text-sm">{newCoverError}</p>
                                     )}
                                 </div>
-                                <div className="flex items-center justify-end gap-3">
-                                    <button
-                                        type="button"
-                                        className="btn-ghost"
-                                        onClick={() => {
-                                            resetForm();
-                                            onClose();
-                                        }}
-                                    >
-                                        {t('common:cancel')}
-                                    </button>
-                                    <button
-                                        className="btn"
-                                        type="button"
-                                        disabled={
-                                            uploadMutation.isPending || (!selectedFile && !coverUrl)
-                                        }
-                                        onClick={() => {
-                                            if (!selectedFile && !coverUrl) return;
-                                            setNewCoverError(null);
-                                            uploadMutation.mutate({
-                                                id: manga.id,
-                                                file: selectedFile,
-                                                coverUrl,
-                                            });
-                                        }}
-                                    >
-                                        {uploadMutation.isPending
-                                            ? t('common:saving')
-                                            : t('common:save_changes')}
-                                    </button>
-                                </div>
+                                <ButtonBar
+                                    onClose={onClose}
+                                    saveMutation={saveMutation}
+                                    resetForm={resetForm}
+                                />
                             </>
                         )}
                         {section.id === 'rediscover' && (
@@ -593,6 +558,8 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                                     setTags(result.tags || []);
                                     setContentRating(result.contentRating || 'safe');
                                     setStatus(result.status || 'ongoing');
+                                    setCoverSource('url');
+                                    setCoverUrl(result.coverUrl || '');
                                     setActiveTab('general');
                                 }}
                             />
