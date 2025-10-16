@@ -158,19 +158,16 @@ const LoginPage = () => {
                 ) : (
                     <div className="card p-9 w-120 max-w-85 md:max-w-none">
                         <img src="/logo.svg" alt="Inkami Logo" className=" h-16" />
-                        <h1 className="text-2xl font-bold text-center">
-                            Two-Factor Authentication
-                        </h1>
+                        <h1 className="text-2xl font-bold text-center">{t('misc:login_2fa')}</h1>
                         <p className="text-muted-foreground text-center">
-                            Enter the verification code from your authenticator app or use a backup
-                            code.
+                            {t('misc:login_2fa_desc')}
                         </p>
 
                         <div className="space-y-6">
                             {!useBackupCode ? (
                                 <div>
                                     <label className="block text-sm font-medium mb-4 text-center">
-                                        Verification Code
+                                        {t('misc:verification_code')}
                                     </label>
                                     <div className="flex justify-center mb-4">
                                         <OtpInput
@@ -195,7 +192,7 @@ const LoginPage = () => {
                                         />
                                     </div>
                                     <p className="text-center text-sm text-muted-foreground mb-4">
-                                        Can&apos;t access your authenticator app?{' '}
+                                        {t('misc:cant_access_your_authenticator_app')}{' '}
                                         <button
                                             type="button"
                                             className="text-primary hover:underline"
@@ -204,14 +201,14 @@ const LoginPage = () => {
                                                 setTotpToken('');
                                             }}
                                         >
-                                            Use backup code
+                                            {t('misc:use_backup_code')}
                                         </button>
                                     </p>
                                 </div>
                             ) : (
                                 <div>
                                     <label className="block text-sm font-medium mb-2">
-                                        Backup Code
+                                        {t('misc:backup_code')}
                                     </label>
                                     <input
                                         className="input w-full text-center text-lg tracking-wider"
@@ -235,7 +232,7 @@ const LoginPage = () => {
                                                 setBackupCode('');
                                             }}
                                         >
-                                            Back to verification code
+                                            {t('misc:back_to_verification')}
                                         </button>
                                     </p>
                                 </div>
@@ -253,14 +250,14 @@ const LoginPage = () => {
                                         (useBackupCode && !backupCode.trim())
                                     }
                                 >
-                                    {mutation.isPending ? 'Verifying...' : 'Verify & Login'}
+                                    {t(mutation.isPending ? 'verifying' : 'verify_and_login')}
                                 </button>
                                 <button
                                     className="btn-secondary w-full"
                                     onClick={handleBackToLogin}
                                     disabled={mutation.isPending}
                                 >
-                                    Back to Login
+                                    {t('misc:back_to_login')}
                                 </button>
                             </div>
                         </div>

@@ -14,6 +14,7 @@ import OtpInput from 'react-otp-input';
 import { apiFetch } from '../../../../auth/apiFetch.js';
 import Modal from '../../../common/Modal.js';
 import { QRCodeSVG } from 'qrcode.react';
+import { useTranslation } from 'react-i18next';
 
 interface TOTPStatus {
     enabled: boolean;
@@ -58,6 +59,7 @@ const regenerateBackupCodes = async (data: { password: string; token: string }) 
 };
 
 export default function TOTPSection() {
+    const { t } = useTranslation(['dashboard', 'common']);
     const queryClient = useQueryClient();
 
     const [showSetupModal, setShowSetupModal] = useState(false);
@@ -227,7 +229,7 @@ export default function TOTPSection() {
                 ) : (
                     <Shield className="h-6 w-6 text-muted-foreground" />
                 )}
-                <h3 className="text-lg font-semibold">Two-Factor Authentication</h3>
+                <h3 className="text-lg font-semibold">{t('dashboard:2fa')}</h3>
             </div>
 
             {error && (
@@ -238,16 +240,16 @@ export default function TOTPSection() {
 
             <div className="flex flex-col gap-5">
                 <p className="text-muted-foreground">
-                    {totpStatus?.enabled
-                        ? 'TOTP is currently enabled for your account. Use your authenticator app to generate codes.'
-                        : 'Secure your account with two-factor authentication using an authenticator app.'}
+                    {t(totpStatus?.enabled ? 'dashboard:2fa_enabled' : 'dashboard:2fa_disabled')}
                 </p>
 
                 {totpStatus?.enabled ? (
                     <>
                         <div className="flex items-center justify-between">
                             <span className="text-sm text-muted-foreground">
-                                Backup codes remaining: {totpStatus.backupCodesCount}
+                                {t('dashboard:2fa_backup_codes_remaining', {
+                                    count: totpStatus.backupCodesCount,
+                                })}
                             </span>
                         </div>
 
@@ -257,14 +259,14 @@ export default function TOTPSection() {
                                 onClick={() => setShowBackupCodesModal(true)}
                             >
                                 <Key />
-                                Regenerate Backup Codes
+                                {t('dashboard:regenerate_backup_codes')}
                             </button>
                             <button
                                 className="btn-destructive"
                                 onClick={() => setShowDisableModal(true)}
                             >
                                 <AlertTriangle />
-                                Disable TOTP
+                                {t('dashboard:disable_2fa')}
                             </button>
                         </div>
                     </>
@@ -275,7 +277,9 @@ export default function TOTPSection() {
                         onClick={handleSetupTOTP}
                         disabled={setupMutation.isPending}
                     >
-                        {setupMutation.isPending ? 'Setting up...' : 'Enable TOTP'}
+                        {setupMutation.isPending
+                            ? t('dashboard:setting_up_2fa')
+                            : t('dashboard:enable_2fa')}
                     </button>
                 )}
             </div>
@@ -287,15 +291,14 @@ export default function TOTPSection() {
                         {setupStep === 'scan' && (
                             <div>
                                 <h4 className="flex items-center gap-2 text-lg mb-2">
-                                    <span className="font-bold">Setup 2fa</span>
+                                    <span className="font-bold">{t('setup_2fa')}</span>
                                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                                     <span className="text-muted-foreground font-semibold">
-                                        Scan QR Code
+                                        {t('dashboard:scan_qr_code')}
                                     </span>
                                 </h4>
                                 <p className="text-muted-foreground mb-4">
-                                    Scan this QR code with your authenticator app (Google
-                                    Authenticator, Authy, etc.)
+                                    {t('dashboard:scan_qr_code_description')}
                                 </p>
 
                                 <div className="flex flex-col items-center">
@@ -308,14 +311,14 @@ export default function TOTPSection() {
                                             onClick={() => copyToClipboard(setupData.qrCodeUrl)}
                                         >
                                             <Copy />
-                                            Copy URL
+                                            {t('dashboard:copy_url')}
                                         </button>
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                                     <button className="btn-secondary" onClick={resetSetupModal}>
-                                        Cancel
+                                        {t('common:cancel')}
                                     </button>
                                     <button
                                         className="btn"
@@ -324,7 +327,7 @@ export default function TOTPSection() {
                                             setError(null);
                                         }}
                                     >
-                                        I have scanned the QR code
+                                        {t('dashboard:i_have_scanned_the_qr_code')}
                                     </button>
                                 </div>
                             </div>
@@ -333,14 +336,14 @@ export default function TOTPSection() {
                         {setupStep === 'verify' && (
                             <div className="flex flex-col items-center gap-2">
                                 <h4 className="flex items-center gap-2 text-lg w-full">
-                                    <span className="font-bold">Setup 2fa</span>
+                                    <span className="font-bold">{t('dashboard:setup_2fa')}</span>
                                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                                     <span className="text-muted-foreground font-semibold">
-                                        Enter Verification Code
+                                        {t('dashboard:enter_verification_code')}
                                     </span>
                                 </h4>
                                 <p className="text-muted-foreground w-full">
-                                    Enter the 6-digit code from your authenticator app
+                                    {t('dashboard:enter_verification_code_description')}
                                 </p>
                                 <div className="flex justify-center my-4">
                                     <OtpInput
@@ -362,7 +365,9 @@ export default function TOTPSection() {
                                     />
                                 </div>
                                 {enableMutation.isPending && (
-                                    <p className="text-muted-foreground">Verifying your code...</p>
+                                    <p className="text-muted-foreground">
+                                        {t('dashboard:verifying_code')}
+                                    </p>
                                 )}
 
                                 <button
@@ -370,7 +375,7 @@ export default function TOTPSection() {
                                     onClick={() => setSetupStep('scan')}
                                     disabled={enableMutation.isPending}
                                 >
-                                    Back to QR Code
+                                    {t('dashboard:back_to_qr_code')}
                                 </button>
                             </div>
                         )}
@@ -380,13 +385,12 @@ export default function TOTPSection() {
                                 <div className="mb-3">
                                     <ShieldCheck className="h-12 w-12 text-green-500 mx-auto mb-3" />
                                     <h4 className="text-lg font-bold mb-2">
-                                        TOTP Enabled Successfully!
+                                        {t('dashboard:2fa_enabled_success')}
                                     </h4>
                                 </div>
 
                                 <p className="text-muted-foreground mb-5">
-                                    Save these backup codes in a safe place. You can use them to
-                                    access your account if you lose your device.
+                                    {t('dashboard:save_backup_codes_desc')}
                                 </p>
 
                                 <div className="grid grid-cols-2 gap-2 font-mono text-sm mb-4">
@@ -402,11 +406,12 @@ export default function TOTPSection() {
                                     onClick={() => downloadBackupCodes(setupData.backupCodes)}
                                 >
                                     <Download />
-                                    Download Backup Codes
+                                    {t('dashboard:download_backup_codes')}
                                 </button>
 
                                 <button className="btn w-full" onClick={handleFinishSetup}>
-                                    <CheckCircle />I have Saved My Backup Codes
+                                    <CheckCircle />
+                                    {t('dashboard:i_have_saved_my_backup_codes')}
                                 </button>
                             </div>
                         )}
@@ -417,14 +422,16 @@ export default function TOTPSection() {
             {/* Disable Modal */}
             <Modal isOpen={showDisableModal} onClose={resetDisableModal}>
                 <div>
-                    <h4 className="text-lg font-bold mb-4">Disable TOTP</h4>
+                    <h4 className="text-lg font-bold mb-4">{t('dashboard:disable_2fa')}</h4>
                     <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-lg mb-4">
                         <AlertTriangle className="h-4 w-4 inline mr-2" />
-                        Warning: Disabling TOTP will make your account less secure.
+                        {t('dashboard:waning_disabling_2fa')}
                     </div>
 
                     <div className="mb-4">
-                        <label className="block text-sm font-medium mb-2">Current Password *</label>
+                        <label className="block text-sm font-medium mb-2">
+                            {t('dashboard:current_password')} *
+                        </label>
                         <input
                             type="password"
                             className="input w-full"
@@ -436,7 +443,7 @@ export default function TOTPSection() {
 
                     <div className="mb-4">
                         <label className="block text-sm font-medium mb-2">
-                            TOTP Code (or use backup code below)
+                            {t('dashboard:totp_code_or_backup_code')}
                         </label>
                         <div className="flex justify-center">
                             <OtpInput
@@ -453,10 +460,12 @@ export default function TOTPSection() {
                         </div>
                     </div>
 
-                    <div className="text-center text-muted-foreground mb-2">OR</div>
+                    <div className="text-center text-muted-foreground mb-2">{t('common:or')}</div>
 
                     <div className="mb-4">
-                        <label className="block text-sm font-medium mb-2">Backup Code</label>
+                        <label className="block text-sm font-medium mb-2">
+                            {t('dashboard:backup_code')}
+                        </label>
                         <input
                             type="text"
                             className="input w-full"
@@ -468,7 +477,7 @@ export default function TOTPSection() {
 
                     <div className="flex justify-end gap-3">
                         <button className="btn-secondary" onClick={resetDisableModal}>
-                            Cancel
+                            {t('common:cancel')}
                         </button>
                         <button
                             className="btn-destructive"
@@ -479,7 +488,11 @@ export default function TOTPSection() {
                                 disableMutation.isPending
                             }
                         >
-                            {disableMutation.isPending ? 'Disabling...' : 'Disable TOTP'}
+                            {t(
+                                disableMutation.isPending
+                                    ? 'dashboard:disabling_2fa'
+                                    : 'dashboard:disable_2fa'
+                            )}
                         </button>
                     </div>
                 </div>
@@ -488,14 +501,18 @@ export default function TOTPSection() {
             {/* Backup Codes Modal */}
             <Modal isOpen={showBackupCodesModal} onClose={resetBackupCodesModal}>
                 <div>
-                    <h4 className="text-lg font-bold mb-1.5">Regenerate Backup Codes</h4>
+                    <h4 className="text-lg font-bold mb-1.5">
+                        {t('dashboard:regenerate_backup_codes')}
+                    </h4>
 
                     <p className="text-muted-foreground mb-4">
-                        This will generate new backup codes and invalidate your existing ones.
+                        {t('dashboard:regenerate_backup_codes_desc')}
                     </p>
 
                     <div className="mb-4">
-                        <label className="block text-sm font-medium mb-2">Current Password *</label>
+                        <label className="block text-sm font-medium mb-2">
+                            {t('dashboard:current_password')}
+                        </label>
                         <input
                             type="password"
                             className="input w-full"
@@ -506,7 +523,9 @@ export default function TOTPSection() {
                     </div>
 
                     <div className="mb-6">
-                        <label className="block text-sm font-medium mb-2">TOTP Code *</label>
+                        <label className="block text-sm font-medium mb-2">
+                            {t('dashboard:totp_code')} *
+                        </label>
                         <div className="flex justify-center">
                             <OtpInput
                                 value={backupCodesToken}
@@ -524,7 +543,7 @@ export default function TOTPSection() {
 
                     <div className="flex justify-end gap-3">
                         <button className="btn-secondary" onClick={resetBackupCodesModal}>
-                            Cancel
+                            {t('common:cancel')}
                         </button>
                         <button
                             className="btn"
@@ -535,7 +554,11 @@ export default function TOTPSection() {
                                 backupCodesMutation.isPending
                             }
                         >
-                            {backupCodesMutation.isPending ? 'Generating...' : 'Generate New Codes'}
+                            {t(
+                                backupCodesMutation.isPending
+                                    ? 'dashboard:generating'
+                                    : 'dashboard:generate_new_backup_codes'
+                            )}
                         </button>
                     </div>
                 </div>
@@ -544,9 +567,9 @@ export default function TOTPSection() {
             {/* New Backup Codes Display */}
             <Modal isOpen={newBackupCodes.length > 0} onClose={() => setNewBackupCodes([])}>
                 <div>
-                    <h4 className="text-lg font-bold mb-1.5">New Backup Codes</h4>
+                    <h4 className="text-lg font-bold mb-1.5">{t('dashboard:new_backup_codes')}</h4>
                     <p className="text-muted-foreground mb-6">
-                        Your new backup codes have been generated. Save them in a safe place.
+                        {t('dashboard:new_backup_codes_desc')}
                     </p>
 
                     <div className="grid grid-cols-2 gap-2 font-mono text-sm mb-4">
@@ -562,11 +585,12 @@ export default function TOTPSection() {
                         onClick={() => downloadBackupCodes(newBackupCodes)}
                     >
                         <Download />
-                        Download Backup Codes
+                        {t('dashboard:download_backup_codes')}
                     </button>
 
                     <button className="btn w-full" onClick={() => setNewBackupCodes([])}>
-                        <CheckCircle />I have Saved My Backup Codes
+                        <CheckCircle />
+                        {t('dashboard:i_have_saved_my_new_backup_codes')}
                     </button>
                 </div>
             </Modal>
