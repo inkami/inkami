@@ -51,5 +51,8 @@
   "edit_metadata_rediscover": "Metadaten neu entdecken",
   "edit_metadata_searching": "Sucht...",
   "edit_metadata_no_results": "Keine Ergebnisse gefunden.",
-  "edit_metadata_use_this": "Nutze dies"
+  "edit_metadata_use_this": "Nutze dies",
+  "edit_metadata_upload_cover": "Cover hochladen",
+  "edit_metadata_cover_url": "Cover-URL",
+  "edit_metadata_select_language": "Sprache auswählen"
 }
