@@ -41,5 +41,6 @@
   "new_tag": "Neuer Tag",
   "existing_tag": "Existierender Tag",
   "tag_selector_help": "Tippe, um nach vorhandenen Tags zu suchen, oder drücke die Eingabetaste, um neue hinzuzufügen",
-  "tag_selector_placeholder": "Tippe, um zu suchen oder Tags hinzuzufügen..."
+  "tag_selector_placeholder": "Tippe, um zu suchen oder Tags hinzuzufügen...",
+  "or": "oder"
 }
