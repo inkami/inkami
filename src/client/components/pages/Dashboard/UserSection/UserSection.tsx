@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import PasswordResetDisplay from './PasswordResetDisplay';
 import OpdsPasswordDisplay from './OpdsPasswordDisplay';
 import PreferencesDisplay from './PreferencesDisplay';
+import TOTPSection from './TOTPSection';
 
 const UserSection: FC<{ user: CurrentUser }> = ({ user }) => {
     const { t } = useTranslation(['dashboard']);
@@ -24,6 +25,7 @@ const UserSection: FC<{ user: CurrentUser }> = ({ user }) => {
                     user={user}
                     className="lg:row-span-2 lg:col-start-2 lg:row-start-1"
                 />
+                <TOTPSection />
             </div>
         </section>
     );

@@ -22,6 +22,9 @@ export function defineUser(sequelize: Sequelize) {
                 values: ContentRatings,
                 defaultValue: 'pornographic',
             },
+            totp_secret: { type: DataTypes.STRING, allowNull: true },
+            totp_enabled: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+            totp_backup_codes: { type: DataTypes.JSON, allowNull: true },
         },
         { timestamps: true, createdAt: 'created_at', updatedAt: 'updated_at' }
     );

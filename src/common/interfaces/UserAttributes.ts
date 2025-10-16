@@ -13,6 +13,9 @@ export interface UserAttributes {
     role: UserRole;
     opds_password: string;
     max_content_rating: ContentRating;
+    totp_secret?: string;
+    totp_enabled: boolean;
+    totp_backup_codes?: string[];
 }
 
 export interface SanitizedUserAttributes {
@@ -22,6 +25,7 @@ export interface SanitizedUserAttributes {
     updated_at: Date;
     role: UserRole;
     max_content_rating: ContentRating;
+    totp_enabled: boolean;
 }
 
 export interface AuthUser {
@@ -32,7 +36,7 @@ export interface AuthUser {
 }
 
 export function sanitizeUser(user: UserAttributes): SanitizedUserAttributes {
-    const { id, username, created_at, updated_at, role, max_content_rating } = user;
+    const { id, username, created_at, updated_at, role, max_content_rating, totp_enabled } = user;
     return {
         id,
         username,
@@ -40,5 +44,6 @@ export function sanitizeUser(user: UserAttributes): SanitizedUserAttributes {
         updated_at,
         role,
         max_content_rating,
+        totp_enabled,
     };
 }

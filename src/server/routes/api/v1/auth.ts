@@ -9,6 +9,11 @@ import { sequelize } from '../../../db/sequelize.js';
 import { createActivity } from '../../../services/activities.js';
 import { generateOpdsPassword } from '../../../util/opdsPassword.js';
 import { fetchServerSettings } from '../../../services/settings.js';
+import {
+    verifyTOTPToken,
+    verifyHashedBackupCode,
+    removeHashedBackupCode,
+} from '../../../services/totpService.js';
 
 const authRouter = express.Router();
 
@@ -44,7 +49,7 @@ authRouter.get('/login', async (req, res, next) => {
 });
 
 authRouter.post('/login', async (req, res) => {
-    const { username, password } = req.body;
+    const { username, password, totpToken, backupCode } = req.body;
 
     try {
         if (!username || !password) {
@@ -55,7 +60,15 @@ authRouter.post('/login', async (req, res) => {
 
         const user = await db.Users.findOne({
             where: { username },
-            attributes: ['id', 'username', 'password', 'role'],
+            attributes: [
+                'id',
+                'username',
+                'password',
+                'role',
+                'totp_enabled',
+                'totp_secret',
+                'totp_backup_codes',
+            ],
         });
 
         if (!user) {
@@ -72,6 +85,41 @@ authRouter.post('/login', async (req, res) => {
                 type: 'AuthenticationFail',
             });
             return res.status(401).json({ error: 'Invalid password' });
+        }
+
+        const totpEnabled = user.getDataValue('totp_enabled');
+
+        if (totpEnabled) {
+            if (!totpToken && !backupCode) {
+                return res.status(422).json({
+                    error: 'TOTP verification required',
+                    requiresTOTP: true,
+                });
+            }
+
+            let totpValid = false;
+            let updatedBackupCodes = user.getDataValue('totp_backup_codes') || [];
+
+            if (totpToken) {
+                totpValid = verifyTOTPToken(totpToken, user.getDataValue('totp_secret'));
+            } else if (backupCode) {
+                totpValid = verifyHashedBackupCode(backupCode, updatedBackupCodes);
+                if (totpValid) {
+                    updatedBackupCodes = removeHashedBackupCode(backupCode, updatedBackupCodes);
+                    await user.update({ totp_backup_codes: updatedBackupCodes });
+                }
+            }
+
+            if (!totpValid) {
+                const ipAddress = req.ip;
+                createActivity({
+                    level: 'warning',
+                    name: `Failed TOTP verification for user ${username}`,
+                    overview: `IP Address: ${ipAddress}`,
+                    type: 'AuthenticationFail',
+                });
+                return res.status(401).json({ error: 'Invalid TOTP token or backup code' });
+            }
         }
 
         const accessToken = jwt.sign(
