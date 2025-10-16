@@ -728,8 +728,8 @@ userRouter.delete(
 
             const { id } = req.params;
 
-            if (id === user.id) {
-                return res.status(400).json({ error: 'Cannot delete self' });
+            if (String(id).trim() === String(user.id).trim()) {
+                return res.status(400).json({ error: 'You cannot delete yourself' });
             }
 
             const deletedCount = await db.Users.destroy({

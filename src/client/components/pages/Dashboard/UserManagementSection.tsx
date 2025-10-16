@@ -337,9 +337,9 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                         </div>
                     )}
 
-                    <div className="flex flex-col gap-6">
+                    <div className="flex flex-col gap-1.5">
                         <h2 className="text-lg font-semibold">{t('dashboard:delete_user')}</h2>
-                        <p>
+                        <p className="mb-1.5">
                             <Trans
                                 i18nKey="dashboard:are_you_sure_to_delete_user"
                                 values={{ username: user.username }}
