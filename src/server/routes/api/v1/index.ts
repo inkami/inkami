@@ -13,14 +13,12 @@ import tagsRouter from './tags.js';
 import readingListsRouter from './readingLists.js';
 import userSettingsRouter from './userSettings.js';
 import metadataRouter from './metadata.js';
+import path from 'path';
+import { CONFIG_PATH } from '../../../util/env.js';
+import { authenticate } from '../../../middleware/authenticateToken.js';
+import { requireRole } from '../../../middleware/requireRole.js';
 
 const router = express.Router();
-
-// router.use(async (req, res, next) => {
-//     res.setTimeout(3000, () => {
-//         next();
-//     });
-// });
 
 router.get('/status', (req, res) => {
     res.json({ status: 'ok' });
@@ -40,6 +38,14 @@ router.use('/tags', tagsRouter);
 router.use('/readinglists', readingListsRouter);
 router.use('/usersettings', userSettingsRouter);
 router.use('/metadata', metadataRouter);
+
+router.get('/logs/download', authenticate(), requireRole('admin'), (req, res) => {
+    const logFilePath = path.join(CONFIG_PATH, 'logs', 'combined.log');
+
+    res.download(logFilePath, 'inkami.log', (err) => {
+        if (err) res.status(500).json({ error: 'Failed to download log file' });
+    });
+});
 
 router.use((req, res) => {
     res.status(404).json({

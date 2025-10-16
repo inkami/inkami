@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Check, OctagonAlert } from 'lucide-react';
 import NumInput from '../../common/NumInput';
 import { useApiQuery } from '../../../hooks/rq';
-import { UserSettings } from '../../../../server/features/UserSettingsService';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import ColorInput from '../../common/ColorInput';
+import { UserSettings } from '../../../../server/services/UserSettingsService';
 
 type SaveState = 'idle' | 'saving' | 'success' | 'error';
 

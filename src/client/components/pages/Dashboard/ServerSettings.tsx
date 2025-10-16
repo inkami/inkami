@@ -1,10 +1,10 @@
-import { Check, CheckIcon, LoaderCircle, OctagonAlert, Trash } from 'lucide-react';
+import { Check, CheckIcon, Download, LoaderCircle, OctagonAlert, Trash } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useApiQuery } from '../../../hooks/rq';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
-import { ServerSettings } from '../../../../server/features/settings';
 import NumInput from '../../common/NumInput';
+import { ServerSettings } from '../../../../server/services/settings';
 
 type SaveState = 'idle' | 'saving' | 'success' | 'error';
 
@@ -539,6 +539,29 @@ const ServerSettingsSection = () => {
                         }}
                         aria-label={t('dashboard:allow_user_registration')}
                     />
+                </div>
+
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <label>
+                        <div className="flex items-center gap-2">
+                            <span className="font-semibold">
+                                {t('dashboard:download_log_file')}
+                            </span>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            {t('dashboard:download_log_file_description')}
+                        </p>
+                    </label>
+
+                    <a
+                        href="/api/v1/logs/download"
+                        download="inkami.log"
+                        className="btn-ghost"
+                        aria-label={t('dashboard:download_log_file')}
+                    >
+                        <Download />
+                        {t('dashboard:download')}
+                    </a>
                 </div>
             </div>
         </section>

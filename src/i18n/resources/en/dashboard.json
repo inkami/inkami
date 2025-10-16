@@ -159,5 +159,8 @@
     "reader_brightness": "Brightness",
     "reader_brightness_description": "Adjust the brightness level for the reader. A value of 1.0 means no change, less than 1.0 decreases brightness, and greater than 1.0 increases brightness.",
     "reader_invert": "Invert Colors",
-    "reader_invert_description": "Enable color inversion for the reader. This will invert all colors on the pages."
+    "reader_invert_description": "Enable color inversion for the reader. This will invert all colors on the pages.",
+    "download_log_file": "Download Log File",
+    "download_log_file_description": "Download the server log file for debugging purposes. This can be useful when reporting issues.",
+    "download": "Download"
 }
