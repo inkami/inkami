@@ -32,7 +32,7 @@ const SortPopover: FC<SortPopoverProps> = ({ sortBy, setSortBy, sortOrder, setSo
             align="right"
         >
             <div className="p-4 pt-2">
-                <h3 className="text-lg font-semibold mb-3">{t('main:sort_by')}</h3>
+                <h3 className="text-lg font-bold mb-3">{t('main:sort_by')}</h3>
                 <div className="grid gap-3">
                     <label className="label">
                         <input

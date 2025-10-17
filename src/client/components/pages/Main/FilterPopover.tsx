@@ -117,6 +117,8 @@ const FilterPopover: FC<FilterPopoverProps> = ({ filters }) => {
         { label: t('main:filter_nsfw_only_nsfw'), value: true },
     ];
 
+    const border = <div className="w-full h-0.25 my-1 bg-border rounded-lg" />;
+
     return (
         <Popover
             open={popoverOpen}
@@ -125,7 +127,7 @@ const FilterPopover: FC<FilterPopoverProps> = ({ filters }) => {
             align="right"
         >
             <section className="accordion grid gap-1 p-4 pt-2">
-                <h3 className="text-lg font-semibold">{t('main:filter_by')}</h3>
+                <h3 className="text-lg font-bold mb-1">{t('main:filter_by')}</h3>
 
                 <AccordionSection
                     title={t('main:filter_status')}
@@ -146,6 +148,8 @@ const FilterPopover: FC<FilterPopoverProps> = ({ filters }) => {
                         </label>
                     ))}
                 </AccordionSection>
+
+                {border}
 
                 <AccordionSection
                     title={t('main:filter_content_rating')}
@@ -171,6 +175,8 @@ const FilterPopover: FC<FilterPopoverProps> = ({ filters }) => {
                     ))}
                 </AccordionSection>
 
+                {border}
+
                 <AccordionSection
                     title={t('main:filter_nsfw')}
                     isOpen={openAccordion === 'nsfw'}
@@ -190,6 +196,8 @@ const FilterPopover: FC<FilterPopoverProps> = ({ filters }) => {
                         </label>
                     ))}
                 </AccordionSection>
+
+                {border}
 
                 <AccordionSection
                     title={t('main:filter_language')}
@@ -224,6 +232,8 @@ const FilterPopover: FC<FilterPopoverProps> = ({ filters }) => {
                     ))}
                 </AccordionSection>
 
+                {border}
+
                 <AccordionSection
                     title={t('main:filter_author')}
                     isOpen={openAccordion === 'author'}
@@ -244,6 +254,8 @@ const FilterPopover: FC<FilterPopoverProps> = ({ filters }) => {
                         ))}
                     </select>
                 </AccordionSection>
+
+                {border}
 
                 <AccordionSection
                     title={t('main:filter_artist')}
