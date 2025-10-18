@@ -89,8 +89,8 @@ importers:
         specifier: ^2.0.2
         version: 2.0.2
       opds-ts:
-        specifier: ^1.0.3
-        version: 1.0.3(typescript@5.9.2)
+        specifier: ^2.0.2
+        version: 2.0.2(typescript@5.9.2)
       otplib:
         specifier: ^12.0.1
         version: 12.0.1
@@ -2051,6 +2051,10 @@ packages:
   fast-levenshtein@2.0.6:
     resolution: {integrity: sha512-DCXu6Ifhqcks7TZKY3Hxp3y6qphY5SJZmrWMDrKcERSOXWQdMhU9Ig/PYrzyw/ul9jOIyh0N4M0tbC5hodg8dw==}
 
+  fast-xml-parser@5.3.0:
+    resolution: {integrity: sha512-gkWGshjYcQCF+6qtlrqBqELqNqnt4CxruY6UVAWWnqb3DQ6qaNFEIKqzYep1XzHLM/QtrHVCxyPOtTk4LTQ7Aw==}
+    hasBin: true
+
   fastq@1.19.1:
     resolution: {integrity: sha512-GwLTyxkCXjXbxqIhTsMI2Nui8huMPtnxg7krajPJAjnEG/iiOS7i+zCtWGZR9G0NBKbXKh6X9m9UIsYX/N6vvQ==}
 
@@ -3059,8 +3063,8 @@ packages:
   one-time@1.0.0:
     resolution: {integrity: sha512-5DXOiRKwuSEcQ/l0kGCF6Q3jcADFv5tSmRaJck/OqkVFcOzutB134KRSfF0xDrL39MNnqxbHBbUUcjZIhTgb2g==}
 
-  opds-ts@1.0.3:
-    resolution: {integrity: sha512-srXCWH2rdLKfte1uGp/YoVa3wJW+0KfQR1/QVkKrfGxB3ZEt7iOI+mA6eBbIQ9vGUYDhV4O4lOSqw4XugXJUhQ==}
+  opds-ts@2.0.2:
+    resolution: {integrity: sha512-P+Ii7HJZes9AfTffTXnhJfjAbs0Vxc7hpo7bPDE0SXqiYsv7w4uxojOOmFw0bn1OzMsABumRAu3YdBXSDKci1g==}
     peerDependencies:
       typescript: ^5.6.2
 
@@ -3671,6 +3675,9 @@ packages:
   strip-json-comments@3.1.1:
     resolution: {integrity: sha512-6fPc+R4ihwqP6N/aIv2f1gMH8lOVtWQHoqC4yK6oSDVVocumAsfCqjkXnqiYMhmMwS/mEHLp7Vehlt3ql6lEig==}
     engines: {node: '>=8'}
+
+  strnum@2.1.1:
+    resolution: {integrity: sha512-7ZvoFTiCnGxBtDqJ//Cu6fWtZtc7Y3x+QOirG15wztbdngGSkht27o2pyGWrVy0b4WAy3jbKmnoK6g5VlVNUUw==}
 
   strtok3@10.3.4:
     resolution: {integrity: sha512-KIy5nylvC5le1OdaaoCJ07L+8iQzJHGH6pWDuzS+d07Cu7n1MZ2x26P8ZKIWfbK02+XIL8Mp4RkWeqdUCrDMfg==}
@@ -6065,6 +6072,10 @@ snapshots:
 
   fast-levenshtein@2.0.6: {}
 
+  fast-xml-parser@5.3.0:
+    dependencies:
+      strnum: 2.1.1
+
   fastq@1.19.1:
     dependencies:
       reusify: 1.1.0
@@ -7109,8 +7120,9 @@ snapshots:
     dependencies:
       fn.name: 1.1.0
 
-  opds-ts@1.0.3(typescript@5.9.2):
+  opds-ts@2.0.2(typescript@5.9.2):
     dependencies:
+      fast-xml-parser: 5.3.0
       typescript: 5.9.2
       xmlbuilder2: 3.1.1
 
@@ -7896,6 +7908,8 @@ snapshots:
   strip-json-comments@2.0.1: {}
 
   strip-json-comments@3.1.1: {}
+
+  strnum@2.1.1: {}
 
   strtok3@10.3.4:
     dependencies:

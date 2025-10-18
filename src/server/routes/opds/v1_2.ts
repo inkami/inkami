@@ -1,6 +1,6 @@
 import express from 'express';
 import { db } from '../../db/initDatabase.js';
-import { Entry, Feed } from 'opds-ts';
+import { Entry, Feed } from 'opds-ts/v1.2';
 import { getAllowedRatings } from '../../util/allowedRatings.js';
 import { Op } from 'sequelize';
 
@@ -35,7 +35,7 @@ router.get('/', async (req, res) => {
         .setKind('navigation')
         .setLang('en')
         .addSelfLink('/')
-        .addStartLink('/');
+        .addNavigationLink('start', '/');
 
     const entries = mangas.map((manga) => {
         const id = manga.getDataValue('id');
@@ -98,7 +98,7 @@ router.get('/manga/:id', async (req, res) => {
         .setKind('navigation')
         .setLang('en')
         .addSelfLink(`/manga/${id}`)
-        .addStartLink(`/manga/${id}`);
+        .addNavigationLink('start', `/manga/${id}`);
 
     const entries = chapters.map((ch) => {
         const fileType = ch.getDataValue('type');
@@ -114,7 +114,7 @@ router.get('/manga/:id', async (req, res) => {
             .setUpdated(new Date(ch.getDataValue('updated_at')).toISOString())
             .addImage(getFullImageUrl(inkamiBaseUrl, ch.getDataValue('id'), '0'), 'image/jpeg')
             .addThumbnail(getFullImageUrl(inkamiBaseUrl, ch.getDataValue('id'), '0'), 'image/jpeg')
-            .addAcquisition(downloadUrl, fileMime, false)
+            .addAcquisition(downloadUrl, fileMime, 'open-access')
             .addPageStream(
                 getFullImageUrl(inkamiBaseUrl, ch.getDataValue('id')),
                 'image/jpeg',
