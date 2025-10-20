@@ -89,8 +89,8 @@ importers:
         specifier: ^2.0.2
         version: 2.0.2
       opds-ts:
-        specifier: ^2.0.2
-        version: 2.0.2(typescript@5.9.2)
+        specifier: ^2.1.0
+        version: 2.1.0(typescript@5.9.2)
       otplib:
         specifier: ^12.0.1
         version: 12.0.1
@@ -3063,8 +3063,8 @@ packages:
   one-time@1.0.0:
     resolution: {integrity: sha512-5DXOiRKwuSEcQ/l0kGCF6Q3jcADFv5tSmRaJck/OqkVFcOzutB134KRSfF0xDrL39MNnqxbHBbUUcjZIhTgb2g==}
 
-  opds-ts@2.0.2:
-    resolution: {integrity: sha512-P+Ii7HJZes9AfTffTXnhJfjAbs0Vxc7hpo7bPDE0SXqiYsv7w4uxojOOmFw0bn1OzMsABumRAu3YdBXSDKci1g==}
+  opds-ts@2.1.0:
+    resolution: {integrity: sha512-1AUjbbBujITvBhee5DqAHxeyH1eSCx/69/8YCHH0SbtjmIcIMMEY0s7G1zOONVQjwCU0Sqd//wzDhLToFf3rsg==}
     peerDependencies:
       typescript: ^5.6.2
 
@@ -7120,7 +7120,7 @@ snapshots:
     dependencies:
       fn.name: 1.1.0
 
-  opds-ts@2.0.2(typescript@5.9.2):
+  opds-ts@2.1.0(typescript@5.9.2):
     dependencies:
       fast-xml-parser: 5.3.0
       typescript: 5.9.2
