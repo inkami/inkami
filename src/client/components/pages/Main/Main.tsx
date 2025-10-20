@@ -2,8 +2,8 @@ import { MangaWithChapterCount } from '../../../../common/interfaces/MangaAttrib
 import Header from '../../layout/Header';
 import MangasDisplay from './MangasDisplay';
 import { useState } from 'react';
-import SortPopover from './SortPopover';
-import FilterPopover from './FilterPopover';
+import SortPopover from '../../common/SortPopover';
+import FilterPopover from '../../common/FilterPopover';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
 import { Bookmark, BookOpenText, CircleQuestionMark, Library, Search } from 'lucide-react';
@@ -94,7 +94,7 @@ function Main() {
                         </h2>
 
                         <div className="flex items-center gap-2">
-                            <Link className="btn-outline" to={'/search'}>
+                            <Link className="btn-secondary" to={'/search'}>
                                 <Search />
                                 {t('main:library_search_button')}
                             </Link>

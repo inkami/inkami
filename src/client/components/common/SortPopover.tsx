@@ -1,5 +1,5 @@
 import { ButtonHTMLAttributes, FC, forwardRef, useState } from 'react';
-import Popover from '../../common/Popover';
+import Popover from './Popover.js';
 import { ArrowDownUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,11 +8,12 @@ interface SortPopoverProps {
     setSortBy: (value: string) => void;
     sortOrder: 'asc' | 'desc';
     setSortOrder: (value: 'asc' | 'desc') => void;
+    allowSortByScore?: boolean;
 }
 
 const SortByButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(
     (props, ref) => (
-        <button ref={ref} type="button" className="btn-outline" {...props}>
+        <button ref={ref} type="button" className="btn-secondary" {...props}>
             <ArrowDownUp />
         </button>
     )
@@ -20,7 +21,13 @@ const SortByButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButt
 
 SortByButton.displayName = 'SortByButton';
 
-const SortPopover: FC<SortPopoverProps> = ({ sortBy, setSortBy, sortOrder, setSortOrder }) => {
+const SortPopover: FC<SortPopoverProps> = ({
+    sortBy,
+    setSortBy,
+    sortOrder,
+    setSortOrder,
+    allowSortByScore,
+}) => {
     const { t } = useTranslation(['main']);
     const [popoverOpen, setPopoverOpen] = useState(false);
 
@@ -34,6 +41,19 @@ const SortPopover: FC<SortPopoverProps> = ({ sortBy, setSortBy, sortOrder, setSo
             <div className="p-4 pt-2">
                 <h3 className="text-lg font-bold mb-3">{t('main:sort_by')}</h3>
                 <div className="grid gap-3">
+                    {allowSortByScore && (
+                        <label className="label">
+                            <input
+                                type="radio"
+                                name="sortBy"
+                                value="score"
+                                className="input"
+                                checked={sortBy === 'score'}
+                                onChange={() => setSortBy('score')}
+                            />
+                            {t('main:sort_score')}
+                        </label>
+                    )}
                     <label className="label">
                         <input
                             type="radio"

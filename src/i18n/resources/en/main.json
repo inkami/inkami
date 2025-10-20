@@ -25,6 +25,7 @@
     "filter_author": "Author",
     "filter_artist": "Artist",
     "sort_by": "Sort By",
+    "sort_score": "Score",
     "sort_title": "Title",
     "sort_chapter_count": "Chapter Count",
     "sort_last_updated": "Last Updated",

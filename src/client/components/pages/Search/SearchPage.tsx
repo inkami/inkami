@@ -11,9 +11,21 @@ import MangaCover from '../../common/MangaCover';
 import { useTranslation } from 'react-i18next';
 import useDebounce from '../../../hooks/useDebounce';
 import { useNavigate } from 'react-router';
+import FilterPopover from '../../common/FilterPopover';
+import SortPopover from '../../common/SortPopover';
 
 const SearchPage = () => {
     const navigate = useNavigate();
+
+    const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
+    const [contentRatingFilter, setContentRatingFilter] = useState<string | undefined>(undefined);
+    const [nsfwFilter, setNsfwFilter] = useState<boolean | undefined>(undefined);
+    const [languageFilter, setLanguageFilter] = useState<string | undefined>(undefined);
+    const [artistFilter, setArtistFilter] = useState<string | undefined>(undefined);
+    const [authorFilter, setAuthorFilter] = useState<string | undefined>(undefined);
+
+    const [sortBy, setSortBy] = useState('score');
+    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
     const urlQuery = new URLSearchParams(window.location.search).get('q') || '';
     const [initialQuery] = useState(urlQuery);
@@ -24,8 +36,33 @@ const SearchPage = () => {
 
     const { data, isLoading, error } = useApiQuery<{ items: MangaWithChapterCount[] }>(
         debouncedQuery
-            ? ['searchMangas', { q: debouncedQuery }]
-            : ['mangas', { sortBy: 'title', sortOrder: 'asc' }],
+            ? [
+                  'searchMangas',
+                  {
+                      q: debouncedQuery,
+                      sortBy: sortBy,
+                      sortOrder: sortOrder,
+                      status: statusFilter,
+                      content_rating: contentRatingFilter,
+                      nsfw: nsfwFilter,
+                      language: languageFilter,
+                      artist: artistFilter,
+                      author: authorFilter,
+                  },
+              ]
+            : [
+                  'mangas',
+                  {
+                      sortBy: sortBy === 'score' ? 'title' : sortBy,
+                      sortOrder: sortOrder,
+                      status: statusFilter,
+                      content_rating: contentRatingFilter,
+                      nsfw: nsfwFilter,
+                      language: languageFilter,
+                      artist: artistFilter,
+                      author: authorFilter,
+                  },
+              ],
         debouncedQuery ? '/api/v1/mangas/search' : '/api/v1/mangas'
     );
 
@@ -74,6 +111,29 @@ const SearchPage = () => {
                     >
                         <Delete />
                     </button>
+                    <FilterPopover
+                        filters={{
+                            status: statusFilter,
+                            setStatus: setStatusFilter,
+                            content_rating: contentRatingFilter,
+                            setContentRating: setContentRatingFilter,
+                            nsfw: nsfwFilter,
+                            setNsfw: setNsfwFilter,
+                            language: languageFilter,
+                            setLanguage: setLanguageFilter,
+                            artist: artistFilter,
+                            setArtist: setArtistFilter,
+                            author: authorFilter,
+                            setAuthor: setAuthorFilter,
+                        }}
+                    />
+                    <SortPopover
+                        sortBy={sortBy}
+                        setSortBy={setSortBy}
+                        sortOrder={sortOrder}
+                        setSortOrder={setSortOrder}
+                        allowSortByScore={true}
+                    />
                 </div>
 
                 <div className="results">

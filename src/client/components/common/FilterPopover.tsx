@@ -1,8 +1,8 @@
 import { ButtonHTMLAttributes, FC, forwardRef, useState, useRef, useEffect } from 'react';
-import Popover from '../../common/Popover';
+import Popover from './Popover';
 import { ChevronDown, Funnel } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useApiQuery } from '../../../hooks/rq';
+import { useApiQuery } from '../../hooks/rq';
 
 interface FilterPopoverProps {
     filters: {
@@ -23,7 +23,7 @@ interface FilterPopoverProps {
 
 const FilterButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(
     (props, ref) => (
-        <button ref={ref} type="button" className="btn-outline" {...props}>
+        <button ref={ref} type="button" className="btn-secondary" {...props}>
             <Funnel />
         </button>
     )
