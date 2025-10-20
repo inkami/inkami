@@ -49,7 +49,7 @@ router.get('/', async (req, res) => {
             .setSummary(manga.getDataValue('description') || '')
             .addImage(coverUrl, 'image/jpeg')
             .addThumbnail(coverUrl, 'image/jpeg')
-            .addSubsection(`${opdsBaseUrl}/manga/${id}`, 'navigation');
+            .addSubsection(`${opdsBaseUrl}/manga/${id}`, 'acquisition');
     });
 
     feed.addEntries(entries);
@@ -95,7 +95,7 @@ router.get('/manga/:id', async (req, res) => {
     )
         .setUpdated(new Date().toISOString())
         .setAuthor('Inkami')
-        .setKind('navigation')
+        .setKind('acquisition')
         .setLang('en')
         .addSelfLink(`/manga/${id}`)
         .addNavigationLink('start', `/manga/${id}`);
