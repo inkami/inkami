@@ -1,15 +1,75 @@
-import { Check, CheckIcon, Download, LoaderCircle, OctagonAlert, Trash } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+    BrushCleaning,
+    ChevronDown,
+    Download,
+    OctagonAlert,
+    Radar,
+    Settings2,
+    Trash,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useApiQuery } from '../../../hooks/rq';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
-import NumInput from '../../common/NumInput';
+import SettingItem, { SaveState } from '../../common/SettingItem';
 import { ServerSettings } from '../../../../server/services/settings';
 
-type SaveState = 'idle' | 'saving' | 'success' | 'error';
+interface SettingsSectionProps {
+    children?: React.ReactNode;
+    icon?: React.ReactNode;
+    title: string;
+    isExpanded: boolean;
+    onToggle: () => void;
+}
+
+const SettingsSection = ({ children, icon, title, isExpanded, onToggle }: SettingsSectionProps) => {
+    const contentRef = useRef<HTMLDivElement>(null);
+    const [height, setHeight] = useState<string>('0px');
+
+    useEffect(() => {
+        if (contentRef.current) {
+            setHeight(isExpanded ? `${contentRef.current.scrollHeight}px` : '0px');
+        }
+    }, [isExpanded]);
+
+    return (
+        <div>
+            <button
+                className="flex items-center justify-between w-full hover:cursor-pointer py-3 px-4"
+                onClick={onToggle}
+            >
+                <h3 className="flex items-center gap-2 font-semibold">
+                    {icon}
+                    {title}
+                </h3>
+                <div
+                    className={`transition-transform duration-300 transform ${
+                        isExpanded ? 'rotate-180' : 'rotate-0'
+                    }`}
+                >
+                    <ChevronDown />
+                </div>
+            </button>
+
+            <div
+                ref={contentRef}
+                style={{
+                    maxHeight: height,
+                    transition: 'max-height 0.3s ease',
+                    overflow: 'hidden',
+                }}
+                className="px-4 flex flex-col gap-3"
+            >
+                {children}
+            </div>
+        </div>
+    );
+};
 
 const ServerSettingsSection = () => {
     const { t } = useTranslation(['common', 'dashboard']);
+
+    const [expandedId, setExpandedId] = useState<number | null>(1);
 
     const { data: settings, isLoading: isLoadingSettings } = useApiQuery<ServerSettings>(
         ['settings'],
@@ -159,22 +219,6 @@ const ServerSettingsSection = () => {
         );
     }
 
-    const FieldState = ({ k }: { k: string }) => {
-        const s = status[k];
-        if (s === 'saving')
-            return <span className="ml-2 text-xs text-muted-foreground">{t('common:saving')}</span>;
-        if (s === 'success')
-            return (
-                <span className="flex items-center gap-1 ml-2 text-xs text-green-500">
-                    <Check className="h-4 w-4" />
-                    {t('common:saved')}
-                </span>
-            );
-        if (s === 'error')
-            return <span className="ml-2 text-xs text-red-600">{t('common:error')}</span>;
-        return null;
-    };
-
     return (
         <section>
             <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
@@ -191,21 +235,19 @@ const ServerSettingsSection = () => {
             )}
 
             <div className="flex flex-col gap-3">
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
-                    <label htmlFor="concurrencyLimit" className="cursor-pointer">
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                                {t('dashboard:scan_concurrency_limit')}
-                            </span>
-                            <FieldState k="concurrencyLimit" />
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('dashboard:scan_concurrency_limit_description')}
-                        </p>
-                    </label>
-
-                    <NumInput
+                <SettingsSection
+                    icon={<Radar className="h-5 w-5" />}
+                    title={t('dashboard:server_section_scan_settings')}
+                    isExpanded={expandedId === 1}
+                    onToggle={() => {
+                        setExpandedId(expandedId === 1 ? null : 1);
+                    }}
+                >
+                    <SettingItem
+                        type="number"
                         id="concurrencyLimit"
+                        label={t('dashboard:scan_concurrency_limit')}
+                        description={t('dashboard:scan_concurrency_limit_description')}
                         value={concurrencyLimit}
                         onChange={(v) => {
                             setConcurrencyLimit(v);
@@ -213,31 +255,21 @@ const ServerSettingsSection = () => {
                                 saveSetting('concurrencyLimit', v);
                             }
                         }}
-                        min={1}
-                        step={1}
                         onBlur={() => {
                             if (!Number.isNaN(concurrencyLimit) && concurrencyLimit >= 1) {
                                 saveSetting('concurrencyLimit', concurrencyLimit);
                             }
                         }}
+                        min={1}
+                        step={1}
+                        status={status.concurrencyLimit}
                     />
-                </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
-                    <label htmlFor="metadataFetchConcurrency" className="cursor-pointer">
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                                {t('dashboard:metadata_fetch_concurrency')}
-                            </span>
-                            <FieldState k="metadataFetchConcurrency" />
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('dashboard:metadata_fetch_concurrency_description')}
-                        </p>
-                    </label>
-
-                    <NumInput
+                    <SettingItem
+                        type="number"
                         id="metadataFetchConcurrency"
+                        label={t('dashboard:metadata_fetch_concurrency')}
+                        description={t('dashboard:metadata_fetch_concurrency_description')}
                         value={metadataFetchConcurrency}
                         onChange={(v) => {
                             setMetadataFetchConcurrency(v);
@@ -245,8 +277,6 @@ const ServerSettingsSection = () => {
                                 saveSetting('metadataFetchConcurrency', v);
                             }
                         }}
-                        min={1}
-                        step={1}
                         onBlur={() => {
                             if (
                                 !Number.isNaN(metadataFetchConcurrency) &&
@@ -255,314 +285,162 @@ const ServerSettingsSection = () => {
                                 saveSetting('metadataFetchConcurrency', metadataFetchConcurrency);
                             }
                         }}
+                        min={1}
+                        step={1}
+                        status={status.metadataFetchConcurrency}
                     />
-                </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
-                    <label htmlFor="saveChapterCoversSeparately" className="cursor-pointer">
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                                {t('dashboard:save_chapter_covers_separately')}
-                            </span>
-                            <FieldState k="saveChapterCoversSeparately" />
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('dashboard:save_chapter_covers_separately_description')}
-                        </p>
-                    </label>
-
-                    <input
+                    <SettingItem
+                        type="toggle"
                         id="saveChapterCoversSeparately"
-                        role="switch"
-                        type="checkbox"
-                        className="input hover:cursor-pointer"
-                        checked={saveChapterCoversSeparately}
-                        onChange={(e) => {
-                            const val = e.target.checked;
+                        label={t('dashboard:save_chapter_covers_separately')}
+                        description={t('dashboard:save_chapter_covers_separately_description')}
+                        value={saveChapterCoversSeparately}
+                        onChange={(val) => {
                             setSaveChapterCoversSeparately(val);
                             saveSetting('saveChapterCoversSeparately', val);
                         }}
-                        aria-label={t('dashboard:save_chapter_covers_separately')}
+                        status={status.saveChapterCoversSeparately}
                     />
-                </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
-                    <label htmlFor="createOptimisedMangaCovers" className="cursor-pointer">
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                                {t('dashboard:create_optimised_manga_covers')}
-                            </span>
-                            <FieldState k="createOptimisedMangaCovers" />
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('dashboard:create_optimised_manga_covers_description')}
-                        </p>
-                    </label>
-
-                    <input
+                    <SettingItem
+                        type="toggle"
                         id="createOptimisedMangaCovers"
-                        role="switch"
-                        type="checkbox"
-                        className="input hover:cursor-pointer"
-                        checked={createOptimisedMangaCovers}
-                        onChange={(e) => {
-                            const val = e.target.checked;
+                        label={t('dashboard:create_optimised_manga_covers')}
+                        description={t('dashboard:create_optimised_manga_covers_description')}
+                        value={createOptimisedMangaCovers}
+                        onChange={(val) => {
                             setCreateOptimisedMangaCovers(val);
                             saveSetting('createOptimisedMangaCovers', val);
                         }}
-                        aria-label={t('dashboard:create_optimised_manga_covers')}
+                        status={status.createOptimisedMangaCovers}
                     />
-                </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
-                    <label htmlFor="convertUnsupportedToCbz" className="cursor-pointer">
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                                {t('dashboard:convert_unsupported_to_cbz')}
-                            </span>
-                            <FieldState k="convertUnsupportedToCbz" />
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('dashboard:convert_unsupported_to_cbz_description')}
-                        </p>
-                    </label>
-
-                    <input
+                    <SettingItem
+                        type="toggle"
                         id="convertUnsupportedToCbz"
-                        role="switch"
-                        type="checkbox"
-                        className="input hover:cursor-pointer"
-                        checked={convertUnsupportedToCbz}
-                        onChange={(e) => {
-                            const val = e.target.checked;
+                        label={t('dashboard:convert_unsupported_to_cbz')}
+                        description={t('dashboard:convert_unsupported_to_cbz_description')}
+                        value={convertUnsupportedToCbz}
+                        onChange={(val) => {
                             setConvertUnsupportedToCbz(val);
                             saveSetting('convertUnsupportedToCbz', val);
                         }}
-                        aria-label={t('dashboard:convert_unsupported_to_cbz')}
+                        status={status.convertUnsupportedToCbz}
                     />
-                </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
-                    <label htmlFor="deleteOriginalAfterConversion" className="cursor-pointer">
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                                {t('dashboard:delete_original_after_conversion')}
-                            </span>
-                            <FieldState k="deleteOriginalAfterConversion" />
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('dashboard:delete_original_after_conversion_description')}
-                        </p>
-                    </label>
-
-                    <input
+                    <SettingItem
+                        type="toggle"
                         id="deleteOriginalAfterConversion"
-                        role="switch"
-                        type="checkbox"
-                        className="input hover:cursor-pointer"
-                        checked={deleteOriginalAfterConversion}
-                        onChange={(e) => {
-                            const val = e.target.checked;
+                        label={t('dashboard:delete_original_after_conversion')}
+                        description={t('dashboard:delete_original_after_conversion_description')}
+                        value={deleteOriginalAfterConversion}
+                        onChange={(val) => {
                             setDeleteOriginalAfterConversion(val);
                             saveSetting('deleteOriginalAfterConversion', val);
                         }}
-                        aria-label={t('dashboard:delete_original_after_conversion')}
+                        status={status.deleteOriginalAfterConversion}
                     />
-                </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
-                    <label htmlFor="renameZipToCbz" className="cursor-pointer">
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                                {t('dashboard:rename_zip_to_cbz')}
-                            </span>
-                            <FieldState k="renameZipToCbz" />
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('dashboard:rename_zip_to_cbz_description')}
-                        </p>
-                    </label>
-
-                    <input
+                    <SettingItem
+                        type="toggle"
                         id="renameZipToCbz"
-                        role="switch"
-                        type="checkbox"
-                        className="input hover:cursor-pointer"
-                        checked={renameZipToCbz}
-                        onChange={(e) => {
-                            const val = e.target.checked;
+                        label={t('dashboard:rename_zip_to_cbz')}
+                        description={t('dashboard:rename_zip_to_cbz_description')}
+                        value={renameZipToCbz}
+                        onChange={(val) => {
                             setRenameZipToCbz(val);
                             saveSetting('renameZipToCbz', val);
                         }}
-                        aria-label={t('dashboard:rename_zip_to_cbz')}
+                        status={status.renameZipToCbz}
                     />
-                </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
-                    <label htmlFor="skipImageValidationDuringScan" className="cursor-pointer">
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                                {t('dashboard:skip_image_validation_during_scan')}
-                            </span>
-                            <FieldState k="skipImageValidationDuringScan" />
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
+                    <SettingItem
+                        type="toggle"
+                        id="skipImageValidationDuringScan"
+                        label={t('dashboard:skip_image_validation_during_scan')}
+                        description={
                             <Trans
                                 i18nKey={'dashboard:skip_image_validation_during_scan_description'}
                                 components={{ b: <span className="font-semibold" /> }}
                             />
-                        </p>
-                    </label>
-
-                    <input
-                        id="skipImageValidationDuringScan"
-                        role="switch"
-                        type="checkbox"
-                        className="input hover:cursor-pointer"
-                        checked={skipImageValidationDuringScan}
-                        onChange={(e) => {
-                            const val = e.target.checked;
+                        }
+                        value={skipImageValidationDuringScan}
+                        onChange={(val) => {
                             setSkipImageValidationDuringScan(val);
                             saveSetting('skipImageValidationDuringScan', val);
                         }}
-                        aria-label={t('dashboard:skip_image_validation_during_scan')}
+                        status={status.skipImageValidationDuringScan}
                     />
-                </div>
+                </SettingsSection>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
-                    <label>
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                                {t('dashboard:delete_separate_chapter_covers')}
-                            </span>
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('dashboard:delete_separate_chapter_covers_description')}
-                        </p>
-                    </label>
-
-                    <button
-                        className="btn-destructive"
-                        onClick={
-                            status.deleteChapterCovers === 'saving'
-                                ? undefined
-                                : deleteChapterCovers
-                        }
+                <SettingsSection
+                    icon={<BrushCleaning className="h-5 w-5" />}
+                    title={t('dashboard:server_section_cleanup')}
+                    isExpanded={expandedId === 2}
+                    onToggle={() => {
+                        setExpandedId(expandedId === 2 ? null : 2);
+                    }}
+                >
+                    <SettingItem
+                        type="button"
+                        label={t('dashboard:delete_separate_chapter_covers')}
+                        description={t('dashboard:delete_separate_chapter_covers_description')}
+                        buttonText={t('dashboard:delete')}
+                        buttonVariant="destructive"
+                        onClick={deleteChapterCovers}
                         disabled={status.deleteChapterCovers === 'saving'}
-                        aria-label={t('dashboard:delete_separate_chapter_covers')}
-                    >
-                        {status.deleteChapterCovers === 'saving' ? (
-                            <>
-                                <LoaderCircle className="animate-spin" />
-                                {t('dashboard:deleting')}
-                            </>
-                        ) : status.deleteChapterCovers === 'success' ? (
-                            <>
-                                <CheckIcon />
-                                {t('dashboard:deleted')}
-                            </>
-                        ) : status.deleteChapterCovers === 'error' ? (
-                            t('common:error')
-                        ) : (
-                            <>
-                                <Trash />
-                                {t('dashboard:delete')}
-                            </>
-                        )}
-                    </button>
-                </div>
+                        icon={<Trash />}
+                        loadingText={t('dashboard:deleting')}
+                        successText={t('dashboard:deleted')}
+                        status={status.deleteChapterCovers}
+                    />
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
-                    <label>
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                                {t('dashboard:delete_optimised_manga_covers')}
-                            </span>
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('dashboard:delete_optimised_manga_covers_description')}
-                        </p>
-                    </label>
-
-                    <button
-                        className="btn-destructive"
-                        onClick={
-                            status.deleteMangaCovers === 'saving' ? undefined : deleteMangaCovers
-                        }
+                    <SettingItem
+                        type="button"
+                        label={t('dashboard:delete_optimised_manga_covers')}
+                        description={t('dashboard:delete_optimised_manga_covers_description')}
+                        buttonText={t('dashboard:delete')}
+                        buttonVariant="destructive"
+                        onClick={deleteMangaCovers}
                         disabled={status.deleteMangaCovers === 'saving'}
-                        aria-label={t('dashboard:delete_optimised_manga_covers')}
-                    >
-                        {status.deleteMangaCovers === 'saving' ? (
-                            <>
-                                <LoaderCircle className="animate-spin" />
-                                {t('dashboard:deleting')}
-                            </>
-                        ) : status.deleteMangaCovers === 'success' ? (
-                            <>
-                                <CheckIcon />
-                                {t('dashboard:deleted')}
-                            </>
-                        ) : status.deleteMangaCovers === 'error' ? (
-                            t('common:error')
-                        ) : (
-                            <>
-                                <Trash />
-                                {t('dashboard:delete')}
-                            </>
-                        )}
-                    </button>
-                </div>
+                        icon={<Trash />}
+                        loadingText={t('dashboard:deleting')}
+                        successText={t('dashboard:deleted')}
+                        status={status.deleteMangaCovers}
+                    />
+                </SettingsSection>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
-                    <label htmlFor="allowUserRegistration" className="cursor-pointer">
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                                {t('dashboard:allow_user_registration')}
-                            </span>
-                            <FieldState k="allowUserRegistration" />
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('dashboard:allow_user_registration_description')}
-                        </p>
-                    </label>
-
-                    <input
+                <SettingsSection
+                    icon={<Settings2 className="h-5 w-5" />}
+                    title={t('dashboard:server_section_other')}
+                    isExpanded={expandedId === 3}
+                    onToggle={() => {
+                        setExpandedId(expandedId === 3 ? null : 3);
+                    }}
+                >
+                    <SettingItem
+                        type="toggle"
                         id="allowUserRegistration"
-                        role="switch"
-                        type="checkbox"
-                        className="input hover:cursor-pointer"
-                        checked={allowUserRegistration}
-                        onChange={(e) => {
-                            const val = e.target.checked;
+                        label={t('dashboard:allow_user_registration')}
+                        description={t('dashboard:allow_user_registration_description')}
+                        value={allowUserRegistration}
+                        onChange={(val) => {
                             setAllowUserRegistration(val);
                             saveSetting('allowUserRegistration', val);
                         }}
-                        aria-label={t('dashboard:allow_user_registration')}
+                        status={status.allowUserRegistration}
                     />
-                </div>
-
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
-                    <label>
-                        <div className="flex items-center gap-2">
-                            <span className="font-semibold">
-                                {t('dashboard:download_log_file')}
-                            </span>
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('dashboard:download_log_file_description')}
-                        </p>
-                    </label>
-
-                    <a
+                    <SettingItem
+                        type="link"
+                        label={t('dashboard:download_log_file')}
+                        description={t('dashboard:download_log_file_description')}
                         href="/api/v1/logs/download"
                         download="inkami.log"
-                        className="btn-secondary"
-                        aria-label={t('dashboard:download_log_file')}
-                    >
-                        <Download />
-                        {t('dashboard:download')}
-                    </a>
-                </div>
+                        linkText={t('dashboard:download')}
+                        icon={<Download />}
+                    />
+                </SettingsSection>
             </div>
         </section>
     );
