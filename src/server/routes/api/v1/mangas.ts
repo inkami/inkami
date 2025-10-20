@@ -527,7 +527,7 @@ router.get('/filters/artists', authenticate(), async (req, res) => {
  *         description: Field to sort by.
  *         schema:
  *           type: string
- *           enum: [title, display_title, created_at, updated_at, last_updated, author, artist, status, content_rating, language, nsfw]
+ *           enum: [title, score, last_updated, chapter_count]
  *       - in: query
  *         name: sortOrder
  *         required: false
@@ -762,8 +762,8 @@ router.get('/search', authenticate(), async (req, res) => {
                 [fn('COALESCE', col('Mangas.display_title'), col('Mangas.title')), 'ASC'],
             ];
         } else if (sortBy === 'score' && !q) {
-            // If sorting by score but no search query, fall back to title sort
-            order = [[fn('COALESCE', col('Mangas.display_title'), col('Mangas.title')), sortOrder]];
+            // If sorting by score but no search query, fall back to title sort ordered ASC
+            order = [[fn('COALESCE', col('Mangas.display_title'), col('Mangas.title')), 'ASC']];
         } else if (sortBy === 'last_updated') {
             order = [
                 [fn('COALESCE', col('Mangas.updated_at'), col('Mangas.created_at')), sortOrder],

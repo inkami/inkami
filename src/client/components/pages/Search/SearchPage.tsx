@@ -35,35 +35,21 @@ const SearchPage = () => {
     const debouncedQuery = useDebounce(query, 300);
 
     const { data, isLoading, error } = useApiQuery<{ items: MangaWithChapterCount[] }>(
-        debouncedQuery
-            ? [
-                  'searchMangas',
-                  {
-                      q: debouncedQuery,
-                      sortBy: sortBy,
-                      sortOrder: sortOrder,
-                      status: statusFilter,
-                      content_rating: contentRatingFilter,
-                      nsfw: nsfwFilter,
-                      language: languageFilter,
-                      artist: artistFilter,
-                      author: authorFilter,
-                  },
-              ]
-            : [
-                  'mangas',
-                  {
-                      sortBy: sortBy === 'score' ? 'title' : sortBy,
-                      sortOrder: sortOrder,
-                      status: statusFilter,
-                      content_rating: contentRatingFilter,
-                      nsfw: nsfwFilter,
-                      language: languageFilter,
-                      artist: artistFilter,
-                      author: authorFilter,
-                  },
-              ],
-        debouncedQuery ? '/api/v1/mangas/search' : '/api/v1/mangas'
+        [
+            'searchMangas',
+            {
+                q: debouncedQuery,
+                sortBy: sortBy,
+                sortOrder: sortOrder,
+                status: statusFilter,
+                content_rating: contentRatingFilter,
+                nsfw: nsfwFilter,
+                language: languageFilter,
+                artist: artistFilter,
+                author: authorFilter,
+            },
+        ],
+        '/api/v1/mangas/search'
     );
 
     useEffect(() => {
