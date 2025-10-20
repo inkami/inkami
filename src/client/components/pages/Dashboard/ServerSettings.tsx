@@ -165,7 +165,7 @@ const ServerSettingsSection = () => {
             return <span className="ml-2 text-xs text-muted-foreground">{t('common:saving')}</span>;
         if (s === 'success')
             return (
-                <span className="flex items-center gap-1 ml-2 text-xs text-emerald-600">
+                <span className="flex items-center gap-1 ml-2 text-xs text-green-500">
                     <Check className="h-4 w-4" />
                     {t('common:saved')}
                 </span>
@@ -182,7 +182,7 @@ const ServerSettingsSection = () => {
             </h2>
 
             {errorMsg && (
-                <div className="alert-destructive bg-secondary/70 mb-3">
+                <div className="alert-destructive settings-card-bg mb-3">
                     <OctagonAlert />
                     {t('dashboard:error_while_saving')}
                     <br />
@@ -191,7 +191,7 @@ const ServerSettingsSection = () => {
             )}
 
             <div className="flex flex-col gap-3">
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label htmlFor="concurrencyLimit" className="cursor-pointer">
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">
@@ -223,7 +223,7 @@ const ServerSettingsSection = () => {
                     />
                 </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label htmlFor="metadataFetchConcurrency" className="cursor-pointer">
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">
@@ -258,7 +258,7 @@ const ServerSettingsSection = () => {
                     />
                 </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label htmlFor="saveChapterCoversSeparately" className="cursor-pointer">
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">
@@ -286,7 +286,7 @@ const ServerSettingsSection = () => {
                     />
                 </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label htmlFor="createOptimisedMangaCovers" className="cursor-pointer">
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">
@@ -314,7 +314,7 @@ const ServerSettingsSection = () => {
                     />
                 </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label htmlFor="convertUnsupportedToCbz" className="cursor-pointer">
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">
@@ -342,7 +342,7 @@ const ServerSettingsSection = () => {
                     />
                 </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label htmlFor="deleteOriginalAfterConversion" className="cursor-pointer">
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">
@@ -370,7 +370,7 @@ const ServerSettingsSection = () => {
                     />
                 </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label htmlFor="renameZipToCbz" className="cursor-pointer">
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">
@@ -398,7 +398,7 @@ const ServerSettingsSection = () => {
                     />
                 </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label htmlFor="skipImageValidationDuringScan" className="cursor-pointer">
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">
@@ -429,7 +429,7 @@ const ServerSettingsSection = () => {
                     />
                 </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label>
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">
@@ -472,7 +472,7 @@ const ServerSettingsSection = () => {
                     </button>
                 </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label>
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">
@@ -513,7 +513,7 @@ const ServerSettingsSection = () => {
                     </button>
                 </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label htmlFor="allowUserRegistration" className="cursor-pointer">
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">
@@ -541,7 +541,7 @@ const ServerSettingsSection = () => {
                     />
                 </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label>
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">
@@ -556,7 +556,7 @@ const ServerSettingsSection = () => {
                     <a
                         href="/api/v1/logs/download"
                         download="inkami.log"
-                        className="btn-ghost"
+                        className="btn-secondary"
                         aria-label={t('dashboard:download_log_file')}
                     >
                         <Download />

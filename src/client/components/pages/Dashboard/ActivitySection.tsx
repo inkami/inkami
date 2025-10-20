@@ -67,7 +67,7 @@ const ActivityDisplay: FC<{
     }, [isExpanded]);
 
     return (
-        <div className="card p-0 gap-0 bg-secondary/70">
+        <div className="card p-0 gap-0 settings-card-bg">
             <button
                 className="flex items-center justify-between w-full hover:cursor-pointer py-3 px-4"
                 onClick={onToggle}

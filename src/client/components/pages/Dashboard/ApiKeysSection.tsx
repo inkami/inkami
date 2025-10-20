@@ -135,7 +135,7 @@ const ApiKeysSection = () => {
                         {apiKeys.map((key) => (
                             <div
                                 key={key.id}
-                                className="card bg-secondary/70 p-3 px-4 flex flex-col md:flex-row md:justify-between md:items-center"
+                                className="card settings-card-bg p-3 px-4 flex flex-col md:flex-row md:justify-between md:items-center"
                             >
                                 <h4 className="font-semibold flex items-center gap-3">
                                     <KeyRound className="h-5 w-5" />

@@ -172,7 +172,7 @@ const ScanManagementSection = () => {
 
             {/* Jobs list */}
             <div className="space-y-6">
-                <div className="card p-4 gap-3 bg-secondary/70">
+                <div className="card p-4 gap-3 settings-card-bg">
                     <div className="flex items-center justify-between">
                         <div className="font-medium">{t('dashboard:active_scans')}</div>
                         {jobsFetching && (
@@ -197,7 +197,7 @@ const ScanManagementSection = () => {
                                         : t('dashboard:full_scan_library');
 
                                 return (
-                                    <li key={job.id} className="card p-4 gap-3 bg-secondary/70">
+                                    <li key={job.id} className="card p-4 gap-3 settings-card-bg">
                                         <div className="flex items-center justify-between">
                                             <div className="font-medium">
                                                 {jobKind}
@@ -276,7 +276,7 @@ const ScanManagementSection = () => {
                     )}
                 </div>
 
-                <div className="card p-4 gap-3 bg-secondary/70">
+                <div className="card p-4 gap-3 settings-card-bg">
                     <div className="flex items-center justify-between">
                         <div className="font-medium">{t('dashboard:recent_scans')}</div>
                     </div>
@@ -295,7 +295,7 @@ const ScanManagementSection = () => {
                                         : t('dashboard:full_scan_library');
 
                                 return (
-                                    <li key={job.id} className="card p-4 gap-3 bg-secondary/70">
+                                    <li key={job.id} className="card p-4 gap-3 settings-card-bg">
                                         <div className="flex items-center justify-between">
                                             <div className="font-medium">
                                                 {jobKind}

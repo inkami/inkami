@@ -9,7 +9,7 @@ const PreferencesDisplay: FC<{ className?: string }> = ({ className }) => {
     const { theme, setTheme } = useTheme();
 
     return (
-        <div className={`card bg-secondary/70 p-4 gap-1 ${className}`}>
+        <div className={`card settings-card-bg p-4 gap-1 ${className}`}>
             <h3 className="font-semibold text-lg">{t('dashboard:language_and_theme')}</h3>
             <p className="text-muted-foreground">{t('dashboard:language_and_theme_description')}</p>
 

@@ -46,7 +46,7 @@ const SessionDisplay = ({ session }: { session: RefreshTokensAttributes }) => {
     });
 
     return (
-        <div className="card p-4 gap-0 bg-secondary/70 flex flex-row items-center justify-between">
+        <div className="card p-4 gap-0 settings-card-bg flex flex-row items-center justify-between">
             <div className="flex items-center gap-5">
                 {deviceIcon}
                 <div className="flex flex-col">

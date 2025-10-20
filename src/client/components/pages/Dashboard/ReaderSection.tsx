@@ -94,7 +94,7 @@ const ReaderSection = () => {
             return <span className="ml-2 text-xs text-muted-foreground">{t('common:saving')}</span>;
         if (s === 'success')
             return (
-                <span className="flex items-center gap-1 ml-2 text-xs text-emerald-600">
+                <span className="flex items-center gap-1 ml-2 text-xs text-green-500">
                     <Check className="h-4 w-4" />
                     {t('common:saved')}
                 </span>
@@ -111,7 +111,7 @@ const ReaderSection = () => {
             </h2>
 
             {errorMsg && (
-                <div className="alert-destructive bg-secondary/70 mb-3">
+                <div className="alert-destructive settings-card-bg mb-3">
                     <OctagonAlert />
                     {t('dashboard:error_while_saving')}
                     <br />
@@ -120,7 +120,7 @@ const ReaderSection = () => {
             )}
 
             <div className="flex flex-col gap-3">
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label htmlFor="readerBgColor" className="cursor-pointer">
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">
@@ -143,7 +143,7 @@ const ReaderSection = () => {
                     />
                 </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label htmlFor="readerGrayScale" className="cursor-pointer">
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">{t('dashboard:reader_grayscale')}</span>
@@ -170,7 +170,7 @@ const ReaderSection = () => {
                 </div>
 
                 <div className="flex flex-col gap-3">
-                    <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                         <label htmlFor="readerContrast" className="cursor-pointer">
                             <div className="flex items-center gap-2">
                                 <span className="font-semibold">
@@ -204,7 +204,7 @@ const ReaderSection = () => {
                 </div>
 
                 <div className="flex flex-col gap-3">
-                    <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                    <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                         <label htmlFor="readerBrightness" className="cursor-pointer">
                             <div className="flex items-center gap-2">
                                 <span className="font-semibold">
@@ -237,7 +237,7 @@ const ReaderSection = () => {
                     </div>
                 </div>
 
-                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 bg-secondary/70">
+                <div className="card flex-row items-center justify-between w-full gap-3 py-4 px-3 settings-card-bg">
                     <label htmlFor="readerInvert" className="cursor-pointer">
                         <div className="flex items-center gap-2">
                             <span className="font-semibold">{t('dashboard:reader_invert')}</span>

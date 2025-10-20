@@ -30,7 +30,7 @@ const NumInput = ({
 }: NumInputProps) => {
     return (
         <div
-            className={`flex items-center ${className} border border-input rounded-md overflow-hidden bg-secondary/70 min-w-fit`}
+            className={`flex items-center ${className} border border-input rounded-md overflow-hidden settings-card-bg min-w-fit`}
         >
             <button
                 className="btn-icon-secondary bg-transparent"

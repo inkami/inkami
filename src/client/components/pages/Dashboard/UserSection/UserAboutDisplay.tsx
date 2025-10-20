@@ -84,7 +84,7 @@ const UserAboutDisplay: FC<{ user: CurrentUser }> = ({ user }) => {
 
     return (
         <>
-            <div className="card bg-secondary/70 flex-row items-center py-3 px-4 gap-4">
+            <div className="card settings-card-bg flex-row items-center py-3 px-4 gap-4">
                 <button className="relative group cursor-pointer" onClick={openEditPPModal}>
                     <ProfilePicture
                         profile_picture={`/api/v1/users/${user.id}/profile-picture?ts=${new Date().getTime()}`}

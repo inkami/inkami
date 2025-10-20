@@ -101,7 +101,7 @@ const StatsSection = () => {
             {!isError && !isLoading && stats! && (
                 <div className="flex flex-col gap-3">
                     <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-3 w-full">
-                        <div className="card p-4 gap-1 grow bg-secondary/70">
+                        <div className="card p-4 gap-1 grow settings-card-bg">
                             <span className="text-sm text-muted-foreground">
                                 {t('dashboard:total_mangas')}:
                             </span>
@@ -109,7 +109,7 @@ const StatsSection = () => {
                                 {stats.totalManga.toLocaleString()}
                             </span>
                         </div>
-                        <div className="card p-4 gap-1 grow bg-secondary/70">
+                        <div className="card p-4 gap-1 grow settings-card-bg">
                             <span className="text-sm text-muted-foreground">
                                 {t('dashboard:total_chapters')}:
                             </span>
@@ -117,7 +117,7 @@ const StatsSection = () => {
                                 {stats.totalChapters.toLocaleString()}
                             </span>
                         </div>
-                        <div className="card p-4 gap-1 grow bg-secondary/70 sm:col-span-2 md:col-span-1">
+                        <div className="card p-4 gap-1 grow settings-card-bg sm:col-span-2 md:col-span-1">
                             <span className="text-sm text-muted-foreground">
                                 {t('dashboard:total_pages')}:
                             </span>
@@ -127,25 +127,25 @@ const StatsSection = () => {
                         </div>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="card p-4 bg-secondary/70">
+                        <div className="card p-4 settings-card-bg">
                             <span className="text-sm text-muted-foreground">
                                 {t('dashboard:chapters_by_type')}:
                             </span>
                             <Pie data={chapterTypeChartData} />
                         </div>
-                        <div className="card p-4 bg-secondary/70">
+                        <div className="card p-4 settings-card-bg">
                             <span className="text-sm text-muted-foreground">
                                 {t('dashboard:manga_content_ratings')}:
                             </span>
                             <Pie data={contentRatingChartData} />
                         </div>
-                        <div className="card p-4 bg-secondary/70">
+                        <div className="card p-4 settings-card-bg">
                             <span className="text-sm text-muted-foreground">
                                 {t('dashboard:tags_by_color')}:
                             </span>
                             <Pie data={tagColorsChartData} />
                         </div>
-                        <div className="card p-4 bg-secondary/70">
+                        <div className="card p-4 settings-card-bg">
                             <span className="text-sm text-muted-foreground">
                                 {t('dashboard:top_tags')}:
                             </span>

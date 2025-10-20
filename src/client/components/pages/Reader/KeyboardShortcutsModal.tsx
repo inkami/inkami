@@ -28,7 +28,7 @@ const KeyboardShortcutsModal: FC<KeyboardShortcutsModalProps> = ({
                     {shortcuts.map((shortcut) => (
                         <tr key={shortcut.key}>
                             <td>
-                                <span className="bg-secondary/70 font-mono px-2 py-0.5 rounded-md">
+                                <span className="settings-card-bg font-mono px-2 py-0.5 rounded-md">
                                     {shortcut.key}
                                 </span>
                             </td>

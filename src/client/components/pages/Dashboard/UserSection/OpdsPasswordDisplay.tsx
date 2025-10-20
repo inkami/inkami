@@ -46,7 +46,7 @@ const OpdsPasswordDisplay: FC<{ className?: string }> = ({ className }) => {
     });
 
     return (
-        <div className={`card bg-secondary/70 p-4 gap-1 ${className}`}>
+        <div className={`card settings-card-bg p-4 gap-1 ${className}`}>
             <h3 className="font-semibold text-lg">{t('opds_password')}</h3>
             <p className="text-muted-foreground">
                 <Trans

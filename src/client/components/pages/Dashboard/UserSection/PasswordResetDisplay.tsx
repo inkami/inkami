@@ -72,7 +72,7 @@ const PasswordResetDisplay: FC<{ user: CurrentUser; className?: string }> = ({
     };
 
     return (
-        <div className={`card bg-secondary/70 p-4 gap-1 ${className}`}>
+        <div className={`card settings-card-bg p-4 gap-1 ${className}`}>
             <h3 className="font-semibold text-lg">{t('dashboard:password_reset')}</h3>
             <p className="text-muted-foreground">{t('dashboard:password_reset_description')}</p>
 

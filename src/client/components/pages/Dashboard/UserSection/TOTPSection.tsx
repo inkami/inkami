@@ -222,7 +222,7 @@ export default function TOTPSection() {
     }
 
     return (
-        <div className="card p-6 bg-secondary/70 flex flex-col gap-3">
+        <div className="card p-6 settings-card-bg flex flex-col gap-3">
             <div className="flex items-center gap-3">
                 {totpStatus?.enabled ? (
                     <ShieldCheck className="h-6 w-6 text-green-500" />
