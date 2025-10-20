@@ -25,8 +25,6 @@ function Main() {
     const [artistFilter, setArtistFilter] = useState<string | undefined>(undefined);
     const [authorFilter, setAuthorFilter] = useState<string | undefined>(undefined);
 
-    console.log(authorFilter);
-
     const [sortBy, setSortBy] = useState('title');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
@@ -128,7 +126,16 @@ function Main() {
                     {!isLoading && error && <ErrorDisplay error={error} />}
                     {!isLoading && !error && (!data || data.items.length === 0) && (
                         <ErrorDisplay
-                            error={t('main:library_no_mangas')}
+                            error={t(
+                                statusFilter ||
+                                    contentRatingFilter ||
+                                    nsfwFilter !== undefined ||
+                                    languageFilter ||
+                                    artistFilter ||
+                                    authorFilter
+                                    ? 'main:library_no_mangas_filter'
+                                    : 'main:library_no_mangas'
+                            )}
                             icon={<CircleQuestionMark className="h-9 w-9" />}
                         />
                     )}
