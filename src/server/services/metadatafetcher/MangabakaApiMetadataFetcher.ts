@@ -224,13 +224,12 @@ export class MangabakaApiMetadataFetcher extends MetadataFetcher {
             const response = await fetch(apiUrl, {
                 headers: {
                     'Content-Type': 'application/json',
-                    'User-Agent': `Inkami/${VERSION} (Self-Hosted; +https://github.com/KartoffelChipss/inkami)`,
+                    'User-Agent': `Inkami/${VERSION} (Self-Hosted; +https://github.com/inkami/inkami)`,
                 },
             });
             if (!response.ok)
                 throw new Error('Network response was not ok: ' + response.statusText);
             const data: MangaResponse = await response.json();
-            console.log(data);
             return data.data
                 .map((manga) => this.parseManga(manga))
                 .filter((manga) => manga !== null);

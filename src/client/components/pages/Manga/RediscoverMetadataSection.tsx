@@ -27,8 +27,8 @@ const RediscoverMetadataSection: FC<RediscoverMetadataSectionProps> = ({
     const debouncedQuery = useDebounce(query, 300);
 
     const { data, isLoading, error } = useApiQuery<{ items: MangaMetadata[] }>(
-        ['metadataSearch', { q: debouncedQuery, provider: metadataProvider }],
-        `/api/v1/metadata/search?query=${encodeURIComponent(debouncedQuery)}&provider=${encodeURIComponent(metadataProvider)}`,
+        ['metadataSearch', { query: debouncedQuery, provider: metadataProvider }],
+        `/api/v1/metadata/search`,
         {
             enabled: debouncedQuery.length > 0,
         }
