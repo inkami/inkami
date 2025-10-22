@@ -153,6 +153,14 @@ const LoginPage = () => {
                             <button className="btn" type="submit" disabled={mutation.isPending}>
                                 {mutation.isPending ? t('misc:logging_in') : t('misc:login')}
                             </button>
+                            <a
+                                href="https://inkami.org/docs/guides/pwd_reset/"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-4 text-sm text-center text-primary hover:underline"
+                            >
+                                Forgot your admin credentials?
+                            </a>
                         </form>
                     </div>
                 ) : (
