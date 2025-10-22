@@ -77,7 +77,7 @@
         "yazl": "^3.3.1"
     },
     "devDependencies": {
-        "@eslint/js": "^9.34.0",
+        "@eslint/js": "^9.38.0",
         "@tailwindcss/vite": "^4.1.12",
         "@types/archiver": "^6.0.3",
         "@types/bcrypt": "^6.0.0",
