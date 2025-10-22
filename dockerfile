@@ -19,6 +19,10 @@ ENV PORT=52000
 RUN pnpm build
 RUN pnpm prune --prod
 
+# Install CLI globally
+RUN ln -s /app/scripts/cli.js /usr/local/bin/inkami-cli
+RUN chmod +x /usr/local/bin/inkami-cli
+
 EXPOSE ${PORT}
 
 CMD ["pnpm", "start"]
