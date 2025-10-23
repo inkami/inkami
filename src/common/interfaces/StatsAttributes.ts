@@ -10,6 +10,16 @@ export interface TopTagStats {
     usageCount: number;
 }
 
+export type FsStatKey = 'library' | 'config' | string;
+
+export interface FsStats {
+    [key: FsStatKey]: {
+        usedBytes: number;
+        maxPossibleBytes: number;
+        freeBytes: number;
+    };
+}
+
 export interface StatsAttributes {
     totalManga: number;
     totalChapters: number;
@@ -18,4 +28,5 @@ export interface StatsAttributes {
     chaptersPerChapterType: Record<ChapterType, number>;
     topTags: TopTagStats[];
     tagsPerColor: Record<TagColor, number>;
+    fsStats: FsStats;
 }

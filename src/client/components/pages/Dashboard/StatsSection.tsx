@@ -6,8 +6,66 @@ import { Pie } from 'react-chartjs-2';
 import Tag from '../../common/Tag';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
+import { Folder } from 'lucide-react';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
+
+/**
+ * Converts bytes to a human-readable size format
+ * @param bytes The size in bytes
+ * @returns The size in a human-readable format
+ */
+const bytesToSize = (bytes: number) => {
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    if (bytes === 0) return '0 Byte';
+    const i = Math.floor(Math.log(bytes) / Math.log(1024));
+    return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${sizes[i]}`;
+};
+
+interface FolderSizeStatSectionProps {
+    folder: string;
+    usedBytes: number;
+    maxPossibleBytes: number;
+    freeBytes: number;
+}
+
+const FolderSizeStatSection = ({
+    folder,
+    usedBytes,
+    maxPossibleBytes,
+    freeBytes,
+}: FolderSizeStatSectionProps) => {
+    const fsUsedBytes = maxPossibleBytes - freeBytes;
+
+    return (
+        <div className="card w-full p-4 flex-col items-center gap-4">
+            <div className="grid w-full">
+                <div className="grid grid-cols-[auto_auto_1fr] gap-4 items-center">
+                    <Folder />
+                    <span className="font-semibold">
+                        {folder}{' '}
+                        <span className="text-sm text-muted-foreground">
+                            ({bytesToSize(usedBytes)})
+                        </span>
+                    </span>
+                    <span className="text-sm text-muted-foreground text-right">
+                        {bytesToSize(fsUsedBytes)} / {bytesToSize(maxPossibleBytes)}
+                    </span>
+                </div>
+            </div>
+
+            {/* Loading bar */}
+            <div className="w-full bg-muted h-2 rounded">
+                <div
+                    className="bg-primary h-2 rounded"
+                    style={{
+                        width: `${(fsUsedBytes / maxPossibleBytes) * 100}%`,
+                    }}
+                />
+            </div>
+        </div>
+    );
+};
 
 const StatsSection = () => {
     const { t } = useTranslation(['common', 'dashboard']);
@@ -180,6 +238,21 @@ const StatsSection = () => {
                                 </tbody>
                             </table>
                         </div>
+                    </div>
+
+                    <div className="grid gap-3 w-full">
+                        <FolderSizeStatSection
+                            folder="/library"
+                            freeBytes={stats.fsStats.library.freeBytes}
+                            usedBytes={stats.fsStats.library.usedBytes}
+                            maxPossibleBytes={stats.fsStats.library.maxPossibleBytes}
+                        />
+                        <FolderSizeStatSection
+                            folder="/config"
+                            freeBytes={stats.fsStats.config.freeBytes}
+                            usedBytes={stats.fsStats.config.usedBytes}
+                            maxPossibleBytes={stats.fsStats.config.maxPossibleBytes}
+                        />
                     </div>
                 </div>
             )}

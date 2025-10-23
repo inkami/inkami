@@ -7,11 +7,44 @@ import logger from '../../../util/logging/logger.js';
 import { sequelize } from '../../../db/sequelize.js';
 import { Transaction, QueryTypes } from 'sequelize';
 import cache from '../../../util/cache.js';
+import { dataPath } from '../../../util/paths.js';
+import { CONFIG_PATH } from '../../../util/env.js';
+import { check as checkdu } from 'diskusage';
+import { readdir, stat } from 'fs/promises';
+import path from 'path';
 
 const statsRouter = express.Router();
 
 statsRouter.use(authenticate());
 statsRouter.use(requireRole('admin'));
+
+/**
+ * Recursively calculates the size of a directory
+ * @param directory The directory path
+ * @returns The total size of the directory in bytes
+ */
+const dirSize = async (directory: string): Promise<number> => {
+    const files = await readdir(directory);
+
+    const fileStats = await Promise.all(
+        files.map(async (file) => {
+            const filePath = path.join(directory, file);
+            const fileStat = await stat(filePath);
+            return { filePath, fileStat };
+        })
+    );
+
+    const regularFiles = fileStats.filter(({ fileStat }) => !fileStat.isDirectory());
+    const directories = fileStats.filter(({ fileStat }) => fileStat.isDirectory());
+
+    const fileSize = regularFiles.reduce((acc, { fileStat }) => acc + fileStat.size, 0);
+
+    const directorySizes = await Promise.all(directories.map(({ filePath }) => dirSize(filePath)));
+
+    const directorySize = directorySizes.reduce((acc, size) => acc + size, 0);
+
+    return fileSize + directorySize;
+};
 
 /**
  * @openapi
@@ -97,6 +130,39 @@ statsRouter.use(requireRole('admin'));
  *                     red:
  *                       type: integer
  *                       example: 8
+ *                 fsStats:
+ *                   type: object
+ *                   properties:
+ *                     library:
+ *                       type: object
+ *                       properties:
+ *                         usedBytes:
+ *                           type: integer
+ *                           description: Actual disk space used by the library folder
+ *                           example: 102400
+ *                         maxPossibleBytes:
+ *                           type: integer
+ *                           description: Total filesystem capacity
+ *                           example: 1073741824
+ *                         freeBytes:
+ *                           type: integer
+ *                           description: Available free space on filesystem
+ *                           example: 536870912
+ *                     config:
+ *                       type: object
+ *                       properties:
+ *                         usedBytes:
+ *                           type: integer
+ *                           description: Actual disk space used by the config folder
+ *                           example: 204800
+ *                         maxPossibleBytes:
+ *                           type: integer
+ *                           description: Total filesystem capacity
+ *                           example: 1073741824
+ *                         freeBytes:
+ *                           type: integer
+ *                           description: Available free space on filesystem
+ *                           example: 536870912
  *       401:
  *         $ref: '#/components/responses/401'
  *       403:
@@ -109,7 +175,7 @@ statsRouter.get('/', async (req, res) => {
         const cachedStats = cache.get<StatsAttributes>('stats');
         if (cachedStats) return res.json(cachedStats);
 
-        const stats = await sequelize.transaction(
+        const dbStats = await sequelize.transaction(
             {
                 isolationLevel: Transaction.ISOLATION_LEVELS.REPEATABLE_READ,
                 readOnly: true,
@@ -167,8 +233,8 @@ statsRouter.get('/', async (req, res) => {
                 }));
 
                 const stats: Partial<StatsAttributes> = {
-                    totalManga,
-                    totalChapters,
+                    totalManga: totalManga ?? 0,
+                    totalChapters: totalChapters ?? 0,
                     totalPages: totalPagesRaw ?? 0,
                     mangasPerContentRating: { safe, suggestive, erotica, pornographic },
                     chaptersPerChapterType: { cbz, folder },
@@ -179,6 +245,29 @@ statsRouter.get('/', async (req, res) => {
                 return stats;
             }
         );
+
+        const [libraryDu, configDu, librarySize, configSize] = await Promise.all([
+            checkdu(dataPath),
+            checkdu(CONFIG_PATH),
+            dirSize(dataPath),
+            dirSize(CONFIG_PATH),
+        ]);
+
+        const stats = {
+            ...dbStats,
+            fsStats: {
+                library: {
+                    usedBytes: librarySize,
+                    maxPossibleBytes: libraryDu.total,
+                    freeBytes: libraryDu.available,
+                },
+                config: {
+                    usedBytes: configSize,
+                    maxPossibleBytes: configDu.total,
+                    freeBytes: configDu.available,
+                },
+            },
+        };
 
         cache.set('stats', stats, 300); // 5min
 
