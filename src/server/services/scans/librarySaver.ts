@@ -23,6 +23,7 @@ import {
     MANGA_COVER_WIDTH,
     SHARP_QUALITY,
 } from '../../util/optimisedCoverConstants.js';
+import { coversPath } from '../../util/paths.js';
 
 sharp.concurrency(Math.max(1, Math.floor(os.cpus().length / 2)));
 sharp.cache({ memory: 100, files: 200, items: 200 });
@@ -181,12 +182,12 @@ async function saveMangasAndChapters(
 async function saveOptimisedMangaCover(mangaId: number, coverPath: string | null) {
     if (!coverPath) return;
 
-    const outExt = '.webp';
-    const outPath = path.join(
-        DATA_PATH,
-        path.dirname(coverPath),
-        `.cover.manga.${mangaId}${outExt}`
-    );
+    const mangaCoversDir = path.join(coversPath, 'mangas');
+    if (!fs.existsSync(mangaCoversDir)) {
+        await fs.promises.mkdir(mangaCoversDir, { recursive: true });
+    }
+
+    const outPath = path.join(mangaCoversDir, `${mangaId}.webp`);
 
     try {
         await fs.promises.access(outPath, fs.constants.F_OK);
@@ -222,18 +223,18 @@ async function saveOptimisedMangaCover(mangaId: number, coverPath: string | null
  * @returns A promise that resolves when the cover image has been saved.
  */
 async function saveChapterCover(chapter: ScannedChapter, chapterId: number) {
+    const chapterCoversDir = path.join(coversPath, 'chapters');
+    if (!fs.existsSync(chapterCoversDir)) {
+        await fs.promises.mkdir(chapterCoversDir, { recursive: true });
+    }
+
     if (chapter.type === 'folder') {
         const images = await fs.promises.readdir(path.join(DATA_PATH, chapter.path));
         const imageFiles = images.filter(isImageName);
         if (imageFiles.length === 0) return;
         imageFiles.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
-        const outExt = '.webp';
-        const coverPath = path.join(
-            DATA_PATH,
-            path.dirname(chapter.path),
-            `.cover.chapter.${chapterId}${outExt}`
-        );
+        const coverPath = path.join(chapterCoversDir, `${chapterId}.webp`);
 
         try {
             await fs.promises.access(coverPath, fs.constants.F_OK);
@@ -267,12 +268,7 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: number) {
         const images = await extractImagesFromCbz(path.join(DATA_PATH, chapter.path));
         if (!images || images.length === 0) return;
 
-        const outExt = '.webp';
-        const coverPath = path.join(
-            DATA_PATH,
-            path.dirname(chapter.path),
-            `.cover.chapter.${chapterId}${outExt}`
-        );
+        const coverPath = path.join(coversPath, 'chapters', `${chapterId}.webp`);
 
         try {
             await fs.promises.access(coverPath, fs.constants.F_OK);

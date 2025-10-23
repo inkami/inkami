@@ -13,3 +13,5 @@ export const publicPath = path.join(rootPath, 'public');
 export const dataPath = DATA_PATH || path.join(rootPath, 'data');
 export const dbPath = path.join(CONFIG_PATH, 'data.sqlite');
 export const logsPath = path.join(CONFIG_PATH, 'logs');
+export const tempPath = path.join(CONFIG_PATH, 'temp');
+export const coversPath = path.join(CONFIG_PATH, 'covers');
