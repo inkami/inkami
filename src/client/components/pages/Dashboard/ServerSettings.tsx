@@ -244,57 +244,11 @@ const ServerSettingsSection = () => {
                     }}
                 >
                     <SettingItem
-                        type="number"
-                        id="concurrencyLimit"
-                        label={t('dashboard:scan_concurrency_limit')}
-                        description={t('dashboard:scan_concurrency_limit_description')}
-                        value={concurrencyLimit}
-                        onChange={(v) => {
-                            setConcurrencyLimit(v);
-                            if (!Number.isNaN(v) && v >= 1) {
-                                saveSetting('concurrencyLimit', v);
-                            }
-                        }}
-                        onBlur={() => {
-                            if (!Number.isNaN(concurrencyLimit) && concurrencyLimit >= 1) {
-                                saveSetting('concurrencyLimit', concurrencyLimit);
-                            }
-                        }}
-                        min={1}
-                        step={1}
-                        status={status.concurrencyLimit}
-                    />
-
-                    <SettingItem
-                        type="number"
-                        id="metadataFetchConcurrency"
-                        label={t('dashboard:metadata_fetch_concurrency')}
-                        description={t('dashboard:metadata_fetch_concurrency_description')}
-                        value={metadataFetchConcurrency}
-                        onChange={(v) => {
-                            setMetadataFetchConcurrency(v);
-                            if (!Number.isNaN(v) && v >= 1) {
-                                saveSetting('metadataFetchConcurrency', v);
-                            }
-                        }}
-                        onBlur={() => {
-                            if (
-                                !Number.isNaN(metadataFetchConcurrency) &&
-                                metadataFetchConcurrency >= 1
-                            ) {
-                                saveSetting('metadataFetchConcurrency', metadataFetchConcurrency);
-                            }
-                        }}
-                        min={1}
-                        step={1}
-                        status={status.metadataFetchConcurrency}
-                    />
-
-                    <SettingItem
                         type="toggle"
                         id="saveChapterCoversSeparately"
                         label={t('dashboard:save_chapter_covers_separately')}
                         description={t('dashboard:save_chapter_covers_separately_description')}
+                        infoLink="https://inkami.org/docs/guides/optimised_covers"
                         value={saveChapterCoversSeparately}
                         onChange={(val) => {
                             setSaveChapterCoversSeparately(val);
@@ -308,6 +262,7 @@ const ServerSettingsSection = () => {
                         id="createOptimisedMangaCovers"
                         label={t('dashboard:create_optimised_manga_covers')}
                         description={t('dashboard:create_optimised_manga_covers_description')}
+                        infoLink="https://inkami.org/docs/guides/optimised_covers"
                         value={createOptimisedMangaCovers}
                         onChange={(val) => {
                             setCreateOptimisedMangaCovers(val);
@@ -371,6 +326,53 @@ const ServerSettingsSection = () => {
                             saveSetting('skipImageValidationDuringScan', val);
                         }}
                         status={status.skipImageValidationDuringScan}
+                    />
+
+                    <SettingItem
+                        type="number"
+                        id="concurrencyLimit"
+                        label={t('dashboard:scan_concurrency_limit')}
+                        description={t('dashboard:scan_concurrency_limit_description')}
+                        value={concurrencyLimit}
+                        onChange={(v) => {
+                            setConcurrencyLimit(v);
+                            if (!Number.isNaN(v) && v >= 1) {
+                                saveSetting('concurrencyLimit', v);
+                            }
+                        }}
+                        onBlur={() => {
+                            if (!Number.isNaN(concurrencyLimit) && concurrencyLimit >= 1) {
+                                saveSetting('concurrencyLimit', concurrencyLimit);
+                            }
+                        }}
+                        min={1}
+                        step={1}
+                        status={status.concurrencyLimit}
+                    />
+
+                    <SettingItem
+                        type="number"
+                        id="metadataFetchConcurrency"
+                        label={t('dashboard:metadata_fetch_concurrency')}
+                        description={t('dashboard:metadata_fetch_concurrency_description')}
+                        value={metadataFetchConcurrency}
+                        onChange={(v) => {
+                            setMetadataFetchConcurrency(v);
+                            if (!Number.isNaN(v) && v >= 1) {
+                                saveSetting('metadataFetchConcurrency', v);
+                            }
+                        }}
+                        onBlur={() => {
+                            if (
+                                !Number.isNaN(metadataFetchConcurrency) &&
+                                metadataFetchConcurrency >= 1
+                            ) {
+                                saveSetting('metadataFetchConcurrency', metadataFetchConcurrency);
+                            }
+                        }}
+                        min={1}
+                        step={1}
+                        status={status.metadataFetchConcurrency}
                     />
                 </SettingsSection>
 

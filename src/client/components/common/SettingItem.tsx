@@ -1,4 +1,4 @@
-import { Check, CheckIcon, LoaderCircle } from 'lucide-react';
+import { Check, CheckIcon, Info, LoaderCircle } from 'lucide-react';
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import NumInput from './NumInput';
@@ -9,6 +9,7 @@ export type SaveState = 'idle' | 'saving' | 'success' | 'error';
 interface BaseSettingProps {
     label: string;
     description?: ReactNode;
+    infoLink?: string;
     status?: SaveState;
     className?: string;
 }
@@ -66,7 +67,7 @@ export type SettingItemProps =
 
 const SettingItem = (props: SettingItemProps) => {
     const { t } = useTranslation(['common', 'dashboard']);
-    const { label, description, status = 'idle', className = '' } = props;
+    const { label, description, status = 'idle', className = '', infoLink } = props;
 
     const FieldState = () => {
         if (status === 'saving')
@@ -193,6 +194,11 @@ const SettingItem = (props: SettingItemProps) => {
         <label htmlFor={getId()} className="cursor-pointer">
             <div className="flex items-center gap-2">
                 <span className="font-semibold">{label}</span>
+                {infoLink && (
+                    <a href={infoLink} target="_blank" rel="noopener noreferrer" title="Learn more">
+                        <Info className="h-4 w-4 text-muted-foreground" />
+                    </a>
+                )}
                 <FieldState />
             </div>
             {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
