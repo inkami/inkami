@@ -233,6 +233,26 @@ activityRouter.get('/system', async (req, res) => {
     }
 });
 
+/**
+ * @openapi
+ * /activities/export:
+ *   get:
+ *     summary: Export activities as CSV
+ *     description: Export all activities in CSV format.
+ *     tags: [Activities]
+ *     responses:
+ *       200:
+ *         description: Successfully exported activities
+ *         content:
+ *           text/csv:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 activityRouter.get('/export', async (req, res) => {
     try {
         const activities = await db.Activities.findAll({
