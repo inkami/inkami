@@ -12,6 +12,7 @@ import { defineApiKeys } from './ApiKeys.js';
 import { defineMangaTag, defineTag } from './Tags.js';
 import { defineReadingList } from './ReadingList.js';
 import { defineUserSettings } from './UserSettings.js';
+import { defineWebhook, defineWebhookEvents } from './Webhooks.js';
 
 export type DbModels = {
     Mangas: ModelStatic<Model>;
@@ -27,6 +28,8 @@ export type DbModels = {
     MangaTags: ModelStatic<Model>;
     ReadingLists: ModelStatic<Model>;
     UserSettings: ModelStatic<Model>;
+    Webhooks: ModelStatic<Model>;
+    WebhookEvents: ModelStatic<Model>;
 };
 
 export function initModels(sequelize: Sequelize): DbModels {
@@ -43,6 +46,8 @@ export function initModels(sequelize: Sequelize): DbModels {
     const MangaTags = defineMangaTag(sequelize);
     const ReadingLists = defineReadingList(sequelize);
     const UserSettings = defineUserSettings(sequelize);
+    const Webhooks = defineWebhook(sequelize);
+    const WebhookEvents = defineWebhookEvents(sequelize);
 
     Mangas.hasMany(Chapters, { foreignKey: 'manga_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Chapters.belongsTo(Mangas, {
@@ -161,6 +166,17 @@ export function initModels(sequelize: Sequelize): DbModels {
     UserSettings.belongsTo(Users, { foreignKey: 'user_id' });
     Users.hasMany(UserSettings, { foreignKey: 'user_id' });
 
+    Webhooks.hasMany(WebhookEvents, {
+        foreignKey: 'webhook_id',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+    });
+    WebhookEvents.belongsTo(Webhooks, {
+        foreignKey: 'webhook_id',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+    });
+
     return {
         Mangas,
         Chapters,
@@ -175,5 +191,7 @@ export function initModels(sequelize: Sequelize): DbModels {
         ApiKeys,
         ReadingLists,
         UserSettings,
+        Webhooks,
+        WebhookEvents,
     };
 }

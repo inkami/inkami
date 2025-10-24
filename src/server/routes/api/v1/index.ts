@@ -18,6 +18,7 @@ import path from 'path';
 import { CONFIG_PATH } from '../../../util/env.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
+import webhookRouter from './webhooks.js';
 
 const router = express.Router();
 
@@ -40,6 +41,7 @@ router.use('/tags', tagsRouter);
 router.use('/readinglists', readingListsRouter);
 router.use('/usersettings', userSettingsRouter);
 router.use('/metadata', metadataRouter);
+router.use('/webhooks', webhookRouter);
 
 router.get('/logs/download', authenticate(), requireRole('admin'), (req, res) => {
     const logFilePath = path.join(CONFIG_PATH, 'logs', 'combined.log');

@@ -481,6 +481,10 @@ export const openapiSpec = swaggerJSDoc({
                 description: 'API key related endpoints',
             },
             {
+                name: 'Webhooks',
+                description: 'Webhook management endpoints',
+            },
+            {
                 name: 'Auth',
                 description: 'Authentication related endpoints',
             },
