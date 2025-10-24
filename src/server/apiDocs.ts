@@ -489,6 +489,10 @@ export const openapiSpec = swaggerJSDoc({
                 description: 'Authentication related endpoints',
             },
             {
+                name: 'TOTP',
+                description: 'Two-Factor Authentication related endpoints',
+            },
+            {
                 name: 'Misc',
                 description: 'Miscellaneous endpoints',
             },
