@@ -1245,11 +1245,7 @@ router.patch(
             if (!manga) return res.status(404).json({ error: 'Manga not found' });
 
             if (fileName) {
-                const overrideCoverPath = path.join(
-                    DATA_PATH,
-                    manga.getDataValue('title'),
-                    `.cover.manga.${mangaId}.webp`
-                );
+                const overrideCoverPath = await CoverPathService.getMangaCoverPath(mangaId);
                 if (fs.existsSync(overrideCoverPath)) await fsPromises.unlink(overrideCoverPath);
 
                 await sharp(path.join(CONFIG_PATH, 'temp', fileName))
@@ -1325,11 +1321,10 @@ router.patch(
                             .json({ error: 'Downloaded file is not a valid image' });
                     }
 
-                    const outputPath = path.join(
-                        DATA_PATH,
-                        manga.getDataValue('title'),
-                        `.cover.manga.${mangaId}.webp`
-                    );
+                    const outputPath = await CoverPathService.getMangaCoverPath(mangaId);
+                    if (fs.existsSync(outputPath)) {
+                        await fsPromises.unlink(outputPath).catch(() => {});
+                    }
 
                     await sharp(distFilePath)
                         .resize(MANGA_COVER_WIDTH, MANGA_COVER_HEIGHT, {
