@@ -26,6 +26,7 @@ import { IMAGE_RE } from '../../../util/imageIdentifier.js';
 import { pipeline } from 'stream/promises';
 import { fileTypeFromFile } from 'file-type';
 import ISO6391 from 'iso-639-1';
+import { CoverPathService } from '../../../services/CoverPathService.js';
 
 const router = express.Router();
 
@@ -941,7 +942,7 @@ router.get('/:mangaId/cover', authenticate(true), async (req, res) => {
         );
         if (coverEntry) coverFilePath = path.join(mangaDir, coverEntry.name);
 
-        const overrideCoverPath = path.join(mangaDir, `.cover.manga.${mangaId}.webp`);
+        const overrideCoverPath = await CoverPathService.getMangaCoverPath(mangaId);
         if (fs.existsSync(overrideCoverPath) && fs.statSync(overrideCoverPath).isFile()) {
             coverFilePath = overrideCoverPath;
         }

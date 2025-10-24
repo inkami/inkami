@@ -14,12 +14,11 @@ import { ChapterType } from '../../../../common/interfaces/ChapterAttributes.js'
 import { deleteFirstImage } from '../../../services/deleteFirstImage.js';
 import { db } from '../../../db/initDatabase.js';
 import { createActivity } from '../../../services/activities.js';
-import { DATA_PATH } from '../../../util/env.js';
 import { isImageName } from '../../../util/imageIdentifier.js';
-import { findCoverPath } from '../../../util/findCoverPath.js';
 import { getAllowedRatings } from '../../../util/allowedRatings.js';
 import { fetchServerSettings } from '../../../services/settings.js';
 import { guessMimeType } from '../../../util/guessMimeType.js';
+import { CoverPathService } from '../../../services/CoverPathService.js';
 
 const router = express.Router();
 
@@ -398,9 +397,7 @@ router.delete(
 
             const chapterType: ChapterType = chapter.getDataValue('type');
 
-            const externalCoverPath = findCoverPath(
-                path.join(path.dirname(chapterPath), `.cover.chapter.${chapterId}`)
-            );
+            const externalCoverPath = await CoverPathService.getChapterCoverPath(chapterId);
             if (externalCoverPath && fs.existsSync(externalCoverPath)) {
                 fs.unlinkSync(externalCoverPath);
             }
@@ -413,10 +410,7 @@ router.delete(
                 const images = await extractImagesFromCbz(chapterPath);
                 if (!images || images.length === 0) return;
 
-                const coverPath = path.join(
-                    path.dirname(chapterPath),
-                    `.cover.chapter.${chapterId}${path.extname(images[0].path)}`
-                );
+                const coverPath = await CoverPathService.getChapterCoverPath(chapterId);
 
                 if (fs.existsSync(coverPath)) return;
 
@@ -536,13 +530,7 @@ router.get(
             }
 
             if (pageIndex === 0 && allowExternal) {
-                const basePath = path.join(
-                    DATA_PATH,
-                    path.dirname(chapter.getDataValue('file_path')),
-                    `.cover.chapter.${chapterId}`
-                );
-
-                const coverPath = findCoverPath(basePath);
+                const coverPath = await CoverPathService.getChapterCoverPath(chapterId);
 
                 if (coverPath && fs.existsSync(coverPath)) {
                     if (format === 'jpeg') {
