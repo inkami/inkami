@@ -24,6 +24,7 @@ import {
     SHARP_QUALITY,
 } from '../../util/optimisedCoverConstants.js';
 import { CoverPathService } from '../CoverPathService.js';
+import { downloadMangaCover } from '../downloadCover.js';
 
 sharp.concurrency(Math.max(1, Math.floor(os.cpus().length / 2)));
 sharp.cache({ memory: 100, files: 200, items: 200 });
@@ -125,17 +126,24 @@ async function saveMangasAndChapters(
         for (const { manga, metadata } of results) {
             const existingManga = await findOrCreateManga(manga, metadata, transaction);
 
-            if (createOptimisedMangaCovers && manga.coverPath) {
+            if (createOptimisedMangaCovers && (manga.coverPath || metadata?.coverUrl)) {
                 coverTasks.push(
                     coverLimit(async () => {
                         try {
-                            await saveOptimisedMangaCover(
-                                existingManga.getDataValue('id'),
-                                manga.coverPath
-                            );
+                            if (manga.coverPath) {
+                                await saveOptimisedMangaCover(
+                                    existingManga.getDataValue('id'),
+                                    manga.coverPath
+                                );
+                            } else if (metadata?.coverUrl) {
+                                await downloadMangaCover(
+                                    metadata.coverUrl,
+                                    existingManga.getDataValue('id')
+                                );
+                            }
                         } catch (err) {
                             logger.error(
-                                `Error saving manga cover with id '${existingManga.getDataValue('id')}' and cover path '${manga.coverPath}':`,
+                                `Error saving manga cover with id '${existingManga.getDataValue('id')}' and cover path '${manga.coverPath ?? metadata?.coverUrl}':`,
                                 err
                             );
                         }

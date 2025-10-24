@@ -23,10 +23,10 @@ import {
     SHARP_QUALITY,
 } from '../../../util/optimisedCoverConstants.js';
 import { IMAGE_RE } from '../../../util/imageIdentifier.js';
-import { pipeline } from 'stream/promises';
-import { fileTypeFromFile } from 'file-type';
 import ISO6391 from 'iso-639-1';
 import { CoverPathService } from '../../../services/CoverPathService.js';
+import { downloadMangaCover } from '../../../services/downloadCover.js';
+import { HttpError } from '../../../util/HttpError.js';
 
 const router = express.Router();
 
@@ -1167,15 +1167,6 @@ const mangaCoverUpload = multer({
 });
 
 /**
- * Type guard to check if an object is a NodeJS ReadableStream
- * @param obj The object to check
- * @returns True if the object is a ReadableStream, false otherwise
- */
-function isNodeReadable(obj: unknown): obj is NodeJS.ReadableStream {
-    return !!obj && typeof (obj as any).pipe === 'function';
-}
-
-/**
  * @openapi
  * /mangas/{mangaId}/cover:
  *   patch:
@@ -1267,89 +1258,16 @@ router.patch(
             }
 
             if (coverUrl) {
-                let response;
-                let distFilePath;
                 try {
-                    let url = null;
-                    try {
-                        url = new URL(coverUrl);
-                    } catch {
-                        return res.status(400).json({ error: 'Invalid URL' });
-                    }
-                    if (!['http:', 'https:'].includes(url.protocol)) {
-                        return res.status(400).json({ error: 'Invalid URL protocol' });
-                    }
-
-                    try {
-                        response = await fetch(url);
-                    } catch (err) {
-                        logger.debug('Fetch error for cover URL:', err);
-                        return res.status(400).json({ error: 'Failed to fetch image from URL' });
-                    }
-
-                    if (!response.ok) {
-                        return res.status(400).json({ error: 'Failed to fetch image from URL' });
-                    }
-
-                    const contentType = (response.headers.get('content-type') || '').toLowerCase();
-                    if (!contentType || !contentType.startsWith('image/')) {
-                        return res
-                            .status(400)
-                            .json({ error: 'URL does not point to a valid image' });
-                    }
-
-                    distFilePath = path.join(
-                        CONFIG_PATH,
-                        'temp',
-                        `manga-cover-${Date.now().toString()}.tmp`
-                    );
-
-                    const fileStream = fs.createWriteStream(distFilePath, { flags: 'w' });
-
-                    if (isNodeReadable(response.body)) {
-                        await pipeline(response.body, fileStream);
+                    await downloadMangaCover(coverUrl, mangaId);
+                } catch (error) {
+                    if (error instanceof HttpError) {
+                        if (error.statusCode !== 400)
+                            logger.error('Error downloading manga cover:', error);
+                        return res.status(error.statusCode).json({ error: error.message });
                     } else {
-                        const buffer = Buffer.from(await response.arrayBuffer());
-                        await fsPromises.writeFile(distFilePath, buffer);
-                    }
-
-                    const fileTypeResult = await fileTypeFromFile(distFilePath);
-                    if (!fileTypeResult || !fileTypeResult.mime.startsWith('image/')) {
-                        await fsPromises.unlink(distFilePath).catch(() => {});
-                        return res
-                            .status(400)
-                            .json({ error: 'Downloaded file is not a valid image' });
-                    }
-
-                    const outputPath = await CoverPathService.getMangaCoverPath(mangaId);
-                    if (fs.existsSync(outputPath)) {
-                        await fsPromises.unlink(outputPath).catch(() => {});
-                    }
-
-                    await sharp(distFilePath)
-                        .resize(MANGA_COVER_WIDTH, MANGA_COVER_HEIGHT, {
-                            fit: 'cover',
-                            position: 'centre',
-                        })
-                        .webp({ quality: SHARP_QUALITY })
-                        .toFile(outputPath);
-
-                    await fsPromises.unlink(distFilePath).catch(() => {});
-
-                    await manga.update({
-                        cover_version: (manga.getDataValue('cover_version') || 0) + 1,
-                    });
-
-                    return res.status(204).send();
-                } catch (err: any) {
-                    logger.error('Error processing cover image from URL:', err);
-                    if (distFilePath) {
-                        await fsPromises.unlink(distFilePath).catch(() => {});
-                    }
-                    if (!res.headersSent) {
+                        logger.error('Error downloading manga cover:', error);
                         return res.status(500).json({ error: 'Internal Server Error' });
-                    } else {
-                        return res.destroy(err);
                     }
                 }
             }
