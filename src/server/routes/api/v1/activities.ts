@@ -6,6 +6,7 @@ import { requireRole } from '../../../middleware/requireRole.js';
 import { NODE_ENV } from '../../../util/env.js';
 import { body, validationResult } from 'express-validator';
 import { ActivityLevels, ActivityTypes } from '../../../../common/interfaces/ActivityAttributes.js';
+import { createActivity } from '../../../services/activities.js';
 
 const activityRouter = express.Router();
 
@@ -395,12 +396,12 @@ activityRouter.post(
 
             const { level, type, name, overview, userId } = req.body;
 
-            const activity = await db.Activities.create({
+            const activity = createActivity({
                 level,
                 type,
                 name,
                 overview,
-                user_id: userId,
+                userId,
             });
 
             return res.status(201).json(activity);
