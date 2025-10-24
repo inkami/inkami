@@ -1,6 +1,7 @@
 import swaggerJSDoc from 'swagger-jsdoc';
 import { VERSION } from '../common/version.js';
 import { TagColors } from '../common/interfaces/TagAttributes.js';
+import { ActivityLevels, ActivityTypes } from '../common/interfaces/ActivityAttributes.js';
 
 export const openapiSpec = swaggerJSDoc({
     definition: {
@@ -25,25 +26,10 @@ export const openapiSpec = swaggerJSDoc({
                 },
                 ReadingDirection: { type: 'string', enum: ['ltr', 'rtl'] },
                 ChapterType: { type: 'string', enum: ['cbz', 'cbr', 'folder'] },
-                ActivityLevel: { type: 'string', enum: ['info', 'warning', 'error'] },
+                ActivityLevel: { type: 'string', enum: ActivityLevels },
                 ActivityType: {
                     type: 'string',
-                    enum: [
-                        'ServerStart',
-                        'ServerRestart',
-                        'ServerStop',
-                        'AuthenticationFail',
-                        'FullScanStarted',
-                        'FullScanCompleted',
-                        'SettingsUpdated',
-                        'ApiKeyCreated',
-                        'MetaDataUpdated',
-                        'MetaDataDeleted',
-                        'UserCreated',
-                        'UserUpdated',
-                        'UserDeleted',
-                        'DeletedFirstPage',
-                    ],
+                    enum: ActivityTypes,
                 },
                 MetaDataProvider: {
                     type: 'string',

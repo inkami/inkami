@@ -1,8 +1,11 @@
-import express from 'express';
+import express, { Request, Response } from 'express';
 import { db } from '../../../db/initDatabase.js';
 import logger from '../../../util/logging/logger.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
+import { NODE_ENV } from '../../../util/env.js';
+import { body, validationResult } from 'express-validator';
+import { ActivityLevels, ActivityTypes } from '../../../../common/interfaces/ActivityAttributes.js';
 
 const activityRouter = express.Router();
 
@@ -306,5 +309,106 @@ activityRouter.get('/export', async (req, res) => {
         return res.status(500).json({ error: 'Internal server error' });
     }
 });
+
+/** * @openapi
+ * /activities:
+ *   post:
+ *     summary: Manually create a new activity
+ *     description: Create a new activity log entry. This is only for testing purposes and can be used in development mode only!
+ *     tags: [Activities]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               level:
+ *                 $ref: '#/components/schemas/ActivityLevel'
+ *               type:
+ *                 $ref: '#/components/schemas/ActivityType'
+ *               name:
+ *                 type: string
+ *                 example: Manual Activity
+ *               overview:
+ *                 type: string
+ *                 example: This is a manually created activity.
+ *               userId:
+ *                 type: integer
+ *                 example: 1
+ *     responses:
+ *       201:
+ *         description: Activity created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Activity'
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+activityRouter.post(
+    '/',
+    [
+        body('level')
+            .isString()
+            .withMessage('Level must be a string')
+            .notEmpty()
+            .withMessage('Level is required')
+            .isIn(ActivityLevels)
+            .withMessage(`Level must be one of: ${ActivityLevels.join(', ')}`),
+        body('type')
+            .isString()
+            .withMessage('Type must be a string')
+            .notEmpty()
+            .withMessage('Type is required')
+            .isIn(ActivityTypes)
+            .withMessage(`Type must be one of: ${ActivityTypes.join(', ')}`),
+        body('name')
+            .isString()
+            .withMessage('Name must be a string')
+            .notEmpty()
+            .withMessage('Name is required'),
+        body('overview').isString().withMessage('Overview must be a string').optional(),
+        body('userId').isInt().withMessage('User ID must be an integer').optional(),
+    ],
+    async (req: Request, res: Response) => {
+        if (NODE_ENV !== 'development') {
+            return res
+                .status(403)
+                .json({ error: 'Manual activity creation is only allowed in development mode' });
+        }
+
+        try {
+            const errors = validationResult(req);
+            if (!errors.isEmpty()) {
+                return res.status(400).json({
+                    status: 'error',
+                    message: errors.array(),
+                });
+            }
+
+            const { level, type, name, overview, userId } = req.body;
+
+            const activity = await db.Activities.create({
+                level,
+                type,
+                name,
+                overview,
+                user_id: userId,
+            });
+
+            return res.status(201).json(activity);
+        } catch (error) {
+            logger.error('Error creating activity:', error);
+            return res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+);
 
 export default activityRouter;
