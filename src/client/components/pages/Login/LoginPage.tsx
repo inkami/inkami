@@ -5,7 +5,7 @@ import OtpInput from 'react-otp-input';
 import Page from '../Page';
 import { useTranslation } from 'react-i18next';
 import Header from '../../layout/Header';
-import { AlertTriangle } from 'lucide-react';
+import { FormErrorBox } from '../../common/FormErrorBox';
 
 interface LoginForm {
     username: string;
@@ -117,12 +117,7 @@ const LoginPage = () => {
                         <img src="/logo.svg" alt="Inkami Logo" className="mb-3 h-16" />
                         <h1 className="text-3xl font-bold mb-4 text-center">{t('misc:login')}</h1>
                         <form className="flex flex-col" onSubmit={handleInitialSubmit}>
-                            {error && (
-                                <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-lg mb-6">
-                                    <AlertTriangle className="h-4 w-4 inline mr-2" />
-                                    {error}
-                                </div>
-                            )}
+                            <FormErrorBox error={error} className="mb-6" />
                             <div className="grid gap-3 mb-6">
                                 {/* <label htmlFor="username">{t('misc:username')}</label> */}
                                 <input

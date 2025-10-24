@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import Page from '../Page';
 import { useTranslation } from 'react-i18next';
 import Header from '../../layout/Header';
+import { FormErrorBox } from '../../common/FormErrorBox';
 
 interface RegisterForm {
     username: string;
@@ -66,11 +67,17 @@ const RegisterPage = () => {
             <Header />
 
             <main className="absolute inset-0 md:relative h-full w-full flex items-center justify-center md:-mt-30">
-                <div className="card p-9 w-90">
-                    <h1 className="text-2xl font-bold mb-4 text-center">{t('misc:register')}</h1>
-                    <form className="flex flex-col" id="register-form" onSubmit={handleSubmit}>
-                        <div className="grid gap-3 mb-6">
-                            <label htmlFor="username">{t('misc:username')}</label>
+                <div className="card p-9 w-90 gap-0">
+                    <img src="/logo.svg" alt="Inkami Logo" className="mb-3 h-16" />
+                    <h1 className="text-3xl font-bold text-center mb-4">{t('misc:register')}</h1>
+                    <form
+                        className="flex flex-col gap-6"
+                        id="register-form"
+                        onSubmit={handleSubmit}
+                    >
+                        <FormErrorBox error={error} />
+                        <div className="grid gap-1">
+                            {/* <label htmlFor="username">{t('misc:username')}</label> */}
                             <input
                                 className="input"
                                 form="register-form"
@@ -86,8 +93,8 @@ const RegisterPage = () => {
                                 required
                             />
                         </div>
-                        <div className="grid gap-3 mb-6">
-                            <label htmlFor="password">{t('misc:password')}</label>
+                        <div className="grid gap-1">
+                            {/* <label htmlFor="password">{t('misc:password')}</label> */}
                             <input
                                 className="input"
                                 form="register-form"
@@ -99,8 +106,8 @@ const RegisterPage = () => {
                                 required
                             />
                         </div>
-                        <div className="grid gap-3 mb-6">
-                            <label htmlFor="password">{t('misc:repeat_password')}</label>
+                        <div className="grid gap-1">
+                            {/* <label htmlFor="password">{t('misc:repeat_password')}</label> */}
                             <input
                                 className="input"
                                 form="register-form"
@@ -112,11 +119,16 @@ const RegisterPage = () => {
                                 required
                             />
                         </div>
-                        {error && <p className="text-red-500 mb-3 text-center">{error}</p>}
                         <button className="btn" type="submit" disabled={mutation.isPending}>
                             {mutation.isPending ? t('common:saving') : t('misc:register')}
                         </button>
                     </form>
+                    <a
+                        href="/login"
+                        className="mt-4 text-sm text-center text-primary hover:underline"
+                    >
+                        {t('misc:already_have_account')}
+                    </a>
                 </div>
             </main>
         </Page>

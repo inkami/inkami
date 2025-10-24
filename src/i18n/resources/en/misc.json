@@ -19,6 +19,7 @@
     "repeat_password": "Repeat Password:",
     "enter_repeat_password": "Repeat your password",
     "registration_failed": "Registration failed",
+    "already_have_account": "Already have an account?",
     "404_title": "404 - Not Found",
     "404_subtitle": "The page you are looking for does not exist."
 }
