@@ -254,9 +254,14 @@ webhookRouter.post(
     [
         body('url').isURL().withMessage('Invalid URL'),
         body('name').isString().withMessage('Name must be a string'),
-        body('secret').optional().isString().withMessage('Secret must be a string'),
+        body('secret')
+            .isString()
+            .withMessage('Secret must be a string')
+            .optional({ nullable: true }),
         body('service').isString().withMessage('Service must be a string'),
-        body('events').isArray().withMessage('Events must be an array of strings').optional(),
+        body('events').isArray().withMessage('Events must be an array of strings').optional({
+            nullable: true,
+        }),
     ],
     async (req: Request, res: Response) => {
         try {
@@ -271,10 +276,10 @@ webhookRouter.post(
             const { url, secret, service, events, name } = req.body;
 
             const webhook = await db.Webhooks.create({
+                name,
                 url,
                 secret,
                 service,
-                name,
             });
 
             const webhookId = webhook.getDataValue('id');
@@ -411,9 +416,14 @@ webhookRouter.put(
     [
         body('name').isString().withMessage('Name must be a string'),
         body('url').isURL().withMessage('Invalid URL'),
-        body('secret').optional().isString().withMessage('Secret must be a string'),
+        body('secret')
+            .isString()
+            .withMessage('Secret must be a string')
+            .optional({ nullable: true }),
         body('service').isString().withMessage('Service must be a string'),
-        body('events').isArray().withMessage('Events must be an array of strings').optional(),
+        body('events').isArray().withMessage('Events must be an array of strings').optional({
+            nullable: true,
+        }),
     ],
     async (req: Request, res: Response) => {
         try {
@@ -433,7 +443,8 @@ webhookRouter.put(
 
             await webhook.update({
                 url: url ?? webhook.getDataValue('url'),
-                secret: secret ?? webhook.getDataValue('secret'),
+                secret:
+                    !secret && secret !== '' ? null : (secret ?? webhook.getDataValue('secret')),
                 service: service ?? webhook.getDataValue('service'),
                 name: name ?? webhook.getDataValue('name'),
             });

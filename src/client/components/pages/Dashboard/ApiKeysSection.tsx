@@ -4,7 +4,7 @@ import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { useApiQuery } from '../../../hooks/rq';
 import { useCurrentUser } from '../../../hooks/useCurrentUser';
 import { ApiKey } from '../../../../common/interfaces/ApiKeyAttributes';
-import { Check, ClipboardCopy, KeyRound, Plus, Trash } from 'lucide-react';
+import { Check, CircleQuestionMark, ClipboardCopy, KeyRound, Plus, Trash } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import Modal from '../../common/Modal';
@@ -123,7 +123,11 @@ const ApiKeysSection = () => {
 
             {!apiKeys || apiKeys.length === 0 ? (
                 <div className="flex flex-col items-center justify-center">
-                    <ErrorDisplay error={t('dashboard:no_api_keys')} className="mb-3 mt-12" />
+                    <ErrorDisplay
+                        error={t('dashboard:no_api_keys')}
+                        icon={<CircleQuestionMark className="h-9 w-9" />}
+                        className="mb-3 mt-12"
+                    />
                     <button className="btn" onClick={openAddModal}>
                         <Plus />
                         {t('dashboard:create_api_key')}

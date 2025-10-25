@@ -198,5 +198,19 @@
     "server_section_scan_settings": "Scan Settings",
     "server_section_cleanup": "Cleanup",
     "server_section_other": "Other",
-    "section_webhooks": "Webhooks"
+    "section_webhooks": "Webhooks",
+    "error_loading_webhooks": "Error loading webhooks.",
+    "no_webhooks": "No webhooks found.",
+    "create_webhook": "Create Webhook",
+    "webhook_name": "Webhook Name",
+    "webhook_name_placeholder": "e.g. Discord Notification",
+    "webhook_url": "Webhook URL",
+    "webhook_events": "Webhook Events",
+    "webhook_secret": "Webhook Secret (Optional)",
+    "webhook_secret_placeholder": "e.g. mysecret",
+    "webhook_service": "Webhook Service",
+    "webhook_service_discord": "Discord",
+    "webhook_service_custom": "Custom",
+    "add_webhook": "Add Webhook",
+    "edit_webhook": "Edit Webhook"
 }

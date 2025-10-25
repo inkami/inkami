@@ -10,6 +10,7 @@ import {
     Settings,
     User,
     Users,
+    Webhook,
 } from 'lucide-react';
 import { useCurrentUser } from '../../../hooks/useCurrentUser';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
@@ -30,6 +31,7 @@ import { VERSION } from '../../../../common/version';
 import ReaderSection from './ReaderSection';
 import Page from '../Page';
 import { useNavigate } from 'react-router';
+import WebhooksSection from './WebhooksSection';
 
 type Tab =
     | 'user_general'
@@ -39,6 +41,7 @@ type Tab =
     | 'server_settings'
     | 'server_users'
     | 'server_activity'
+    | 'server_webhooks'
     | 'server_scans'
     | 'server_stats';
 
@@ -56,6 +59,7 @@ function isTab(value: string): value is Tab {
         'server_settings',
         'server_users',
         'server_activity',
+        'server_webhooks',
         'server_scans',
         'server_stats',
     ].includes(value);
@@ -174,6 +178,15 @@ const DashboardPage = () => {
             ),
         },
         {
+            id: 'server_webhooks',
+            label: (
+                <>
+                    <Webhook />
+                    {t('dashboard:section_webhooks')}
+                </>
+            ),
+        },
+        {
             id: 'server_stats',
             label: (
                 <>
@@ -254,6 +267,9 @@ const DashboardPage = () => {
                     )}
                     {selectedTab === 'server_activity' && user.role === 'admin' && (
                         <ActivitySection />
+                    )}
+                    {selectedTab === 'server_webhooks' && user.role === 'admin' && (
+                        <WebhooksSection />
                     )}
                     {selectedTab === 'server_scans' && user.role === 'admin' && (
                         <ScanManagementSection />

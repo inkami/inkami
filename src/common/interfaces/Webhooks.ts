@@ -29,6 +29,7 @@ export interface ApiWebhook {
     id: number;
     name: string;
     url: string;
+    secret?: string | null;
     service: WebhookService;
     events: ActivityType[];
     created_at: Date;
