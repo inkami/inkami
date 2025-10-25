@@ -42,6 +42,10 @@ webhookRouter.use(requireRole('admin'));
  *                     format: uri
  *                     description: Webhook endpoint URL
  *                     example: https://example.com/webhook
+ *                   name:
+ *                     type: string
+ *                     description: Name of the webhook
+ *                     example: My Webhook
  *                   secret:
  *                     type: string
  *                     description: Webhook secret for authentication
@@ -109,6 +113,10 @@ webhookRouter.get('/', async (req, res) => {
  *                   format: uri
  *                   description: Webhook endpoint URL
  *                   example: https://example.com/webhook
+ *                 name:
+ *                   type: string
+ *                   description: Name of the webhook
+ *                   example: My Webhook
  *                 secret:
  *                   type: string
  *                   description: Webhook secret for authentication
@@ -180,6 +188,10 @@ webhookRouter.get('/:id', async (req: Request, res: Response) => {
  *                 format: uri
  *                 description: Webhook endpoint URL
  *                 example: https://example.com/webhook
+ *               name:
+ *                 type: string
+ *                 description: Name of the webhook
+ *                 example: My Webhook
  *               secret:
  *                 type: string
  *                 description: Optional secret for webhook authentication
@@ -204,13 +216,21 @@ webhookRouter.get('/:id', async (req: Request, res: Response) => {
  *                 id:
  *                   type: integer
  *                   description: Unique webhook identifier
+ *                   example: 1
  *                 url:
  *                   type: string
  *                   format: uri
+ *                   example: https://example.com/webhook
+ *                 name:
+ *                   type: string
+ *                   description: Name of the webhook
+ *                   example: My Webhook
  *                 secret:
  *                   type: string
+ *                   example: my-secret-key
  *                 service:
  *                   type: string
+ *                   example: discord
  *                 WebhookEvents:
  *                   type: array
  *                   items:
@@ -233,6 +253,7 @@ webhookRouter.post(
     '/',
     [
         body('url').isURL().withMessage('Invalid URL'),
+        body('name').isString().withMessage('Name must be a string'),
         body('secret').optional().isString().withMessage('Secret must be a string'),
         body('service').isString().withMessage('Service must be a string'),
         body('events').isArray().withMessage('Events must be an array of strings').optional(),
@@ -247,12 +268,13 @@ webhookRouter.post(
                 });
             }
 
-            const { url, secret, service, events } = req.body;
+            const { url, secret, service, events, name } = req.body;
 
             const webhook = await db.Webhooks.create({
                 url,
                 secret,
                 service,
+                name,
             });
 
             const webhookId = webhook.getDataValue('id');
@@ -276,7 +298,7 @@ webhookRouter.post(
             createActivity({
                 level: 'info',
                 type: 'WebhookCreated',
-                name: `Webhook with id ${webhookId} created for service ${service}`,
+                name: `Webhook with id ${webhookId} and name "${name}" created for service ${service}`,
                 userId: req.user?.id || null,
             });
 
@@ -319,6 +341,10 @@ webhookRouter.post(
  *                 format: uri
  *                 description: Webhook endpoint URL
  *                 example: https://example.com/webhook
+ *               name:
+ *                 type: string
+ *                 description: Name of the webhook
+ *                 example: My Webhook
  *               secret:
  *                 type: string
  *                 description: Optional secret for webhook authentication
@@ -347,10 +373,19 @@ webhookRouter.post(
  *                 url:
  *                   type: string
  *                   format: uri
+ *                   example: https://example.com/webhook
+ *                 name:
+ *                   type: string
+ *                   description: Name of the webhook
+ *                   example: My Webhook
  *                 secret:
  *                   type: string
+ *                   description: Webhook secret for authentication
+ *                   example: my-secret-key
  *                 service:
  *                   type: string
+ *                   description: Webhook service name
+ *                   example: discord
  *                 WebhookEvents:
  *                   type: array
  *                   items:
@@ -374,6 +409,7 @@ webhookRouter.post(
 webhookRouter.put(
     '/:id',
     [
+        body('name').isString().withMessage('Name must be a string'),
         body('url').isURL().withMessage('Invalid URL'),
         body('secret').optional().isString().withMessage('Secret must be a string'),
         body('service').isString().withMessage('Service must be a string'),
@@ -393,12 +429,13 @@ webhookRouter.put(
             const webhook = await db.Webhooks.findByPk(webhookId);
             if (!webhook) return res.status(404).json({ error: 'Webhook not found' });
 
-            const { url, secret, service, events } = req.body;
+            const { url, secret, service, events, name } = req.body;
 
             await webhook.update({
                 url: url ?? webhook.getDataValue('url'),
                 secret: secret ?? webhook.getDataValue('secret'),
                 service: service ?? webhook.getDataValue('service'),
+                name: name ?? webhook.getDataValue('name'),
             });
 
             if (events && Array.isArray(events)) {

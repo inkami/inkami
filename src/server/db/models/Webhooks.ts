@@ -10,6 +10,10 @@ export function defineWebhook(sequelize: Sequelize) {
                 primaryKey: true,
                 autoIncrement: true,
             },
+            name: {
+                type: DataTypes.STRING,
+                allowNull: false,
+            },
             url: {
                 type: DataTypes.STRING,
                 allowNull: false,

@@ -197,5 +197,6 @@
     "i_have_saved_my_new_backup_codes": "I've saved my new backup codes",
     "server_section_scan_settings": "Scan Settings",
     "server_section_cleanup": "Cleanup",
-    "server_section_other": "Other"
+    "server_section_other": "Other",
+    "section_webhooks": "Webhooks"
 }
