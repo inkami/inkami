@@ -1,5 +1,6 @@
 import { ActivityLevel, ActivityType } from '../../common/interfaces/ActivityAttributes.js';
 import { db } from '../db/initDatabase.js';
+import logger from '../util/logging/logger.js';
 import { WebhookSender } from './webhooks/WebhookSender.js';
 
 export async function createActivity({
@@ -32,8 +33,7 @@ export async function createActivity({
         for (const webhook of webhooks) {
             const sender = await WebhookSender.createWebhookSender(
                 webhook.getDataValue('service'),
-                webhook.getDataValue('url'),
-                webhook.getDataValue('secret') ?? undefined
+                webhook.getDataValue('url')
             );
             if (sender) {
                 await sender.send({
@@ -46,6 +46,6 @@ export async function createActivity({
             }
         }
     } catch (error) {
-        console.error('Error creating activity:', error);
+        logger.error('Error creating activity:', error);
     }
 }

@@ -46,9 +46,6 @@ webhookRouter.use(requireRole('admin'));
  *                     type: string
  *                     description: Name of the webhook
  *                     example: My Webhook
- *                   secret:
- *                     type: string
- *                     description: Webhook secret for authentication
  *                   service:
  *                     type: string
  *                     description: Service name associated with the webhook
@@ -117,9 +114,6 @@ webhookRouter.get('/', async (req, res) => {
  *                   type: string
  *                   description: Name of the webhook
  *                   example: My Webhook
- *                 secret:
- *                   type: string
- *                   description: Webhook secret for authentication
  *                 service:
  *                   type: string
  *                   description: Service name associated with the webhook
@@ -192,10 +186,6 @@ webhookRouter.get('/:id', async (req: Request, res: Response) => {
  *                 type: string
  *                 description: Name of the webhook
  *                 example: My Webhook
- *               secret:
- *                 type: string
- *                 description: Optional secret for webhook authentication
- *                 example: my-secret-key
  *               service:
  *                 type: string
  *                 description: Service name associated with the webhook
@@ -225,9 +215,6 @@ webhookRouter.get('/:id', async (req: Request, res: Response) => {
  *                   type: string
  *                   description: Name of the webhook
  *                   example: My Webhook
- *                 secret:
- *                   type: string
- *                   example: my-secret-key
  *                 service:
  *                   type: string
  *                   example: discord
@@ -254,10 +241,6 @@ webhookRouter.post(
     [
         body('url').isURL().withMessage('Invalid URL'),
         body('name').isString().withMessage('Name must be a string'),
-        body('secret')
-            .isString()
-            .withMessage('Secret must be a string')
-            .optional({ nullable: true }),
         body('service').isString().withMessage('Service must be a string'),
         body('events').isArray().withMessage('Events must be an array of strings').optional({
             nullable: true,
@@ -273,12 +256,11 @@ webhookRouter.post(
                 });
             }
 
-            const { url, secret, service, events, name } = req.body;
+            const { url, service, events, name } = req.body;
 
             const webhook = await db.Webhooks.create({
                 name,
                 url,
-                secret,
                 service,
             });
 
@@ -303,7 +285,8 @@ webhookRouter.post(
             createActivity({
                 level: 'info',
                 type: 'WebhookCreated',
-                name: `Webhook with id ${webhookId} and name "${name}" created for service ${service}`,
+                name: `Webhook "${name}" added`,
+                overview: `Webhook for service "${service}" with ID ${webhookId} created`,
                 userId: req.user?.id || null,
             });
 
@@ -320,7 +303,7 @@ webhookRouter.post(
  * /api/v1/webhooks/{id}:
  *   put:
  *     summary: Update an existing webhook
- *     description: Update webhook configuration including URL, service, secret, and event subscriptions
+ *     description: Update webhook configuration including URL, service, and event subscriptions
  *     tags:
  *       - Webhooks
  *     parameters:
@@ -350,10 +333,6 @@ webhookRouter.post(
  *                 type: string
  *                 description: Name of the webhook
  *                 example: My Webhook
- *               secret:
- *                 type: string
- *                 description: Optional secret for webhook authentication
- *                 example: my-secret-key
  *               service:
  *                 type: string
  *                 description: Service name associated with the webhook
@@ -383,10 +362,6 @@ webhookRouter.post(
  *                   type: string
  *                   description: Name of the webhook
  *                   example: My Webhook
- *                 secret:
- *                   type: string
- *                   description: Webhook secret for authentication
- *                   example: my-secret-key
  *                 service:
  *                   type: string
  *                   description: Webhook service name
@@ -416,10 +391,6 @@ webhookRouter.put(
     [
         body('name').isString().withMessage('Name must be a string'),
         body('url').isURL().withMessage('Invalid URL'),
-        body('secret')
-            .isString()
-            .withMessage('Secret must be a string')
-            .optional({ nullable: true }),
         body('service').isString().withMessage('Service must be a string'),
         body('events').isArray().withMessage('Events must be an array of strings').optional({
             nullable: true,
@@ -439,12 +410,10 @@ webhookRouter.put(
             const webhook = await db.Webhooks.findByPk(webhookId);
             if (!webhook) return res.status(404).json({ error: 'Webhook not found' });
 
-            const { url, secret, service, events, name } = req.body;
+            const { url, service, events, name } = req.body;
 
             await webhook.update({
                 url: url ?? webhook.getDataValue('url'),
-                secret:
-                    !secret && secret !== '' ? null : (secret ?? webhook.getDataValue('secret')),
                 service: service ?? webhook.getDataValue('service'),
                 name: name ?? webhook.getDataValue('name'),
             });
@@ -471,7 +440,8 @@ webhookRouter.put(
             createActivity({
                 level: 'info',
                 type: 'WebhookUpdated',
-                name: `Webhook with id ${webhookId} updated for service ${service}`,
+                name: `Webhook "${name}" updated`,
+                overview: `Webhook with ID ${webhookId} updated.`,
                 userId: req.user?.id || null,
             });
 

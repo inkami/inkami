@@ -18,13 +18,12 @@ import SlackIcon from '../../icons/SlackIcon';
 async function createWebhook(
     name: string,
     url: string,
-    service: WebhookService,
-    secret?: string
+    service: WebhookService
 ): Promise<{ apiKey: string }> {
     const res = await fetch('/api/v1/webhooks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, service, secret, name }),
+        body: JSON.stringify({ url, service, name }),
     });
 
     const ct = res.headers.get('content-type') || '';
@@ -47,13 +46,9 @@ async function updateWebhook(
     id: string,
     name: string,
     url: string,
-    service: WebhookService,
-    secret?: string | null
+    service: WebhookService
 ): Promise<{ apiKey: string }> {
     const body: any = { url, service, name };
-
-    if (secret === null || secret === '') body.secret = null;
-    else if (secret !== undefined) body.secret = secret;
 
     console.log('Updating webhook with body:', body);
 
@@ -97,22 +92,17 @@ const WebhooksSection = () => {
     const [newWebhookName, setNewWebhookName] = useState('');
     const [newWebhookUrl, setNewWebhookUrl] = useState('');
     const [newWebhookService, setNewWebhookService] = useState<WebhookService>('discord');
-    const [newWebhookSecret, setNewWebhookSecret] = useState<string | undefined>(undefined);
 
     const [editModalOpen, setEditModalOpen] = useState(false);
     const [editWebhookId, setEditWebhookId] = useState<string | undefined>(undefined);
     const [editWebhookName, setEditWebhookName] = useState('');
     const [editWebhookUrl, setEditWebhookUrl] = useState('');
     const [editWebhookService, setEditWebhookService] = useState<WebhookService>('discord');
-    const [editWebhookSecret, setEditWebhookSecret] = useState<string | undefined | null>(
-        undefined
-    );
 
     const closeAddModal = () => {
         setNewWebhookName('');
         setNewWebhookUrl('');
         setNewWebhookService('discord');
-        setNewWebhookSecret(undefined);
         setAddModalOpen(false);
     };
 
@@ -121,7 +111,6 @@ const WebhooksSection = () => {
         setEditWebhookName('');
         setEditWebhookUrl('');
         setEditWebhookService('discord');
-        setEditWebhookSecret(undefined);
         setEditModalOpen(false);
     };
 
@@ -130,19 +119,16 @@ const WebhooksSection = () => {
         setEditWebhookName(webhook.name);
         setEditWebhookUrl(webhook.url);
         setEditWebhookService(webhook.service);
-        setEditWebhookSecret(webhook.secret);
         setEditModalOpen(true);
     };
 
     const addMutation = useMutation({
-        mutationFn: () =>
-            createWebhook(newWebhookName, newWebhookUrl, newWebhookService, newWebhookSecret),
+        mutationFn: () => createWebhook(newWebhookName, newWebhookUrl, newWebhookService),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['webhooks'] });
             setNewWebhookName('');
             setNewWebhookUrl('');
             setNewWebhookService('discord');
-            setNewWebhookSecret(undefined);
             closeAddModal();
         },
     });
@@ -156,20 +142,13 @@ const WebhooksSection = () => {
 
     const editMutation = useMutation({
         mutationFn: () =>
-            updateWebhook(
-                editWebhookId!,
-                editWebhookName,
-                editWebhookUrl,
-                editWebhookService,
-                editWebhookSecret
-            ),
+            updateWebhook(editWebhookId!, editWebhookName, editWebhookUrl, editWebhookService),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['webhooks'] });
             setEditWebhookId(undefined);
             setEditWebhookName('');
             setEditWebhookUrl('');
             setEditWebhookService('discord');
-            setEditWebhookSecret(undefined);
             closeEditModal();
         },
     });
@@ -293,16 +272,6 @@ const WebhooksSection = () => {
                             ))}
                         </select>
                     </label>
-                    <label className="flex flex-col gap-1">
-                        <span className="text-sm">{t('dashboard:webhook_secret')}</span>
-                        <input
-                            type="text"
-                            className="input"
-                            value={newWebhookSecret || ''}
-                            onChange={(e) => setNewWebhookSecret(e.target.value)}
-                            placeholder={t('dashboard:webhook_secret_placeholder')}
-                        />
-                    </label>
                     <div className="flex justify-end gap-3 mt-6">
                         <button type="button" className="btn-secondary" onClick={closeAddModal}>
                             {t('common:cancel')}
@@ -365,20 +334,6 @@ const WebhooksSection = () => {
                                 </option>
                             ))}
                         </select>
-                    </label>
-                    <label className="flex flex-col gap-1">
-                        <span className="text-sm">{t('dashboard:webhook_secret')}</span>
-                        <input
-                            type="text"
-                            className="input"
-                            value={editWebhookSecret || ''}
-                            onChange={(e) =>
-                                setEditWebhookSecret(
-                                    e.target.value.length > 0 ? e.target.value : null
-                                )
-                            }
-                            placeholder={t('dashboard:webhook_secret_placeholder')}
-                        />
                     </label>
                     <div className="flex justify-end gap-3 mt-6">
                         <button type="button" className="btn-secondary" onClick={closeEditModal}>

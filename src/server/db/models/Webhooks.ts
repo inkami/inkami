@@ -18,10 +18,6 @@ export function defineWebhook(sequelize: Sequelize) {
                 type: DataTypes.STRING,
                 allowNull: false,
             },
-            secret: {
-                type: DataTypes.STRING,
-                allowNull: true,
-            },
             service: {
                 type: DataTypes.STRING,
                 allowNull: false,
