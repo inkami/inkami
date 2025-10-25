@@ -1,8 +1,8 @@
 import { ActivityType } from './ActivityAttributes.js';
 
-export type WebhookService = 'discord' | 'custom';
+export type WebhookService = 'discord' | 'slack' | 'custom';
 
-export const WEBHOOK_SERVICES: WebhookService[] = ['discord', 'custom'];
+export const WEBHOOK_SERVICES: WebhookService[] = ['discord', 'slack', 'custom'];
 
 export function isWebhookService(value: string): value is WebhookService {
     return WEBHOOK_SERVICES.includes(value as WebhookService);

@@ -210,6 +210,7 @@
     "webhook_secret_placeholder": "e.g. mysecret",
     "webhook_service": "Webhook Service",
     "webhook_service_discord": "Discord",
+    "webhook_service_slack": "Slack",
     "webhook_service_custom": "Custom",
     "add_webhook": "Add Webhook",
     "edit_webhook": "Edit Webhook"

@@ -13,6 +13,7 @@ import Modal from '../../common/Modal';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormErrorBox } from '../../common/FormErrorBox';
 import DiscordIcon from '../../icons/DiscordIcon';
+import SlackIcon from '../../icons/SlackIcon';
 
 async function createWebhook(
     name: string,
@@ -179,6 +180,17 @@ const WebhooksSection = () => {
         isError: webhooksError,
     } = useApiQuery<ApiWebhook[]>(['webhooks'], '/api/v1/webhooks');
 
+    const getWebhookServiceIcon = (service: WebhookService) => {
+        switch (service) {
+            case 'discord':
+                return <DiscordIcon />;
+            case 'slack':
+                return <SlackIcon />;
+            default:
+                return <Webhook />;
+        }
+    };
+
     return (
         <section>
             <h2 className="text-2xl font-semibold pb-3 mb-3 border-b-2 divider-color w-full">
@@ -190,7 +202,7 @@ const WebhooksSection = () => {
                 <div className="grid gap-3">
                     {webhooks.map((webhook) => (
                         <div key={webhook.id} className="card p-4 flex-row items-center gap-4">
-                            {webhook.service === 'discord' ? <DiscordIcon /> : <Webhook />}
+                            {getWebhookServiceIcon(webhook.service)}
                             <h3 className="font-semibold text-lg flex-shrink-0">{webhook.name}</h3>
                             <p className="text-xs text-muted-foreground line-clamp-1 flex-1 min-w-0">
                                 {webhook.url}
