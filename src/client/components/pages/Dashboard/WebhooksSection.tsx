@@ -2,7 +2,11 @@ import { useTranslation } from 'react-i18next';
 import { useApiQuery } from '../../../hooks/rq';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
-import { ApiWebhook, WebhookService } from '../../../../common/interfaces/Webhooks';
+import {
+    ApiWebhook,
+    WEBHOOK_SERVICES,
+    WebhookService,
+} from '../../../../common/interfaces/Webhooks';
 import { CircleQuestionMark, Pen, Plus, Trash, Webhook } from 'lucide-react';
 import { useState } from 'react';
 import Modal from '../../common/Modal';
@@ -222,7 +226,7 @@ const WebhooksSection = () => {
                     />
                     <button className="btn" onClick={() => setAddModalOpen(true)}>
                         <Plus />
-                        {t('dashboard:create_webhook')}
+                        {t('dashboard:add_webhook')}
                     </button>
                 </div>
             )}
@@ -270,8 +274,11 @@ const WebhooksSection = () => {
                             value={newWebhookService}
                             onChange={(e) => setNewWebhookService(e.target.value as WebhookService)}
                         >
-                            <option value="discord">Discord</option>
-                            <option value="custom">Custom</option>
+                            {WEBHOOK_SERVICES.map((whService) => (
+                                <option key={whService} value={whService}>
+                                    {t('dashboard:webhook_service_' + whService)}
+                                </option>
+                            ))}
                         </select>
                     </label>
                     <label className="flex flex-col gap-1">
@@ -340,8 +347,11 @@ const WebhooksSection = () => {
                                 setEditWebhookService(e.target.value as WebhookService)
                             }
                         >
-                            <option value="discord">Discord</option>
-                            <option value="custom">Custom</option>
+                            {WEBHOOK_SERVICES.map((whService) => (
+                                <option key={whService} value={whService}>
+                                    {t('dashboard:webhook_service_' + whService)}
+                                </option>
+                            ))}
                         </select>
                     </label>
                     <label className="flex flex-col gap-1">
