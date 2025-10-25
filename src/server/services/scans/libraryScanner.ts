@@ -1,11 +1,12 @@
 import path from 'path';
 import fs from 'fs/promises';
 import logger from '../../util/logging/logger.js';
-import { countPagesInCbz, countPagesInCbr } from '../fastArchiveCounter.js';
+import { countPagesInCbz, countPagesInCbr, countPagesInCbt } from './fastArchiveCounter.js';
 import { Dirent } from 'fs';
 import plimit from 'p-limit';
 import { ScanReporter } from '../../../common/interfaces/Jobs.js';
 import {
+    SCANNABLE_CHAPTER_TYPES_REGEX,
     ScannedChapter,
     ScannedChapterType,
     ScannedLibrary,
@@ -107,7 +108,9 @@ async function scanChapters(
 
         const chapters: ScannedChapter[] = entries
             .filter((e) => !e.name.startsWith('.'))
-            .filter((e) => (e.isFile() && /\.(cbz|cbr|zip|rar)$/i.test(e.name)) || e.isDirectory())
+            .filter(
+                (e) => (e.isFile() && SCANNABLE_CHAPTER_TYPES_REGEX.test(e.name)) || e.isDirectory()
+            )
             .map((e) => {
                 const parsedName = parseNumbersFromName(e.name);
                 return {
@@ -185,7 +188,15 @@ async function countPages(chapter: ScannedChapter, libraryPath: string): Promise
                 throw new Error(`Failed to count pages in ${chapter.path}`, { cause: error });
             }
 
-        // TODO: Implement PDF page counting
+        case ScannedChapterType.CBT:
+            try {
+                const count = await countPagesInCbt(fullPath);
+                logger.error(`CBT ${chapter.path} has ${count} pages.`);
+                return count;
+            } catch (error) {
+                logger.error(`Error reading CBT ${chapter.path}:`, error);
+                throw new Error(`Failed to count pages in ${chapter.path}`, { cause: error });
+            }
 
         default:
             return 0;
@@ -198,6 +209,7 @@ async function countPages(chapter: ScannedChapter, libraryPath: string): Promise
 function detectChapterType(fileName: string): ScannedChapterType {
     if (fileName.endsWith('.cbz') || fileName.endsWith('.zip')) return ScannedChapterType.CBZ;
     if (fileName.endsWith('.cbr') || fileName.endsWith('.rar')) return ScannedChapterType.CBR;
+    if (fileName.endsWith('.cbt') || fileName.endsWith('.tar')) return ScannedChapterType.CBT;
     if (fileName.endsWith('.pdf')) return ScannedChapterType.PDF;
     return ScannedChapterType.Folder;
 }

@@ -4,7 +4,7 @@ import logger from '../../util/logging/logger.js';
 import { sequelize } from '../../db/sequelize.js';
 import { db } from '../../db/initDatabase.js';
 import { MangaSaveReporter, SaveReporter } from '../../../common/interfaces/Jobs.js';
-import { extractImagesFromCbz } from '../cbzFileExtractor.js';
+import { extractImagesFromCbz } from '../fileExtractors/cbzFileExtractor.js';
 import fs from 'fs';
 import path from 'path';
 import { DATA_PATH } from '../../util/env.js';
@@ -25,6 +25,7 @@ import {
 } from '../../util/optimisedCoverConstants.js';
 import { CoverPathService } from '../CoverPathService.js';
 import { downloadMangaCover } from '../downloadCover.js';
+import { extractImagesFromCbt } from '../fileExtractors/cbtFileExtractor.js';
 
 sharp.concurrency(Math.max(1, Math.floor(os.cpus().length / 2)));
 sharp.cache({ memory: 100, files: 200, items: 200 });
@@ -276,6 +277,40 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: number) {
         }
 
         const readStream = images[0].stream();
+
+        const transformer = sharp()
+            .resize(CHAPTER_COVER_WIDTH, CHAPTER_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
+            .webp({ quality: SHARP_QUALITY, effort: 4, smartSubsample: true });
+
+        const writeStream = fs.createWriteStream(coverPath, { flags: 'wx' }); // 'wx' fails if file exists
+
+        try {
+            await pipeline(readStream, transformer, writeStream);
+        } catch (err) {
+            try {
+                await fs.promises.unlink(coverPath);
+            } catch {
+                // ignore
+            }
+            throw err;
+        }
+        return;
+    }
+
+    if (chapter.type === 'cbt') {
+        const images = await extractImagesFromCbt(path.join(DATA_PATH, chapter.path));
+        if (!images || images.length === 0) return;
+
+        const coverPath = await CoverPathService.getChapterCoverPath(chapterId);
+
+        try {
+            await fs.promises.access(coverPath, fs.constants.F_OK);
+            return;
+        } catch {
+            // not exists
+        }
+
+        const readStream = fs.createReadStream(images[0].path);
 
         const transformer = sharp()
             .resize(CHAPTER_COVER_WIDTH, CHAPTER_COVER_HEIGHT, { fit: 'cover', position: 'centre' })

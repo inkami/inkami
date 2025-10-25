@@ -1,9 +1,18 @@
 export enum ScannedChapterType {
     CBZ = 'cbz',
     CBR = 'cbr',
+    CBT = 'cbt',
     PDF = 'pdf',
     Folder = 'folder',
 }
+
+export const directlySupportedChapterTypes: ScannedChapterType[] = [
+    ScannedChapterType.CBZ,
+    ScannedChapterType.Folder,
+    ScannedChapterType.CBT,
+];
+
+export const SCANNABLE_CHAPTER_TYPES_REGEX = /\.(cbz|cbr|cbt|zip|rar|tar)$/i;
 
 export interface ScannedLibrary {
     mangas: ScannedManga[];

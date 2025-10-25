@@ -1,6 +1,6 @@
 import { fileTypeFromBuffer } from 'file-type';
 import unzipper from 'unzipper';
-import { IMAGE_RE } from '../util/imageIdentifier.js';
+import { IMAGE_RE } from '../../util/imageIdentifier.js';
 
 /**
  * @param path The path to the CBZ file from which to extract images.

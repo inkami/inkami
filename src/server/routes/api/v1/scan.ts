@@ -26,7 +26,10 @@ import {
     createFullScanReporter,
     createMangaScanReporter,
 } from '../../../services/scans/reporters.js';
-import { ScannedChapterType } from '../../../../common/interfaces/Scans.js';
+import {
+    directlySupportedChapterTypes,
+    ScannedChapterType,
+} from '../../../../common/interfaces/Scans.js';
 import { convertIncompatibleChapters } from '../../../services/scans/convertIncompatible.js';
 import fs from 'fs/promises';
 import { MetadataService } from '../../../services/MetadataService.js';
@@ -115,10 +118,8 @@ router.post('/fullscan', async (req, res) => {
                 } else {
                     // Filter out Unsupported chapters (if conversion is disabled)
                     for (const manga of scannedLibrary.mangas) {
-                        manga.chapters = manga.chapters.filter(
-                            (ch) =>
-                                ch.type === ScannedChapterType.CBZ ||
-                                ch.type === ScannedChapterType.Folder
+                        manga.chapters = manga.chapters.filter((ch) =>
+                            directlySupportedChapterTypes.includes(ch.type)
                         );
                     }
                     scannedLibrary.mangas = scannedLibrary.mangas.filter(

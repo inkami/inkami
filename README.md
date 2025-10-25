@@ -17,7 +17,7 @@ Inkami is a self-hosted manga server and reader that makes it easy to manage and
 - Automatic metadata fetching
 - Multi-user support with access restrictions
 - OPDS integration for external reader apps
-- Supports `.cbz`, `.zip`, `.cbr`, `.rar`, and plain image folders
+- Supports `.cbz/.zip`, `.cbr/.rar`, `.cbt/.tar`, and plain image folders
 - Built-in reader optimized for desktop and mobile
 - Per-user reading lists
 - PWA with a native app feel

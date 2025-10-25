@@ -1,6 +1,6 @@
-export type ChapterType = 'cbz' | 'folder';
+export type ChapterType = 'cbz' | 'folder' | 'cbt';
 
-export const ChapterTypes: ChapterType[] = ['cbz', 'folder'];
+export const ChapterTypes: ChapterType[] = ['cbz', 'folder', 'cbt'];
 
 export interface ChapterAttributes {
     id: number;

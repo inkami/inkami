@@ -1,5 +1,9 @@
 import { ConversionReporter } from '../../../common/interfaces/Jobs.js';
-import { ScannedChapterType, ScannedLibrary } from '../../../common/interfaces/Scans.js';
+import {
+    directlySupportedChapterTypes,
+    ScannedChapterType,
+    ScannedLibrary,
+} from '../../../common/interfaces/Scans.js';
 import pLimit from 'p-limit';
 import logger from '../../util/logging/logger.js';
 import path from 'path';
@@ -15,7 +19,7 @@ export async function convertIncompatibleChapters(
 ): Promise<ScannedLibrary> {
     const allChapters = scannedLibrary.mangas.flatMap((m) => m.chapters);
     const incompatibleChapters = allChapters.filter(
-        (ch) => ch.type !== ScannedChapterType.CBZ && ch.type !== ScannedChapterType.Folder
+        (ch) => !directlySupportedChapterTypes.includes(ch.type)
     );
 
     const total = incompatibleChapters.length;

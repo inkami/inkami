@@ -3,7 +3,7 @@ import logger from '../../../util/logging/logger.js';
 import path from 'path';
 import fs from 'fs';
 import { dataPath } from '../../../util/paths.js';
-import { extractImagesFromCbz } from '../../../services/cbzFileExtractor.js';
+import { extractImagesFromCbz } from '../../../services/fileExtractors/cbzFileExtractor.js';
 import { Op } from 'sequelize';
 import sharp from 'sharp';
 import archiver from 'archiver';
@@ -19,6 +19,8 @@ import { getAllowedRatings } from '../../../util/allowedRatings.js';
 import { fetchServerSettings } from '../../../services/settings.js';
 import { guessMimeType } from '../../../util/guessMimeType.js';
 import { CoverPathService } from '../../../services/CoverPathService.js';
+import { extractImagesFromCbt } from '../../../services/fileExtractors/cbtFileExtractor.js';
+import { fileTypeFromBuffer } from 'file-type';
 
 const router = express.Router();
 
@@ -545,7 +547,7 @@ router.get(
             }
 
             const chapterPath: string = path.join(dataPath, chapter.getDataValue('file_path'));
-            const type: 'cbz' | 'cbr' | 'folder' = chapter.getDataValue('type');
+            const type: 'cbz' | 'cbr' | 'folder' | 'cbt' = chapter.getDataValue('type');
 
             if (!fs.existsSync(chapterPath)) {
                 return res.status(404).json({ error: 'Chapter file not found' });
@@ -561,6 +563,10 @@ router.get(
 
                 case 'folder':
                     await serveFolderImage(chapterPath, pageIndex, format, res);
+                    break;
+
+                case 'cbt':
+                    await serveCbtImage(chapterPath, pageIndex, format, res);
                     break;
 
                 default:
@@ -624,6 +630,31 @@ async function serveFolderImage(
     } else {
         res.setHeader('Content-Type', guessMimeType(imagePath));
         fs.createReadStream(imagePath).pipe(res);
+    }
+}
+
+async function serveCbtImage(
+    cbtPath: string,
+    pageIndex: number,
+    format: string | null,
+    res: express.Response
+) {
+    const images = await extractImagesFromCbt(cbtPath);
+    if (!images?.length) return res.status(404).json({ error: 'No valid images found' });
+
+    if (pageIndex < 0 || pageIndex >= images.length)
+        return res.status(404).json({ error: 'Page not found' });
+
+    const { buffer } = images[pageIndex];
+
+    const mime = (await fileTypeFromBuffer(buffer))?.mime || 'application/octet-stream';
+    res.setHeader('Content-Type', format === 'jpeg' ? 'image/jpeg' : mime);
+
+    const image = sharp(buffer);
+    if (format === 'jpeg') {
+        image.jpeg().pipe(res);
+    } else {
+        image.pipe(res);
     }
 }
 
