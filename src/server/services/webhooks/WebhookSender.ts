@@ -45,8 +45,8 @@ export abstract class WebhookSender {
     ): Promise<WebhookSender | null> {
         switch (service) {
             case 'discord': {
-                // TODO: Implement Discord Webhook Sender
-                return null;
+                const { DiscordWebhookSender } = await import('./DiscordWebhookSender.js');
+                return new DiscordWebhookSender(url, secret);
             }
             case 'slack': {
                 const { SlackWebhookSender } = await import('./SlackWebhookSender.js');

@@ -21,7 +21,7 @@ export class SlackWebhookSender extends WebhookSender {
                             title: payload.name,
                             value:
                                 (payload.overview ? `${payload.overview}\n` : '') +
-                                `*Type:* ${payload.type} | *User:* ${payload.userId ?? 'System'}`,
+                                `*Type:* ${payload.type} | *User:* ${payload.userId ? `#${payload.userId}` : 'System'}`,
                             short: false,
                         },
                     ],
