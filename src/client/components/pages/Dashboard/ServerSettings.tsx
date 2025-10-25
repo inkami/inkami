@@ -245,34 +245,6 @@ const ServerSettingsSection = () => {
                 >
                     <SettingItem
                         type="toggle"
-                        id="saveChapterCoversSeparately"
-                        label={t('dashboard:save_chapter_covers_separately')}
-                        description={t('dashboard:save_chapter_covers_separately_description')}
-                        infoLink="https://inkami.org/docs/guides/optimised_covers"
-                        value={saveChapterCoversSeparately}
-                        onChange={(val) => {
-                            setSaveChapterCoversSeparately(val);
-                            saveSetting('saveChapterCoversSeparately', val);
-                        }}
-                        status={status.saveChapterCoversSeparately}
-                    />
-
-                    <SettingItem
-                        type="toggle"
-                        id="createOptimisedMangaCovers"
-                        label={t('dashboard:create_optimised_manga_covers')}
-                        description={t('dashboard:create_optimised_manga_covers_description')}
-                        infoLink="https://inkami.org/docs/guides/optimised_covers"
-                        value={createOptimisedMangaCovers}
-                        onChange={(val) => {
-                            setCreateOptimisedMangaCovers(val);
-                            saveSetting('createOptimisedMangaCovers', val);
-                        }}
-                        status={status.createOptimisedMangaCovers}
-                    />
-
-                    <SettingItem
-                        type="toggle"
                         id="convertUnsupportedToCbz"
                         label={t('dashboard:convert_unsupported_to_cbz')}
                         description={t('dashboard:convert_unsupported_to_cbz_description')}
@@ -308,6 +280,34 @@ const ServerSettingsSection = () => {
                             saveSetting('renameZipToCbz', val);
                         }}
                         status={status.renameZipToCbz}
+                    />
+
+                    <SettingItem
+                        type="toggle"
+                        id="saveChapterCoversSeparately"
+                        label={t('dashboard:save_chapter_covers_separately')}
+                        description={t('dashboard:save_chapter_covers_separately_description')}
+                        infoLink="https://inkami.org/docs/guides/optimised_covers"
+                        value={saveChapterCoversSeparately}
+                        onChange={(val) => {
+                            setSaveChapterCoversSeparately(val);
+                            saveSetting('saveChapterCoversSeparately', val);
+                        }}
+                        status={status.saveChapterCoversSeparately}
+                    />
+
+                    <SettingItem
+                        type="toggle"
+                        id="createOptimisedMangaCovers"
+                        label={t('dashboard:create_optimised_manga_covers')}
+                        description={t('dashboard:create_optimised_manga_covers_description')}
+                        infoLink="https://inkami.org/docs/guides/optimised_covers"
+                        value={createOptimisedMangaCovers}
+                        onChange={(val) => {
+                            setCreateOptimisedMangaCovers(val);
+                            saveSetting('createOptimisedMangaCovers', val);
+                        }}
+                        status={status.createOptimisedMangaCovers}
                     />
 
                     <SettingItem

@@ -17,14 +17,14 @@ export interface ServerSettings {
 
 export const defaultSettings: ServerSettings = {
     concurrencyLimit: 12,
-    saveChapterCoversSeparately: false,
+    saveChapterCoversSeparately: true,
     convertUnsupportedToCbz: false,
     deleteOriginalAfterConversion: false,
     renameZipToCbz: false,
     skipImageValidationDuringScan: true,
     metadataFetchConcurrency: 5,
     allowUserRegistration: false,
-    createOptimisedMangaCovers: false,
+    createOptimisedMangaCovers: true,
     metadataProviders: ['mangabaka-local', 'mangabaka-api', 'mangadex'],
 };
 
