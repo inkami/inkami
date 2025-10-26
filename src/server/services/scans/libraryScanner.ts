@@ -191,7 +191,6 @@ async function countPages(chapter: ScannedChapter, libraryPath: string): Promise
         case ScannedChapterType.CBT:
             try {
                 const count = await countPagesInCbt(fullPath);
-                logger.error(`CBT ${chapter.path} has ${count} pages.`);
                 return count;
             } catch (error) {
                 logger.error(`Error reading CBT ${chapter.path}:`, error);

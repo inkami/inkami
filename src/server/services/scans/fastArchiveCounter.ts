@@ -4,7 +4,6 @@ import fsSync from 'fs';
 import tar from 'tar-stream';
 import { createExtractorFromData } from 'node-unrar-js';
 import { IMAGE_RE } from '../../util/imageIdentifier.js';
-import logger from '../../util/logging/logger.js';
 import path from 'path';
 
 /**
@@ -64,8 +63,6 @@ export async function countPagesInCbt(filepath: string): Promise<number> {
                 // Remove leading "./" if present.
                 const posixName = header.name.replace(/^\.\/+/, '');
                 const base = path.posix.basename(posixName);
-
-                logger.error(header.name);
 
                 if (
                     header.type === 'directory' ||
