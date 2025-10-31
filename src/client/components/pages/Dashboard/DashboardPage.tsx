@@ -5,6 +5,7 @@ import {
     KeyRound,
     LogOut,
     MonitorSmartphone,
+    Palette,
     Radar,
     Server,
     Settings,
@@ -32,6 +33,7 @@ import ReaderSection from './ReaderSection';
 import Page from '../Page';
 import { useNavigate } from 'react-router';
 import WebhooksSection from './WebhooksSection';
+import BrandingSection from './BrandingSection';
 
 type Tab =
     | 'user_general'
@@ -43,7 +45,8 @@ type Tab =
     | 'server_activity'
     | 'server_webhooks'
     | 'server_scans'
-    | 'server_stats';
+    | 'server_stats'
+    | 'server_branding';
 
 interface TabEntry {
     id: Tab;
@@ -62,6 +65,7 @@ function isTab(value: string): value is Tab {
         'server_webhooks',
         'server_scans',
         'server_stats',
+        'server_branding',
     ].includes(value);
 }
 
@@ -187,6 +191,15 @@ const DashboardPage = () => {
             ),
         },
         {
+            id: 'server_branding',
+            label: (
+                <>
+                    <Palette />
+                    {t('dashboard:section_branding')}
+                </>
+            ),
+        },
+        {
             id: 'server_stats',
             label: (
                 <>
@@ -275,6 +288,9 @@ const DashboardPage = () => {
                         <ScanManagementSection />
                     )}
                     {selectedTab === 'server_stats' && user.role === 'admin' && <StatsSection />}
+                    {selectedTab === 'server_branding' && user.role === 'admin' && (
+                        <BrandingSection />
+                    )}
                 </main>
             </div>
         </Page>

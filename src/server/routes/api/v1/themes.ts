@@ -76,9 +76,16 @@ themeRouter.get('/themeSchema', async (req, res) => {
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Theme'
+ *               type: object
+ *               properties:
+ *                 builtin:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Theme'
+ *                 custom:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Theme'
  *       401:
  *         $ref: '#/components/responses/401'
  *       403:
@@ -89,6 +96,11 @@ themeRouter.get('/themeSchema', async (req, res) => {
 themeRouter.get('/', authenticate(), requireRole('admin'), async (req, res) => {
     try {
         const themes = ThemeManager.getThemes();
+        themes.builtin.sort((a, b) => {
+            if (a.slug === 'inkami-green') return -1;
+            if (b.slug === 'inkami-green') return 1;
+            return 0;
+        });
         res.json(themes);
     } catch (error) {
         logger.error('Error fetching themes:', error);
@@ -130,7 +142,8 @@ themeRouter.get('/:slug', authenticate(), requireRole('admin'), async (req, res)
         const slug = req.params.slug;
         if (!slug) return res.status(400).json({ error: 'Theme slug is required' });
         const themes = ThemeManager.getThemes();
-        const theme = themes.find((t) => t.slug === slug);
+        const allThemes = [...themes.builtin, ...themes.custom];
+        const theme = allThemes.find((t) => t.slug === slug);
         if (!theme) return res.status(404).json({ error: 'Theme not found' });
         res.json(theme);
     } catch (error) {
@@ -184,7 +197,8 @@ themeRouter.put('/activeTheme', authenticate(), requireRole('admin'), async (req
         const slug = req.body.slug;
         if (!slug) return res.status(400).json({ error: 'Theme slug is required' });
         const themes = ThemeManager.getThemes();
-        const theme = themes.find((t) => t.slug === slug);
+        const allThemes = [...themes.builtin, ...themes.custom];
+        const theme = allThemes.find((t) => t.slug === slug);
         if (!theme) return res.status(404).json({ error: 'Theme not found' });
 
         await setServerSetting('theme', theme);

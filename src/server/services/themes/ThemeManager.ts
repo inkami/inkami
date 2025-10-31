@@ -22,7 +22,7 @@ export class ThemeManager {
         return this.schema;
     }
 
-    public static getThemes(): ServerTheme[] {
+    public static getThemes(): { builtin: ServerTheme[]; custom: ServerTheme[] } {
         const builtinThemes = fs
             .readdirSync(builtinThemesPath)
             .filter((file) => file.endsWith('.json'))
@@ -42,11 +42,6 @@ export class ThemeManager {
                 }
                 return valid;
             }) as ServerTheme[];
-
-        console.log(
-            'Loaded built-in themes:',
-            builtinThemes.map((t) => t.slug)
-        );
 
         const customThemes = fs
             .readdirSync(themesPath)
@@ -68,6 +63,9 @@ export class ThemeManager {
                 return valid;
             }) as ServerTheme[];
 
-        return [...builtinThemes, ...customThemes];
+        return {
+            builtin: builtinThemes,
+            custom: customThemes,
+        };
     }
 }

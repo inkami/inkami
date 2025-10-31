@@ -9,6 +9,7 @@
     "section_scans": "Scans",
     "section_activity": "Activity",
     "section_stats": "Statistics",
+    "section_branding": "Branding",
     "logout": "Logout",
     "server": "Server",
     "error_loading_sessions": "Error loading sessions",
@@ -213,5 +214,9 @@
     "webhook_service_slack": "Slack",
     "webhook_service_custom": "Custom",
     "add_webhook": "Add Webhook",
-    "edit_webhook": "Edit Webhook"
+    "edit_webhook": "Edit Webhook",
+    "available_themes": "Available Themes",
+    "builtin_themes": "Built-in Themes",
+    "custom_themes": "Custom Themes",
+    "add_custom_theme": "Add Custom Theme"
 }

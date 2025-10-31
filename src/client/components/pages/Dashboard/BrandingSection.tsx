@@ -1,0 +1,105 @@
+import { useTranslation } from 'react-i18next';
+import { useApiQuery } from '../../../hooks/rq';
+import { ServerTheme } from '../../../../common/interfaces/ServerTheme';
+import { LoadingDisplay } from '../../common/LoadingDisplay';
+import { ErrorDisplay } from '../../common/ErrorDisplay';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Paintbrush, Plus } from 'lucide-react';
+
+async function setActiveTheme(themeSlug: string) {
+    const res = await fetch('/api/v1/themes/activeTheme', {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ slug: themeSlug }),
+    });
+
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Failed to set active theme: ${res.status} ${res.statusText} ${text}`);
+    }
+
+    return (await res.json()) as ServerTheme | null;
+}
+
+const BrandingSection = () => {
+    const { t } = useTranslation();
+    const queryClient = useQueryClient();
+
+    const {
+        data: themes,
+        isLoading: themesLoading,
+        error: themesError,
+    } = useApiQuery<{ builtin: ServerTheme[]; custom: ServerTheme[] }>(
+        ['themes'],
+        '/api/v1/themes'
+    );
+
+    const { data: activeTheme } = useApiQuery<ServerTheme | null>(
+        ['activeTheme'],
+        '/api/v1/themes/activeTheme'
+    );
+
+    const handleThemeSelect = useMutation<ServerTheme | null, Error, string>({
+        mutationFn: (themeSlug: string) => setActiveTheme(themeSlug),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['activeTheme'] });
+            try {
+                window.dispatchEvent(new Event('themechange'));
+            } catch (err) {
+                console.warn('Could not dispatch themechange event', err);
+            }
+        },
+    });
+
+    return (
+        <section>
+            <h2 className="text-2xl font-semibold pb-3 mb-6 border-b-2 divider-color w-full">
+                {t('dashboard:section_branding')}
+            </h2>
+            <section>
+                <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                    <Paintbrush />
+                    {t('dashboard:available_themes')}
+                </h3>
+                {themesLoading && <LoadingDisplay />}
+                {themesError && <ErrorDisplay error={themesError} />}
+                {themes && (
+                    <div className="grid grid-cols-3 gap-4">
+                        {themes.builtin.map((theme) => (
+                            <button
+                                key={theme.slug}
+                                className={`card p-4 gap-0 flex flex-col items-start text-start cursor-pointer ${activeTheme && activeTheme.slug === theme.slug ? 'border-primary' : 'hover:border-accent'}`}
+                                onClick={() => handleThemeSelect.mutate(theme.slug)}
+                            >
+                                <h4 className="text-lg font-semibold mb-0.5">{theme.meta.name}</h4>
+                                <p className="text-sm text-muted-foreground">
+                                    {theme.meta.description}
+                                </p>
+                            </button>
+                        ))}
+                        {themes.custom.map((theme) => (
+                            <button
+                                key={theme.slug}
+                                className={`card p-4 gap-0 flex flex-col items-start text-start cursor-pointer ${activeTheme && activeTheme.slug === theme.slug ? 'border-primary' : 'hover:border-accent'}`}
+                                onClick={() => handleThemeSelect.mutate(theme.slug)}
+                            >
+                                <h4 className="text-lg font-medium">{theme.meta.name}</h4>
+                                <p className="text-sm text-muted-foreground">
+                                    {theme.meta.description}
+                                </p>
+                            </button>
+                        ))}
+                        <button className="card p-4 gap-0 flex flex-col items-center justify-center border-dashed cursor-pointer text-muted-foreground hover:border-accent">
+                            <Plus />
+                            {t('dashboard:add_custom_theme')}
+                        </button>
+                    </div>
+                )}
+            </section>
+        </section>
+    );
+};
+
+export default BrandingSection;
