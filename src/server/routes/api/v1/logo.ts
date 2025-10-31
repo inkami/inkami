@@ -11,6 +11,8 @@ const getLogoUrlFromSlug = (slug: string | undefined): string => {
             return '/logo_purple.svg';
         case 'inkami-coral':
             return '/logo_coral.svg';
+        case 'inkami-sakura':
+            return '/logo_sakura.svg';
         default:
             return '/logo.svg';
     }
