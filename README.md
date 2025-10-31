@@ -21,6 +21,9 @@ Inkami is a self-hosted manga server and reader that makes it easy to manage and
 - Built-in reader optimized for desktop and mobile
 - Per-user reading lists
 - PWA with a native app feel
+- Discord/Slack/Custom webhooks
+- 2FA support
+- CLI for easy passwort reset
 - Simple deployment via Docker
 
 ### Roadmap
