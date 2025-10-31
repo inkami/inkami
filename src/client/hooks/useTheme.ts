@@ -35,9 +35,27 @@ export function useTheme() {
         return () => mql.removeEventListener('change', apply);
     }, [theme]);
 
-    const setLight = useCallback(() => setTheme('light'), []);
-    const setDark = useCallback(() => setTheme('dark'), []);
-    const setSystem = useCallback(() => setTheme('system'), []);
+    const setThemeWithEvent = useCallback(
+        (value: React.SetStateAction<Theme>) => {
+            setTheme(value);
 
-    return { theme, setTheme, setLight, setDark, setSystem };
+            let newTheme: Theme;
+            if (typeof value === 'function') newTheme = (value as (prev: Theme) => Theme)(theme);
+            else newTheme = value;
+
+            try {
+                // Dispatch a custom event to notify other listeners
+                window.dispatchEvent(new CustomEvent('themechange', { detail: newTheme }));
+            } catch {
+                // ignore
+            }
+        },
+        [theme]
+    );
+
+    const setLight = useCallback(() => setThemeWithEvent('light'), [setThemeWithEvent]);
+    const setDark = useCallback(() => setThemeWithEvent('dark'), [setThemeWithEvent]);
+    const setSystem = useCallback(() => setThemeWithEvent('system'), [setThemeWithEvent]);
+
+    return { theme, setTheme: setThemeWithEvent, setLight, setDark, setSystem };
 }

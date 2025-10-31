@@ -1,6 +1,7 @@
 import { db } from '../db/initDatabase.js';
 import cache from '../util/cache.js';
 import { MetadataProvider } from '../../common/interfaces/MetadataSevriceAttributes.js';
+import { ServerTheme } from '../../common/interfaces/ServerTheme.js';
 
 export interface ServerSettings {
     concurrencyLimit: number;
@@ -13,6 +14,7 @@ export interface ServerSettings {
     allowUserRegistration: boolean;
     createOptimisedMangaCovers: boolean;
     metadataProviders: MetadataProvider[];
+    theme?: ServerTheme;
 }
 
 export const defaultSettings: ServerSettings = {
@@ -26,6 +28,7 @@ export const defaultSettings: ServerSettings = {
     allowUserRegistration: false,
     createOptimisedMangaCovers: true,
     metadataProviders: ['mangabaka-local', 'mangabaka-api', 'mangadex'],
+    theme: undefined,
 };
 
 export const fetchServerSettings = async (): Promise<ServerSettings> => {
@@ -68,4 +71,22 @@ export const fetchServerSettings = async (): Promise<ServerSettings> => {
 
     cache.set(cacheKey, settings);
     return settings;
+};
+
+export const setServerSetting = async (key: keyof ServerSettings, value: any): Promise<void> => {
+    await db.ServerSettings.upsert({
+        key,
+        value: typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value),
+        type:
+            typeof value === 'number'
+                ? 'number'
+                : typeof value === 'boolean'
+                  ? 'boolean'
+                  : typeof value === 'object'
+                    ? 'json'
+                    : 'string',
+    });
+
+    const cacheKey = 'server-settings';
+    cache.del(cacheKey);
 };

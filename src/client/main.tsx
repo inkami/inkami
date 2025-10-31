@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import ReactDOM from 'react-dom/client';
 import Main from './components/pages/Main/Main';
+import ServerThemeLoader from './theme/ServerThemeLoader';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './index.css';
 import MangaPage from './components/pages/Manga/MangaPage';
@@ -36,6 +37,7 @@ const HtmlDirSync = () => {
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <QueryClientProvider client={queryClient}>
         <HtmlDirSync />
+        <ServerThemeLoader />
         <BrowserRouter>
             <Routes>
                 {/* Public routes */}

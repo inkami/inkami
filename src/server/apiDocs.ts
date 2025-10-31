@@ -38,6 +38,39 @@ export const openapiSpec = swaggerJSDoc({
                 },
 
                 // --- Core ---
+                Theme: {
+                    type: 'object',
+                    properties: {
+                        slug: { type: 'string', example: 'inkami-green' },
+                        meta: {
+                            type: 'object',
+                            properties: {
+                                name: { type: 'string', example: 'Inkami Green' },
+                                version: { type: 'string', example: '1.0.0' },
+                                description: {
+                                    type: 'string',
+                                    example: 'A cool green variant of the standard Inkami theme.',
+                                },
+                                author: { type: 'string', example: 'Inkami Team' },
+                            },
+                        },
+                        colors: {
+                            type: 'object',
+                            dark: {
+                                type: 'object',
+                                description: 'Color overrides for dark mode',
+                            },
+                            light: {
+                                type: 'object',
+                                description: 'Color overrides for light mode',
+                            },
+                        },
+                        customCSS: {
+                            type: 'string',
+                            example: 'body { background-color: #00ff00; }',
+                        },
+                    },
+                },
                 User: {
                     type: 'object',
                     properties: {
@@ -483,6 +516,10 @@ export const openapiSpec = swaggerJSDoc({
             {
                 name: 'Webhooks',
                 description: 'Webhook management endpoints',
+            },
+            {
+                name: 'Themes',
+                description: 'Theme related endpoints',
             },
             {
                 name: 'Auth',
