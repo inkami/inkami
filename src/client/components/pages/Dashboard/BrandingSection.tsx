@@ -4,7 +4,11 @@ import { ServerTheme } from '../../../../common/interfaces/ServerTheme';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Paintbrush, Plus } from 'lucide-react';
+import { File, Paintbrush, Plus } from 'lucide-react';
+import { useState } from 'react';
+import Modal from '../../common/Modal';
+import FileInput from '../../common/FileInput';
+import { FormErrorBox } from '../../common/FormErrorBox';
 
 async function setActiveTheme(themeSlug: string) {
     const res = await fetch('/api/v1/themes/activeTheme', {
@@ -16,16 +20,39 @@ async function setActiveTheme(themeSlug: string) {
     });
 
     if (!res.ok) {
-        const text = await res.text().catch(() => '');
-        throw new Error(`Failed to set active theme: ${res.status} ${res.statusText} ${text}`);
+        const text = await res.json().catch(() => '');
+        throw new Error(
+            text.error || `Failed to set active theme: ${res.status} ${res.statusText} ${text}`
+        );
     }
 
     return (await res.json()) as ServerTheme | null;
 }
 
+async function uploadCustomTheme(file: File) {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const res = await fetch('/api/v1/themes', {
+        method: 'POST',
+        body: formData,
+    });
+
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Failed to upload custom theme: ${res.status} ${res.statusText} ${text}`);
+    }
+
+    return (await res.json()) as { message: string };
+}
+
 const BrandingSection = () => {
-    const { t } = useTranslation();
+    const { t } = useTranslation(['dashboard', 'common']);
     const queryClient = useQueryClient();
+
+    const [addThemeModalOpen, setAddThemeModalOpen] = useState(false);
+    const [uploadFile, setUploadFile] = useState<File | null>(null);
+    const [uploadError, setUploadError] = useState<string | null>(null);
 
     const {
         data: themes,
@@ -53,6 +80,18 @@ const BrandingSection = () => {
         },
     });
 
+    const handleThemeUpload = useMutation<{ message: string }, Error, File>({
+        mutationFn: (file: File) => uploadCustomTheme(file),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['themes'] });
+            setUploadFile(null);
+            setAddThemeModalOpen(false);
+        },
+        onError: (error) => {
+            setUploadError(error.message);
+        },
+    });
+
     return (
         <section>
             <h2 className="text-2xl font-semibold pb-3 mb-6 border-b-2 divider-color w-full">
@@ -66,7 +105,7 @@ const BrandingSection = () => {
                 {themesLoading && <LoadingDisplay />}
                 {themesError && <ErrorDisplay error={themesError} />}
                 {themes && (
-                    <div className="grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                         {themes.builtin.map((theme) => (
                             <button
                                 key={theme.slug}
@@ -91,13 +130,50 @@ const BrandingSection = () => {
                                 </p>
                             </button>
                         ))}
-                        <button className="card p-4 gap-0 flex flex-col items-center justify-center border-dashed cursor-pointer text-muted-foreground hover:border-accent">
+                        <button
+                            className="card p-4 gap-0 flex flex-col items-center justify-center border-dashed cursor-pointer text-muted-foreground hover:border-accent"
+                            onClick={() => setAddThemeModalOpen(true)}
+                        >
                             <Plus />
                             {t('dashboard:add_custom_theme')}
                         </button>
                     </div>
                 )}
             </section>
+
+            <Modal isOpen={addThemeModalOpen} onClose={() => setAddThemeModalOpen(false)}>
+                <h2 className="text-2xl font-semibold">{t('dashboard:add_custom_theme')}</h2>
+                {uploadError && <FormErrorBox className="mb-4" error={uploadError} />}
+                <FileInput
+                    onImageUpload={async (e) => {
+                        const f = e.target.files?.[0] || null;
+                        setUploadFile(f);
+                    }}
+                    accept="application/json"
+                    label={t('dashboard:upload_theme_label')}
+                    icon={<File className="text-muted-foreground" />}
+                />
+                <div className="flex items-center justify-end gap-2">
+                    <button
+                        className="btn-secondary"
+                        onClick={() => {
+                            setUploadFile(null);
+                            setAddThemeModalOpen(false);
+                        }}
+                    >
+                        {t('common:cancel')}
+                    </button>
+                    <button
+                        className="btn-primary"
+                        disabled={!uploadFile}
+                        onClick={() => {
+                            if (uploadFile) handleThemeUpload.mutate(uploadFile);
+                        }}
+                    >
+                        {t('dashboard:upload')}
+                    </button>
+                </div>
+            </Modal>
         </section>
     );
 };

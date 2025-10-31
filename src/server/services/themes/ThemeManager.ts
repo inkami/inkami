@@ -22,6 +22,15 @@ export class ThemeManager {
         return this.schema;
     }
 
+    public static validateThemeFile(filePath: string): boolean {
+        if (!this.ajvInstance) return false;
+        const themeData = fs.readFileSync(filePath, 'utf-8');
+        const theme = JSON.parse(themeData);
+        const validate = this.ajvInstance.compile(this.schema);
+        const valid = validate(theme);
+        return valid;
+    }
+
     public static getThemes(): { builtin: ServerTheme[]; custom: ServerTheme[] } {
         const builtinThemes = fs
             .readdirSync(builtinThemesPath)

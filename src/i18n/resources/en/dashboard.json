@@ -218,5 +218,7 @@
     "available_themes": "Available Themes",
     "builtin_themes": "Built-in Themes",
     "custom_themes": "Custom Themes",
-    "add_custom_theme": "Add Custom Theme"
+    "add_custom_theme": "Add Custom Theme",
+    "upload": "Upload",
+    "upload_theme_label": "Upload theme JSON file"
 }

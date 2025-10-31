@@ -4,6 +4,11 @@ import { ThemeManager } from '../../../services/themes/ThemeManager.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
 import logger from '../../../util/logging/logger.js';
+import multer from 'multer';
+import { CONFIG_PATH } from '../../../util/env.js';
+import path from 'path';
+import fs from 'fs';
+import { themesPath } from '../../../util/paths.js';
 
 const themeRouter = express.Router();
 
@@ -209,5 +214,68 @@ themeRouter.put('/activeTheme', authenticate(), requireRole('admin'), async (req
         res.status(500).json({ error: 'Internal server error' });
     }
 });
+
+const jsonStorage = multer.diskStorage({
+    destination: (_, __, cb) => cb(null, path.join(CONFIG_PATH, 'temp')),
+    filename: (_, file, cb) => {
+        const currentTimeName = Date.now().toString();
+        const ext = path.extname(file.originalname);
+        const base = path.basename(file.originalname, ext).replace(/\s+/g, '-');
+        cb(null, `${base}-${currentTimeName}${ext}`);
+    },
+});
+
+const jsonUpload = multer({
+    storage: jsonStorage,
+    fileFilter: (_, file, cb) => {
+        const ok = /^(application\/json)$/.test(file.mimetype);
+        if (!ok) return cb(null, false);
+        cb(null, true);
+    },
+    limits: {
+        fileSize: 1 * 1024 * 1024, // 1 MB file size limit
+    },
+});
+
+themeRouter.post(
+    '/',
+    authenticate(),
+    requireRole('admin'),
+    jsonUpload.single('file'),
+    async (req, res) => {
+        try {
+            const file = req.file;
+            if (!file) {
+                return res.status(400).json({ error: 'Invalid or missing theme file' });
+            }
+
+            try {
+                JSON.parse(fs.readFileSync(file.path, 'utf-8'));
+            } catch {
+                return res.status(400).json({ error: 'Uploaded file is not valid JSON' });
+            }
+
+            let isValidTheme;
+            try {
+                isValidTheme = ThemeManager.validateThemeFile(file.path);
+            } catch {
+                return res.status(400).json({ error: 'Theme validation failed' });
+            }
+
+            if (!isValidTheme) {
+                return res.status(400).json({ error: 'Uploaded theme is not a valid theme' });
+            }
+
+            if (!fs.existsSync(themesPath)) fs.mkdirSync(themesPath, { recursive: true });
+            const destPath = path.join(themesPath, path.basename(file.path));
+            fs.renameSync(file.path, destPath);
+
+            res.status(201).json({ message: 'Custom theme added' });
+        } catch (error) {
+            logger.error('Error adding custom theme:', error);
+            res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+);
 
 export default themeRouter;
