@@ -114,7 +114,7 @@ const LoginPage = () => {
             <main className="absolute inset-0 md:relative h-full w-full flex items-center justify-center md:-mt-30">
                 {!requiresTOTP ? (
                     <div className="card p-9 w-90 gap-0">
-                        <img src="/logo.svg" alt="Inkami Logo" className="mb-3 h-16" />
+                        <img src="/api/v1/logo" alt="Inkami Logo" className="mb-3 h-16" />
                         <h1 className="text-3xl font-bold mb-4 text-center">{t('misc:login')}</h1>
                         <form className="flex flex-col" onSubmit={handleInitialSubmit}>
                             <FormErrorBox error={error} className="mb-6" />
@@ -160,7 +160,7 @@ const LoginPage = () => {
                     </div>
                 ) : (
                     <div className="card p-9 w-120 max-w-85 md:max-w-none">
-                        <img src="/logo.svg" alt="Inkami Logo" className=" h-16" />
+                        <img src="/api/v1/logo" alt="Inkami Logo" className=" h-16" />
                         <h1 className="text-2xl font-bold text-center">{t('misc:login_2fa')}</h1>
                         <p className="text-muted-foreground text-center">
                             {t('misc:login_2fa_desc')}

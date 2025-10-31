@@ -31,7 +31,7 @@ const Header = () => {
                         to={'/'}
                         className="flex items-center gap-1 text-xl md:text-3xl font-bold"
                     >
-                        <img src="/logo.svg" alt="Inkami Logo" className="h-8 md:h-12" />
+                        <img src="/api/v1/logo" alt="Inkami Logo" className="h-8 md:h-12" />
                         Inkami
                     </Link>
                     <nav className="flex items-center">

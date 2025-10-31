@@ -68,7 +68,7 @@ const RegisterPage = () => {
 
             <main className="absolute inset-0 md:relative h-full w-full flex items-center justify-center md:-mt-30">
                 <div className="card p-9 w-90 gap-0">
-                    <img src="/logo.svg" alt="Inkami Logo" className="mb-3 h-16" />
+                    <img src="/api/v1/logo" alt="Inkami Logo" className="mb-3 h-16" />
                     <h1 className="text-3xl font-bold text-center mb-4">{t('misc:register')}</h1>
                     <form
                         className="flex flex-col gap-6"

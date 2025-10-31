@@ -20,6 +20,7 @@ import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
 import webhookRouter from './webhooks.js';
 import themeRouter from './themes.js';
+import logoRouter from './logo.js';
 
 const router = express.Router();
 
@@ -27,6 +28,7 @@ router.get('/status', (req, res) => {
     res.json({ status: 'ok' });
 });
 
+router.use('/logo', logoRouter);
 router.use('/scans', scanRouter);
 router.use('/mangas', mangaRouter);
 router.use('/chapters', chaptersRouter);
