@@ -246,24 +246,26 @@ themeRouter.post(
         try {
             const file = req.file;
             if (!file) {
-                return res.status(400).json({ error: 'Invalid or missing theme file' });
+                return res.status(400).json({ error: 'Invalid or missing theme file!' });
             }
 
             try {
                 JSON.parse(fs.readFileSync(file.path, 'utf-8'));
             } catch {
-                return res.status(400).json({ error: 'Uploaded file is not valid JSON' });
+                return res.status(400).json({ error: 'Uploaded file is not valid JSON!' });
             }
 
             let isValidTheme;
             try {
                 isValidTheme = ThemeManager.validateThemeFile(file.path);
             } catch {
-                return res.status(400).json({ error: 'Theme validation failed' });
+                return res.status(400).json({ error: 'Theme validation failed!' });
             }
 
             if (!isValidTheme) {
-                return res.status(400).json({ error: 'Uploaded theme is not a valid theme' });
+                return res
+                    .status(400)
+                    .json({ error: 'Uploaded theme is not a valid Inkami theme!' });
             }
 
             if (!fs.existsSync(themesPath)) fs.mkdirSync(themesPath, { recursive: true });

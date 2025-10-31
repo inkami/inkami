@@ -39,8 +39,10 @@ async function uploadCustomTheme(file: File) {
     });
 
     if (!res.ok) {
-        const text = await res.text().catch(() => '');
-        throw new Error(`Failed to upload custom theme: ${res.status} ${res.statusText} ${text}`);
+        const text = await res.json().catch(() => '');
+        throw new Error(
+            text.error ?? `Failed to upload custom theme: ${res.status} ${res.statusText} ${text}`
+        );
     }
 
     return (await res.json()) as { message: string };
@@ -86,11 +88,18 @@ const BrandingSection = () => {
             queryClient.invalidateQueries({ queryKey: ['themes'] });
             setUploadFile(null);
             setAddThemeModalOpen(false);
+            setUploadError(null);
         },
         onError: (error) => {
             setUploadError(error.message);
         },
     });
+
+    const closeUploadModal = () => {
+        setUploadFile(null);
+        setUploadError(null);
+        setAddThemeModalOpen(false);
+    };
 
     return (
         <section>
@@ -141,7 +150,7 @@ const BrandingSection = () => {
                 )}
             </section>
 
-            <Modal isOpen={addThemeModalOpen} onClose={() => setAddThemeModalOpen(false)}>
+            <Modal isOpen={addThemeModalOpen} onClose={closeUploadModal}>
                 <h2 className="text-2xl font-semibold">{t('dashboard:add_custom_theme')}</h2>
                 {uploadError && <FormErrorBox className="mb-4" error={uploadError} />}
                 <FileInput
@@ -154,13 +163,7 @@ const BrandingSection = () => {
                     icon={<File className="text-muted-foreground" />}
                 />
                 <div className="flex items-center justify-end gap-2">
-                    <button
-                        className="btn-secondary"
-                        onClick={() => {
-                            setUploadFile(null);
-                            setAddThemeModalOpen(false);
-                        }}
-                    >
+                    <button className="btn-secondary" onClick={closeUploadModal}>
                         {t('common:cancel')}
                     </button>
                     <button
