@@ -1,4 +1,4 @@
-import { ImageIcon, ImagePlus } from 'lucide-react';
+import { File, ImageIcon, ImagePlus, XIcon } from 'lucide-react';
 import type { FC, ChangeEvent } from 'react';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,19 +6,39 @@ import { useTranslation } from 'react-i18next';
 type DragAndDropFileInputProps = {
     onImageUpload: (e: ChangeEvent<HTMLInputElement>) => void;
     accept?: string;
+    multiple?: boolean;
     label?: string;
     icon?: React.ReactNode;
+    /** Whether to allow removing files from the upload list */
+    allowRemove?: boolean;
 };
+
+const humanBytes = (bytes: number, decimals = 2) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+};
+
+interface FilePreview {
+    url: string | null;
+    name: string;
+    size: string;
+}
 
 const FileInput: FC<DragAndDropFileInputProps> = ({
     onImageUpload,
     accept = 'image/*',
+    multiple = false,
     label,
     icon,
+    allowRemove = false,
 }) => {
     const { t } = useTranslation('common');
     const [isDragging, setIsDragging] = useState(false);
-    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const [filePreviews, setFilePreviews] = useState<FilePreview[]>([]);
     const inputRef = useRef<HTMLInputElement>(null);
 
     const handleGlobalDragOver = useCallback((e: DragEvent) => {
@@ -36,38 +56,56 @@ const FileInput: FC<DragAndDropFileInputProps> = ({
         setIsDragging(false);
 
         const files = e.dataTransfer?.files;
-        if (files && files.length > 0) {
-            const file = files[0];
+        if (!files || files.length === 0) return;
 
-            if (inputRef.current) {
-                const dataTransfer = new DataTransfer();
-                dataTransfer.items.add(file);
-                inputRef.current.files = dataTransfer.files;
+        const actualFiles = multiple ? files : [files[0]];
 
-                const event = new Event('change', { bubbles: true });
-                inputRef.current.dispatchEvent(event);
+        const filteredFiles = Array.from(actualFiles).filter((file) => {
+            if (accept) {
+                return file.type.match(accept.replace('*', '.*'));
             }
+            return true;
+        });
 
-            const url = URL.createObjectURL(file);
-            setPreviewUrl((prev) => {
-                if (prev) URL.revokeObjectURL(prev);
-                return url;
+        if (filteredFiles.length === 0) return;
+
+        const newFilePreviews: FilePreview[] = [];
+
+        filteredFiles.forEach((file) => {
+            newFilePreviews.push({
+                url: file.type.startsWith('image/') ? URL.createObjectURL(file) : null,
+                name: file.name,
+                size: humanBytes(file.size),
             });
+        });
+
+        setFilePreviews(newFilePreviews);
+
+        if (inputRef.current) {
+            const dataTransfer = new DataTransfer();
+            filteredFiles.forEach((file) => dataTransfer.items.add(file));
+            inputRef.current.files = dataTransfer.files;
+            onImageUpload({ target: inputRef.current } as ChangeEvent<HTMLInputElement>);
         }
     }, []);
 
     const handleImageUpload = (e: ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            const url = URL.createObjectURL(file);
-            setPreviewUrl((prev) => {
-                if (prev) URL.revokeObjectURL(prev);
-                return url;
+        const files = e.target.files;
+        if (!files || files.length === 0) return;
+
+        const newFilePreviews: FilePreview[] = [];
+
+        Array.from(files).forEach((file) => {
+            newFilePreviews.push({
+                url: file.type.startsWith('image/') ? URL.createObjectURL(file) : null,
+                name: file.name,
+                size: humanBytes(file.size),
             });
-        }
+        });
+
+        setFilePreviews(newFilePreviews);
 
         onImageUpload(e);
-        setIsDragging(false);
     };
 
     useEffect(() => {
@@ -83,11 +121,31 @@ const FileInput: FC<DragAndDropFileInputProps> = ({
     }, [handleGlobalDragOver, handleGlobalDragLeave, handleGlobalDrop]);
 
     useEffect(() => {
-        // Cleanup preview URL on unmount
+        // Cleanup preview URLs on unmount
         return () => {
-            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            filePreviews.forEach((preview) => {
+                if (preview.url) URL.revokeObjectURL(preview.url);
+            });
         };
-    }, [previewUrl]);
+    }, [filePreviews]);
+
+    const removeFileFromUpload = (fileName: string) => {
+        setFilePreviews((prevPreviews) =>
+            prevPreviews.filter((preview) => preview.name !== fileName)
+        );
+
+        if (inputRef.current) {
+            const dataTransfer = new DataTransfer();
+            Array.from(inputRef.current.files || []).forEach((file) => {
+                if (file.name !== fileName) {
+                    dataTransfer.items.add(file);
+                }
+            });
+            inputRef.current.files = dataTransfer.files;
+        }
+
+        onImageUpload({ target: inputRef.current! } as ChangeEvent<HTMLInputElement>);
+    };
 
     return (
         <>
@@ -105,21 +163,60 @@ const FileInput: FC<DragAndDropFileInputProps> = ({
                     onChange={handleImageUpload}
                     type="file"
                     accept={accept}
+                    multiple={multiple}
                 />
 
-                <div className="flex flex-col gap-1.5 items-center p-5 rounded-md bg-background/70 z-10">
-                    {icon ?? <ImageIcon className="w-6 h-6 text-muted-foreground" />}
-                    <span className="text-sm text-muted-foreground text-center">
-                        {label ?? t('common:drop_image_anywhere_or_click_to_upload')}
-                    </span>
-                </div>
+                {filePreviews.length < 1 && (
+                    <div
+                        className={
+                            'flex flex-col gap-1.5 items-center p-5 rounded-md bg-background/70 z-10'
+                        }
+                    >
+                        {icon ?? <ImageIcon className="w-6 h-6 text-muted-foreground" />}
+                        <span className="text-sm text-muted-foreground text-center">
+                            {label ?? t('common:drop_image_anywhere_or_click_to_upload')}
+                        </span>
+                    </div>
+                )}
 
-                {previewUrl && (
-                    <img
-                        src={previewUrl}
-                        alt="Preview"
-                        className="absolute inset-6 w-[calc(100%-3rem)] h-[calc(100%-3rem)] object-cover rounded-md"
-                    />
+                {filePreviews.length > 0 && (
+                    <div className="w-full flex flex-col gap-3">
+                        <span className="text-sm text-muted-foreground">
+                            {label ?? t('common:drop_image_anywhere_or_click_to_upload')}
+                        </span>
+                        {filePreviews.map((preview, index) => (
+                            <div
+                                key={index}
+                                className=" flex items-center gap-3 rounded-md bg-muted/10 border border-muted border-dashed p-4 text-center"
+                            >
+                                {preview.url ? (
+                                    <img
+                                        src={preview.url}
+                                        alt="Preview"
+                                        className="h-8 max-w-25 object-contain rounded-md"
+                                    />
+                                ) : (
+                                    <File className="text-muted-foreground h-5 w-5" />
+                                )}
+                                <p className="text-sm text-muted-foreground">
+                                    {preview.name} ({preview.size})
+                                </p>
+                                {allowRemove && (
+                                    <button
+                                        type="button"
+                                        className="ml-auto text-muted-foreground hover:text-destructive cursor-pointer"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            e.preventDefault();
+                                            removeFileFromUpload(preview.name);
+                                        }}
+                                    >
+                                        <XIcon className="h-5 w-5" />
+                                    </button>
+                                )}
+                            </div>
+                        ))}
+                    </div>
                 )}
             </label>
 
