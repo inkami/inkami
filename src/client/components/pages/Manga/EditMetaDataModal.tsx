@@ -11,6 +11,7 @@ import TagSelector from '../../common/TagSelector';
 import RediscoverMetadataSection from './RediscoverMetadataSection';
 import FileInput from '../../common/FileInput';
 import ISO6391 from 'iso-639-1';
+import { FormErrorBox } from '../../common/FormErrorBox';
 
 interface EditMetaDataModalProps {
     manga: MangaWithChapterCount;
@@ -109,7 +110,7 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
     const [status, setStatus] = useState<MangaStatus>(manga.status || 'ongoing');
     const [language, setLanguage] = useState(manga.language || '');
     const [cover, setCover] = useState(manga.cover || '');
-
+    const [updateError, setUpdateError] = useState<string | null>(null);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [coverUrl, setCoverUrl] = useState('');
     const [newCoverError, setNewCoverError] = useState<string | null>(null);
@@ -197,6 +198,8 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
             }
             if (err.message.includes('cover')) {
                 setNewCoverError(err.message);
+            } else {
+                setUpdateError(err.message);
             }
         },
         onSuccess: () => {
@@ -272,6 +275,7 @@ const EditMetaDataModal: FC<EditMetaDataModalProps> = ({ manga, isOpen, onClose 
                     });
                 }}
             >
+                {updateError && <FormErrorBox error={updateError} className="mb-6" />}
                 <div className="tabs w-full">
                     <nav
                         role="tablist"

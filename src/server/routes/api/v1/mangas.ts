@@ -1260,6 +1260,13 @@ router.patch(
             if (coverUrl) {
                 try {
                     await downloadMangaCover(coverUrl, mangaId);
+
+                    await manga.update({
+                        cover_version: (manga.getDataValue('cover_version') || 0) + 1,
+                    });
+
+                    res.status(204).send();
+                    return;
                 } catch (error) {
                     if (error instanceof HttpError) {
                         if (error.statusCode !== 400)
