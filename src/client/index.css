@@ -139,7 +139,7 @@ body {
     --rating-safe: oklch(0.35 0.15 130);
     --rating-suggestive: oklch(0.65 0.2 90);
     --rating-erotica: oklch(0.7 0.25 40);
-    --rating-pornographic: oklch(0.75 0.3 25);
+    --rating-pornographic: oklch(0.75 0.3 10);
 
     --divider: oklch(0.78 0 0);
 }
@@ -186,7 +186,7 @@ body {
         --rating-safe: oklch(0.7 0.15 130);
         --rating-suggestive: oklch(0.85 0.2 90);
         --rating-erotica: oklch(0.9 0.25 40);
-        --rating-pornographic: oklch(0.95 0.3 25);
+        --rating-pornographic: oklch(0.95 0.3 10);
 
         --divider: oklch(1 0 0 / 10%);
     }
@@ -233,7 +233,7 @@ body {
     --rating-safe: oklch(0.7 0.15 130);
     --rating-suggestive: oklch(0.85 0.2 90);
     --rating-erotica: oklch(0.9 0.25 40);
-    --rating-pornographic: oklch(0.95 0.3 25);
+    --rating-pornographic: oklch(0.95 0.3 10);
 
     --divider: oklch(1 0 0 / 10%);
 }
@@ -298,7 +298,7 @@ body {
     --rating-safe: oklch(0.35 0.15 130);
     --rating-suggestive: oklch(0.65 0.2 90);
     --rating-erotica: oklch(0.7 0.25 40);
-    --rating-pornographic: oklch(0.75 0.3 25);
+    --rating-pornographic: oklch(0.75 0.3 10);
 
     --divider: oklch(0.78 0 0);
 }
