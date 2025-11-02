@@ -20,7 +20,7 @@ import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ReadingDirection } from '../../../../common/interfaces/MangaAttributes';
 import KeyboardShortcutsModal from './KeyboardShortcutsModal';
 import './reader.css';
-import { UserSettings } from '../../../../server/features/UserSettingsService';
+import { UserSettings } from '../../../../server/services/UserSettingsService';
 
 interface MangaPage {
     page: number;
