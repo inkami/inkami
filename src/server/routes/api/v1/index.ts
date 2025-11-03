@@ -5,7 +5,7 @@ import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
 import scanRouter from './scan.js';
 import mangaRouter from './mangas/index.js';
-import chaptersRouter from './chapters.js';
+import chaptersRouter from './chapters/index.js';
 import userRouter from './users.js';
 import readingRouter from './reading.js';
 import activityRouter from './activities.js';
