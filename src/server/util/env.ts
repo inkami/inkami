@@ -28,3 +28,5 @@ export const DATA_PATH: string = process.env.DATA_PATH as string;
 export const CONFIG_PATH: string = process.env.CONFIG_PATH as string;
 export const JWT_SECRET: string = process.env.JWT_SECRET as string;
 export const SECURE_COOKIES: boolean = process.env.SECURE_COOKIES === 'true';
+export const MEILISEARCH_HOST = process.env.MEILISEARCH_HOST as string | undefined;
+export const MEILISEARCH_API_KEY = process.env.MEILISEARCH_API_KEY as string | undefined;

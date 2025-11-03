@@ -12,6 +12,7 @@ import { sequelize } from '../../../../db/sequelize.js';
 import path from 'path';
 import fs from 'fs';
 import { DATA_PATH } from '../../../../util/env.js';
+import { deleteMangaFromIndex, indexManga } from '../../../../services/meiliIndex.js';
 
 const router = express.Router({ mergeParams: true });
 
@@ -234,6 +235,8 @@ router.patch(
                 })`
             );
 
+            await indexManga(mangaId);
+
             createActivity({
                 level: 'info',
                 name: `Updated metadata for manga ${mangaId}`,
@@ -296,6 +299,8 @@ router.delete('/', authenticate(), requireRole('admin'), async (req, res) => {
                 (req as any).user.id
             }) deleted manga with ID ${mangaId} (${mangaTitle})`
         );
+
+        await deleteMangaFromIndex(mangaId);
 
         createActivity({
             level: 'info',

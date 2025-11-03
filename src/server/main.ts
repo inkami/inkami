@@ -21,6 +21,7 @@ import cors from 'cors';
 import { TokenCleanupService } from './services/TokenCleanupService.js';
 import { MangaBakaDownloadService } from './services/MangaBakaDownloadService.js';
 import fs from 'fs/promises';
+import { initMeilisearch } from './services/meilisearch.js';
 
 (async () => {
     logger.info('Starting server...');
@@ -31,6 +32,8 @@ import fs from 'fs/promises';
 
     await initDatabase();
     logger.info('Database ready.');
+
+    initMeilisearch();
 
     TokenCleanupService.startScheduledCleanup();
 

@@ -9,6 +9,7 @@ import { dataPath } from '../../../../util/paths.js';
 import { ChapterType } from '../../../../../common/interfaces/ChapterAttributes.js';
 import fs from 'fs';
 import { createActivity } from '../../../../services/activities.js';
+import { indexManga } from '../../../../services/meiliIndex.js';
 
 const router = express.Router({ mergeParams: true });
 
@@ -119,6 +120,8 @@ router.delete('/', authenticate(), requireRole('admin'), async (req: Request, re
             return res.status(404).json({ error: 'Chapter not found' });
         }
 
+        const mangaId = chapter.getDataValue('manga_id');
+
         const removeFiles = req.query.removeFiles === 'true';
         const chapterPath = path.join(dataPath, chapter.getDataValue('file_path'));
 
@@ -136,6 +139,8 @@ router.delete('/', authenticate(), requireRole('admin'), async (req: Request, re
         logger.info(
             `Chapter ${chapterId} deleted by user ${(req as any).user.username} (${(req as any).user.id}). Files removed: ${removeFiles}`
         );
+
+        await indexManga(mangaId);
 
         createActivity({
             level: 'warning',

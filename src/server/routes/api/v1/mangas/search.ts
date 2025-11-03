@@ -6,6 +6,8 @@ import { col, fn, literal, Op, Order, where } from 'sequelize';
 import { db } from '../../../../db/initDatabase.js';
 import logger from '../../../../util/logging/logger.js';
 import sequelize from 'sequelize/lib/sequelize';
+import { meiliClient } from '../../../../services/meilisearch.js';
+import { MANGA_INDEX_NAME } from '../../../../services/meiliIndex.js';
 
 const router = express.Router();
 
@@ -157,6 +159,105 @@ router.get('/', authenticate(), async (req, res) => {
             (req as any).user.max_content_rating,
             (req as any).user.role === 'admin'
         );
+
+        // If meiliclient is defined and available, use Meilisearch for searching
+        if (meiliClient) {
+            try {
+                const index = meiliClient.index(MANGA_INDEX_NAME);
+
+                const filters: string[] = [];
+
+                if (allowedRatings && allowedRatings.length > 0) {
+                    const ratingsList = allowedRatings.map((r: string) => `"${r}"`).join(',');
+
+                    if (req.query.content_rating) {
+                        const contentRating = String(req.query.content_rating).toLowerCase();
+                        if (allowedRatings.includes(contentRating)) {
+                            filters.push(`content_rating = "${contentRating}"`);
+                        } else {
+                            return res
+                                .status(400)
+                                .json({ error: 'Not allowed to use this content_rating' });
+                        }
+                    } else {
+                        filters.push(
+                            `(content_rating IN [${ratingsList}] OR content_rating IS NULL)`
+                        );
+                    }
+                }
+
+                if (req.query.status) {
+                    filters.push(`status = "${String(req.query.status).toLowerCase()}"`);
+                }
+
+                if (req.query.language) {
+                    filters.push(`language = "${String(req.query.language).toLowerCase()}"`);
+                }
+
+                if (req.query.nsfw !== undefined) {
+                    const nsfwParam = String(req.query.nsfw).toLowerCase();
+                    if (nsfwParam === 'true') filters.push(`nsfw = true`);
+                    else if (nsfwParam === 'false') filters.push(`nsfw = false`);
+                }
+
+                if (req.query.author) {
+                    const author = String(req.query.author).trim().toLowerCase();
+                    if (author) filters.push(`author = "${author}"`);
+                }
+
+                if (req.query.artist) {
+                    const artist = String(req.query.artist).trim().toLowerCase();
+                    if (artist) filters.push(`artist = "${artist}"`);
+                }
+
+                if (req.query.tags) {
+                    const tagNames = String(req.query.tags)
+                        .split(',')
+                        .map((t) => t.trim())
+                        .filter((t) => t.length > 0);
+
+                    if (tagNames.length > 0) {
+                        const tagExpr = tagNames
+                            .map((t) => `tags = "${t.toLowerCase()}"`)
+                            .join(' OR ');
+                        filters.push(`(${tagExpr})`);
+                    }
+                }
+
+                const searchParams: any = {
+                    q: q || '',
+                    limit,
+                    offset,
+                    filter: filters.length ? filters.join(' AND ') : undefined,
+                };
+
+                if (sortBy && sortBy !== 'score') {
+                    const sortFieldMap: Record<string, string> = {
+                        chapter_count: 'chapterCount',
+                        last_updated: 'updated_at',
+                        title: 'display_title',
+                    } as any;
+
+                    const field = (sortFieldMap[sortBy as string] as string) || (sortBy as string);
+                    searchParams.sort = [`${field}:${sortOrder.toLowerCase()}`];
+                }
+
+                const searchResult: any = await index.search(searchParams.q, searchParams);
+
+                const totalHits =
+                    (searchResult && (searchResult.estimatedTotalHits ?? searchResult.nbHits)) ||
+                    (Array.isArray(searchResult?.hits) ? searchResult.hits.length : 0);
+
+                return res.json({
+                    items: searchResult.hits || [],
+                    total: totalHits,
+                    limit,
+                    offset,
+                });
+            } catch (meiliErr) {
+                logger.warn('Meilisearch query failed, falling back to DB search:', meiliErr);
+            }
+        }
 
         // Build where conditions starting with content rating and search
         const whereConditions: any = {

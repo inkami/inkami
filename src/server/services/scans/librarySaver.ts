@@ -3,6 +3,7 @@ import { ContentRating } from '../../../common/interfaces/MangaAttributes.js';
 import logger from '../../util/logging/logger.js';
 import { sequelize } from '../../db/sequelize.js';
 import { db } from '../../db/initDatabase.js';
+import { indexManga } from '../../services/meiliIndex.js';
 import { MangaSaveReporter, SaveReporter } from '../../../common/interfaces/Jobs.js';
 import { extractImagesFromCbz } from '../fileExtractors/cbzFileExtractor.js';
 import fs from 'fs';
@@ -26,6 +27,7 @@ import {
 import { CoverPathService } from '../CoverPathService.js';
 import { downloadMangaCover } from '../downloadCover.js';
 import { extractImagesFromCbt } from '../fileExtractors/cbtFileExtractor.js';
+import { meiliClient } from '../meilisearch.js';
 
 sharp.concurrency(Math.max(1, Math.floor(os.cpus().length / 2)));
 sharp.cache({ memory: 100, files: 200, items: 200 });
@@ -124,6 +126,8 @@ async function saveMangasAndChapters(
     const coverTasks: Promise<void>[] = [];
 
     try {
+        const indexedMangaIds: number[] = [];
+
         for (const { manga, metadata } of results) {
             const existingManga = await findOrCreateManga(manga, metadata, transaction);
 
@@ -172,9 +176,22 @@ async function saveMangasAndChapters(
                     );
                 }
             }
+            // collect ID for post-commit indexing
+            indexedMangaIds.push(existingManga.getDataValue('id'));
         }
 
         await transaction.commit();
+
+        if (meiliClient) {
+            try {
+                const indexLimit = pLimit(5);
+                const indexTasks = indexedMangaIds.map((id) => indexLimit(() => indexManga(id)));
+                await Promise.all(indexTasks);
+                logger.info(`Indexed ${indexedMangaIds.length} mangas to Meili after scan.`);
+            } catch (err) {
+                logger.error('Error indexing mangas after scan:', err);
+            }
+        }
     } catch (error) {
         await transaction.rollback();
         logger.error('Error saving scanned library:', error);
