@@ -71,8 +71,8 @@ importers:
         specifier: ^3.0.2
         version: 3.0.2(encoding@0.1.13)
       i18next-icu:
-        specifier: ^2.4.0
-        version: 2.4.0(intl-messageformat@10.7.16)
+        specifier: ^2.4.1
+        version: 2.4.1(intl-messageformat@10.7.16)
       iso-639-1:
         specifier: ^3.1.5
         version: 3.1.5
@@ -2566,8 +2566,8 @@ packages:
   i18next-http-backend@3.0.2:
     resolution: {integrity: sha512-PdlvPnvIp4E1sYi46Ik4tBYh/v/NbYfFFgTjkwFl0is8A18s7/bx9aXqsrOax9WUbeNS6mD2oix7Z0yGGf6m5g==}
 
-  i18next-icu@2.4.0:
-    resolution: {integrity: sha512-LnoZOVS/lp2l4jOMVq2vN/LPf1oGi7sMovdcnKiVjcs7Ysek61rkXMOVEbPZ/3N990uToZpKe6kNE1t2wxcsfA==}
+  i18next-icu@2.4.1:
+    resolution: {integrity: sha512-fh01aSjGlnsR377J7mu/CM3wcdZTpvNZejapPfHI+YnVyiWwvGFT2gZOgecm9B19ttyAJ3ijmHG6r/2jiQqXCA==}
     peerDependencies:
       intl-messageformat: ^10.3.3
 
@@ -6847,7 +6847,7 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  i18next-icu@2.4.0(intl-messageformat@10.7.16):
+  i18next-icu@2.4.1(intl-messageformat@10.7.16):
     dependencies:
       intl-messageformat: 10.7.16
 
