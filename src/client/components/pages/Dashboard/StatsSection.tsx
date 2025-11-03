@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { StatsAttributes } from '../../../../common/interfaces/StatsAttributes';
 import { useApiQuery } from '../../../hooks/rq';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
-import { Pie } from 'react-chartjs-2';
+import { Pie, Doughnut } from 'react-chartjs-2';
 import Tag from '../../common/Tag';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
@@ -110,13 +110,25 @@ const StatsSection = () => {
     };
 
     const chapterTypeChartData = {
-        labels: ['CBZ', t('dashboard:folder')],
+        labels: ['CBZ', 'CBT', t('dashboard:folder')],
         datasets: [
             {
                 label: t('dashboard:num_of_chapters'),
-                data: [stats?.chaptersPerChapterType.cbz, stats?.chaptersPerChapterType.folder],
-                backgroundColor: ['rgba(59, 130, 246, 0.5)', 'rgba(107, 114, 128, 0.5)'],
-                borderColor: ['rgba(59, 130, 246, 1)', 'rgba(107, 114, 128, 1)'],
+                data: [
+                    stats?.chaptersPerChapterType.cbz,
+                    stats?.chaptersPerChapterType.cbt,
+                    stats?.chaptersPerChapterType.folder,
+                ],
+                backgroundColor: [
+                    'rgba(59, 130, 246, 0.5)',
+                    'rgba(34, 197, 94, 0.5)',
+                    'rgba(107, 114, 128, 0.5)',
+                ],
+                borderColor: [
+                    'rgba(59, 130, 246, 1)',
+                    'rgba(34, 197, 94, 1)',
+                    'rgba(107, 114, 128, 1)',
+                ],
                 borderWidth: 2,
             },
         ],
@@ -189,13 +201,13 @@ const StatsSection = () => {
                             <span className="text-sm text-muted-foreground">
                                 {t('dashboard:chapters_by_type')}:
                             </span>
-                            <Pie data={chapterTypeChartData} />
+                            <Doughnut data={chapterTypeChartData} />
                         </div>
                         <div className="card p-4 settings-card-bg">
                             <span className="text-sm text-muted-foreground">
                                 {t('dashboard:manga_content_ratings')}:
                             </span>
-                            <Pie data={contentRatingChartData} />
+                            <Doughnut data={contentRatingChartData} />
                         </div>
                         <div className="card p-4 settings-card-bg">
                             <span className="text-sm text-muted-foreground">

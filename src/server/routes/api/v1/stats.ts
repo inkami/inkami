@@ -191,6 +191,7 @@ statsRouter.get('/', async (req, res) => {
                     pornographic,
                     cbz,
                     folder,
+                    cbt,
                     topTagsRaw,
                     normalTags,
                     yellowTags,
@@ -205,6 +206,7 @@ statsRouter.get('/', async (req, res) => {
                     db.Mangas.count({ where: { content_rating: 'pornographic' }, transaction: t }),
                     db.Chapters.count({ where: { type: 'cbz' }, transaction: t }),
                     db.Chapters.count({ where: { type: 'folder' }, transaction: t }),
+                    db.Chapters.count({ where: { type: 'cbt' }, transaction: t }),
                     sequelize.query(
                         `
                         SELECT t.id, t.name, t.slug, t.color, COUNT(mt.tag_id) as usage_count
@@ -237,7 +239,7 @@ statsRouter.get('/', async (req, res) => {
                     totalChapters: totalChapters ?? 0,
                     totalPages: totalPagesRaw ?? 0,
                     mangasPerContentRating: { safe, suggestive, erotica, pornographic },
-                    chaptersPerChapterType: { cbz, folder },
+                    chaptersPerChapterType: { cbz, folder, cbt },
                     topTags,
                     tagsPerColor: { normal: normalTags, yellow: yellowTags, red: redTags },
                 };
