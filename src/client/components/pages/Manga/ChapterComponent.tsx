@@ -15,6 +15,7 @@ import { ChapterAttributesWithProgress } from '../../../../common/interfaces/Cha
 import { useCurrentUser } from '../../../hooks/useCurrentUser';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import EditChapterDataModal from './EditChapterDataModal';
 
 const ChapterOptionsButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(
     (props, ref) => (
@@ -48,6 +49,8 @@ const ChapterComponent: FC<{
     const [deleteChapterConfirmOpen, setDeleteChapterConfirmOpen] = useState(false);
     const [deleteLocalFilesWhenDeletingChapter, setDeleteLocalFilesWhenDeletingChapter] =
         useState(false);
+
+    const [editChapterModalOpen, setEditChapterModalOpen] = useState(false);
 
     const queryClient = useQueryClient();
 
@@ -232,7 +235,10 @@ const ChapterComponent: FC<{
                                     </button>
                                     <button
                                         className="btn bg-transparent justify-start text-foreground shadow-none -mt-1 hover:bg-secondary"
-                                        disabled
+                                        onClick={() => {
+                                            setEditChapterModalOpen(true);
+                                            setPopoverOpen(false);
+                                        }}
                                     >
                                         <Pen /> {t('manga:edit_metadata')}
                                     </button>
@@ -337,6 +343,11 @@ const ChapterComponent: FC<{
                     </div>
                 </Modal>
             )}
+            <EditChapterDataModal
+                isOpen={editChapterModalOpen}
+                onClose={() => setEditChapterModalOpen(false)}
+                chapterId={chapter.id}
+            />
         </>
     );
 };

@@ -54,5 +54,11 @@
     "edit_metadata_use_this": "Use this",
     "edit_metadata_upload_cover": "Upload Cover",
     "edit_metadata_cover_url": "Cover URL",
-    "edit_metadata_select_language": "Select Language"
+    "edit_metadata_select_language": "Select Language",
+    "edit_chapter_data": "Edit Chapter Metadata",
+    "edit_chapter_title": "Title",
+    "edit_chapter_release_date": "Release Date",
+    "edit_chapter_volume_number": "Volume Number",
+    "edit_chapter_number": "Chapter Number",
+    "edit_chapter_volume_number_placeholder": "Enter volume number or leave blank"
 }
