@@ -13,15 +13,107 @@ import { requireRole } from '../../../../middleware/requireRole.js';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
 import path from 'path';
 import fs from 'fs';
+import sharp from 'sharp';
+import { guessMimeType } from '../../../../util/guessMimeType.js';
 
 const router = express.Router({ mergeParams: true });
 
 /**
  * @openapi
- * /chapters/{chapterId}/firstpage:
+ * /chapters/{chapterId}/cover:
+ *   get:
+ *     summary: Get the cover image for a chapter
+ *     description: Returns the externally saved chapter cover image. If no external cover exists the route redirects to the chapter's first image (`/chapters/{chapterId}/images/0`).
+ *     tags: [Chapters]
+ *     parameters:
+ *       - in: path
+ *         name: chapterId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: The ID of the chapter to fetch the cover for
+ *       - in: query
+ *         name: format
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [jpeg]
+ *         description: Optional format to convert the returned image to (currently supports `jpeg`)
+ *     responses:
+ *       200:
+ *         description: Image returned successfully
+ *         content:
+ *           image/*:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       302:
+ *         description: Redirect to chapter images route when external cover not found
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+router.get('/', authenticate(), async (req: Request, res: Response) => {
+    const format = req.query.format as string | undefined;
+
+    try {
+        if (!req.params.chapterId) {
+            return res.status(400).json({ error: 'Chapter ID is required' });
+        }
+
+        const chapterId = parseInt(req.params.chapterId, 10);
+        if (isNaN(chapterId)) {
+            return res.status(400).json({ error: 'Invalid chapter ID' });
+        }
+
+        const externalCoverPath = await CoverPathService.getChapterCoverPath(chapterId);
+        if (!externalCoverPath || !fs.existsSync(externalCoverPath)) {
+            // Just use the first page from images route
+            return res.status(302).redirect('/api/v1/chapters/' + chapterId + '/images/0');
+        }
+
+        if (format === 'jpeg') {
+            const imageBuffer = await sharp(externalCoverPath).jpeg().toBuffer();
+            res.set('Content-Type', 'image/jpeg');
+            res.set('Content-Disposition', `inline; filename="cover-chapter-${chapterId}.jpeg"`);
+            return res.send(imageBuffer);
+        }
+
+        // Custom file sending, because express's res.sendFile sometimes fails especially with certain file names
+        const fileStream = fs.createReadStream(externalCoverPath);
+        const ext = path.extname(externalCoverPath).slice(1);
+        res.setHeader('Content-Type', guessMimeType(externalCoverPath));
+        res.setHeader(
+            'Content-Disposition',
+            `inline; filename="cover-chapter-${chapterId}.${ext}"`
+        );
+        fileStream.pipe(res);
+
+        fileStream.on('error', (err) => {
+            logger.error('Error reading cover file:', err);
+            if (!res.headersSent) {
+                res.status(500).json({ error: 'Internal Server Error' });
+            } else {
+                res.destroy(err);
+            }
+        });
+    } catch (error) {
+        logger.error('Error fetching chapter cover route:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+/**
+ * @openapi
+ * /chapters/{chapterId}/cover:
  *   delete:
- *     summary: Delete the first page of a chapter
- *     description: Remove the first page image from a chapter
+ *     summary: Delete the cover/first page image of a chapter
+ *     description: Remove the cover/first page image from a chapter
  *     tags: [Chapters]
  *     parameters:
  *       - in: path

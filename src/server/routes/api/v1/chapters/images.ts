@@ -7,7 +7,6 @@ import { isImageName } from '../../../../util/imageIdentifier.js';
 import { extractImagesFromCbz } from '../../../../services/fileExtractors/cbzFileExtractor.js';
 import logger from '../../../../util/logging/logger.js';
 import { dataPath } from '../../../../util/paths.js';
-import { CoverPathService } from '../../../../services/CoverPathService.js';
 import { getAllowedRatings } from '../../../../util/allowedRatings.js';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
 import { db } from '../../../../db/initDatabase.js';
@@ -42,12 +41,6 @@ const router = express.Router({ mergeParams: true });
  *         description: The desired image format (e.g., jpeg, png)
  *         schema:
  *           type: string
- *       - in: query
- *         name: allowExternal
- *         required: false
- *         description: Whether to return separate cover image if pageIndex is 0 (default - true)
- *         schema:
- *           type: boolean
  *     responses:
  *       200:
  *         description: Page image fetched successfully
@@ -68,7 +61,6 @@ router.get('/:pageIndex', authenticate(true), async (req: Request, res: Response
         const chapterId = req.params.chapterId;
         const pageIndex = parseInt(req.params.pageIndex, 10);
         const format = (req.query.format as string)?.toLowerCase() || null;
-        const allowExternal = req.query.allowExternal !== 'false';
 
         if (isNaN(pageIndex) || pageIndex < 0) {
             return res.status(400).json({ error: 'Invalid page index' });
@@ -95,21 +87,6 @@ router.get('/:pageIndex', authenticate(true), async (req: Request, res: Response
             return res
                 .status(403)
                 .json({ error: 'You do not have permission to access this chapter' });
-        }
-
-        if (pageIndex === 0 && allowExternal) {
-            const coverPath = await CoverPathService.getChapterCoverPath(chapterId);
-
-            if (coverPath && fs.existsSync(coverPath)) {
-                if (format === 'jpeg') {
-                    res.setHeader('Content-Type', 'image/jpeg');
-                    fs.createReadStream(coverPath).pipe(sharp().jpeg()).pipe(res);
-                } else {
-                    res.setHeader('Content-Type', guessMimeType(coverPath));
-                    fs.createReadStream(coverPath).pipe(res);
-                }
-                return;
-            }
         }
 
         const chapterPath: string = path.join(dataPath, chapter.getDataValue('file_path'));
