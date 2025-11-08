@@ -12,6 +12,6 @@ export interface TagAttributes {
 }
 
 export interface MangaTagAttributes {
-    manga_id: number;
+    manga_id: string;
     tag_id: number;
 }

@@ -220,7 +220,7 @@ router.patch(
             // Handle tags separately
             const tags = req.body.tags;
             if (tags !== undefined) {
-                await associateTagsWithManga(parseInt(mangaId), tags, t);
+                await associateTagsWithManga(mangaId, tags, t);
             }
 
             if (Object.keys(updateData).length > 0) {

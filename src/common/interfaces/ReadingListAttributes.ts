@@ -1,7 +1,7 @@
 import { MangaWithChapterCount } from './MangaAttributes.js';
 
 export interface ReadingListDBAttributes {
-    manga_id: number;
+    manga_id: string;
     user_id: number;
     addedAt: Date;
 }

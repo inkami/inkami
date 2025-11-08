@@ -51,8 +51,8 @@ router.get('/', authenticate(true), async (req: Request, res: Response) => {
             return res.status(400).json({ error: 'Chapter ID is required' });
         }
 
-        const chapterId = parseInt(req.params.chapterId, 10);
-        if (isNaN(chapterId)) {
+        const chapterId = req.params.chapterId;
+        if (!chapterId) {
             return res.status(400).json({ error: 'Invalid chapter ID' });
         }
 

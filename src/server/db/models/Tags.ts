@@ -24,7 +24,7 @@ export function defineMangaTag(sequelize: Sequelize) {
         'MangaTags',
         {
             manga_id: {
-                type: DataTypes.INTEGER,
+                type: DataTypes.STRING(12),
                 allowNull: false,
                 references: { model: 'Mangas', key: 'id' },
                 onDelete: 'CASCADE',

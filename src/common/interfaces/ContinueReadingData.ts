@@ -1,5 +1,5 @@
 export interface ContinueReadingData {
-    chapter_id: number;
+    chapter_id: string;
     total_pages: number;
     chapter_title: string;
     chapter_number: number;

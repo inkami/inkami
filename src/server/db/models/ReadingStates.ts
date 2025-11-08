@@ -11,13 +11,13 @@ export function defineReadingState(sequelize: Sequelize) {
                 references: { model: 'Users', key: 'id' },
             },
             manga_id: {
-                type: DataTypes.INTEGER,
+                type: DataTypes.STRING(12),
                 allowNull: false,
                 primaryKey: true,
                 references: { model: 'Mangas', key: 'id' },
             },
             last_read_chapter_id: {
-                type: DataTypes.INTEGER,
+                type: DataTypes.STRING(12),
                 allowNull: true,
                 references: { model: 'Chapters', key: 'id' },
             },

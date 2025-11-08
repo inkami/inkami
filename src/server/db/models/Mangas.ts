@@ -5,7 +5,7 @@ export function defineManga(sequelize: Sequelize) {
     return sequelize.define(
         'Mangas',
         {
-            id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+            id: { type: DataTypes.STRING(12), primaryKey: true, unique: true },
             title: { type: DataTypes.STRING, allowNull: false },
             display_title: { type: DataTypes.STRING, allowNull: true },
             alt_title: { type: DataTypes.STRING, allowNull: true },

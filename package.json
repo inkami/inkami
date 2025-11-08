@@ -50,6 +50,7 @@
         "lucide-react": "^0.542.0",
         "meilisearch": "^0.54.0",
         "multer": "^2.0.2",
+        "nanoid": "^5.1.6",
         "negotiator": "^1.0.0",
         "node-cache": "^5.1.2",
         "node-cron": "^4.2.1",

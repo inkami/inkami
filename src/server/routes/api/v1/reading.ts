@@ -23,7 +23,7 @@ readingRouter.use(authenticate());
  *         required: true
  *         description: The ID of the manga to retrieve the reading state for
  *         schema:
- *           type: integer
+ *           type: string
  *     responses:
  *       200:
  *         description: Reading state found
@@ -42,11 +42,9 @@ readingRouter.use(authenticate());
  */
 readingRouter.get('/readingState/:mangaId', async (req: Request, res: Response) => {
     try {
-        const mangaId = parseInt(req.params.mangaId, 10);
-        if (isNaN(mangaId)) {
-            return res.status(400).json({
-                error: 'Invalid manga ID',
-            });
+        const mangaId = req.params.mangaId;
+        if (!mangaId) {
+            return res.status(400).json({ error: 'Invalid manga ID' });
         }
 
         const userId = (req as any).user.id;
@@ -90,7 +88,7 @@ readingRouter.get('/readingState/:mangaId', async (req: Request, res: Response) 
  *         required: true
  *         description: The ID of the manga to delete the reading state for
  *         schema:
- *           type: integer
+ *           type: string
  *     responses:
  *       204:
  *         description: Reading state deleted
@@ -105,11 +103,9 @@ readingRouter.get('/readingState/:mangaId', async (req: Request, res: Response) 
  */
 readingRouter.delete('/readingState/:mangaId', async (req: Request, res: Response) => {
     try {
-        const mangaId = parseInt(req.params.mangaId, 10);
-        if (isNaN(mangaId)) {
-            return res.status(400).json({
-                error: 'Invalid manga ID',
-            });
+        const mangaId = req.params.mangaId;
+        if (!mangaId) {
+            return res.status(400).json({ error: 'Invalid manga ID' });
         }
 
         const userId = (req as any).user.id;
@@ -155,9 +151,9 @@ readingRouter.delete('/readingState/:mangaId', async (req: Request, res: Respons
  *             type: object
  *             properties:
  *               mangaId:
- *                 type: integer
+ *                 type: string
  *               lastReadChapterId:
- *                 type: integer
+ *                 type: string
  *                 nullable: true
  *     responses:
  *       200:
@@ -192,10 +188,11 @@ readingRouter.delete('/readingState/:mangaId', async (req: Request, res: Respons
 readingRouter.put(
     '/readingState',
     [
-        body('mangaId').isInt().withMessage('Manga ID must be an integer'),
+        body('mangaId').isString().withMessage('Manga ID must be a string'),
         body('lastReadChapterId')
-            .isInt()
-            .withMessage('Last read chapter ID must be an integer if provided'),
+            .optional({ nullable: true })
+            .isString()
+            .withMessage('Last read chapter ID must be a string if provided'),
     ],
     async (req: Request, res: Response) => {
         try {
@@ -247,7 +244,7 @@ readingRouter.put(
  *         required: true
  *         description: The ID of the chapter to retrieve progress for.
  *         schema:
- *           type: integer
+ *           type: string
  *     responses:
  *       200:
  *         description: Chapter progress retrieved successfully
@@ -279,11 +276,9 @@ readingRouter.put(
  */
 readingRouter.get('/chapterProgress/:chapterId', async (req: Request, res: Response) => {
     try {
-        const chapterId = parseInt(req.params.chapterId, 10);
-        if (isNaN(chapterId)) {
-            return res.status(400).json({
-                error: 'Invalid chapter ID',
-            });
+        const chapterId = req.params.chapterId;
+        if (!chapterId) {
+            return res.status(400).json({ error: 'Invalid chapter ID' });
         }
 
         const userId = (req as any).user.id;
@@ -329,7 +324,7 @@ readingRouter.get('/chapterProgress/:chapterId', async (req: Request, res: Respo
  *             type: object
  *             properties:
  *               chapterId:
- *                 type: integer
+ *                 type: string
  *               currentPage:
  *                 type: integer
  *     responses:
@@ -363,7 +358,7 @@ readingRouter.get('/chapterProgress/:chapterId', async (req: Request, res: Respo
 readingRouter.put(
     '/chapterProgress',
     [
-        body('chapterId').isInt().withMessage('Chapter ID must be an integer'),
+        body('chapterId').isString().withMessage('Chapter ID must be a string'),
         body('currentPage').isInt().withMessage('Current page must be an integer'),
     ],
     async (req: Request, res: Response) => {
@@ -427,7 +422,7 @@ LIMIT 6;`,
     );
 
     return rows as {
-        chapter_id: number;
+        chapter_id: string;
         total_pages: number;
         chapter_title: string;
         chapter_number: number;

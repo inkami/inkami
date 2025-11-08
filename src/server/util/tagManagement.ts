@@ -28,7 +28,7 @@ async function findOrCreateTag(tagName: string, transaction?: any): Promise<numb
  * @param transaction The database transaction to use for the operation.
  */
 export async function associateTagsWithManga(
-    mangaId: number,
+    mangaId: string,
     tags: string[],
     transaction?: any
 ): Promise<void> {

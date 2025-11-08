@@ -114,7 +114,7 @@ readingListsRouter.get('/', async (req, res) => {
  *               type: object
  *               properties:
  *                 manga_id:
- *                   type: integer
+ *                   type: string
  *                 user_id:
  *                   type: integer
  *                 addedAt:
@@ -148,9 +148,9 @@ readingListsRouter.get('/', async (req, res) => {
 readingListsRouter.post('/:mangaId', async (req, res) => {
     try {
         const userId = (req as any).user.id;
-        const mangaId = parseInt(req.params.mangaId, 10);
+        const mangaId = req.params.mangaId;
 
-        if (isNaN(mangaId)) {
+        if (!mangaId) {
             return res.status(400).json({ error: 'Invalid manga ID' });
         }
 
@@ -214,9 +214,9 @@ readingListsRouter.post('/:mangaId', async (req, res) => {
 readingListsRouter.delete('/:mangaId', async (req, res) => {
     try {
         const userId = (req as any).user.id;
-        const mangaId = parseInt(req.params.mangaId, 10);
+        const mangaId = req.params.mangaId;
 
-        if (isNaN(mangaId)) {
+        if (!mangaId) {
             return res.status(400).json({ error: 'Invalid manga ID' });
         }
 

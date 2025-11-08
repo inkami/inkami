@@ -5,9 +5,9 @@ export function defineChapter(sequelize: Sequelize) {
     return sequelize.define(
         'Chapters',
         {
-            id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+            id: { type: DataTypes.STRING(12), primaryKey: true, unique: true },
             manga_id: {
-                type: DataTypes.INTEGER,
+                type: DataTypes.STRING(12),
                 allowNull: false,
                 references: { model: 'Mangas', key: 'id' },
             },

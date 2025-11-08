@@ -3,8 +3,8 @@ export type ChapterType = 'cbz' | 'folder' | 'cbt';
 export const ChapterTypes: ChapterType[] = ['cbz', 'folder', 'cbt'];
 
 export interface ChapterAttributes {
-    id: number;
-    manga_id: number;
+    id: string;
+    manga_id: string;
     volume_number?: number | null;
     chapter_number: number;
     title?: string | null;

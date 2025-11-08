@@ -34,8 +34,8 @@ const router = express.Router({ mergeParams: true });
  */
 router.get('/', authenticate(), async (req: Request, res: Response) => {
     try {
-        const chapterId = parseInt(req.params.chapterId, 10);
-        if (isNaN(chapterId)) {
+        const chapterId = req.params.chapterId;
+        if (!chapterId) {
             return res.status(400).json({ error: 'Invalid chapter ID' });
         }
 

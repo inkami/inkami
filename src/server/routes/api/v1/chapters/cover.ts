@@ -30,7 +30,7 @@ const router = express.Router({ mergeParams: true });
  *         name: chapterId
  *         required: true
  *         schema:
- *           type: integer
+ *           type: string
  *         description: The ID of the chapter to fetch the cover for
  *       - in: query
  *         name: format
@@ -66,8 +66,8 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
             return res.status(400).json({ error: 'Chapter ID is required' });
         }
 
-        const chapterId = parseInt(req.params.chapterId, 10);
-        if (isNaN(chapterId)) {
+        const chapterId = req.params.chapterId;
+        if (!chapterId) {
             return res.status(400).json({ error: 'Invalid chapter ID' });
         }
 
@@ -121,7 +121,7 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
  *         required: true
  *         description: The ID of the chapter to delete the first page from
  *         schema:
- *           type: integer
+ *           type: string
  *     responses:
  *       204:
  *         description: First page deleted successfully
@@ -140,8 +140,8 @@ router.delete('/', authenticate(), requireRole('admin'), async (req: Request, re
             return res.status(400).json({ error: 'Chapter ID is required' });
         }
 
-        const chapterId = parseInt(req.params.chapterId, 10);
-        if (isNaN(chapterId)) {
+        const chapterId = req.params.chapterId;
+        if (!chapterId) {
             return res.status(400).json({ error: 'Invalid chapter ID' });
         }
 
@@ -163,7 +163,7 @@ router.delete('/', authenticate(), requireRole('admin'), async (req: Request, re
             fs.unlinkSync(externalCoverPath);
         }
 
-        await deleteFirstImage(chapterId.toString(), chapterPath, chapterType);
+        await deleteFirstImage(chapterId, chapterPath, chapterType);
 
         const serverSettings = await fetchServerSettings();
 

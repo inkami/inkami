@@ -217,8 +217,8 @@ router.post('/mangas/:mangaid', async (req, res) => {
             return res.status(303).set('Location', `/api/v1/scans/jobs/${active.id}`).end();
         }
 
-        const mangaId = Number(req.params.mangaid);
-        if (!Number.isFinite(mangaId)) {
+        const mangaId = req.params.mangaid;
+        if (!mangaId) {
             return res.status(400).json({ error: 'Invalid manga id.' });
         }
 
@@ -324,7 +324,7 @@ router.post('/mangas/:mangaid', async (req, res) => {
                     reporter
                 );
 
-                cache.del('manga:' + String(mangaId));
+                cache.del('manga:' + mangaId);
 
                 updateJob(id, { progress: 1, phase: 'finalizing' });
                 completeJob(id, 'succeeded');

@@ -28,6 +28,7 @@ import { CoverPathService } from '../CoverPathService.js';
 import { downloadMangaCover } from '../downloadCover.js';
 import { extractImagesFromCbt } from '../fileExtractors/cbtFileExtractor.js';
 import { meiliClient } from '../meilisearch.js';
+import { generateChapterId, generateMangaId } from '../../util/idMaker.js';
 
 sharp.concurrency(Math.max(1, Math.floor(os.cpus().length / 2)));
 sharp.cache({ memory: 100, files: 200, items: 200 });
@@ -126,7 +127,7 @@ async function saveMangasAndChapters(
     const coverTasks: Promise<void>[] = [];
 
     try {
-        const indexedMangaIds: number[] = [];
+        const indexedMangaIds: string[] = [];
 
         for (const { manga, metadata } of results) {
             const existingManga = await findOrCreateManga(manga, metadata, transaction);
@@ -205,7 +206,7 @@ async function saveMangasAndChapters(
  * @param coverPath The path to the original cover image.
  * @returns A promise that resolves when the cover has been saved.
  */
-async function saveOptimisedMangaCover(mangaId: number, coverPath: string | null) {
+async function saveOptimisedMangaCover(mangaId: string, coverPath: string | null) {
     if (!coverPath) return;
 
     const outPath = await CoverPathService.getMangaCoverPath(mangaId);
@@ -243,7 +244,7 @@ async function saveOptimisedMangaCover(mangaId: number, coverPath: string | null
  * @param chapterId The ID of the chapter to which the cover image belongs.
  * @returns A promise that resolves when the cover image has been saved.
  */
-async function saveChapterCover(chapter: ScannedChapter, chapterId: number) {
+async function saveChapterCover(chapter: ScannedChapter, chapterId: string) {
     if (chapter.type === 'folder') {
         const images = await fs.promises.readdir(path.join(DATA_PATH, chapter.path));
         const imageFiles = images.filter(isImageName);
@@ -360,9 +361,9 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: number) {
  */
 async function saveChapterIfNeeded(
     chapter: ScannedChapter,
-    mangaId: number,
+    mangaId: string,
     transaction: any
-): Promise<number | null> {
+): Promise<string | null> {
     const existingChapter = await db.Chapters.findOne({
         where: { file_path: chapter.path },
         transaction,
@@ -384,6 +385,7 @@ async function saveChapterIfNeeded(
     return (
         await db.Chapters.create(
             {
+                id: generateChapterId(),
                 manga_id: mangaId,
                 volume_number: chapter.volumeNumber ?? null,
                 chapter_number: chapter.chapterNumber,
@@ -416,6 +418,7 @@ async function findOrCreateManga(
     if (!existingManga) {
         existingManga = await db.Mangas.create(
             {
+                id: generateMangaId(),
                 title: manga.name,
                 alt_title: metadata?.altTitle || null,
                 cover: manga.coverPath,
@@ -445,7 +448,7 @@ async function findOrCreateManga(
  */
 async function saveChapters(
     chapters: ScannedChapter[],
-    mangaId: number,
+    mangaId: string,
     concurrencyLimit: number,
     saveChapterCoversSeparately: boolean,
     transaction: any
@@ -454,7 +457,7 @@ async function saveChapters(
     const coverTasks: Promise<void>[] = [];
 
     for (const chapter of chapters) {
-        let chapterId: number | null = null;
+        let chapterId: string | null = null;
         const existingChapter = await db.Chapters.findOne({
             where: { file_path: chapter.path },
             transaction,
@@ -476,6 +479,7 @@ async function saveChapters(
 
             const createdChapter = await db.Chapters.create(
                 {
+                    id: generateChapterId(),
                     manga_id: mangaId,
                     volume_number: chapter.volumeNumber ?? null,
                     chapter_number: chapter.chapterNumber,
@@ -511,7 +515,7 @@ async function saveChapters(
  * @param reporter Optional reporter for progress updates.
  */
 export async function saveMangaChapters(
-    mangaId: number,
+    mangaId: string,
     chapters: ScannedChapter[],
     concurrencyLimit: number = 5,
     saveChapterCoversSeparately: boolean = false,
