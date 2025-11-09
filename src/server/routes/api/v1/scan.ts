@@ -33,6 +33,7 @@ import {
 import { convertIncompatibleChapters } from '../../../services/scans/convertIncompatible.js';
 import fs from 'fs/promises';
 import { MetadataService } from '../../../services/MetadataService.js';
+import { CoverPathService } from '../../../services/CoverPathService.js';
 
 const router = express.Router();
 
@@ -447,7 +448,7 @@ router.get('/jobs/:id', (req, res) => {
  */
 router.delete('/chaptercovers', async (req, res) => {
     try {
-        await deleteChapterCovers(DATA_PATH);
+        await deleteChapterCovers();
 
         res.status(204).send();
     } catch (error) {
@@ -456,15 +457,14 @@ router.delete('/chaptercovers', async (req, res) => {
     }
 });
 
-async function deleteChapterCovers(dir: string) {
+async function deleteChapterCovers() {
+    const dir = await CoverPathService.getChapterCoversDirectory();
     const entries = await fs.readdir(dir, { withFileTypes: true });
 
     for (const entry of entries) {
         const fullPath = path.join(dir, entry.name);
 
-        if (entry.isDirectory()) {
-            await deleteChapterCovers(fullPath);
-        } else if (entry.isFile() && entry.name.startsWith('.cover.chapter')) {
+        if (entry.isFile() && entry.name.endsWith('.webp')) {
             try {
                 await fs.unlink(fullPath);
             } catch (err) {
@@ -493,7 +493,7 @@ async function deleteChapterCovers(dir: string) {
  */
 router.delete('/mangacovers', async (req, res) => {
     try {
-        await deleteMangaCovers(DATA_PATH);
+        await deleteMangaCovers();
 
         res.status(204).send();
     } catch (error) {
@@ -502,15 +502,14 @@ router.delete('/mangacovers', async (req, res) => {
     }
 });
 
-async function deleteMangaCovers(dir: string) {
+async function deleteMangaCovers() {
+    const dir = await CoverPathService.getMangaCoversDirectory();
     const entries = await fs.readdir(dir, { withFileTypes: true });
 
     for (const entry of entries) {
         const fullPath = path.join(dir, entry.name);
 
-        if (entry.isDirectory()) {
-            await deleteMangaCovers(fullPath);
-        } else if (entry.isFile() && entry.name.startsWith('.cover.manga')) {
+        if (entry.isFile() && entry.name.endsWith('.webp')) {
             try {
                 await fs.unlink(fullPath);
             } catch (err) {
