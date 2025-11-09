@@ -171,7 +171,10 @@ async function saveMangasAndChapters(
                             try {
                                 await saveChapterCover(chapter, chapterId);
                             } catch (err) {
-                                logger.error('Error saving chapter cover:', err);
+                                logger.error(
+                                    `Error saving chapter cover for chapter ${chapterId}:`,
+                                    err
+                                );
                             }
                         })
                     );
@@ -500,7 +503,7 @@ async function saveChapters(
                     try {
                         await saveChapterCover(chapter, chapterId);
                     } catch (err) {
-                        logger.error('Error saving chapter cover:', err);
+                        logger.error(`Error saving chapter cover for chapter ${chapterId}:`, err);
                     }
                 })
             );
