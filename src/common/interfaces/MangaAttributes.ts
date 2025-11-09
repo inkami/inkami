@@ -23,9 +23,9 @@ export function isMangaStatus(value: string): value is MangaStatus {
     return MangaStatuses.includes(value as MangaStatus);
 }
 
-export type ReadingDirection = 'ltr' | 'rtl';
+export type ReadingDirection = 'ltr' | 'rtl' | 'vertical';
 
-export const ReadingDirections: ReadingDirection[] = ['ltr', 'rtl'];
+export const ReadingDirections: ReadingDirection[] = ['ltr', 'rtl', 'vertical'];
 
 export function isReadingDirection(value: string): value is ReadingDirection {
     return ReadingDirections.includes(value as ReadingDirection);

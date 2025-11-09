@@ -1,5 +1,9 @@
 import { DataTypes, Sequelize } from 'sequelize';
-import { ContentRatings, MangaStatuses } from '../../../common/interfaces/MangaAttributes.js';
+import {
+    ContentRatings,
+    MangaStatuses,
+    ReadingDirections,
+} from '../../../common/interfaces/MangaAttributes.js';
 
 export function defineManga(sequelize: Sequelize) {
     return sequelize.define(
@@ -22,7 +26,7 @@ export function defineManga(sequelize: Sequelize) {
             reading_direction: {
                 type: DataTypes.ENUM,
                 allowNull: true,
-                values: ['ltr', 'rtl'],
+                values: ReadingDirections,
                 defaultValue: 'rtl',
             },
         },
