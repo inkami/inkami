@@ -19,6 +19,7 @@
   "repeat_password": "Passwort wiederholen:",
   "enter_repeat_password": "Wiederholen Sie Ihr Passwort",
   "registration_failed": "Registrierung fehlgeschlagen",
+  "already_have_account": "Hast du bereits ein Konto?",
   "404_title": "404 – Nicht gefunden",
   "404_subtitle": "Die von Ihnen gesuchte Seite existiert nicht."
 }
