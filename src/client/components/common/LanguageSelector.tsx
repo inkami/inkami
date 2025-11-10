@@ -7,7 +7,7 @@ const LanguageSelector: FC<{ className?: string }> = ({ className }) => {
     const languages = [
         { code: 'en', name: 'English' },
         { code: 'de', name: 'Deutsch' },
-        { code: 'jp', name: '日本語' },
+        { code: 'ja', name: '日本語' },
     ].sort((a, b) => a.name.localeCompare(b.name));
 
     return (

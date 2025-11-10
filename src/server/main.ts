@@ -67,7 +67,7 @@ import { initMeilisearch } from './services/meilisearch.js';
         .use(FsBackend as any)
         .init({
             backend: { loadPath: path.join(localesPath, '{{lng}}/{{ns}}.json') },
-            supportedLngs: ['en', 'de', 'jp'],
+            supportedLngs: ['en', 'de', 'ja'],
             fallbackLng: 'en',
             ns: ['server'],
             defaultNS: 'server',
