@@ -54,5 +54,11 @@
   "edit_metadata_use_this": "Nutze dies",
   "edit_metadata_upload_cover": "Cover hochladen",
   "edit_metadata_cover_url": "Cover-URL",
-  "edit_metadata_select_language": "Sprache auswählen"
+  "edit_metadata_select_language": "Sprache auswählen",
+  "edit_chapter_data": "Kapitelmetadaten bearbeiten",
+  "edit_chapter_title": "Titel",
+  "edit_chapter_release_date": "Veröffentlichungsdatum",
+  "edit_chapter_volume_number": "Bandnummer",
+  "edit_chapter_number": "Kapitelnummer",
+  "edit_chapter_volume_number_placeholder": "Geben Sie die Bandnummer ein oder lassen Sie das Feld leer."
 }
