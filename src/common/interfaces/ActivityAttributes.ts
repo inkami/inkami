@@ -26,7 +26,8 @@ export type ActivityType =
     | 'MangabakaSQLiteDownloadFailed'
     | 'WebhookCreated'
     | 'WebhookDeleted'
-    | 'WebhookUpdated';
+    | 'WebhookUpdated'
+    | 'ServerShutdown';
 export const ActivityTypes: ActivityType[] = [
     'ServerStart',
     'ServerRestart',
@@ -53,6 +54,7 @@ export const ActivityTypes: ActivityType[] = [
     'WebhookCreated',
     'WebhookDeleted',
     'WebhookUpdated',
+    'ServerShutdown',
 ];
 export function isActivityType(value: string): value is ActivityType {
     return ActivityTypes.includes(value as ActivityType);

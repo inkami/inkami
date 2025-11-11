@@ -22,6 +22,7 @@ import { TokenCleanupService } from './services/TokenCleanupService.js';
 import { MangaBakaDownloadService } from './services/MangaBakaDownloadService.js';
 import fs from 'fs/promises';
 import { initMeilisearch } from './services/meilisearch.js';
+import { sequelize } from './db/sequelize.js';
 
 (async () => {
     logger.info('Starting server...');
@@ -103,4 +104,29 @@ import { initMeilisearch } from './services/meilisearch.js';
     });
 
     ViteExpress.listen(app, PORT, () => logger.info(`Server is listening on port ${PORT}...`));
+
+    async function handleShutdown(signal: string) {
+        logger.info(`Shutting down server...`);
+
+        try {
+            await sequelize.close();
+            logger.info('Database connection closed.');
+        } catch (err) {
+            logger.error('Error closing database connection:', err);
+        }
+
+        createActivity({
+            level: 'info',
+            name: 'Server shut down',
+            overview: `Received signal: ${signal}`,
+            type: 'ServerShutdown',
+        });
+
+        logger.info('Shutdown complete. Goodbye!');
+
+        process.exit(0);
+    }
+
+    process.on('SIGINT', () => handleShutdown('SIGINT'));
+    process.on('SIGTERM', () => handleShutdown('SIGTERM'));
 })();
