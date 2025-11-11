@@ -30,3 +30,4 @@ export const JWT_SECRET: string = process.env.JWT_SECRET as string;
 export const SECURE_COOKIES: boolean = process.env.SECURE_COOKIES === 'true';
 export const MEILISEARCH_HOST = process.env.MEILISEARCH_HOST as string | undefined;
 export const MEILISEARCH_API_KEY = process.env.MEILISEARCH_API_KEY as string | undefined;
+export const DISABLE_WELCOME_BANNER: boolean = process.env.DISABLE_WELCOME_BANNER === 'true';

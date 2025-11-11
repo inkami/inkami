@@ -23,9 +23,12 @@ import { MangaBakaDownloadService } from './services/MangaBakaDownloadService.js
 import fs from 'fs/promises';
 import { initMeilisearch } from './services/meilisearch.js';
 import { sequelize } from './db/sequelize.js';
+import { printWelcomeBanner } from './util/ascii.js';
 
 (async () => {
     logger.info('Starting server...');
+
+    printWelcomeBanner();
 
     if (!(await fs.stat(path.join(CONFIG_PATH, 'temp')).catch(() => false))) {
         await fs.mkdir(path.join(CONFIG_PATH, 'temp'), { recursive: true });
