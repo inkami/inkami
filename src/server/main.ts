@@ -111,19 +111,19 @@ import { printWelcomeBanner } from './util/ascii.js';
     async function handleShutdown(signal: string) {
         logger.info(`Shutting down server...`);
 
+        await createActivity({
+            level: 'info',
+            name: 'Server shutdown',
+            overview: `Received signal: ${signal}`,
+            type: 'ServerShutdown',
+        });
+
         try {
             await sequelize.close();
             logger.info('Database connection closed.');
         } catch (err) {
             logger.error('Error closing database connection:', err);
         }
-
-        createActivity({
-            level: 'info',
-            name: 'Server shut down',
-            overview: `Received signal: ${signal}`,
-            type: 'ServerShutdown',
-        });
 
         logger.info('Shutdown complete. Goodbye!');
 
