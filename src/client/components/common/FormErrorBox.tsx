@@ -10,9 +10,9 @@ export const FormErrorBox = ({ error, className }: FormErrorBoxProps) => {
 
     return (
         <div
-            className={`bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-lg ${className}`}
+            className={`flex items-center gap-2 bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded-lg ${className}`}
         >
-            <AlertTriangle className="h-4 w-4 inline mr-2" />
+            <AlertTriangle className="h-4 w-4 inline" />
             {error}
         </div>
     );

@@ -53,6 +53,7 @@ const BrandingSection = () => {
     const queryClient = useQueryClient();
 
     const [addThemeModalOpen, setAddThemeModalOpen] = useState(false);
+    const [themeSelectError, setThemeSelectError] = useState<string | null>(null);
     const [uploadFile, setUploadFile] = useState<File | null>(null);
     const [uploadError, setUploadError] = useState<string | null>(null);
 
@@ -72,13 +73,20 @@ const BrandingSection = () => {
 
     const handleThemeSelect = useMutation<ServerTheme | null, Error, string>({
         mutationFn: (themeSlug: string) => setActiveTheme(themeSlug),
+        onMutate: () => {
+            setThemeSelectError(null);
+        },
         onSuccess: () => {
+            setThemeSelectError(null);
             queryClient.invalidateQueries({ queryKey: ['activeTheme'] });
             try {
                 window.dispatchEvent(new Event('themechange'));
             } catch (err) {
                 console.warn('Could not dispatch themechange event', err);
             }
+        },
+        onError: (error) => {
+            setThemeSelectError(error.message);
         },
     });
 
@@ -113,6 +121,7 @@ const BrandingSection = () => {
                 </h3>
                 {themesLoading && <LoadingDisplay />}
                 {themesError && <ErrorDisplay error={themesError} />}
+                {themeSelectError && <FormErrorBox className="mb-4" error={themeSelectError} />}
                 {themes && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                         {themes.builtin.map((theme) => (
