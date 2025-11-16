@@ -3,6 +3,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser';
 import ProfilePicture from '../common/ProfilePicture';
 import { House, LogIn, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useEffect, useState } from 'react';
 
 // Show borders for debugging (I'm leaving this here so I don't have to readd the borders when I'm updating the header...)
 const SHOW_BORDERS = false;
@@ -10,6 +11,17 @@ const SHOW_BORDERS = false;
 const Header = () => {
     const { t } = useTranslation(['common']);
     const { data: user, isLoading, isError } = useCurrentUser();
+
+    // Update the logo when the theme changes
+    const [themeChanged, setThemeChanged] = useState(0);
+    useEffect(() => {
+        const onThemeChange = () => setThemeChanged((c) => c + 1);
+        window.addEventListener('themechange', onThemeChange);
+
+        return () => {
+            window.removeEventListener('themechange', onThemeChange);
+        };
+    }, []);
 
     return (
         <>
@@ -31,7 +43,11 @@ const Header = () => {
                         to={'/'}
                         className="flex items-center gap-1 text-xl md:text-3xl font-bold"
                     >
-                        <img src="/api/v1/logo" alt="Inkami Logo" className="h-8 md:h-12" />
+                        <img
+                            src={`/api/v1/logo?theme=${themeChanged}`}
+                            alt="Inkami Logo"
+                            className="h-8 md:h-12"
+                        />
                         Inkami
                     </Link>
                     <nav className="flex items-center">
