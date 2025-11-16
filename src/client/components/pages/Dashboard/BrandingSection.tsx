@@ -140,7 +140,7 @@ const BrandingSection = () => {
                             </button>
                         ))}
                         <button
-                            className="card p-4 gap-0 flex flex-col items-center justify-center border-dashed cursor-pointer text-muted-foreground hover:border-accent"
+                            className="card p-4 py-6 gap-0 flex flex-col items-center justify-center border-dashed cursor-pointer text-muted-foreground hover:border-accent"
                             onClick={() => setAddThemeModalOpen(true)}
                         >
                             <Plus />
