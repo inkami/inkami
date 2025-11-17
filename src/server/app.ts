@@ -6,11 +6,6 @@ import i18next from 'i18next';
 import ICU from 'i18next-icu';
 import FsBackend from 'i18next-fs-backend';
 import Negotiator from 'negotiator';
-import swaggerUi from 'swagger-ui-express';
-import { localesPath } from './util/paths.js';
-import apiv1Router from './routes/api/v1/index.js';
-import authRouter from './routes/api/v1/auth.js';
-import { openapiSpec } from './apiDocs.js';
 
 export type CreateAppOptions = {
     /** initialize i18next */
@@ -29,6 +24,18 @@ export async function createApp(options: CreateAppOptions = {}) {
     app.use(cors());
     app.use(express.json());
     app.use(express.urlencoded({ extended: true }));
+
+    app.use((req, _res, next) => {
+        (req as any).locale = 'en';
+        next();
+    });
+
+    // import lazily so module-load side-effects happen after `test/setup.ts` runs
+    const [{ openapiSpec }, swaggerUi, { localesPath }] = await Promise.all([
+        import('./apiDocs.js'),
+        import('swagger-ui-express'),
+        import('./util/paths.js'),
+    ]);
 
     app.use(
         '/locales',
@@ -59,19 +66,17 @@ export async function createApp(options: CreateAppOptions = {}) {
             (req as any).locale = lang;
             next();
         });
-    } else {
-        // Fallback for tests: always set locale to 'en'
-        app.use((req, _res, next) => {
-            (req as any).locale = 'en';
-            next();
-        });
     }
 
     app.get('/openapi.json', (_req, res) => res.json(openapiSpec));
-    app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec));
+    app.use('/api/docs', (swaggerUi as any).serve, (swaggerUi as any).setup(openapiSpec));
+
+    const [{ default: apiv1Router }, { default: authRouter }] = await Promise.all([
+        import('./routes/api/v1/index.js'),
+        import('./routes/api/v1/auth.js'),
+    ]);
 
     app.use('/api/v1', apiv1Router);
-
     app.use(authRouter);
 
     app.use('/api', (req, res) => {
