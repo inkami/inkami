@@ -1,114 +1,67 @@
-import { useEffect, useState, FC, useRef } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate, useParams } from 'react-router';
+import Page from '../Page';
+import { useApiQuery } from '../../../hooks/rq';
 import { ReaderData } from '../../../../common/interfaces/ReaderData';
+import { LoadingDisplay } from '../../common/LoadingDisplay';
+import { useEffect, useRef, useState } from 'react';
+import { ReadingDirection } from '../../../../common/interfaces/MangaAttributes';
 import {
     ArrowBigLeft,
     ArrowBigLeftDash,
     ArrowBigRight,
     ArrowBigRightDash,
     ArrowLeft,
-    CircleArrowRight,
     Keyboard,
     Maximize,
     Minimize,
 } from 'lucide-react';
-import Page from '../Page';
-import { useApiQuery } from '../../../hooks/rq';
-import { useTranslation } from 'react-i18next';
-import { LoadingDisplay } from '../../common/LoadingDisplay';
-import { ReadingDirection } from '../../../../common/interfaces/MangaAttributes';
 import KeyboardShortcutsModal from './KeyboardShortcutsModal';
-import './reader.css';
-import { UserSettings } from '../../../../server/services/UserSettingsService';
+import VerticalReader from './VerticalReader';
+import HorizontalReader from './HorizontalReader';
 
-interface MangaPage {
-    page: number;
-    url: string;
-}
-
-const Reader: FC = () => {
+const Reader = () => {
     const { t } = useTranslation(['reader']);
 
-    const { chapterid } = useParams<{ chapterid: string }>();
-    const navigate = useNavigate();
-    const location = useLocation();
     const mainRef = useRef<HTMLElement>(null);
-    const queryClient = useQueryClient();
 
+    const location = useLocation();
     const searchParams = new URLSearchParams(location.search);
+    const comingFrom = searchParams.get('from') || 'home';
     const startPageParam = searchParams.get('startPage');
     const initialPage = startPageParam ? Math.max(Number(startPageParam) - 1, 0) : 0;
 
-    const comingFrom = searchParams.get('from');
+    const { chapterid } = useParams<{ chapterid: string }>();
+    const navigate = useNavigate();
+    const [readingDirection, setReadingDirection] = useState<ReadingDirection>('rtl');
+    const [showMenu, setShowMenu] = useState<boolean>(true);
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState(false);
+
+    const [currentPage, setCurrentPage] = useState<number>(initialPage);
 
     const SAVE_INTERVAL = 5_000; // save every 5 seconds
     const lastSentPageRef = useRef<number>(initialPage);
     const pendingPageRef = useRef<number | null>(null);
-    const [currentPage, setCurrentPage] = useState<number>(initialPage);
-    const [visiblePages, setVisiblePages] = useState<MangaPage[]>([]);
-    const [showMenu, setShowMenu] = useState<boolean>(false);
-    const [isFullscreen, setIsFullscreen] = useState(false);
-    const [cursorVisible, setCursorVisible] = useState(true);
-    const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState(false);
-    const [readingDirection, setReadingDirection] = useState<ReadingDirection>('rtl');
-    const [navDir, setNavDir] = useState<'left' | 'right' | null>(null);
-    const [prevPage, setPrevPage] = useState<number>(initialPage);
-    const [imageFilter, setImageFilter] = useState<string>('');
 
-    const { data, isLoading, error } = useApiQuery<ReaderData>(
+    useEffect(() => {
+        console.log('Current Page:', currentPage);
+    }, [currentPage]);
+
+    const {
+        data: readerData,
+        isLoading: isLoadingReaderData,
+        error: readerDataError,
+    } = useApiQuery<ReaderData>(
         ['readerdata', chapterid],
         '/api/v1/chapters/' + chapterid + '/readerdata'
     );
 
-    const { data: userSettings } = useApiQuery<UserSettings>(
-        ['usersettings'],
-        '/api/v1/usersettings'
-    );
-
-    const PAGE_BUFFER = 3;
-
-    const closeReader = () => {
-        if (comingFrom === 'manga' && data) {
-            navigate(`/manga/${data.manga.id}`);
-        } else navigate('/');
-    };
-
-    const getPhysicalDir = (delta: 1 | -1): 'left' | 'right' => {
-        if (readingDirection === 'rtl') return delta > 0 ? 'right' : 'left';
-        return delta > 0 ? 'left' : 'right';
-    };
-
-    const openKeyboardShortcuts = () => setShowKeyboardShortcuts(true);
-    const closeKeyboardShortcuts = () => setShowKeyboardShortcuts(false);
-
-    useEffect(() => {
-        if (data?.manga?.reading_direction) {
-            setReadingDirection(data.manga.reading_direction);
-        }
-    }, [data]);
-
-    useEffect(() => {
-        const sp = new URLSearchParams(location.search);
-        const spStart = sp.get('startPage');
-        const newInitial = spStart ? Math.max(Number(spStart) - 1, 0) : 0;
-
-        setCurrentPage(newInitial);
-        setPrevPage(newInitial);
-        setNavDir(null);
-
-        lastSentPageRef.current = newInitial;
-        pendingPageRef.current = null;
-    }, [chapterid, location.search]);
-
     // Update reading state (what chapter a user has read last)
     useEffect(() => {
-        if (!data) return;
+        if (!readerData) return;
         const updateReadingState = async () => {
             try {
-                console.log(
-                    `Updating reading state: ${data.manga.id}, Chapter: ${data.chapter.id}`
-                );
                 await fetch('/api/v1/reading/readingState', {
                     method: 'PUT',
                     headers: {
@@ -116,21 +69,16 @@ const Reader: FC = () => {
                     },
                     credentials: 'include',
                     body: JSON.stringify({
-                        mangaId: data.manga.id,
-                        lastReadChapterId: data.chapter.id,
+                        mangaId: readerData.manga.id,
+                        lastReadChapterId: readerData.chapter.id,
                     }),
                 });
-                console.log(`Reading state updated: ${data.manga.id}, Chapter: ${data.chapter.id}`);
             } catch (err) {
                 console.error('Failed to update reading state:', err);
             }
         };
         updateReadingState();
-
-        queryClient.invalidateQueries({
-            queryKey: ['continueReading'],
-        });
-    }, [data, queryClient]);
+    }, [readerData]);
 
     useEffect(() => {
         if (currentPage !== lastSentPageRef.current) {
@@ -140,12 +88,12 @@ const Reader: FC = () => {
 
     // Delete reading state when reaching the last page and update current page
     useEffect(() => {
-        if (!data) return;
+        if (!readerData) return;
 
-        if (currentPage === data.chapter.total_pages - 1) {
+        if (currentPage === readerData.chapter.total_pages - 1) {
             const deleteReadingState = async () => {
                 try {
-                    await fetch(`/api/v1/reading/readingState/${data.manga.id}`, {
+                    await fetch(`/api/v1/reading/readingState/${readerData.manga.id}`, {
                         method: 'DELETE',
                         headers: {
                             'Content-Type': 'application/json',
@@ -169,7 +117,7 @@ const Reader: FC = () => {
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
                     body: JSON.stringify({
-                        chapterId: data.chapter.id,
+                        chapterId: readerData.chapter.id,
                         currentPage: pageToSend + 1,
                     }),
                 })
@@ -177,16 +125,16 @@ const Reader: FC = () => {
                         lastSentPageRef.current = pageToSend;
                         pendingPageRef.current = null;
                         console.log(
-                            `Chapter progress updated: ${data.chapter.id}, Page: ${pageToSend + 1}`
+                            `Chapter progress updated: ${readerData.chapter.id}, Page: ${pageToSend + 1}`
                         );
                     })
                     .catch((err) => console.error('Failed to update chapter progress:', err));
             }
         }
-    }, [currentPage, data]);
+    }, [currentPage, readerData]);
 
     useEffect(() => {
-        if (!data) return;
+        if (!readerData) return;
 
         const interval = setInterval(() => {
             if (
@@ -199,7 +147,7 @@ const Reader: FC = () => {
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
                     body: JSON.stringify({
-                        chapterId: data.chapter.id,
+                        chapterId: readerData.chapter.id,
                         currentPage: pageToSend + 1,
                     }),
                 })
@@ -207,7 +155,7 @@ const Reader: FC = () => {
                         lastSentPageRef.current = pageToSend;
                         pendingPageRef.current = null;
                         console.log(
-                            `Chapter progress updated: ${data.chapter.id}, Page: ${pageToSend + 1}`
+                            `Chapter progress updated: ${readerData.chapter.id}, Page: ${pageToSend + 1}`
                         );
                     })
                     .catch((err) => console.error('Failed to update chapter progress:', err));
@@ -215,20 +163,20 @@ const Reader: FC = () => {
         }, SAVE_INTERVAL);
 
         return () => clearInterval(interval);
-    }, [data]);
+    }, [readerData]);
 
     // Update reading state on page leave using beacon
     useEffect(() => {
-        if (!data) return;
+        if (!readerData) return;
 
         const handleBeforeUnload = () => {
             const pageToSend = pendingPageRef.current ?? lastSentPageRef.current;
 
-            if (currentPage === data.chapter.total_pages - 1) {
-                navigator.sendBeacon(`/api/v1/reading/readingState/${data.manga.id}`, null);
+            if (currentPage === readerData.chapter.total_pages - 1) {
+                navigator.sendBeacon(`/api/v1/reading/readingState/${readerData.manga.id}`, null);
             } else {
                 const body = JSON.stringify({
-                    chapterId: data.chapter.id,
+                    chapterId: readerData.chapter.id,
                     currentPage: pageToSend + 1,
                 });
                 const blob = new Blob([body], { type: 'application/json' });
@@ -238,258 +186,13 @@ const Reader: FC = () => {
 
         window.addEventListener('beforeunload', handleBeforeUnload);
         return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-    }, [data, currentPage]);
+    }, [readerData, currentPage]);
 
-    // Update visible pages based on current page and chapter data
-    useEffect(() => {
-        if (!data) return;
-
-        const start = Math.max(currentPage - PAGE_BUFFER, 0);
-        const end = Math.min(currentPage + PAGE_BUFFER, data.chapter.total_pages - 1);
-
-        const newVisiblePages: MangaPage[] = [];
-        for (let i = start; i <= end; i++) {
-            newVisiblePages.push({
-                page: i,
-                url: `/api/v1/chapters/${chapterid}/images/${i}?allowExternal=false`,
-            });
-        }
-
-        setVisiblePages(newVisiblePages);
-    }, [currentPage, data, chapterid]);
-
-    let lastEscTime = 0;
-    const ESC_THRESHOLD = 400;
-
-    // NAV helpers (page index always increases for "next")
-    const goPrev = () => {
-        setCurrentPage((prev) => {
-            if (prev <= 0) return 0;
-            setPrevPage(prev);
-            setNavDir(getPhysicalDir(-1));
-            return prev - 1;
-        });
+    const closeReader = () => {
+        if (comingFrom === 'manga' && readerData) {
+            navigate(`/manga/${readerData.manga.id}`);
+        } else navigate('/');
     };
-
-    const goNext = () => {
-        if (!data) return;
-        setCurrentPage((prev) => {
-            const max = data.chapter.total_pages - 1;
-            if (prev >= max) return max;
-            setPrevPage(prev);
-            setNavDir(getPhysicalDir(+1));
-            return prev + 1;
-        });
-    };
-
-    const goToStart = () => {
-        setPrevPage(currentPage);
-        setNavDir(getPhysicalDir(-1));
-        setCurrentPage(0);
-    };
-
-    const goToEnd = () => {
-        if (!data) return;
-        setPrevPage(currentPage);
-        setNavDir(getPhysicalDir(+1));
-        setCurrentPage(data.chapter.total_pages - 1);
-    };
-
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            switch (e.key) {
-                case 'PageUp':
-                    goPrev();
-                    break;
-                case 'PageDown':
-                    goNext();
-                    break;
-                case 'd':
-                case 'ArrowRight':
-                    if (readingDirection === 'rtl') goPrev();
-                    else goNext();
-                    break;
-                case 'a':
-                case 'ArrowLeft':
-                    if (readingDirection === 'rtl') goNext();
-                    else goPrev();
-                    break;
-                case 'Home':
-                    goToStart();
-                    break;
-                case 'End':
-                    goToEnd();
-                    break;
-                case 'm':
-                    setShowMenu((prev) => !prev);
-                    break;
-                case 'Escape':
-                    if (Date.now() - lastEscTime < ESC_THRESHOLD) {
-                        closeReader();
-                    } else {
-                        setShowMenu((prev) => !prev);
-                        lastEscTime = Date.now();
-                    }
-                    break;
-                case 'f':
-                    toggleFullscreen();
-                    break;
-                case 'l':
-                    setReadingDirection('ltr');
-                    break;
-                case 'r':
-                    setReadingDirection('rtl');
-                    break;
-                default:
-                    return;
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [readingDirection, data]); // depend on direction so mapping updates
-
-    // Touch/swipe: map based on readingDirection
-    useEffect(() => {
-        let touchStartX = 0;
-        let touchEndX = 0;
-        let touchStartY = 0;
-        let touchEndY = 0;
-
-        const minSwipeX = 50;
-        const minSwipeDown = Math.max(window.innerHeight * 0.25, 220);
-
-        const handleTouchStart = (e: TouchEvent) => {
-            const t = e.changedTouches[0];
-            touchStartX = t.screenX;
-            touchStartY = t.screenY;
-        };
-
-        const handleTouchEnd = (e: TouchEvent) => {
-            const t = e.changedTouches[0];
-            touchEndX = t.screenX;
-            touchEndY = t.screenY;
-            handleSwipe();
-        };
-
-        const handleSwipe = () => {
-            const dx = touchEndX - touchStartX; // >0 => swipe right
-            const dy = touchEndY - touchStartY; // >0 => swipe down
-            const absDx = Math.abs(dx);
-            const absDy = Math.abs(dy);
-
-            if (dy > 0 && absDy >= minSwipeDown && absDy >= absDx * 1.2) {
-                closeReader();
-                return;
-            }
-
-            if (absDx >= minSwipeX && absDx > absDy * 1.1) {
-                if (dx > 0) {
-                    // right swipe
-                    if (readingDirection === 'rtl') goNext();
-                    else goPrev();
-                } else {
-                    // left swipe
-                    if (readingDirection === 'rtl') goPrev();
-                    else goNext();
-                }
-            }
-        };
-
-        const mainEl = mainRef.current;
-        if (mainEl) {
-            mainEl.addEventListener('touchstart', handleTouchStart, { passive: true });
-            mainEl.addEventListener('touchend', handleTouchEnd, { passive: true });
-        }
-
-        return () => {
-            if (mainEl) {
-                mainEl.removeEventListener('touchstart', handleTouchStart);
-                mainEl.removeEventListener('touchend', handleTouchEnd);
-            }
-        };
-    }, [closeReader, mainRef, readingDirection]);
-
-    useEffect(() => {
-        const handleFullscreenChange = () => {
-            setIsFullscreen(!!document.fullscreenElement);
-        };
-
-        document.addEventListener('fullscreenchange', handleFullscreenChange);
-        return () => {
-            document.removeEventListener('fullscreenchange', handleFullscreenChange);
-        };
-    }, []);
-
-    useEffect(() => {
-        let timeoutId: number;
-
-        const handleMouseMove = () => {
-            setCursorVisible(true);
-            clearTimeout(timeoutId);
-            timeoutId = window.setTimeout(() => {
-                setCursorVisible(false);
-            }, 2_000);
-        };
-
-        window.addEventListener('mousemove', handleMouseMove);
-
-        return () => {
-            clearTimeout(timeoutId);
-            window.removeEventListener('mousemove', handleMouseMove);
-        };
-    }, []);
-
-    useEffect(() => {
-        if (!userSettings) return;
-
-        if (userSettings.readerGrayScale) {
-            setImageFilter((f) => (f.includes('grayscale(100%)') ? f : f + ' grayscale(100%)'));
-        }
-
-        if (userSettings.readerInvert) {
-            setImageFilter((f) => (f.includes('invert(100%)') ? f : f + ' invert(100%)'));
-        }
-
-        const brightness = userSettings.readerBrightness
-            ? Math.round(userSettings.readerBrightness * 100)
-            : 100;
-        setImageFilter((f) => f.replace(/brightness\(\d+%\)/, '').trim());
-        if (brightness !== 100) {
-            setImageFilter((f) => f + ` brightness(${brightness}%)`);
-        }
-
-        const contrast = userSettings.readerContrast
-            ? Math.round(userSettings.readerContrast * 100)
-            : 100;
-        setImageFilter((f) => f.replace(/contrast\(\d+%\)/, '').trim());
-        if (contrast !== 100) {
-            setImageFilter((f) => f + ` contrast(${contrast}%)`);
-        }
-
-        const previousBackground = document.body.style.backgroundColor;
-        if (userSettings.readerBgColor && userSettings.readerBgColor !== 'transparent') {
-            document.body.style.backgroundColor = userSettings.readerBgColor;
-        } else {
-            document.body.style.backgroundColor = previousBackground;
-        }
-
-        return () => {
-            document.body.style.backgroundColor = previousBackground || '';
-        };
-    }, [userSettings]);
-
-    if (!chapterid) return <p>Error: Chapter ID is required.</p>;
-    if (isLoading)
-        return (
-            <Page title={t('reader:loading')}>
-                <main className="h-full-safe flex items-center justify-center">
-                    <LoadingDisplay message={t('reader:loading_chapter')} />
-                </main>
-            </Page>
-        );
-    if (error) return <p>Error: {error?.message}</p>;
-    if (!data) return <p>Error: Chapter or Manga data not found.</p>;
 
     const toggleFullscreen = () => {
         if (!mainRef.current) return;
@@ -505,6 +208,47 @@ const Reader: FC = () => {
         }
     };
 
+    const goPrev = () => {
+        setCurrentPage((prev) => Math.max(0, prev - 1));
+    };
+
+    const goNext = () => {
+        if (!readerData) return;
+        setCurrentPage((prev) => Math.min(readerData.chapter.total_pages - 1, prev + 1));
+    };
+
+    const goToStart = () => {
+        setCurrentPage(0);
+    };
+
+    const goToEnd = () => {
+        if (!readerData) return;
+        setCurrentPage(readerData.chapter.total_pages - 1);
+    };
+
+    useEffect(() => {
+        const handleFullscreenChange = () => {
+            setIsFullscreen(!!document.fullscreenElement);
+        };
+
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+        return () => {
+            document.removeEventListener('fullscreenchange', handleFullscreenChange);
+        };
+    }, []);
+
+    if (!chapterid) return <div>Chapter id is required</div>;
+    if (isLoadingReaderData)
+        return (
+            <Page title={t('reader:loading')}>
+                <main className="h-full-safe flex items-center justify-center">
+                    <LoadingDisplay message={t('reader:loading_chapter')} />
+                </main>
+            </Page>
+        );
+    if (readerDataError) return <p>Error: {readerDataError?.message}</p>;
+    if (!readerData) return <p>Error: Chapter or Manga data not found.</p>;
+
     const NextIcon = readingDirection === 'rtl' ? ArrowBigLeft : ArrowBigRight;
     const PrevIcon = readingDirection === 'rtl' ? ArrowBigRight : ArrowBigLeft;
     const SkipStartIcon = readingDirection === 'rtl' ? ArrowBigRightDash : ArrowBigLeftDash;
@@ -513,42 +257,17 @@ const Reader: FC = () => {
     return (
         <Page
             title={t('reader:title', {
-                title: data.manga.title,
-                volume: data.chapter.volume_number,
-                chapter: data.chapter.chapter_number,
+                title: readerData.manga.title,
+                volume: readerData.chapter.volume_number,
+                chapter: readerData.chapter.chapter_number,
             })}
         >
-            <main
-                ref={mainRef}
-                style={{ touchAction: 'none' }}
-                className={`absolute top-0 left-0 w-full h-full-safe flex items-center justify-center overflow-hidden ${
-                    cursorVisible ? '' : 'cursor-none'
-                }`}
-            >
-                {/* Edge click zones map to next/prev based on direction */}
-                <button
-                    className={`fixed left-0 h-full w-1/4 top-0 z-20 ${
-                        cursorVisible ? '' : 'cursor-none'
-                    }`}
-                    onClick={readingDirection === 'rtl' ? goNext : goPrev}
-                    aria-label="Left edge"
-                />
-                <button
-                    className={`fixed right-0 h-full w-1/4 top-0 z-20 ${
-                        cursorVisible ? '' : 'cursor-none'
-                    }`}
-                    onClick={readingDirection === 'rtl' ? goPrev : goNext}
-                    aria-label="Right edge"
-                />
-                <button
-                    className={`fixed left-0 top-0 h-full w-full z-15 ${
-                        cursorVisible ? '' : 'cursor-none'
-                    }`}
-                    onClick={() => setShowMenu(!showMenu)}
-                    aria-label="Toggle menu"
-                />
-
-                {/* Menu (top and bottom bars) */}
+            <main ref={mainRef} className="overflow-hidden absolute inset-0">
+                {/* <div className="h-screen flex items-center justify-center p-2">
+                    <button onClick={() => setShowMenu((prev) => !prev)}>
+                        {showMenu ? 'Hide menu' : 'Show menu'}
+                    </button>
+                </div> */}
                 {showMenu && (
                     <>
                         <div className="fixed top-0 left-0 w-full p-4 reader-pt-safe z-25 bg-secondary flex items-center justify-between">
@@ -558,44 +277,35 @@ const Reader: FC = () => {
                                 </button>
                                 <h1>
                                     {t('reader:title', {
-                                        title: data.manga.title,
-                                        volume: data.chapter.volume_number,
-                                        chapter: data.chapter.chapter_number,
+                                        title: readerData.manga.title,
+                                        volume: readerData.chapter.volume_number,
+                                        chapter: readerData.chapter.chapter_number,
                                     })}
                                 </h1>
                             </div>
                             <div className="flex items-center gap-3">
-                                <button
-                                    className="btn-ghost px-3 py-1 rounded-xl"
-                                    onClick={() =>
-                                        setReadingDirection((d) => (d === 'rtl' ? 'ltr' : 'rtl'))
-                                    }
-                                    title={
-                                        readingDirection === 'rtl'
-                                            ? t('reader:switch_to_ltr')
-                                            : t('reader:switch_to_rtl')
-                                    }
-                                    aria-label={
-                                        readingDirection === 'rtl'
-                                            ? t('reader:switch_to_ltr')
-                                            : t('reader:switch_to_rtl')
+                                <select
+                                    className="select"
+                                    value={readingDirection}
+                                    onChange={(e) =>
+                                        setReadingDirection(e.target.value as ReadingDirection)
                                     }
                                 >
-                                    {readingDirection === 'rtl'
-                                        ? t('reader:rtl_long')
-                                        : t('reader:ltr_long')}
-                                </button>
+                                    <option value="rtl">{t('reader:rtl_long')}</option>
+                                    <option value="ltr">{t('reader:ltr_long')}</option>
+                                    <option value="vertical">{t('reader:vertical_long')}</option>
+                                </select>
 
                                 <button
-                                    className="hidden md:inline btn-ghost"
+                                    className="hidden md:inline btn-outline bg-transparent border"
                                     title={t('reader:keyboard_shortcuts')}
-                                    onClick={openKeyboardShortcuts}
+                                    onClick={() => setShowKeyboardShortcuts(true)}
                                 >
                                     <Keyboard />
                                 </button>
 
                                 <button
-                                    className="hidden md:inline btn-ghost"
+                                    className="hidden md:inline btn-outline bg-transparent border"
                                     onClick={toggleFullscreen}
                                     title={t('reader:fullscreen')}
                                 >
@@ -607,170 +317,147 @@ const Reader: FC = () => {
                                 </button>
                             </div>
                         </div>
-                        <div className="fixed bottom-0 left-0 w-full px-4 py-2 reader-pb-safe z-25 bg-secondary flex items-center justify-center gap-5 md:gap-15">
-                            {readingDirection === 'rtl' ? (
-                                // RTL order: End | Next | Page | Prev | Start
-                                <>
-                                    <button
-                                        title={t('reader:go_to_end', 'Skip to End')}
-                                        onClick={goToEnd}
-                                        className="md:mr-7 btn-ghost"
-                                    >
-                                        <SkipEndIcon />
-                                    </button>
+                        {readingDirection === 'rtl' ? (
+                            // RTL order: End | Next | Page | Prev | Start
+                            <div className="fixed bottom-0 left-0 w-full px-4 py-2 reader-pb-safe z-25 bg-secondary flex items-center justify-center gap-5 md:gap-15">
+                                <button
+                                    title={t('reader:go_to_end', 'Skip to End')}
+                                    onClick={goToEnd}
+                                    className="md:mr-7 btn-ghost"
+                                >
+                                    <SkipEndIcon />
+                                </button>
 
-                                    <button
-                                        title={t('reader:go_to_next')}
-                                        onClick={goNext}
-                                        className="btn-ghost"
-                                    >
-                                        <NextIcon />
-                                    </button>
+                                <button
+                                    title={t('reader:go_to_next')}
+                                    onClick={goNext}
+                                    className="btn-ghost"
+                                >
+                                    <NextIcon />
+                                </button>
 
-                                    <span>
-                                        {t('reader:page', {
-                                            current: currentPage + 1,
-                                            total: data.chapter.total_pages,
-                                        })}
-                                    </span>
+                                <span>
+                                    {t('reader:page', {
+                                        current: currentPage + 1,
+                                        total: readerData.chapter.total_pages,
+                                    })}
+                                </span>
 
-                                    <button
-                                        title={t('reader:go_to_previous')}
-                                        onClick={goPrev}
-                                        className="btn-ghost"
-                                    >
-                                        <PrevIcon />
-                                    </button>
+                                <button
+                                    title={t('reader:go_to_previous')}
+                                    onClick={goPrev}
+                                    className="btn-ghost"
+                                >
+                                    <PrevIcon />
+                                </button>
 
-                                    <button
-                                        title={t('reader:go_to_start', 'Skip to Beginning')}
-                                        onClick={goToStart}
-                                        className="md:ml-7 btn-ghost"
-                                    >
-                                        <SkipStartIcon />
-                                    </button>
-                                </>
-                            ) : (
-                                // LTR order: Start | Prev | Page | Next | End
-                                <>
-                                    <button
-                                        title={t('reader:go_to_start', 'Skip to Beginning')}
-                                        onClick={goToStart}
-                                        className="md:mr-7 btn-ghost"
-                                    >
-                                        <SkipStartIcon />
-                                    </button>
+                                <button
+                                    title={t('reader:go_to_start', 'Skip to Beginning')}
+                                    onClick={goToStart}
+                                    className="md:ml-7 btn-ghost"
+                                >
+                                    <SkipStartIcon />
+                                </button>
+                            </div>
+                        ) : readingDirection === 'ltr' ? (
+                            // LTR order: Start | Prev | Page | Next | End
+                            <div className="fixed bottom-0 left-0 w-full px-4 py-2 reader-pb-safe z-25 bg-secondary flex items-center justify-center gap-5 md:gap-15">
+                                <button
+                                    title={t('reader:go_to_start', 'Skip to Beginning')}
+                                    onClick={goToStart}
+                                    className="md:mr-7 btn-ghost"
+                                >
+                                    <SkipStartIcon />
+                                </button>
 
-                                    <button
-                                        title={t('reader:go_to_previous')}
-                                        onClick={goPrev}
-                                        className="btn-ghost"
-                                    >
-                                        <PrevIcon />
-                                    </button>
+                                <button
+                                    title={t('reader:go_to_previous')}
+                                    onClick={goPrev}
+                                    className="btn-ghost"
+                                >
+                                    <PrevIcon />
+                                </button>
 
-                                    <span>
-                                        {t('reader:page', {
-                                            current: currentPage + 1,
-                                            total: data.chapter.total_pages,
-                                        })}
-                                    </span>
+                                <span>
+                                    {t('reader:page', {
+                                        current: currentPage + 1,
+                                        total: readerData.chapter.total_pages,
+                                    })}
+                                </span>
 
-                                    <button
-                                        title={t('reader:go_to_next')}
-                                        onClick={goNext}
-                                        className="btn-ghost"
-                                    >
-                                        <NextIcon />
-                                    </button>
+                                <button
+                                    title={t('reader:go_to_next')}
+                                    onClick={goNext}
+                                    className="btn-ghost"
+                                >
+                                    <NextIcon />
+                                </button>
 
-                                    <button
-                                        title={t('reader:go_to_end', 'Skip to End')}
-                                        onClick={goToEnd}
-                                        className="md:ml-7 btn-ghost"
-                                    >
-                                        <SkipEndIcon />
-                                    </button>
-                                </>
-                            )}
-                        </div>
+                                <button
+                                    title={t('reader:go_to_end', 'Skip to End')}
+                                    onClick={goToEnd}
+                                    className="md:ml-7 btn-ghost"
+                                >
+                                    <SkipEndIcon />
+                                </button>
+                            </div>
+                        ) : null}
                     </>
                 )}
 
-                {/* Pages */}
-                {visiblePages.map((page) => {
-                    const isActive = page.page === currentPage;
-                    const isPrev = page.page === prevPage;
-
-                    let motionClass = '';
-                    if (navDir) {
-                        if (isActive) {
-                            motionClass =
-                                navDir === 'left' ? 'enter-from-right' : 'enter-from-left';
-                        } else if (isPrev) {
-                            motionClass = navDir === 'left' ? 'exit-to-left' : 'exit-to-right';
-                        }
-                    }
-
-                    return (
-                        <img
-                            key={page.page}
-                            src={page.url}
-                            alt={t('reader:page_alt', { pagenum: page.page + 1 })}
-                            loading="lazy"
-                            className={[
-                                'reader-page',
-                                isActive ? '' : 'reader-page--hidden',
-                                motionClass,
-                            ].join(' ')}
-                            style={{ filter: imageFilter }}
-                        />
-                    );
-                })}
-
-                {/* Next chapter button */}
-                {currentPage === data.chapter.total_pages - 1 && data.nextChapterId && (
-                    <div className="bg-background fixed bottom-26 md:bottom-48 left-1/2 -translate-x-1/2 z-20 rounded-lg">
-                        <Link
-                            className="btn px-6 py-3 shadow-lg"
-                            to={`/reader/${data.nextChapterId}?startPage=0&from=${comingFrom || 'manga'}`}
-                        >
-                            <CircleArrowRight />
-                            {t('reader:next_chapter')}
-                        </Link>
-                    </div>
+                {readingDirection === 'vertical' ? (
+                    <VerticalReader
+                        chapterId={chapterid}
+                        readerData={readerData}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        initialPage={initialPage}
+                        toggleMenu={() => setShowMenu((prev) => !prev)}
+                    />
+                ) : (
+                    <HorizontalReader
+                        chapterId={chapterid}
+                        readerData={readerData}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                        initialPage={initialPage}
+                        readingDirection={readingDirection}
+                        toggleMenu={() => setShowMenu((prev) => !prev)}
+                        closeReader={closeReader}
+                        toggleFullscreen={toggleFullscreen}
+                    />
                 )}
-            </main>
 
-            <KeyboardShortcutsModal
-                isOpen={showKeyboardShortcuts}
-                onClose={closeKeyboardShortcuts}
-                shortcuts={[
-                    {
-                        key: '← / A',
-                        description:
-                            readingDirection === 'rtl'
-                                ? t('reader:next_page')
-                                : t('reader:previous_page'),
-                    },
-                    {
-                        key: '→ / D',
-                        description:
-                            readingDirection === 'rtl'
-                                ? t('reader:previous_page')
-                                : t('reader:next_page'),
-                    },
-                    { key: 'PgUp', description: t('reader:go_to_previous') },
-                    { key: 'PgDn', description: t('reader:go_to_next') },
-                    { key: 'Home', description: t('reader:go_to_start') },
-                    { key: 'End', description: t('reader:go_to_end') },
-                    { key: 'M', description: t('reader:toggle_menu') },
-                    { key: 'Esc', description: t('reader:toggle_menu_esc') },
-                    { key: 'F', description: t('reader:fullscreen') },
-                    { key: 'L', description: t('reader:rtl_long') },
-                    { key: 'R', description: t('reader:ltr_long') },
-                ]}
-            />
+                <KeyboardShortcutsModal
+                    isOpen={showKeyboardShortcuts}
+                    onClose={() => setShowKeyboardShortcuts(false)}
+                    shortcuts={[
+                        {
+                            key: '← / A',
+                            description:
+                                readingDirection === 'rtl'
+                                    ? t('reader:next_page')
+                                    : t('reader:previous_page'),
+                        },
+                        {
+                            key: '→ / D',
+                            description:
+                                readingDirection === 'rtl'
+                                    ? t('reader:previous_page')
+                                    : t('reader:next_page'),
+                        },
+                        { key: 'PgUp', description: t('reader:go_to_previous') },
+                        { key: 'PgDn', description: t('reader:go_to_next') },
+                        { key: 'Home', description: t('reader:go_to_start') },
+                        { key: 'End', description: t('reader:go_to_end') },
+                        { key: 'M', description: t('reader:toggle_menu') },
+                        { key: 'Esc', description: t('reader:toggle_menu_esc') },
+                        { key: 'F', description: t('reader:fullscreen') },
+                        { key: 'L', description: t('reader:rtl_long') },
+                        { key: 'R', description: t('reader:ltr_long') },
+                    ]}
+                />
+            </main>
         </Page>
     );
 };

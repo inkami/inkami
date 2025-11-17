@@ -7,6 +7,7 @@ import path from 'path';
  */
 export function guessMimeType(fileName: string): string {
     const ext = path.extname(fileName).toLowerCase();
+
     switch (ext) {
         case '.jpg':
         case '.jpeg':

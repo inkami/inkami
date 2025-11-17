@@ -10,6 +10,7 @@
     "reading_direction": "Reading direction",
     "rtl_long": "L ← R",
     "ltr_long": "L → R",
+    "vertical_long": "Vertical",
     "switch_to_rtl": "Switch to Left ← Right",
     "switch_to_ltr": "Switch to Left → Right",
     "fullscreen": "Fullscreen",
