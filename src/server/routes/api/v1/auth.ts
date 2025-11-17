@@ -14,6 +14,31 @@ import {
     verifyHashedBackupCode,
     removeHashedBackupCode,
 } from '../../../services/totpService.js';
+import rateLimit from 'express-rate-limit';
+
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 15,
+    message: { error: 'Too many login attempts, please try again later.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+const refreshLimiter = rateLimit({
+    windowMs: 10 * 60 * 1000, // 10 minutes
+    max: 120,
+    message: { error: 'Too many token refresh attempts, please try again later.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+const registerLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 3,
+    message: { error: 'Too many registration attempts, please try again later.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
 
 const authRouter = express.Router();
 
@@ -48,7 +73,7 @@ authRouter.get('/login', async (req, res, next) => {
     }
 });
 
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', loginLimiter, async (req, res) => {
     const { username, password, totpToken, backupCode } = req.body;
 
     try {
@@ -177,7 +202,7 @@ authRouter.post('/login', async (req, res) => {
     }
 });
 
-authRouter.post('/auth/refresh', async (req, res) => {
+authRouter.post('/auth/refresh', refreshLimiter, async (req, res) => {
     const rtPlain = req.cookies?.refreshToken;
     if (!rtPlain) return res.status(401).json({ error: 'Missing refresh token' });
 
@@ -303,7 +328,7 @@ authRouter.get('/logout', async (req, res) => {
     res.redirect('/login');
 });
 
-authRouter.post('/register', async (req, res) => {
+authRouter.post('/register', registerLimiter, async (req, res) => {
     const serverSettings = await fetchServerSettings();
 
     const firstUser = await db.Users.findOne();
