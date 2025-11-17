@@ -2,24 +2,25 @@ import { TagColor } from '../../common/interfaces/TagAttributes.js';
 import { db } from '../db/initDatabase.js';
 import { sequelize } from '../db/sequelize.js';
 import tagColors from './tagColors.json' with { type: 'json' };
+import logger from '../util/logging/logger.js';
 
-/**
- * Find or create a tag by name and return its ID.
- * @param tagName The name of the tag to find or create.
- * @param transaction The database transaction to use for the operation.
- * @returns The ID of the found or created tag.
- */
-async function findOrCreateTag(tagName: string, transaction?: any): Promise<number> {
-    const tagSlug = createTagSlug(tagName);
-    const tagColor = getTagColor(tagSlug);
+// /**
+//  * Find or create a tag by name and return its ID.
+//  * @param tagName The name of the tag to find or create.
+//  * @param transaction The database transaction to use for the operation.
+//  * @returns The ID of the found or created tag.
+//  */
+// async function findOrCreateTag(tagName: string, transaction?: any): Promise<number> {
+//     const tagSlug = createTagSlug(tagName);
+//     const tagColor = getTagColor(tagSlug);
 
-    const [tag] = await db.Tags.findOrCreate({
-        where: { slug: tagSlug },
-        defaults: { name: tagName, color: tagColor, slug: tagSlug },
-        transaction,
-    });
-    return tag.getDataValue('id');
-}
+//     const [tag] = await db.Tags.findOrCreate({
+//         where: { slug: tagSlug },
+//         defaults: { name: tagName, color: tagColor, slug: tagSlug },
+//         transaction,
+//     });
+//     return tag.getDataValue('id');
+// }
 
 /**
  * Associate tags with a manga through the MangaTags junction table.
@@ -29,27 +30,61 @@ async function findOrCreateTag(tagName: string, transaction?: any): Promise<numb
  */
 export async function associateTagsWithManga(
     mangaId: string,
-    tags: string[],
+    tags: string[] | undefined | null,
     transaction?: any
 ): Promise<void> {
-    const transactionToUse = transaction || (await sequelize.transaction());
+    const externalTransaction = !!transaction;
+    const tx = transaction || (await sequelize.transaction());
 
-    await db.MangaTags.destroy({
-        where: { manga_id: mangaId },
-        transaction: transactionToUse,
-    });
+    try {
+        await db.MangaTags.destroy({ where: { manga_id: mangaId }, transaction: tx });
 
-    if (!tags || tags.length === 0) return;
+        if (!tags || tags.length === 0) {
+            if (!externalTransaction) await tx.commit();
+            return;
+        }
 
-    for (const tagName of tags) {
-        const tagId = await findOrCreateTag(tagName.trim(), transactionToUse);
-        await db.MangaTags.create(
-            {
-                manga_id: mangaId,
-                tag_id: tagId,
-            },
-            { transaction: transactionToUse }
-        );
+        for (const rawTag of tags) {
+            const tagName = (rawTag ?? '').toString().trim();
+            if (!tagName) continue;
+
+            const slug = createTagSlug(tagName);
+            // skip tags that cannot produce a valid slug
+            if (!slug || slug.length === 0) continue;
+
+            const color = getTagColor(slug);
+
+            let tagRecord: any = null;
+            try {
+                const [tag] = await db.Tags.findOrCreate({
+                    where: { slug },
+                    defaults: { name: tagName, color, slug },
+                    transaction: tx,
+                });
+                tagRecord = tag;
+            } catch (err: any) {
+                logger.warn(`findOrCreate for tag ${tagName} failed: ${err?.message || err}`);
+                tagRecord = await db.Tags.findOne({ where: { slug }, transaction: tx });
+                if (!tagRecord) continue;
+            }
+
+            try {
+                await db.MangaTags.create(
+                    { manga_id: mangaId, tag_id: tagRecord.getDataValue('id') },
+                    { transaction: tx }
+                );
+            } catch (err: any) {
+                logger.warn(
+                    `Failed to associate tag "${tagName}" (slug: '${slug}') with manga ${mangaId}: ${err?.message || err}`
+                );
+                continue;
+            }
+        }
+
+        if (!externalTransaction) await tx.commit();
+    } catch (err) {
+        if (!externalTransaction) await tx.rollback();
+        throw err;
     }
 }
 
