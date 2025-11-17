@@ -92,7 +92,7 @@ export function authenticate(allowBasicAuth: boolean = false) {
                     !record ||
                     !constantTimeEqualHex(record.getDataValue('hashed_key'), tokenHash)
                 ) {
-                    return res.sendStatus(401);
+                    return res.status(401).json({ error: 'Unauthorized' });
                 }
 
                 const user: { id: string; username: string; role: string } = record.get('User') as {
@@ -124,7 +124,7 @@ export function authenticate(allowBasicAuth: boolean = false) {
                     const decoded = await verifyJwtAsync<AccessClaims>(accessToken, JWT_SECRET);
 
                     if (decoded.token_use && decoded.token_use !== 'access') {
-                        return res.sendStatus(403);
+                        return res.status(403).json({ error: 'Forbidden' });
                     }
 
                     const currentUserData = await db.Users.findOne({
@@ -141,7 +141,7 @@ export function authenticate(allowBasicAuth: boolean = false) {
                 } catch (err) {
                     const message = err instanceof Error ? err.message : 'Unknown error';
                     logger.warn('JWT verification error:', message);
-                    return res.sendStatus(401);
+                    return res.status(401).json({ error: 'Unauthorized' });
                 }
             }
 
@@ -156,14 +156,14 @@ export function authenticate(allowBasicAuth: boolean = false) {
                 const user = await validateOpdsUser(username, password);
                 if (!user) {
                     res.setHeader('WWW-Authenticate', 'Basic realm="OPDS"');
-                    return res.sendStatus(401);
+                    return res.status(401).json({ error: 'Unauthorized' });
                 }
                 (req as any).user = user;
                 return next();
             }
 
             // No credentials
-            return res.sendStatus(401);
+            return res.status(401).json({ error: 'Unauthorized' });
         } catch (err) {
             logger.error('Authentication error:', err);
             return res.status(500).json({ error: 'Internal Server Error' });

@@ -6,12 +6,12 @@ export function requireRole(role: UserRole) {
         const user = (req as any).user;
 
         if (!user) {
-            res.sendStatus(401);
+            res.status(401).json({ error: 'Unauthorized' });
             return;
         }
 
         if (user.role !== role) {
-            res.sendStatus(403);
+            res.status(403).json({ error: 'Forbidden' });
             return;
         }
 

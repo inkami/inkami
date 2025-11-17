@@ -416,10 +416,12 @@ export const openapiSpec = swaggerJSDoc({
                 401: {
                     description: 'Unauthorized',
                     content: {
-                        'text/plain': {
+                        'application/json': {
                             schema: {
-                                type: 'string',
-                                example: 'Unauthorized',
+                                type: 'object',
+                                properties: {
+                                    error: { type: 'string', example: 'Unauthorized' },
+                                },
                             },
                         },
                     },
@@ -427,10 +429,12 @@ export const openapiSpec = swaggerJSDoc({
                 403: {
                     description: 'Forbidden - User is not an admin',
                     content: {
-                        'text/plain': {
+                        'application/json': {
                             schema: {
-                                type: 'string',
-                                example: 'Forbidden',
+                                type: 'object',
+                                properties: {
+                                    error: { type: 'string', example: 'Forbidden' },
+                                },
                             },
                         },
                     },
