@@ -270,7 +270,7 @@ const Reader = () => {
                 </div> */}
                 {showMenu && (
                     <>
-                        <div className="fixed top-0 left-0 w-full p-4 reader-pt-safe z-25 bg-secondary flex items-center justify-between">
+                        <div className="fixed top-0 left-0 w-full p-4 reader-pt-safe z-25 bg-background/35 backdrop-blur-xl border-b flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <button className="btn-icon-ghost" onClick={closeReader}>
                                     <ArrowLeft className="h-5 w-5" />
@@ -319,7 +319,7 @@ const Reader = () => {
                         </div>
                         {readingDirection === 'rtl' ? (
                             // RTL order: End | Next | Page | Prev | Start
-                            <div className="fixed bottom-0 left-0 w-full px-4 py-2 reader-pb-safe z-25 bg-secondary flex items-center justify-center gap-5 md:gap-15">
+                            <div className="fixed bottom-0 left-0 w-full px-4 py-2 reader-pb-safe z-25 bg-background/35 backdrop-blur-xl border-t flex items-center justify-center gap-5 md:gap-15">
                                 <button
                                     title={t('reader:go_to_end', 'Skip to End')}
                                     onClick={goToEnd}
