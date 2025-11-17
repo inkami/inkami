@@ -453,8 +453,6 @@ const Reader = () => {
                         { key: 'M', description: t('reader:toggle_menu') },
                         { key: 'Esc', description: t('reader:toggle_menu_esc') },
                         { key: 'F', description: t('reader:fullscreen') },
-                        { key: 'L', description: t('reader:rtl_long') },
-                        { key: 'R', description: t('reader:ltr_long') },
                     ]}
                 />
             </main>
