@@ -128,9 +128,18 @@ async function saveMangasAndChapters(
 
     try {
         const indexedMangaIds: string[] = [];
+        const postCommitTagTasks: { mangaId: string; tags: string[] | undefined | null }[] = [];
 
         for (const { manga, metadata } of results) {
             const existingManga = await findOrCreateManga(manga, metadata, transaction);
+
+            // collect tags to apply after the main transaction commits
+            if (metadata?.tags && metadata.tags.length > 0) {
+                postCommitTagTasks.push({
+                    mangaId: existingManga.getDataValue('id'),
+                    tags: metadata.tags,
+                });
+            }
 
             if (createOptimisedMangaCovers && (manga.coverPath || metadata?.coverUrl)) {
                 coverTasks.push(
@@ -180,11 +189,33 @@ async function saveMangasAndChapters(
                     );
                 }
             }
-            // collect ID for post-commit indexing
+
             indexedMangaIds.push(existingManga.getDataValue('id'));
         }
 
         await transaction.commit();
+
+        if (postCommitTagTasks.length > 0) {
+            const tagConcurrency = Math.max(1, Math.min(concurrencyLimit, 5));
+            const tagLimit = pLimit(tagConcurrency);
+            const tagTasks = postCommitTagTasks.map(({ mangaId, tags }) =>
+                tagLimit(async () => {
+                    try {
+                        await associateTagsWithManga(mangaId, tags);
+                    } catch (err) {
+                        logger.warn(
+                            `Post-commit tag association failed for ${mangaId}: ${(err as any)?.message || err}`
+                        );
+                    }
+                })
+            );
+
+            try {
+                await Promise.all(tagTasks);
+            } catch (err) {
+                logger.error('Error running post-commit tag tasks:', err);
+            }
+        }
 
         if (meiliClient) {
             try {
@@ -434,10 +465,6 @@ async function findOrCreateManga(
             },
             { transaction }
         );
-    }
-
-    if (metadata?.tags) {
-        await associateTagsWithManga(existingManga.getDataValue('id'), metadata.tags, transaction);
     }
 
     return existingManga;
