@@ -1,6 +1,8 @@
 import { mkdirSync } from 'fs';
 import { config } from 'dotenv';
-config();
+config({
+    quiet: true,
+});
 
 if (!process.env.DATA_PATH) throw new Error('DATA_PATH is not defined in environment variables');
 
