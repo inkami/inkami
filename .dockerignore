@@ -9,3 +9,6 @@ logs
 config
 library
 .env
+test
+*.test.ts
+*.test.js
