@@ -204,7 +204,7 @@ export class MangabakaApiMetadataFetcher extends MetadataFetcher {
             description: manga.description || '',
             author,
             artist,
-            coverUrl: manga.cover ? manga.cover.default : null,
+            coverUrl: manga?.cover?.x150?.x3 ? manga.cover.x150.x3 : null,
             contentRating: manga.content_rating || null,
             status,
             tags,

@@ -122,7 +122,7 @@ export class MangabakaDumpMetadataFetcher extends MetadataFetcher {
             altTitle: (row as any).native_title || undefined,
             description: (row as any).description,
             tags: JSON.parse((row as any).genres_v2 || '[]').map((tag: any) => tag.name.trim()),
-            coverUrl: (row as any).cover_default || null,
+            coverUrl: (row as any).cover_x150_x3 || null,
             artist: JSON.parse((row as any).artists || '[]')[0] || null,
             author: JSON.parse((row as any).authors || '[]')[0] || null,
             status: this.mangabakaStatusToMangaStatus((row as any).status),
