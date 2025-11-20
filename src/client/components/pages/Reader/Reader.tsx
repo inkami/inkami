@@ -44,10 +44,6 @@ const Reader = () => {
     const lastSentPageRef = useRef<number>(initialPage);
     const pendingPageRef = useRef<number | null>(null);
 
-    useEffect(() => {
-        console.log('Current Page:', currentPage);
-    }, [currentPage]);
-
     const {
         data: readerData,
         isLoading: isLoadingReaderData,
@@ -56,6 +52,23 @@ const Reader = () => {
         ['readerdata', chapterid],
         '/api/v1/chapters/' + chapterid + '/readerdata'
     );
+
+    // Keep session alive by refreshing every 2 minutes
+    useEffect(() => {
+        const interval = setInterval(
+            async () => {
+                try {
+                    await fetch('/auth/refresh', { method: 'POST', credentials: 'include' });
+                    console.log('Session refreshed.');
+                } catch (err) {
+                    console.error('Failed to refresh session:', err);
+                }
+            },
+            1000 * 60 * 2
+        );
+
+        return () => clearInterval(interval);
+    }, []);
 
     // Update reading state (what chapter a user has read last)
     useEffect(() => {

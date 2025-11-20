@@ -175,11 +175,12 @@ const HorizontalReader: React.FC<Props> = ({
     const start = Math.max(currentPage - PAGE_BUFFER, 0);
     const end = Math.min(currentPage + PAGE_BUFFER, readerData.chapter.total_pages - 1);
     const visiblePages = [] as { page: number; url: string }[];
-    for (let i = start; i <= end; i++)
+    for (let i = start; i <= end; i++) {
         visiblePages.push({
             page: i,
             url: `/api/v1/chapters/${chapterId}/images/${i}?allowExternal=false`,
         });
+    }
 
     return (
         <div ref={containerRef} className="w-full h-screen flex items-center justify-center">
