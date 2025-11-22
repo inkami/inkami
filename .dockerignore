@@ -12,3 +12,5 @@ library
 test
 *.test.ts
 *.test.js
+*.tar
+docker-commands.txt
