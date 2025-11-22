@@ -14,6 +14,8 @@ import { initMeilisearch } from './services/meilisearch.js';
 import { sequelize } from './db/sequelize.js';
 import { printWelcomeBanner } from './util/ascii.js';
 
+let isShuttingDown = false;
+
 (async () => {
     logger.info('Starting server...');
 
@@ -50,6 +52,9 @@ import { printWelcomeBanner } from './util/ascii.js';
     ViteExpress.listen(app, PORT, () => logger.info(`Server is listening on port ${PORT}...`));
 
     async function handleShutdown(signal: string) {
+        if (isShuttingDown) return;
+        isShuttingDown = true;
+
         logger.info(`Shutting down server...`);
 
         await createActivity({
