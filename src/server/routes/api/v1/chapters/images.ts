@@ -15,10 +15,6 @@ import fs from 'fs';
 
 const router = express.Router({ mergeParams: true });
 
-function sleep(ms: number) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 /**
  * @openapi
  * /chapters/{chapterId}/images/{pageIndex}:
@@ -66,8 +62,6 @@ router.get('/:pageIndex', authenticate(true), async (req: Request, res: Response
         const pageIndex = parseInt(req.params.pageIndex, 10);
         const format = (req.query.format as string)?.toLowerCase() || null;
 
-        await sleep(3000);
-
         if (isNaN(pageIndex) || pageIndex < 0) {
             return res.status(400).json({ error: 'Invalid page index' });
         }
@@ -75,9 +69,7 @@ router.get('/:pageIndex', authenticate(true), async (req: Request, res: Response
         const chapter = await db.Chapters.findByPk(chapterId, {
             attributes: ['id', 'file_path', 'type', 'manga_id'],
         });
-        if (!chapter) {
-            return res.status(404).json({ error: 'Chapter not found' });
-        }
+        if (!chapter) return res.status(404).json({ error: 'Chapter not found' });
 
         const manga = await db.Mangas.findByPk(chapter.getDataValue('manga_id'));
         if (!manga) return res.status(404).json({ error: 'Manga not found' });
