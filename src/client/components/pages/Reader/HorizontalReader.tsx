@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ReaderData } from '../../../../common/interfaces/ReaderData';
 import { ReadingDirection } from '../../../../common/interfaces/MangaAttributes';
 import './horizontalReader.css';
+import { LoaderCircle } from 'lucide-react';
 
 interface Props {
     chapterId: string;
@@ -31,6 +32,7 @@ const HorizontalReader: React.FC<Props> = ({
     const [prevPage, setPrevPage] = useState<number>(initialPage);
     const containerRef = useRef<HTMLDivElement | null>(null);
     const lastEscTimeRef = useRef<number | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
 
     const PAGE_BUFFER = 3;
 
@@ -40,6 +42,22 @@ const HorizontalReader: React.FC<Props> = ({
         if (readingDirection === 'rtl') return delta > 0 ? 'right' : 'left';
         return delta > 0 ? 'left' : 'right';
     };
+
+    useEffect(() => {
+        setIsLoading(true);
+        const img = imgsRef.current[currentPage];
+        if (img && img.complete) {
+            setIsLoading(false);
+        } else if (img) {
+            const handleLoad = () => {
+                setIsLoading(false);
+            };
+            img.addEventListener('load', handleLoad);
+            return () => {
+                img.removeEventListener('load', handleLoad);
+            };
+        }
+    }, [currentPage]);
 
     useEffect(() => {
         setCurrentPage(initialPage);
@@ -185,15 +203,21 @@ const HorizontalReader: React.FC<Props> = ({
     return (
         <div ref={containerRef} className="w-full h-screen flex items-center justify-center">
             <button
-                className="absolute left-0 top-0 h-full w-1/4 z-20"
+                className="absolute left-0 top-0 h-full w-1/4 z-50"
                 onClick={readingDirection === 'rtl' ? next : prev}
                 aria-label="Left edge"
             />
             <button
-                className="absolute right-0 top-0 h-full w-1/4 z-20"
+                className="absolute right-0 top-0 h-full w-1/4 z-50"
                 onClick={readingDirection === 'rtl' ? prev : next}
                 aria-label="Right edge"
             />
+
+            {isLoading && (
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
+                    <LoaderCircle className="animate-spin text-muted-foreground h-15 w-15" />
+                </div>
+            )}
 
             {visiblePages.map((p) => {
                 const isActive = p.page === currentPage;
@@ -222,7 +246,7 @@ const HorizontalReader: React.FC<Props> = ({
                         alt={`Page ${p.page + 1}`}
                         loading="lazy"
                         className={[
-                            'reader-page',
+                            'z-30 reader-page',
                             isActive ? '' : 'reader-page--hidden',
                             motionClass,
                             positionClass,
