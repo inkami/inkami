@@ -233,6 +233,89 @@ readingRouter.put(
 
 /**
  * @openapi
+ * /reading/nextChapter/{mangaId}:
+ *   get:
+ *     summary: Get next chapter to read
+ *     description: Retrieve the next chapter to read for a specific manga.
+ *     tags: [Reading]
+ *     parameters:
+ *       - in: path
+ *         name: mangaId
+ *         required: true
+ *         description: The ID of the manga to get the next chapter for
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Next chapter to read found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 nextChapterId:
+ *                   type: string
+ *                 currentPage:
+ *                   type: integer
+ *                 totalPages:
+ *                   type: integer
+ *                 chapterNumber:
+ *                   type: integer
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+readingRouter.get('/nextChapter/:mangaId', async (req: Request, res: Response) => {
+    try {
+        const mangaId = req.params.mangaId;
+        const userId = (req as any).user.id;
+
+        const [result] = await sequelize.query(
+            `
+            SELECT c.id AS chapter_id, cp.current_page, c.total_pages, c.chapter_number
+            FROM Chapters c
+            LEFT JOIN ChapterProgress cp
+            ON c.id = cp.chapter_id AND cp.user_id = :userId
+            WHERE c.manga_id = :mangaId
+            ORDER BY 
+                CASE 
+                    WHEN cp.current_page IS NULL THEN c.chapter_number  -- not started
+                    WHEN cp.current_page < c.total_pages THEN c.chapter_number -- partially read
+                    ELSE 9999  -- fully read
+                END
+            LIMIT 1;
+            `,
+            {
+                replacements: { mangaId, userId },
+                type: QueryTypes.SELECT,
+            }
+        );
+
+        if (!result) {
+            return res.status(404).json({ error: 'No unread chapters found for this manga' });
+        }
+
+        logger.debug('Next chapter to read query result:' + JSON.stringify(result));
+
+        const nextChapterId = (result as any).chapter_id;
+        const currentPage = (result as any).current_page;
+        const totalPages = (result as any).total_pages;
+        const chapterNumber = (result as any).chapter_number;
+
+        return res.json({ nextChapterId, currentPage, totalPages, chapterNumber });
+    } catch (error) {
+        logger.error('Error fetching next chapter to read:', error);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+/**
+ * @openapi
  * /reading/chapterProgress/{chapterId}:
  *   get:
  *     summary: Get chapter progress

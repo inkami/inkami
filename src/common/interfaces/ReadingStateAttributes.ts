@@ -3,3 +3,10 @@ export interface ReadingStateAttributes {
     manga_id: string;
     last_read_chapter_id?: string | null;
 }
+
+export interface NextChapterToRead {
+    nextChapterId: string;
+    currentPage: number;
+    totalPages: number;
+    chapterNumber: number;
+}

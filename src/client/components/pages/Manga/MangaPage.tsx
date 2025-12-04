@@ -7,10 +7,10 @@ import {
     ChapterAttributesWithProgress,
     ChapterPage,
 } from '../../../../common/interfaces/ChapterAttributes';
-import MangaDetailsDisplay, { EnhancedReadingState } from './MangaDetailsDisplay';
+import MangaDetailsDisplay from './MangaDetailsDisplay';
 import { useCallback, useEffect, useState } from 'react';
 import EditMetaDataModal from './EditMetaDataModal';
-import { ReadingStateAttributes } from '../../../../common/interfaces/ReadingStateAttributes';
+import { NextChapterToRead } from '../../../../common/interfaces/ReadingStateAttributes';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
 import Page from '../Page';
@@ -135,25 +135,14 @@ const MangaPage = () => {
     const hasPrev = page > 0;
     const hasNext = page + 1 < pageCount;
 
-    const { data: readingState } = useApiQuery<ReadingStateAttributes>(
-        ['readingState', mangaid],
-        `/api/v1/reading/readingState/${mangaid}`
-    );
-
     const [groupVolumes, setGroupVolumes] = useState(
         localStorage.getItem('groupVolumes.' + mangaid) === 'true'
     );
 
-    const enhancedReadingState: EnhancedReadingState | null =
-        readingState && mangaChapters
-            ? {
-                  ...readingState,
-                  current_page:
-                      mangaChapters.find(
-                          (chapter) => chapter.id === readingState.last_read_chapter_id
-                      )?.current_page || 0,
-              }
-            : null;
+    const { data: nextChapterToRead } = useApiQuery<NextChapterToRead>(
+        ['nextChapterToRead', mangaid],
+        `/api/v1/reading/nextChapter/${mangaid}`
+    );
 
     // Prefetch next page
     useEffect(() => {
@@ -187,7 +176,7 @@ const MangaPage = () => {
                     <>
                         <MangaDetailsDisplay
                             manga={mangaData}
-                            readingState={enhancedReadingState || null}
+                            nextChapter={nextChapterToRead}
                             showEditMetadataModal={openModal}
                         />
 

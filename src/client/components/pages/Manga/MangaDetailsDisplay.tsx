@@ -21,7 +21,10 @@ import {
     Trash2,
     TriangleAlert,
 } from 'lucide-react';
-import { ReadingStateAttributes } from '../../../../common/interfaces/ReadingStateAttributes';
+import {
+    NextChapterToRead,
+    ReadingStateAttributes,
+} from '../../../../common/interfaces/ReadingStateAttributes';
 import { Link, useNavigate } from 'react-router';
 import { useCurrentUser } from '../../../hooks/useCurrentUser';
 import { useTranslation } from 'react-i18next';
@@ -38,14 +41,14 @@ export interface EnhancedReadingState extends ReadingStateAttributes {
 
 interface MangaDetailsDisplayProps {
     manga: MangaWithChapterCount;
-    readingState: EnhancedReadingState | null;
+    nextChapter: NextChapterToRead | null | undefined;
     showEditMetadataModal: () => void;
 }
 
 const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
     manga,
     showEditMetadataModal,
-    readingState,
+    nextChapter,
 }) => {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
@@ -225,13 +228,15 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                 </div>
             </div>
             <div className="flex flex-col md:flex-row flex-center gap-3">
-                {readingState?.last_read_chapter_id && (
+                {nextChapter?.nextChapterId && (
                     <Link
-                        to={`/reader/${readingState.last_read_chapter_id}?startPage=${readingState.current_page}&from=manga`}
+                        to={`/reader/${nextChapter.nextChapterId}?startPage=${nextChapter.currentPage || 0}&from=manga`}
                         className="btn"
                     >
                         <Play />
-                        {t('manga:continue_reading')}
+                        {nextChapter.chapterNumber > 1
+                            ? t('manga:continue_reading')
+                            : t('manga:start_reading')}
                     </Link>
                 )}
                 {!readingListLoading &&

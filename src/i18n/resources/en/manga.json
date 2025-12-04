@@ -36,6 +36,7 @@
     "chapter_count": "{{count}} Chapter",
     "chapter_count_plural": "{{count}} Chapters",
     "continue_reading": "Continue Reading",
+    "start_reading": "Start Reading",
     "add_to_collection": "Add to Collection",
     "untitled_chapter": "Untitled Chapter",
     "chapter_num": "Chapter {{num}}",
