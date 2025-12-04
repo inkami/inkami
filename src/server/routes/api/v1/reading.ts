@@ -483,33 +483,70 @@ readingRouter.put(
 
 async function getContinueReading(userId: number) {
     const [rows] = await sequelize.query(
-        `SELECT 
-    Chapters.id AS chapter_id,
-    Chapters.total_pages AS total_pages,
-    Chapters.title AS chapter_title,
-    Chapters.chapter_number AS chapter_number,
-    COALESCE(ChapterProgress.current_page, 0) AS current_page
-FROM ReadingStates
-LEFT JOIN ChapterProgress
-    ON ReadingStates.last_read_chapter_id = ChapterProgress.chapter_id
-   AND ReadingStates.user_id = ChapterProgress.user_id
-JOIN Chapters
-    ON ReadingStates.last_read_chapter_id = Chapters.id
-WHERE ReadingStates.user_id = :userId
-ORDER BY ReadingStates.updated_at DESC
-LIMIT 6;`,
+        `WITH chapter_candidates AS (
+    SELECT
+        c.manga_id,
+        c.id AS chapter_id,
+        c.chapter_number,
+        c.title AS chapter_title,
+        cp.current_page,
+        c.total_pages,
+        cp.updated_at,
+        ROW_NUMBER() OVER (
+            PARTITION BY c.manga_id
+            ORDER BY
+                -- unread or partially read chapters rank first (0), fully read rank last (1)
+                CASE WHEN cp.current_page IS NULL OR cp.current_page < c.total_pages THEN 0 ELSE 1 END,
+                c.chapter_number ASC
+        ) AS rn,
+        -- last time the user read any chapter in this manga (per-manga)
+        MAX(cp.updated_at) OVER (PARTITION BY c.manga_id) AS last_read_time,
+        -- whether the manga has at least one unread/partially-read chapter for this user
+        MAX(
+            CASE WHEN cp.current_page IS NULL OR cp.current_page < c.total_pages THEN 1 ELSE 0 END
+        ) OVER (PARTITION BY c.manga_id) AS has_unfinished
+    FROM Chapters c
+    LEFT JOIN ChapterProgress cp
+        ON c.id = cp.chapter_id
+        AND cp.user_id = :userId
+)
+SELECT
+    manga_id,
+    chapter_id,
+    chapter_number,
+    chapter_title,
+    COALESCE(current_page, 0) AS current_page,
+    total_pages,
+    last_read_time
+FROM chapter_candidates cc
+-- exactly one candidate per manga
+WHERE rn = 1
+-- only include mangas that the user has at least once started reading
+AND EXISTS (
+    SELECT 1
+    FROM ChapterProgress cp2
+    JOIN Chapters ch2 ON ch2.id = cp2.chapter_id
+    WHERE cp2.user_id = :userId
+      AND ch2.manga_id = cc.manga_id
+)
+-- exclude mangas fully read
+AND has_unfinished = 1
+ORDER BY last_read_time DESC NULLS LAST
+LIMIT :limit;`,
         {
-            replacements: { userId },
+            replacements: { userId, limit: 6 },
             type: QueryTypes.RAW,
         }
     );
 
     return rows as {
+        manga_id: string;
         chapter_id: string;
-        total_pages: number;
-        chapter_title: string;
-        chapter_number: number;
         current_page: number;
+        chapter_title: string;
+        total_pages: number;
+        chapter_number: number;
+        last_read_time: string;
     }[];
 }
 
