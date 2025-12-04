@@ -234,7 +234,8 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                         className="btn"
                     >
                         <Play />
-                        {nextChapter.chapterNumber > 1
+                        {nextChapter.chapterNumber > 1 ||
+                        (nextChapter.currentPage && nextChapter.currentPage > 0)
                             ? t('manga:continue_reading')
                             : t('manga:start_reading')}
                     </Link>
