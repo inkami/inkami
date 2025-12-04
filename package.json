@@ -6,6 +6,7 @@
     "type": "module",
     "scripts": {
         "dev": "nodemon",
+        "dev:dblogs": "DB_QUERY_LOGGING=true nodemon",
         "start": "NODE_ENV=production tsx src/server/main.ts",
         "build": "vite build",
         "spec:emit": "tsx scripts/emit-openapi.ts",
