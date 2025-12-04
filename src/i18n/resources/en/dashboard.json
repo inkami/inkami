@@ -220,5 +220,9 @@
     "custom_themes": "Custom Themes",
     "add_custom_theme": "Add Custom Theme",
     "upload": "Upload",
-    "upload_theme_label": "Upload theme JSON file"
+    "upload_theme_label": "Upload theme JSON file",
+    "developer_mode": "Developer Mode",
+    "developer_mode_description": "Enable developer mode to show IDs, debug info, and additional options throughout the application.",
+    "developer_mode_on": "Developer Mode is ON",
+    "developer_mode_off": "Developer Mode is OFF"
 }

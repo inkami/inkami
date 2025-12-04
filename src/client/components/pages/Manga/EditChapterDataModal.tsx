@@ -8,7 +8,7 @@ import { useApiQuery } from '../../../hooks/rq';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 
 interface EditChapterDataModalProps {
-    chapterId: number;
+    chapterId: string;
     isOpen: boolean;
     onClose: () => void;
 }

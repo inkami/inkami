@@ -8,7 +8,9 @@ import {
     BookmarkPlus,
     BookOpenText,
     Brush,
+    Check,
     CircleX,
+    Copy,
     Flame,
     Grid2X2Plus,
     LoaderCircle,
@@ -31,6 +33,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Tag from '../../common/Tag';
 import { useApiQuery } from '../../../hooks/rq';
 import { ReadingListMangaAttributes } from '../../../../common/interfaces/ReadingListAttributes';
+import useDeveloperMode from '../../../hooks/useDeveloperMode';
 
 interface MangaDetailsDisplayProps {
     manga: MangaWithChapterCount;
@@ -52,6 +55,9 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
     const showDeleteModal = () => setDeleteModalOpen(true);
     const closeDeleteModal = () => setDeleteModalOpen(false);
     const [deleteFiles, setDeleteFiles] = useState(false);
+
+    const [isDeveloperMode] = useDeveloperMode();
+    const [copiedIdToClipboard, setCopiedIdToClipboard] = useState(false);
 
     const {
         data: readingList,
@@ -156,6 +162,17 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
         );
     }).map((tag) => tag);
 
+    const copyMangaIdToClipboard = async () => {
+        try {
+            await navigator.clipboard.writeText(manga.id.toString());
+            setCopiedIdToClipboard(true);
+            setTimeout(() => setCopiedIdToClipboard(false), 2000);
+        } catch (err) {
+            console.error('Failed to copy manga ID:', err);
+            alert('Failed to copy manga ID to clipboard');
+        }
+    };
+
     return (
         <div className="flex flex-col gap-6">
             <div className="w-full flex flex-col md:flex-row gap-6">
@@ -165,8 +182,17 @@ const MangaDetailsDisplay: FC<MangaDetailsDisplayProps> = ({
                     className="w-auto max-w-50 md:max-w-none md:h-85 object-contain"
                 />
                 <div>
-                    <h1 className="text-4xl mb-1.5 font-semibold">
+                    <h1 className="text-4xl mb-1.5 font-semibold flex items-center justify-between gap-3">
                         {manga.display_title || manga.title}
+                        {isDeveloperMode && (
+                            <button
+                                className="badge-secondary cursor-pointer"
+                                onClick={copyMangaIdToClipboard}
+                            >
+                                {manga.id}
+                                {copiedIdToClipboard ? <Check /> : <Copy />}
+                            </button>
+                        )}
                     </h1>
                     {manga.alt_title && (
                         <span className="text-xl font-normal text-muted-foreground mb-3 block">

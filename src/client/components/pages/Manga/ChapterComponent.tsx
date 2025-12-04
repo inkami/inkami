@@ -4,6 +4,7 @@ import Popover from '../../common/Popover';
 import {
     BookCheck,
     BookX,
+    Copy,
     Download,
     EllipsisVertical,
     FileMinus2,
@@ -16,6 +17,7 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import EditChapterDataModal from './EditChapterDataModal';
+import useDeveloperMode from '../../../hooks/useDeveloperMode';
 
 const ChapterOptionsButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(
     (props, ref) => (
@@ -51,6 +53,8 @@ const ChapterComponent: FC<{
         useState(false);
 
     const [editChapterModalOpen, setEditChapterModalOpen] = useState(false);
+
+    const [isDeveloperMode] = useDeveloperMode();
 
     const queryClient = useQueryClient();
 
@@ -161,6 +165,16 @@ const ChapterComponent: FC<{
         setPopoverOpen(false);
     };
 
+    const copyChapterIdToClipboard = async () => {
+        try {
+            await navigator.clipboard.writeText(chapter.id.toString());
+            setPopoverOpen(false);
+        } catch (err) {
+            console.error('Failed to copy chapter ID:', err);
+            alert('Failed to copy chapter ID to clipboard');
+        }
+    };
+
     const progress =
         chapter.total_pages && chapter.current_page
             ? (chapter.current_page / chapter.total_pages) * 100
@@ -252,6 +266,15 @@ const ChapterComponent: FC<{
                                         <Trash2 /> {t('manga:delete_chapter')}
                                     </button>
                                 </>
+                            )}
+                            {isDeveloperMode && (
+                                <button
+                                    className="btn bg-transparent justify-start text-foreground shadow-none -mt-1 hover:bg-secondary"
+                                    onClick={copyChapterIdToClipboard}
+                                >
+                                    <Copy />
+                                    {t('manga:copy_chapter_id')}
+                                </button>
                             )}
                         </div>
                     </Popover>

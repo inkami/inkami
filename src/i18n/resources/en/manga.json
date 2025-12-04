@@ -61,5 +61,6 @@
     "edit_chapter_release_date": "Release Date",
     "edit_chapter_volume_number": "Volume Number",
     "edit_chapter_number": "Chapter Number",
-    "edit_chapter_volume_number_placeholder": "Enter volume number or leave blank"
+    "edit_chapter_volume_number_placeholder": "Enter volume number or leave blank",
+    "copy_chapter_id": "Copy Chapter ID"
 }
