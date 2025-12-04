@@ -228,17 +228,6 @@ export const openapiSpec = swaggerJSDoc({
                     },
                 },
 
-                ReadingState: {
-                    type: 'object',
-                    properties: {
-                        manga_id: { type: 'string' },
-                        user_id: { type: 'integer' },
-                        last_read_chapter_id: { type: 'string', nullable: true },
-                        created_at: { type: 'string', format: 'date-time' },
-                        updated_at: { type: 'string', format: 'date-time' },
-                    },
-                },
-
                 ContinueReadingData: {
                     type: 'object',
                     properties: {

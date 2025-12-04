@@ -21,10 +21,7 @@ import {
     Trash2,
     TriangleAlert,
 } from 'lucide-react';
-import {
-    NextChapterToRead,
-    ReadingStateAttributes,
-} from '../../../../common/interfaces/ReadingStateAttributes';
+import { NextChapterToRead } from '../../../../common/interfaces/ReadingStateAttributes';
 import { Link, useNavigate } from 'react-router';
 import { useCurrentUser } from '../../../hooks/useCurrentUser';
 import { useTranslation } from 'react-i18next';
@@ -34,10 +31,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Tag from '../../common/Tag';
 import { useApiQuery } from '../../../hooks/rq';
 import { ReadingListMangaAttributes } from '../../../../common/interfaces/ReadingListAttributes';
-
-export interface EnhancedReadingState extends ReadingStateAttributes {
-    current_page: number;
-}
 
 interface MangaDetailsDisplayProps {
     manga: MangaWithChapterCount;

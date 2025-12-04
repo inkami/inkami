@@ -73,56 +73,17 @@ const Reader = () => {
         return () => clearInterval(interval);
     }, []);
 
-    // Update reading state (what chapter a user has read last)
-    useEffect(() => {
-        if (!readerData) return;
-        const updateReadingState = async () => {
-            try {
-                await fetch('/api/v1/reading/readingState', {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    credentials: 'include',
-                    body: JSON.stringify({
-                        mangaId: readerData.manga.id,
-                        lastReadChapterId: readerData.chapter.id,
-                    }),
-                });
-            } catch (err) {
-                console.error('Failed to update reading state:', err);
-            }
-        };
-        updateReadingState();
-    }, [readerData]);
-
     useEffect(() => {
         if (currentPage !== lastSentPageRef.current) {
             pendingPageRef.current = currentPage;
         }
     }, [currentPage]);
 
-    // Delete reading state when reaching the last page and update current page
+    // Save progress when reaching last page
     useEffect(() => {
         if (!readerData) return;
 
         if (currentPage === readerData.chapter.total_pages - 1) {
-            const deleteReadingState = async () => {
-                try {
-                    await fetch(`/api/v1/reading/readingState/${readerData.manga.id}`, {
-                        method: 'DELETE',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        credentials: 'include',
-                    });
-                    console.log('Reading state cleared.');
-                } catch (err) {
-                    console.error('Failed to delete reading state:', err);
-                }
-            };
-            deleteReadingState();
-
             if (
                 pendingPageRef.current !== null &&
                 pendingPageRef.current !== lastSentPageRef.current
@@ -189,7 +150,18 @@ const Reader = () => {
             const pageToSend = pendingPageRef.current ?? lastSentPageRef.current;
 
             if (currentPage === readerData.chapter.total_pages - 1) {
-                navigator.sendBeacon(`/api/v1/reading/readingState/${readerData.manga.id}`, null);
+                navigator.sendBeacon(
+                    `/api/v1/reading/chapterProgress`,
+                    new Blob(
+                        [
+                            JSON.stringify({
+                                chapterId: readerData.chapter.id,
+                                currentPage: readerData.chapter.total_pages,
+                            }),
+                        ],
+                        { type: 'application/json' }
+                    )
+                );
             } else {
                 const body = JSON.stringify({
                     chapterId: readerData.chapter.id,

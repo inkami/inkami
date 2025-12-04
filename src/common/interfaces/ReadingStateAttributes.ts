@@ -1,3 +1,6 @@
+/**
+ * @deprecated Use NextChapterToRead instead.
+ */
 export interface ReadingStateAttributes {
     user_id: number;
     manga_id: string;
