@@ -534,7 +534,7 @@ AND has_unfinished = 1
 ORDER BY last_read_time DESC NULLS LAST
 LIMIT :limit;`,
         {
-            replacements: { userId, limit: 6 },
+            replacements: { userId, limit: 7 },
             type: QueryTypes.RAW,
         }
     );
