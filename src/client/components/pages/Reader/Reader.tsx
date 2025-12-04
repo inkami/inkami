@@ -29,7 +29,10 @@ const Reader = () => {
     const searchParams = new URLSearchParams(location.search);
     const comingFrom = searchParams.get('from') || 'home';
     const startPageParam = searchParams.get('startPage');
-    const initialPage = startPageParam ? Math.max(Number(startPageParam) - 1, 0) : 0;
+    const initialPage =
+        startPageParam && !isNaN(Number(startPageParam))
+            ? Math.max(Number(startPageParam) - 1, 0)
+            : 0;
 
     const { chapterid } = useParams<{ chapterid: string }>();
     const navigate = useNavigate();
