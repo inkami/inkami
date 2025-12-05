@@ -34,3 +34,13 @@ export const MEILISEARCH_HOST = process.env.MEILISEARCH_HOST as string | undefin
 export const MEILISEARCH_API_KEY = process.env.MEILISEARCH_API_KEY as string | undefined;
 export const DISABLE_WELCOME_BANNER: boolean = process.env.DISABLE_WELCOME_BANNER === 'true';
 export const DB_QUERY_LOGGING: boolean = process.env.DB_QUERY_LOGGING === 'true';
+// Trust the X-Forwarded-* headers when behind a proxy (e.g. when using Docker with reverse proxy)
+export const TRUST_PROXY: boolean | number | string = process.env.TRUST_PROXY
+    ? process.env.TRUST_PROXY === 'true'
+        ? true
+        : process.env.TRUST_PROXY === 'false'
+          ? false
+          : isNaN(Number(process.env.TRUST_PROXY))
+            ? process.env.TRUST_PROXY
+            : Number(process.env.TRUST_PROXY)
+    : false;

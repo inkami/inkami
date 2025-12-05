@@ -6,6 +6,8 @@ import i18next from 'i18next';
 import ICU from 'i18next-icu';
 import FsBackend from 'i18next-fs-backend';
 import Negotiator from 'negotiator';
+import { TRUST_PROXY } from './util/env.js';
+import logger from './util/logging/logger.js';
 
 export type CreateAppOptions = {
     /** initialize i18next */
@@ -19,6 +21,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     const { initI18n = false } = options;
 
     const app = express();
+
+    app.set('trust proxy', TRUST_PROXY);
+    logger.info(`Set trust proxy to: ${TRUST_PROXY}`);
 
     app.use(cookieParser());
     app.use(cors());
