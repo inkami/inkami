@@ -27,6 +27,8 @@ export async function scanLibrary(
     concurrencyLimit: number = 5,
     reporter: ScanReporter
 ): Promise<ScannedLibrary> {
+    const startTime = Date.now();
+
     const dirents = await fs.readdir(libraryPath, { withFileTypes: true });
     const mangaDirs = dirents.filter((d) => d.isDirectory()).filter((d) => !d.name.startsWith('.'));
     const totalManga = mangaDirs.length;
@@ -51,6 +53,11 @@ export async function scanLibrary(
                 return m;
             })
         )
+    );
+
+    const endTime = Date.now();
+    logger.info(
+        `Completed library scan in ${(endTime - startTime) / 1000}s: ${scannedManga} manga(s), ${scannedChapters} chapter(s) found.`
     );
 
     const mangas = mangaResults.filter((m): m is ScannedManga => m !== null);
