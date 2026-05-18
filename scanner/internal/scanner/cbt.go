@@ -5,7 +5,7 @@ import (
 	"cmp"
 	"fmt"
 	"image"
-	"image/jpeg"
+	_ "image/jpeg"
 	_ "image/png" // register PNG decoder
 	"io"
 	"log/slog"
@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	_ "golang.org/x/image/webp"
 )
 
 type CbtArchive struct {
@@ -83,21 +85,7 @@ func (a *CbtArchive) ExtractCover(destPath string) error {
 		return err
 	}
 
-	if err := os.MkdirAll(filepath.Dir(destPath), 0755); err != nil {
-		return fmt.Errorf("create cover dir: %w", err)
-	}
-
-	out, err := os.Create(destPath)
-	if err != nil {
-		return fmt.Errorf("create cover file: %w", err)
-	}
-	defer out.Close()
-
-	if err := jpeg.Encode(out, img, &jpeg.Options{Quality: 85}); err != nil {
-		return fmt.Errorf("encode cover jpeg: %w", err)
-	}
-
-	return nil
+	return saveCover(img, destPath)
 }
 
 func cleanTarPath(name string) string {

@@ -43,7 +43,11 @@ func main() {
 	}
 
 	start := time.Now()
-	scannedMangas, err := scanner.Scan("/Users/jan/Documents/GitHub/inkami/library", 12)
+	scannedMangas, err := scanner.Scan(
+		"/Users/jan/Documents/GitHub/inkami/library",
+		"/Users/jan/Documents/GitHub/inkami/config/chapter_covers",
+		12,
+	)
 	elapsed := time.Since(start)
 
 	if err != nil {

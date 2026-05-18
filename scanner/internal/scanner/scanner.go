@@ -10,7 +10,7 @@ import (
 	"sync"
 )
 
-func Scan(libraryPath string, concurrencyLimit int) ([]models.ScannedManga, error) {
+func Scan(libraryPath, coversPath string, concurrencyLimit int) ([]models.ScannedManga, error) {
 	mangaDirs, err := os.ReadDir(libraryPath)
 	if err != nil {
 		return nil, fmt.Errorf("error reading library directory: %w", err)
@@ -36,7 +36,12 @@ func Scan(libraryPath string, concurrencyLimit int) ([]models.ScannedManga, erro
 			defer func() { <-sem }() // release sem
 
 			mangaPath := filepath.Join(libraryPath, entry.Name())
-			scannedManga := scanManga(mangaPath)
+			mangaCoversPath := filepath.Join(coversPath, entry.Name())
+			if err := os.MkdirAll(mangaCoversPath, 0755); err != nil {
+				fmt.Printf("Error creating covers directory for %s: %v\n", mangaPath, err)
+				return
+			}
+			scannedManga := scanManga(mangaPath, mangaCoversPath)
 			if scannedManga != nil {
 				mu.Lock()
 				scannedMangas = append(scannedMangas, *scannedManga)
@@ -49,7 +54,12 @@ func Scan(libraryPath string, concurrencyLimit int) ([]models.ScannedManga, erro
 	return scannedMangas, nil
 }
 
-func scanManga(mangaPath string) *models.ScannedManga {
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return !os.IsNotExist(err)
+}
+
+func scanManga(mangaPath, mangaCoversPath string) *models.ScannedManga {
 	var scannedChapters []models.ScannedChapter
 
 	chapters, err := os.ReadDir(mangaPath)
@@ -77,6 +87,15 @@ func scanManga(mangaPath string) *models.ScannedManga {
 		if err != nil {
 			fmt.Printf("Error getting page count for %s: %v\n", chapterPath, err)
 			continue
+		}
+
+		chapterCoverPath := filepath.Join(mangaCoversPath, fmt.Sprintf("%s.webp", e.Name()))
+		if !fileExists(chapterCoverPath) {
+			err = archive.ExtractCover(chapterCoverPath)
+			if err != nil {
+				fmt.Printf("Error extracting cover for %s: %v\n", chapterPath, err)
+				continue
+			}
 		}
 
 		chapterInfo := ParseNumbersFromChapterFileName(e.Name())
