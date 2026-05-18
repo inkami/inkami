@@ -111,8 +111,13 @@ func scanManga(mangaPath, mangaCoversPath string) *models.ScannedManga {
 		})
 	}
 
+	if len(scannedChapters) == 0 {
+		return nil
+	}
+
 	return &models.ScannedManga{
 		Path:     mangaPath,
+		Name:     filepath.Base(mangaPath),
 		Chapters: scannedChapters,
 	}
 }
