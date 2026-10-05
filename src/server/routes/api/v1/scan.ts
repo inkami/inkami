@@ -107,7 +107,12 @@ router.post('/fullscan', async (req, res) => {
                 const serverSettings = await fetchServerSettings();
                 const start = new Date();
 
-                let scannedLibrary = isGoScannerAvailable()
+                const useGoScanner = isGoScannerAvailable();
+                logger.info(
+                    `Scanning library with the ${useGoScanner ? 'Go' : 'built-in TypeScript'} scanner (job ${id})...`
+                );
+
+                let scannedLibrary = useGoScanner
                     ? await scanLibraryWithGoScanner(
                           DATA_PATH,
                           serverSettings.concurrencyLimit,
