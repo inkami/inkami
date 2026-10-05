@@ -24,8 +24,14 @@ type ScannedLibrary struct {
 	Mangas []ScannedManga `json:"mangas"`
 }
 
-type ScanJob struct {
-	Id string `json:"id"`
+type ScanEnumeratedEvent struct {
+	TotalManga int `json:"totalManga"`
+}
+
+type ScanProgressEvent struct {
+	ScannedManga    int `json:"scannedManga"`
+	TotalManga      int `json:"totalManga"`
+	ScannedChapters int `json:"scannedChapters"`
 }
 
 type StartScanRequest struct {

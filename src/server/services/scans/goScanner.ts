@@ -109,14 +109,44 @@ export async function scanLibraryWithGoScanner(
 
     const startTime = Date.now();
 
-    const library = await postJson<ScannedLibrary>(`${scannerUrl}/api/scans`, {
-        libraryPath,
-        coversPath: createChapterCovers ? scannerCoversCachePath : '',
-        concurrencyLimit,
-    });
+    let library: ScannedLibrary | null = null;
+    let scannerError: string | null = null;
+
+    await streamEvents(
+        `${scannerUrl}/api/scans`,
+        {
+            libraryPath,
+            coversPath: createChapterCovers ? scannerCoversCachePath : '',
+            concurrencyLimit,
+        },
+        (event, data) => {
+            switch (event) {
+                case 'enumerated':
+                    reporter?.onEnumerated?.(data.totalManga);
+                    break;
+                case 'progress':
+                    reporter?.onScanStep?.(
+                        data.scannedManga,
+                        data.totalManga,
+                        data.scannedChapters
+                    );
+                    break;
+                case 'result':
+                    library = data;
+                    break;
+                case 'error':
+                    scannerError = data.error;
+                    break;
+            }
+        }
+    );
+
+    if (scannerError) throw new Error(`Go scanner error: ${scannerError}`);
+    if (!library) throw new Error('Go scanner stream ended without a result');
+    const scannedLibrary: ScannedLibrary = library;
 
     // The Go scanner can't read RAR archives, so count their pages here.
-    for (const manga of library.mangas) {
+    for (const manga of scannedLibrary.mangas) {
         for (const chapter of manga.chapters) {
             if (chapter.type !== ScannedChapterType.CBR) continue;
             try {
@@ -127,17 +157,14 @@ export async function scanLibraryWithGoScanner(
         }
     }
 
-    // The Go scanner doesn't report progress yet, so report the scan phase in one step.
-    const totalManga = library.mangas.length;
-    const totalChapters = library.mangas.reduce((acc, m) => acc + m.chapters.length, 0);
-    reporter?.onEnumerated?.(totalManga);
-    reporter?.onScanStep?.(totalManga, totalManga, totalChapters);
+    const totalManga = scannedLibrary.mangas.length;
+    const totalChapters = scannedLibrary.mangas.reduce((acc, m) => acc + m.chapters.length, 0);
 
     logger.info(
         `Completed Go library scan in ${(Date.now() - startTime) / 1000}s: ${totalManga} manga(s), ${totalChapters} chapter(s) found.`
     );
 
-    return library;
+    return scannedLibrary;
 }
 
 async function waitForHealthy(url: string): Promise<boolean> {
@@ -155,10 +182,15 @@ async function waitForHealthy(url: string): Promise<boolean> {
 }
 
 /**
- * Sends a JSON POST request without a response timeout. Global fetch is not used here
- * because its default headers timeout would abort scans of large libraries.
+ * Sends a JSON POST request and reads the response as server-sent events, calling onEvent
+ * with the parsed JSON data of each event. Resolves when the stream ends.
+ * Global fetch is not used here because its default timeouts would abort long scans.
  */
-function postJson<T>(url: string, body: unknown): Promise<T> {
+function streamEvents(
+    url: string,
+    body: unknown,
+    onEvent: (event: string, data: any) => void
+): Promise<void> {
     const payload = JSON.stringify(body);
 
     return new Promise((resolve, reject) => {
@@ -169,29 +201,52 @@ function postJson<T>(url: string, body: unknown): Promise<T> {
                 headers: {
                     'Content-Type': 'application/json',
                     'Content-Length': Buffer.byteLength(payload),
+                    Accept: 'text/event-stream',
                 },
             },
             (res) => {
-                const chunks: Buffer[] = [];
-                res.on('data', (chunk) => chunks.push(chunk));
                 res.on('error', reject);
-                res.on('end', () => {
-                    const text = Buffer.concat(chunks).toString('utf8');
-                    let data: any;
-                    try {
-                        data = JSON.parse(text);
-                    } catch {
-                        return reject(new Error(`Invalid response from Go scanner: ${text}`));
-                    }
-                    if (!res.statusCode || res.statusCode >= 400) {
-                        return reject(
-                            new Error(
-                                `Go scanner error (${res.statusCode}): ${data?.error ?? text}`
-                            )
-                        );
-                    }
-                    resolve(data as T);
-                });
+
+                if (!res.statusCode || res.statusCode >= 400) {
+                    const chunks: Buffer[] = [];
+                    res.on('data', (chunk) => chunks.push(chunk));
+                    res.on('end', () => {
+                        const text = Buffer.concat(chunks).toString('utf8');
+                        let message = text;
+                        try {
+                            message = JSON.parse(text).error ?? text;
+                        } catch {
+                            // not JSON
+                        }
+                        reject(new Error(`Go scanner error (${res.statusCode}): ${message}`));
+                    });
+                    return;
+                }
+
+                let event = 'message';
+                let data: string[] = [];
+
+                readline
+                    .createInterface({ input: res, crlfDelay: Infinity })
+                    .on('line', (line) => {
+                        if (line === '') {
+                            if (data.length > 0) {
+                                try {
+                                    onEvent(event, JSON.parse(data.join('\n')));
+                                } catch (err) {
+                                    logger.error(`Invalid ${event} event from Go scanner:`, err);
+                                }
+                            }
+                            event = 'message';
+                            data = [];
+                        } else if (line.startsWith('event:')) {
+                            event = line.slice(6).trim();
+                        } else if (line.startsWith('data:')) {
+                            data.push(line.slice(5).replace(/^ /, ''));
+                        }
+                        // Lines starting with ':' are heartbeat comments and are ignored.
+                    })
+                    .on('close', () => resolve());
             }
         );
         req.on('error', reject);

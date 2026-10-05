@@ -1,6 +1,7 @@
 package scanner
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -11,50 +12,85 @@ import (
 	"sync"
 )
 
-func Scan(libraryPath, coversPath string, concurrencyLimit int) ([]models.ScannedManga, error) {
-	mangaDirs, err := os.ReadDir(libraryPath)
+// Reporter receives progress updates during a scan. Callbacks are never called concurrently, and nil callbacks are skipped.
+type Reporter struct {
+	OnEnumerated   func(totalManga int)
+	OnMangaScanned func(scannedManga, totalManga, scannedChapters int)
+}
+
+// Scan scans all manga directories in the library. It stops early and returns ctx.Err() if ctx is cancelled.
+func Scan(ctx context.Context, libraryPath, coversPath string, concurrencyLimit int, reporter Reporter) ([]models.ScannedManga, error) {
+	entries, err := os.ReadDir(libraryPath)
 	if err != nil {
 		return nil, fmt.Errorf("error reading library directory: %w", err)
 	}
 
+	var mangaDirs []os.DirEntry
+	for _, e := range entries {
+		if e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
+			mangaDirs = append(mangaDirs, e)
+		}
+	}
+
+	totalManga := len(mangaDirs)
+	if reporter.OnEnumerated != nil {
+		reporter.OnEnumerated(totalManga)
+	}
+
 	var (
-		mu            sync.Mutex
-		wg            sync.WaitGroup
-		scannedMangas = []models.ScannedManga{}
-		sem           = make(chan struct{}, concurrencyLimit)
+		mu              sync.Mutex
+		wg              sync.WaitGroup
+		scannedMangas   = []models.ScannedManga{}
+		scannedCount    int
+		scannedChapters int
+		sem             = make(chan struct{}, concurrencyLimit)
 	)
 
 	for _, e := range mangaDirs {
-		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
-			continue
-		}
-
 		wg.Add(1)
 		go func(entry os.DirEntry) {
 			defer wg.Done()
 
-			sem <- struct{}{}        // acquire sem
+			select {
+			case sem <- struct{}{}: // acquire sem
+			case <-ctx.Done():
+				return
+			}
 			defer func() { <-sem }() // release sem
 
 			mangaPath := filepath.Join(libraryPath, entry.Name())
+			var scannedManga *models.ScannedManga
+
 			mangaCoversPath := ""
 			if coversPath != "" {
 				mangaCoversPath = filepath.Join(coversPath, entry.Name())
 				if err := os.MkdirAll(mangaCoversPath, 0755); err != nil {
 					fmt.Printf("Error creating covers directory for %s: %v\n", mangaPath, err)
-					return
+					mangaCoversPath = ""
 				}
 			}
-			scannedManga := scanManga(mangaPath, mangaCoversPath)
+			if ctx.Err() == nil {
+				scannedManga = scanManga(ctx, mangaPath, mangaCoversPath)
+			}
+
+			// Reporting under the lock keeps the counters ordered and the callbacks serialized.
+			mu.Lock()
+			defer mu.Unlock()
+			scannedCount++
 			if scannedManga != nil {
-				mu.Lock()
 				scannedMangas = append(scannedMangas, *scannedManga)
-				mu.Unlock()
+				scannedChapters += len(scannedManga.Chapters)
+			}
+			if reporter.OnMangaScanned != nil {
+				reporter.OnMangaScanned(scannedCount, totalManga, scannedChapters)
 			}
 		}(e)
 	}
 
 	wg.Wait()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	return scannedMangas, nil
 }
 
@@ -70,7 +106,9 @@ func isRarLike(name string) bool {
 	return ext == ".cbr" || ext == ".rar"
 }
 
-func scanManga(mangaPath, mangaCoversPath string) *models.ScannedManga {
+// scanManga scans a single manga directory. Paths in the result are relative to the library,
+// matching what the backend stores in the database. Covers are only created if mangaCoversPath is set.
+func scanManga(ctx context.Context, mangaPath, mangaCoversPath string) *models.ScannedManga {
 	var (
 		scannedChapters []models.ScannedChapter
 		mangaCoverPath  *string
@@ -84,6 +122,9 @@ func scanManga(mangaPath, mangaCoversPath string) *models.ScannedManga {
 	}
 
 	for _, e := range chapters {
+		if ctx.Err() != nil {
+			return nil
+		}
 		if strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
