@@ -1,4 +1,4 @@
-FROM golang:1.25-alpine AS scanner
+FROM golang:1.26-alpine AS scanner
 
 WORKDIR /scanner
 
@@ -12,7 +12,7 @@ COPY scanner/ ./
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=1 go build -trimpath -ldflags="-s -w" -o /scanner/bin/scanner .
 
-FROM node:20.19-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 

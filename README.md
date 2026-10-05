@@ -66,7 +66,7 @@ Inkami is a self-hosted manga server and reader that makes it easy to manage and
 ## Getting Started with Development
 
 > [!NOTE]
-> Make sure you are using **pnpm** and **Node.js v20.19.0** or higher (see `.nvmrc` / `.node-version`).
+> Make sure you are using **pnpm** and **Node.js v24** or higher (see `.nvmrc` / `.node-version`).
 
 To run Inkami locally for development:
 

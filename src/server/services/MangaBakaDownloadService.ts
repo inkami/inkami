@@ -6,7 +6,7 @@ import { Readable } from 'stream';
 import logger from '../util/logging/logger.js';
 import crypto from 'crypto';
 import { CONFIG_PATH } from '../util/env.js';
-import cron from 'node-cron';
+import cron, { type ScheduledTask } from 'node-cron';
 import { createActivity } from './activities.js';
 import { buildTitleLookupForFile } from './metadatafetcher/mangabakaTitleLookup.js';
 
@@ -21,7 +21,7 @@ interface DownloadReporter {
 }
 
 export class MangaBakaDownloadService {
-    private static task?: cron.ScheduledTask;
+    private static task?: ScheduledTask;
     private static isDownloading = false;
     private static downloadPromise?: Promise<void>;
 

@@ -3,7 +3,7 @@ import logger from '../../../../util/logging/logger.js';
 import { getAllowedRatings } from '../../../../util/allowedRatings.js';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
 import { dataPath } from '../../../../util/paths.js';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import path from 'path';
 import fs from 'fs';
 import { db } from '../../../../db/initDatabase.js';
@@ -91,7 +91,7 @@ router.get('/', authenticate(true), async (req: Request, res: Response) => {
             );
             res.setHeader('Content-Type', 'application/zip');
 
-            const archive = archiver('zip', { zlib: { level: 9 } });
+            const archive = new ZipArchive({ zlib: { level: 9 } });
 
             archive.on('error', (err) => {
                 logger.error('Archiver error:', err);
