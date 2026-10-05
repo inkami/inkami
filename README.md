@@ -146,7 +146,7 @@ Inkami uses external metadata providers to enrich manga information such as titl
 
 ### Sources
 
-- [MangaBaka](https://mangabaka.dev) — aggregated metadata from:
+- [MangaBaka](https://mangabaka.org) — aggregated metadata from:
     - [AniList](https://anilist.co)
     - [Kitsu](https://kitsu.io)
     - [MangaUpdates](https://www.mangaupdates.com)

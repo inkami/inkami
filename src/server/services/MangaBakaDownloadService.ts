@@ -8,12 +8,13 @@ import crypto from 'crypto';
 import { CONFIG_PATH } from '../util/env.js';
 import cron from 'node-cron';
 import { createActivity } from './activities.js';
+import { buildTitleLookupForFile } from './metadatafetcher/mangabakaTitleLookup.js';
 
 const MANGABAKA_SQLITE_PATH = path.join(CONFIG_PATH, 'mangabaka.sqlite');
 const MANGABAKA_DOWNLOAD_PATH = path.join(CONFIG_PATH, 'temp', 'mangabaka.sqlite.tar.gz');
 const MANGABAKA_EXTRACT_PATH = path.join(CONFIG_PATH, 'temp', 'mangabaka');
-const MANGABAKA_SHA1_URL = 'https://api.mangabaka.dev/v1/database/series.sqlite.tar.gz.sha1';
-const MANGABAKA_SQLITE_URL = 'https://api.mangabaka.dev/v1/database/series.sqlite.tar.gz';
+const MANGABAKA_SHA1_URL = 'https://api.mangabaka.org/v1/database/series.sqlite.tar.gz.sha1';
+const MANGABAKA_SQLITE_URL = 'https://api.mangabaka.org/v1/database/series.sqlite.tar.gz';
 
 interface DownloadReporter {
     onDownloadProgress?: (phase: string, progress?: number) => void;
@@ -135,6 +136,9 @@ export class MangaBakaDownloadService {
                 });
                 throw new Error('Extraction failed: series.sqlite not found');
             }
+
+            reporter?.onDownloadProgress?.('Indexing database', 0.9);
+            await buildTitleLookupForFile(extractedFilePath);
 
             fs.renameSync(extractedFilePath, MANGABAKA_SQLITE_PATH);
             reporter?.onDownloadProgress?.('Database ready', 1.0);

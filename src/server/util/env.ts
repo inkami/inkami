@@ -44,3 +44,11 @@ export const TRUST_PROXY: boolean | number | string = process.env.TRUST_PROXY
             ? process.env.TRUST_PROXY
             : Number(process.env.TRUST_PROXY)
     : false;
+/** URL of an externally managed Go scanner. If set, no scanner process is spawned. */
+export const SCANNER_URL = process.env.SCANNER_URL as string | undefined;
+/** Path to the Go scanner binary that gets spawned when SCANNER_URL is not set. */
+export const SCANNER_BINARY = process.env.SCANNER_BINARY as string | undefined;
+/** Port the spawned Go scanner listens on (localhost only). */
+export const SCANNER_PORT: number = envNumber('SCANNER_PORT', 4321);
+/** Forces the built-in TypeScript scanner even when the Go scanner is available. */
+export const DISABLE_GO_SCANNER: boolean = process.env.DISABLE_GO_SCANNER === 'true';

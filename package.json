@@ -9,6 +9,7 @@
         "dev:dblogs": "DB_QUERY_LOGGING=true nodemon",
         "start": "NODE_ENV=production tsx src/server/main.ts",
         "build": "vite build",
+        "build:scanner": "cd scanner && go build -o bin/scanner .",
         "spec:emit": "tsx scripts/emit-openapi.ts",
         "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
         "lint:fix": "eslint . --ext .js,.jsx,.ts,.tsx --fix",

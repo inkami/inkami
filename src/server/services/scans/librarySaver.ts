@@ -54,12 +54,24 @@ export async function saveScannedLibrary(
     reporter?: SaveReporter
 ) {
     const mangas = scannedLibrary.mangas;
+
+    const existingTitles = new Set(
+        (await db.Mangas.findAll({ attributes: ['title'], raw: true })).map(
+            (m: any) => m.title as string
+        )
+    );
+
     // Phase: metadata
-    const metaTotal = mangas.length;
+    const metaTotal = mangas.filter((m) => !existingTitles.has(m.name)).length;
     let metaDone = 0;
+
+    logger.info(
+        `Fetching metadata for ${metaTotal} new manga(s), skipping ${mangas.length - metaTotal} existing.`
+    );
 
     const mangaMetadataResults = await fetchAllMetadata(
         mangas,
+        existingTitles,
         concurrency,
         metadataService,
         () => {
@@ -86,13 +98,15 @@ export async function saveScannedLibrary(
 }
 
 /**
- * Fetches metadata for all mangas in the scanned library concurrently.
+ * Fetches metadata for all new mangas in the scanned library concurrently.
  * @param mangas Array of scanned mangas to fetch metadata for.
+ * @param existingTitles Titles of mangas that already exist. These get no metadata.
  * @param concurrency The number of concurrent metadata fetch operations to perform.
  * @returns A promise that resolves to an array of objects containing manga and their metadata.
  */
 async function fetchAllMetadata(
     mangas: ScannedManga[],
+    existingTitles: Set<string>,
     concurrency: number,
     metadataService: MetadataService,
     onOne?: () => void
@@ -100,6 +114,7 @@ async function fetchAllMetadata(
     const limit = pLimit(concurrency);
     const promises = mangas.map((manga) =>
         limit(async () => {
+            if (existingTitles.has(manga.name)) return { manga, metadata: null };
             const metadata = await metadataService.fetchMetadata(manga.name).catch((e) => {
                 logger.warn('metadata fetch failed for %s: %s', manga.name, e?.message || e);
                 return null;
@@ -124,7 +139,8 @@ async function saveMangasAndChapters(
 ) {
     const transaction = await sequelize.transaction();
     const coverLimit = pLimit(concurrencyLimit);
-    const coverTasks: Promise<void>[] = [];
+    // Covers are created after the commit, since downloading a cover needs the manga to be visible outside of the transaction.
+    const coverTasks: (() => Promise<void>)[] = [];
 
     try {
         const indexedMangaIds: string[] = [];
@@ -142,28 +158,26 @@ async function saveMangasAndChapters(
             }
 
             if (createOptimisedMangaCovers && (manga.coverPath || metadata?.coverUrl)) {
-                coverTasks.push(
-                    coverLimit(async () => {
-                        try {
-                            if (manga.coverPath) {
-                                await saveOptimisedMangaCover(
-                                    existingManga.getDataValue('id'),
-                                    manga.coverPath
-                                );
-                            } else if (metadata?.coverUrl) {
-                                await downloadMangaCover(
-                                    metadata.coverUrl,
-                                    existingManga.getDataValue('id')
-                                );
-                            }
-                        } catch (err) {
-                            logger.error(
-                                `Error saving manga cover with id '${existingManga.getDataValue('id')}' and cover path '${manga.coverPath ?? metadata?.coverUrl}':`,
-                                err
+                coverTasks.push(async () => {
+                    try {
+                        if (manga.coverPath) {
+                            await saveOptimisedMangaCover(
+                                existingManga.getDataValue('id'),
+                                manga.coverPath
+                            );
+                        } else if (metadata?.coverUrl) {
+                            await downloadMangaCover(
+                                metadata.coverUrl,
+                                existingManga.getDataValue('id')
                             );
                         }
-                    })
-                );
+                    } catch (err) {
+                        logger.error(
+                            `Error saving manga cover with id '${existingManga.getDataValue('id')}' and cover path '${manga.coverPath ?? metadata?.coverUrl}':`,
+                            err
+                        );
+                    }
+                });
             }
 
             for (const chapter of manga.chapters) {
@@ -175,18 +189,16 @@ async function saveMangasAndChapters(
                 onChapterSaved?.();
 
                 if (chapterId && saveChapterCoversSeparately) {
-                    coverTasks.push(
-                        coverLimit(async () => {
-                            try {
-                                await saveChapterCover(chapter, chapterId);
-                            } catch (err) {
-                                logger.error(
-                                    `Error saving chapter cover for chapter ${chapterId}:`,
-                                    err
-                                );
-                            }
-                        })
-                    );
+                    coverTasks.push(async () => {
+                        try {
+                            await saveChapterCover(chapter, chapterId);
+                        } catch (err) {
+                            logger.error(
+                                `Error saving chapter cover for chapter ${chapterId}:`,
+                                err
+                            );
+                        }
+                    });
                 }
             }
 
@@ -194,6 +206,8 @@ async function saveMangasAndChapters(
         }
 
         await transaction.commit();
+
+        await Promise.all(coverTasks.map((task) => coverLimit(task)));
 
         if (postCommitTagTasks.length > 0) {
             const tagConcurrency = Math.max(1, Math.min(concurrencyLimit, 5));
@@ -279,6 +293,11 @@ async function saveOptimisedMangaCover(mangaId: string, coverPath: string | null
  * @returns A promise that resolves when the cover image has been saved.
  */
 async function saveChapterCover(chapter: ScannedChapter, chapterId: string) {
+    if (chapter.coverPath) {
+        await linkPrerenderedChapterCover(chapter.coverPath, chapterId);
+        return;
+    }
+
     if (chapter.type === 'folder') {
         const images = await fs.promises.readdir(path.join(DATA_PATH, chapter.path));
         const imageFiles = images.filter(isImageName);
@@ -384,6 +403,25 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: string) {
     }
 
     throw new Error(`Unsupported chapter type for cover extraction: ${chapter.type}`);
+}
+
+/**
+ * Links a cover pre-rendered by the Go scanner to the chapter's cover path.
+ * Falls back to copying if hard links aren't supported.
+ * @param sourcePath The absolute path of the pre-rendered cover.
+ * @param chapterId The ID of the chapter to which the cover image belongs.
+ */
+async function linkPrerenderedChapterCover(sourcePath: string, chapterId: string) {
+    const coverPath = await CoverPathService.getChapterCoverPath(chapterId);
+
+    try {
+        await fs.promises.link(sourcePath, coverPath);
+    } catch (err: any) {
+        if (err?.code === 'EEXIST') return;
+        await fs.promises.copyFile(sourcePath, coverPath, fs.constants.COPYFILE_EXCL).catch((e) => {
+            if (e?.code !== 'EEXIST') throw e;
+        });
+    }
 }
 
 /**

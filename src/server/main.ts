@@ -13,6 +13,7 @@ import fs from 'fs/promises';
 import { initMeilisearch } from './services/meilisearch.js';
 import { sequelize } from './db/sequelize.js';
 import { printWelcomeBanner } from './util/ascii.js';
+import { startGoScanner, stopGoScanner } from './services/scans/goScanner.js';
 
 let isShuttingDown = false;
 
@@ -29,6 +30,8 @@ let isShuttingDown = false;
     logger.info('Database ready.');
 
     initMeilisearch();
+
+    await startGoScanner();
 
     TokenCleanupService.startScheduledCleanup();
 
@@ -63,6 +66,8 @@ let isShuttingDown = false;
             overview: `Received signal: ${signal}`,
             type: 'ServerShutdown',
         });
+
+        stopGoScanner();
 
         try {
             await sequelize.close();
