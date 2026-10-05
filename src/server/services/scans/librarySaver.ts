@@ -124,7 +124,8 @@ async function saveMangasAndChapters(
 ) {
     const transaction = await sequelize.transaction();
     const coverLimit = pLimit(concurrencyLimit);
-    const coverTasks: Promise<void>[] = [];
+    // Covers are created after the commit, since downloading a cover needs the manga to be visible outside of the transaction.
+    const coverTasks: (() => Promise<void>)[] = [];
 
     try {
         const indexedMangaIds: string[] = [];
@@ -142,28 +143,26 @@ async function saveMangasAndChapters(
             }
 
             if (createOptimisedMangaCovers && (manga.coverPath || metadata?.coverUrl)) {
-                coverTasks.push(
-                    coverLimit(async () => {
-                        try {
-                            if (manga.coverPath) {
-                                await saveOptimisedMangaCover(
-                                    existingManga.getDataValue('id'),
-                                    manga.coverPath
-                                );
-                            } else if (metadata?.coverUrl) {
-                                await downloadMangaCover(
-                                    metadata.coverUrl,
-                                    existingManga.getDataValue('id')
-                                );
-                            }
-                        } catch (err) {
-                            logger.error(
-                                `Error saving manga cover with id '${existingManga.getDataValue('id')}' and cover path '${manga.coverPath ?? metadata?.coverUrl}':`,
-                                err
+                coverTasks.push(async () => {
+                    try {
+                        if (manga.coverPath) {
+                            await saveOptimisedMangaCover(
+                                existingManga.getDataValue('id'),
+                                manga.coverPath
+                            );
+                        } else if (metadata?.coverUrl) {
+                            await downloadMangaCover(
+                                metadata.coverUrl,
+                                existingManga.getDataValue('id')
                             );
                         }
-                    })
-                );
+                    } catch (err) {
+                        logger.error(
+                            `Error saving manga cover with id '${existingManga.getDataValue('id')}' and cover path '${manga.coverPath ?? metadata?.coverUrl}':`,
+                            err
+                        );
+                    }
+                });
             }
 
             for (const chapter of manga.chapters) {
@@ -175,18 +174,16 @@ async function saveMangasAndChapters(
                 onChapterSaved?.();
 
                 if (chapterId && saveChapterCoversSeparately) {
-                    coverTasks.push(
-                        coverLimit(async () => {
-                            try {
-                                await saveChapterCover(chapter, chapterId);
-                            } catch (err) {
-                                logger.error(
-                                    `Error saving chapter cover for chapter ${chapterId}:`,
-                                    err
-                                );
-                            }
-                        })
-                    );
+                    coverTasks.push(async () => {
+                        try {
+                            await saveChapterCover(chapter, chapterId);
+                        } catch (err) {
+                            logger.error(
+                                `Error saving chapter cover for chapter ${chapterId}:`,
+                                err
+                            );
+                        }
+                    });
                 }
             }
 
@@ -194,6 +191,8 @@ async function saveMangasAndChapters(
         }
 
         await transaction.commit();
+
+        await Promise.all(coverTasks.map((task) => coverLimit(task)));
 
         if (postCommitTagTasks.length > 0) {
             const tagConcurrency = Math.max(1, Math.min(concurrencyLimit, 5));
