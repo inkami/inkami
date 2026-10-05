@@ -1,11 +1,14 @@
-import { authenticator } from 'otplib';
+import { createGuardrails, generateSecret, generateURI, verifySync } from 'otplib';
 import crypto from 'crypto';
 
-authenticator.options = {
-    window: 1, // Allow 1 step before/after for clock drift
-    step: 30, // 30-second time window
+const TOTP_OPTIONS = {
+    epochTolerance: 30, // Allow 1 step before/after for clock drift
+    period: 30, // 30-second time window
     digits: 6,
-};
+} as const;
+
+// Secrets created with otplib v12 are 10 bytes, below the v13 default minimum of 16
+const legacySecretGuardrails = createGuardrails({ MIN_SECRET_BYTES: 10 });
 
 export interface TOTPSetupResult {
     secret: string;
@@ -17,10 +20,10 @@ export interface TOTPSetupResult {
  * Generate a new TOTP secret and QR code for user setup
  */
 export async function generateTOTPSetup(username: string): Promise<TOTPSetupResult> {
-    const secret = authenticator.generateSecret();
+    const secret = generateSecret();
 
     const serviceName = 'Inkami';
-    const qrCodeUrl = authenticator.keyuri(username, serviceName, secret);
+    const qrCodeUrl = generateURI({ issuer: serviceName, label: username, secret });
 
     const backupCodes = generateBackupCodes();
 
@@ -36,7 +39,8 @@ export async function generateTOTPSetup(username: string): Promise<TOTPSetupResu
  */
 export function verifyTOTPToken(token: string, secret: string): boolean {
     try {
-        return authenticator.verify({ token, secret });
+        return verifySync({ token, secret, ...TOTP_OPTIONS, guardrails: legacySecretGuardrails })
+            .valid;
     } catch {
         return false;
     }

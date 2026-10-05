@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import unzipper from 'unzipper';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { IMAGE_RE } from '../util/imageIdentifier.js';
 
 export async function deleteFirstImage(
@@ -63,7 +63,7 @@ async function deleteFirstCbzImage(chapterPath: string, chapterId: string) {
     await fs.promises.unlink(path.join(tempDir, imageFiles[0]));
 
     const output = fs.createWriteStream(chapterPath);
-    const archive = archiver('zip', { zlib: { level: 9 } });
+    const archive = new ZipArchive({ zlib: { level: 9 } });
     archive.pipe(output);
 
     for (const file of imageFiles.slice(1)) {

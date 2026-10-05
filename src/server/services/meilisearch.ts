@@ -1,9 +1,9 @@
 import { MEILISEARCH_API_KEY, MEILISEARCH_HOST } from '../util/env.js';
 import logger from '../util/logging/logger.js';
-import { MeiliSearch } from 'meilisearch';
+import { Meilisearch } from 'meilisearch';
 import { setupMeiliIndex } from './meiliIndex.js';
 
-export let meiliClient: MeiliSearch | null = null;
+export let meiliClient: Meilisearch | null = null;
 
 export async function initMeilisearch() {
     if (!MEILISEARCH_HOST || MEILISEARCH_HOST.length === 0) {
@@ -16,7 +16,7 @@ export async function initMeilisearch() {
         return;
     }
 
-    const newMeiliClient = new MeiliSearch({
+    const newMeiliClient = new Meilisearch({
         host: MEILISEARCH_HOST,
         apiKey: MEILISEARCH_API_KEY,
     });

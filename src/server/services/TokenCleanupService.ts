@@ -1,13 +1,13 @@
 import { Op } from 'sequelize';
 import { db } from '../db/initDatabase.js';
 import logger from '../util/logging/logger.js';
-import cron from 'node-cron';
+import cron, { type ScheduledTask } from 'node-cron';
 
 /**
  * Service for cleaning up old, expired, revoked, and consumed refresh tokens
  */
 export class TokenCleanupService {
-    private static task?: cron.ScheduledTask;
+    private static task?: ScheduledTask;
 
     /**
      * Start the scheduled cleanup task if not already running
