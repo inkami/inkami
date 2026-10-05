@@ -6,6 +6,12 @@ import { QueryTypes, Sequelize } from 'sequelize';
 import { MangaBakaDownloadService } from '../MangaBakaDownloadService.js';
 import { updateJob, getActiveJob } from '../jobs.js';
 import { MangaStatus } from '../../../common/interfaces/MangaAttributes.js';
+import {
+    buildTitleLookup,
+    hasTitleLookup,
+    normalizeLookupTitle,
+    TITLE_LOOKUP_TABLE,
+} from './mangabakaTitleLookup.js';
 
 const mangabakaDb = new Sequelize({
     dialect: 'sqlite',
@@ -13,50 +19,39 @@ const mangabakaDb = new Sequelize({
     logging: false,
 });
 
-const SECONDARY_TITLE_COLUMNS = [
-    'secondary_titles_en',
-    'secondary_titles_ja',
-    'secondary_titles_zh',
-    'secondary_titles_es',
-    'secondary_titles_fr',
-    'secondary_titles_ko',
-    'secondary_titles_de',
-];
+let titleLookupReady: Promise<void> | null = null;
+
+/**
+ * Builds the title lookup table if the dump doesn't have it yet, which is the case for dumps
+ * downloaded before the table was introduced. Concurrent callers share the same build.
+ */
+function ensureTitleLookup(): Promise<void> {
+    titleLookupReady ??= (async () => {
+        if (!(await hasTitleLookup(mangabakaDb))) await buildTitleLookup(mangabakaDb);
+    })().catch((err) => {
+        titleLookupReady = null;
+        throw err;
+    });
+    return titleLookupReady;
+}
 
 export class MangabakaDumpMetadataFetcher extends MetadataFetcher {
     override async fetchMetadata(title: string): Promise<MangaMetadata | null> {
         await this.downloadDbIfNeeded();
+        await ensureTitleLookup();
 
-        let userInput = title.trim().replace(/[%_]/g, '');
-        if (userInput.length > 200) userInput = userInput.slice(0, 200);
-
-        // Do same normalization as "LOWER(REPLACE(title, ' ', ''))", that's why we don't use this.normalizeTitle
-        const normalizedInput = title.trim().toLowerCase().replace(/\s+/g, '');
-
-        mangabakaDb.authenticate().catch((err) => {
-            logger.error('Failed to connect to Mangabaka SQLite database:', err);
-        });
-
+        // Ordering by id returns the same series a scan of the series table would find first
         const query = `
-    SELECT *
-    FROM Series
-    WHERE state = "active" AND (
-        LOWER(REPLACE(title, ' ', '')) = :normTitle
-        OR LOWER(REPLACE(native_title, ' ', '')) = :normTitle
-        OR LOWER(REPLACE(romanized_title, ' ', '')) = :normTitle
-        ${SECONDARY_TITLE_COLUMNS.map(
-            (col) => `OR EXISTS (
-                    SELECT 1
-                    FROM json_each(${col})
-                    WHERE LOWER(REPLACE(json_extract(value, '$.title'), ' ', '')) = :normTitle
-                )`
-        ).join(' ')}
-    )
+    SELECT s.*
+    FROM ${TITLE_LOOKUP_TABLE} l
+    JOIN series s ON s.id = l.series_id
+    WHERE l.norm_title = :normTitle
+    ORDER BY l.series_id
     LIMIT 1;
 `;
 
         const results: any[] = await mangabakaDb.query(query, {
-            replacements: { normTitle: normalizedInput },
+            replacements: { normTitle: normalizeLookupTitle(title) },
             type: QueryTypes.SELECT,
         });
 
@@ -132,37 +127,26 @@ export class MangabakaDumpMetadataFetcher extends MetadataFetcher {
 
     override async searchMetadata(query: string): Promise<MangaMetadata[]> {
         await this.downloadDbIfNeeded();
+        await ensureTitleLookup();
 
         let userInput = query.trim().replace(/[%_]/g, '');
         if (userInput.length > 200) userInput = userInput.slice(0, 200);
 
-        // Do same normalization as "LOWER(REPLACE(title, ' ', ''))", that's why we don't use this.normalizeTitle
-        const normalizedInput = query.trim().toLowerCase().replace(/\s+/g, '');
-
-        mangabakaDb.authenticate().catch((err) => {
-            logger.error('Failed to connect to Mangabaka SQLite database:', err);
-        });
-
         const searchQuery = `
     SELECT *
-    FROM Series
-    WHERE state = "active" AND (
-        LOWER(REPLACE(title, ' ', '')) LIKE :likeNormTitle
-        OR LOWER(REPLACE(native_title, ' ', '')) LIKE :likeNormTitle
-        OR LOWER(REPLACE(romanized_title, ' ', '')) LIKE :likeNormTitle
-        ${SECONDARY_TITLE_COLUMNS.map(
-            (col) => `OR EXISTS (
-                    SELECT 1
-                    FROM json_each(${col})
-                    WHERE LOWER(REPLACE(json_extract(value, '$.title'), ' ', '')) LIKE :likeNormTitle
-                )`
-        ).join(' ')}
+    FROM series
+    WHERE id IN (
+        SELECT DISTINCT series_id
+        FROM ${TITLE_LOOKUP_TABLE}
+        WHERE norm_title LIKE :likeNormTitle
+        ORDER BY series_id
+        LIMIT 10
     )
-    LIMIT 10;
+    ORDER BY id;
 `;
 
         const results: any[] = await mangabakaDb.query(searchQuery, {
-            replacements: { likeNormTitle: `%${normalizedInput}%` },
+            replacements: { likeNormTitle: `%${normalizeLookupTitle(userInput)}%` },
             type: QueryTypes.SELECT,
         });
 
