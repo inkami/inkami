@@ -1,0 +1,31 @@
+version: '3'
+
+dotenv: ['.env']
+
+vars:
+    CONFIG_PATH: '{{.CONFIG_PATH | default "./config"}}'
+
+tasks:
+    dev:
+        desc: Start the dev server with hot reload
+        cmds:
+            - pnpm dev
+
+    clean:data:
+        desc: Remove server data (logs, themes, user profile pictures, data.sqlite)
+        prompt: This deletes the database, logs, themes and profile pictures in {{.CONFIG_PATH}}. Continue?
+        cmds:
+            - rm -rf "{{.CONFIG_PATH}}/logs" "{{.CONFIG_PATH}}/themes" "{{.CONFIG_PATH}}/users"
+            - rm -f "{{.CONFIG_PATH}}"/data.sqlite "{{.CONFIG_PATH}}"/data.sqlite-*
+
+    clean:mangabaka:
+        desc: Remove the MangaBaka database and its download artifacts
+        cmds:
+            - rm -f "{{.CONFIG_PATH}}"/mangabaka.sqlite "{{.CONFIG_PATH}}"/mangabaka.sqlite-*
+            - rm -rf "{{.CONFIG_PATH}}/temp/mangabaka" "{{.CONFIG_PATH}}/temp/mangabaka.sqlite.tar.gz"
+
+    clean:temp:
+        desc: Empty the temp directory
+        cmds:
+            - rm -rf "{{.CONFIG_PATH}}/temp"
+            - mkdir -p "{{.CONFIG_PATH}}/temp"
