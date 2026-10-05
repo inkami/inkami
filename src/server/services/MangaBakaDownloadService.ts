@@ -12,8 +12,8 @@ import { createActivity } from './activities.js';
 const MANGABAKA_SQLITE_PATH = path.join(CONFIG_PATH, 'mangabaka.sqlite');
 const MANGABAKA_DOWNLOAD_PATH = path.join(CONFIG_PATH, 'temp', 'mangabaka.sqlite.tar.gz');
 const MANGABAKA_EXTRACT_PATH = path.join(CONFIG_PATH, 'temp', 'mangabaka');
-const MANGABAKA_SHA1_URL = 'https://api.mangabaka.dev/v1/database/series.sqlite.tar.gz.sha1';
-const MANGABAKA_SQLITE_URL = 'https://api.mangabaka.dev/v1/database/series.sqlite.tar.gz';
+const MANGABAKA_SHA1_URL = 'https://api.mangabaka.org/v1/database/series.sqlite.tar.gz.sha1';
+const MANGABAKA_SQLITE_URL = 'https://api.mangabaka.org/v1/database/series.sqlite.tar.gz';
 
 interface DownloadReporter {
     onDownloadProgress?: (phase: string, progress?: number) => void;

@@ -124,7 +124,7 @@ export class MangabakaApiMetadataFetcher extends MetadataFetcher {
         for (const rating of ContentRatings) {
             contentratingsOptions += `&content_rating=${encodeURIComponent(rating)}`;
         }
-        const apiUrl = `https://api.mangabaka.dev/v1/series/search?q=${encodeURIComponent(title)}${contentratingsOptions}`;
+        const apiUrl = `https://api.mangabaka.org/v1/series/search?q=${encodeURIComponent(title)}${contentratingsOptions}`;
         logger.debug(`Fetching metadata for title from Mangabaka API: ${title} from ${apiUrl}`);
         try {
             const response = await fetch(apiUrl, {
@@ -216,7 +216,7 @@ export class MangabakaApiMetadataFetcher extends MetadataFetcher {
         for (const rating of ContentRatings) {
             contentratingsOptions += `&content_rating=${encodeURIComponent(rating)}`;
         }
-        const apiUrl = `https://api.mangabaka.dev/v1/series/search?q=${encodeURIComponent(query)}${contentratingsOptions}`;
+        const apiUrl = `https://api.mangabaka.org/v1/series/search?q=${encodeURIComponent(query)}${contentratingsOptions}`;
 
         logger.debug(`Searching metadata for query from Mangabaka API: ${query} from ${apiUrl}`);
 
