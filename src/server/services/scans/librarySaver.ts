@@ -54,12 +54,24 @@ export async function saveScannedLibrary(
     reporter?: SaveReporter
 ) {
     const mangas = scannedLibrary.mangas;
+
+    const existingTitles = new Set(
+        (await db.Mangas.findAll({ attributes: ['title'], raw: true })).map(
+            (m: any) => m.title as string
+        )
+    );
+
     // Phase: metadata
-    const metaTotal = mangas.length;
+    const metaTotal = mangas.filter((m) => !existingTitles.has(m.name)).length;
     let metaDone = 0;
+
+    logger.info(
+        `Fetching metadata for ${metaTotal} new manga(s), skipping ${mangas.length - metaTotal} existing.`
+    );
 
     const mangaMetadataResults = await fetchAllMetadata(
         mangas,
+        existingTitles,
         concurrency,
         metadataService,
         () => {
@@ -86,13 +98,15 @@ export async function saveScannedLibrary(
 }
 
 /**
- * Fetches metadata for all mangas in the scanned library concurrently.
+ * Fetches metadata for all new mangas in the scanned library concurrently.
  * @param mangas Array of scanned mangas to fetch metadata for.
+ * @param existingTitles Titles of mangas that already exist. These get no metadata.
  * @param concurrency The number of concurrent metadata fetch operations to perform.
  * @returns A promise that resolves to an array of objects containing manga and their metadata.
  */
 async function fetchAllMetadata(
     mangas: ScannedManga[],
+    existingTitles: Set<string>,
     concurrency: number,
     metadataService: MetadataService,
     onOne?: () => void
@@ -100,6 +114,7 @@ async function fetchAllMetadata(
     const limit = pLimit(concurrency);
     const promises = mangas.map((manga) =>
         limit(async () => {
+            if (existingTitles.has(manga.name)) return { manga, metadata: null };
             const metadata = await metadataService.fetchMetadata(manga.name).catch((e) => {
                 logger.warn('metadata fetch failed for %s: %s', manga.name, e?.message || e);
                 return null;
