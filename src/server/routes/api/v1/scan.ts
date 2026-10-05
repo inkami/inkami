@@ -34,6 +34,11 @@ import { convertIncompatibleChapters } from '../../../services/scans/convertInco
 import fs from 'fs/promises';
 import { MetadataService } from '../../../services/MetadataService.js';
 import { CoverPathService } from '../../../services/CoverPathService.js';
+import {
+    isGoScannerAvailable,
+    scanLibraryWithGoScanner,
+    scannerCoversCachePath,
+} from '../../../services/scans/goScanner.js';
 
 const router = express.Router();
 
@@ -102,11 +107,14 @@ router.post('/fullscan', async (req, res) => {
                 const serverSettings = await fetchServerSettings();
                 const start = new Date();
 
-                let scannedLibrary = await scanLibrary(
-                    DATA_PATH,
-                    serverSettings.concurrencyLimit,
-                    reporter
-                );
+                let scannedLibrary = isGoScannerAvailable()
+                    ? await scanLibraryWithGoScanner(
+                          DATA_PATH,
+                          serverSettings.concurrencyLimit,
+                          serverSettings.saveChapterCoversSeparately,
+                          reporter
+                      )
+                    : await scanLibrary(DATA_PATH, serverSettings.concurrencyLimit, reporter);
 
                 if (serverSettings.convertUnsupportedToCbz) {
                     await convertIncompatibleChapters(
@@ -458,6 +466,9 @@ router.delete('/chaptercovers', async (req, res) => {
 });
 
 async function deleteChapterCovers() {
+    // Also clear the Go scanner's cover cache, otherwise the next scan would reuse the old covers.
+    await fs.rm(scannerCoversCachePath, { recursive: true, force: true });
+
     const dir = await CoverPathService.getChapterCoversDirectory();
     const entries = await fs.readdir(dir, { withFileTypes: true });
 

@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"net"
 	"os"
 	"scanner/internal/handlers"
 
@@ -9,12 +10,16 @@ import (
 	"github.com/gofiber/fiber/v3/middleware/logger"
 )
 
-func getPort() string {
+func getAddr() string {
+	host := os.Getenv("HOST")
+	if host == "" {
+		host = "127.0.0.1"
+	}
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "4321"
 	}
-	return ":" + port
+	return net.JoinHostPort(host, port)
 }
 
 func main() {
@@ -31,8 +36,9 @@ func main() {
 
 	api := app.Group("/api")
 
+	api.Get("/health", handlers.Health)
 	api.Post("/scans", handlers.StartScan)
 
-	log.Println("Server starting on " + getPort())
-	log.Fatal(app.Listen(getPort()))
+	log.Println("Server starting on " + getAddr())
+	log.Fatal(app.Listen(getAddr(), fiber.ListenConfig{DisableStartupMessage: true}))
 }

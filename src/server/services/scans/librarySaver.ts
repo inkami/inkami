@@ -279,6 +279,11 @@ async function saveOptimisedMangaCover(mangaId: string, coverPath: string | null
  * @returns A promise that resolves when the cover image has been saved.
  */
 async function saveChapterCover(chapter: ScannedChapter, chapterId: string) {
+    if (chapter.coverPath) {
+        await linkPrerenderedChapterCover(chapter.coverPath, chapterId);
+        return;
+    }
+
     if (chapter.type === 'folder') {
         const images = await fs.promises.readdir(path.join(DATA_PATH, chapter.path));
         const imageFiles = images.filter(isImageName);
@@ -384,6 +389,25 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: string) {
     }
 
     throw new Error(`Unsupported chapter type for cover extraction: ${chapter.type}`);
+}
+
+/**
+ * Links a cover pre-rendered by the Go scanner to the chapter's cover path.
+ * Falls back to copying if hard links aren't supported.
+ * @param sourcePath The absolute path of the pre-rendered cover.
+ * @param chapterId The ID of the chapter to which the cover image belongs.
+ */
+async function linkPrerenderedChapterCover(sourcePath: string, chapterId: string) {
+    const coverPath = await CoverPathService.getChapterCoverPath(chapterId);
+
+    try {
+        await fs.promises.link(sourcePath, coverPath);
+    } catch (err: any) {
+        if (err?.code === 'EEXIST') return;
+        await fs.promises.copyFile(sourcePath, coverPath, fs.constants.COPYFILE_EXCL).catch((e) => {
+            if (e?.code !== 'EEXIST') throw e;
+        });
+    }
 }
 
 /**

@@ -1,3 +1,17 @@
+FROM golang:1.25-alpine AS scanner
+
+WORKDIR /scanner
+
+# The webp encoder uses cgo
+RUN apk add --no-cache build-base
+
+COPY scanner/go.mod scanner/go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
+
+COPY scanner/ ./
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=1 go build -trimpath -ldflags="-s -w" -o /scanner/bin/scanner .
+
 FROM node:20.19-alpine
 
 WORKDIR /app
@@ -10,6 +24,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
 
 COPY . .
+COPY --from=scanner /scanner/bin/scanner /app/scanner/bin/scanner
 
 RUN mkdir -p /config /library
 ENV CONFIG_PATH=/config

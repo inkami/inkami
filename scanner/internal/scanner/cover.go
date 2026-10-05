@@ -41,25 +41,20 @@ func resizeCover(src image.Image) *image.RGBA {
 	bounds := src.Bounds()
 	srcW, srcH := bounds.Dx(), bounds.Dy()
 
-	// Scale to fit within coverWidth × coverHeight, preserving aspect ratio.
+	// Scale to fill coverWidth × coverHeight and crop the overflow from the centre,
+	// matching sharp's fit: 'cover' used by the backend.
 	scaleX := float64(coverWidth) / float64(srcW)
 	scaleY := float64(coverHeight) / float64(srcH)
-	scale := scaleX
-	if scaleY < scaleX {
-		scale = scaleY
-	}
+	scale := max(scaleX, scaleY)
 
-	dstW := int(float64(srcW) * scale)
-	dstH := int(float64(srcH) * scale)
-
-	// Center on the canvas.
-	offsetX := (coverWidth - dstW) / 2
-	offsetY := (coverHeight - dstH) / 2
+	cropW := int(float64(coverWidth) / scale)
+	cropH := int(float64(coverHeight) / scale)
+	cropX := bounds.Min.X + (srcW-cropW)/2
+	cropY := bounds.Min.Y + (srcH-cropH)/2
+	srcRect := image.Rect(cropX, cropY, cropX+cropW, cropY+cropH)
 
 	canvas := image.NewRGBA(image.Rect(0, 0, coverWidth, coverHeight))
-
-	dstRect := image.Rect(offsetX, offsetY, offsetX+dstW, offsetY+dstH)
-	xdraw.BiLinear.Scale(canvas, dstRect, src, src.Bounds(), stdDraw.Over, nil)
+	xdraw.BiLinear.Scale(canvas, canvas.Bounds(), src, srcRect, stdDraw.Src, nil)
 
 	return canvas
 }

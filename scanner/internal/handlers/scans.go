@@ -27,8 +27,13 @@ func StartScan(c fiber.Ctx) error {
 		startScanRequest.ConcurrencyLimit,
 	)
 	if err != nil {
+		log.Println("Error scanning library:", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(models.APIError{Error: "Failed to scan library"})
 	}
 
-	return c.JSON(scannedMangas)
+	return c.JSON(models.ScannedLibrary{Mangas: scannedMangas})
+}
+
+func Health(c fiber.Ctx) error {
+	return c.JSON(fiber.Map{"status": "ok"})
 }

@@ -21,6 +21,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+scanner/bin
 *.local
 
 # Editor directories and files

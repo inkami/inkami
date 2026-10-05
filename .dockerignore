@@ -14,3 +14,4 @@ test
 *.test.js
 *.tar
 docker-commands.txt
+scanner/bin

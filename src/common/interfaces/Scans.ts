@@ -33,4 +33,6 @@ export interface ScannedChapter {
     volumeNumber?: number;
     standaloneVolume?: boolean;
     totalPages: number;
+    /** Absolute path of a pre-rendered cover created by the Go scanner. */
+    coverPath?: string;
 }
