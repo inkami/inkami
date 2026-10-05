@@ -29,3 +29,59 @@ tasks:
         cmds:
             - rm -rf "{{.CONFIG_PATH}}/temp"
             - mkdir -p "{{.CONFIG_PATH}}/temp"
+
+    format:
+        desc: Format the TypeScript and Go code
+        deps: [format:ts, format:go]
+
+    format:ts:
+        desc: Format the TypeScript code with Prettier
+        cmds:
+            - pnpm format
+
+    format:go:
+        desc: Format the Go scanner with gofmt
+        dir: scanner
+        cmds:
+            - gofmt -w .
+
+    format:check:
+        desc: Check formatting of the TypeScript and Go code without changing files
+        deps: [format:check:ts, format:check:go]
+
+    format:check:ts:
+        desc: Check formatting of the TypeScript code
+        cmds:
+            - pnpm format:check
+
+    format:check:go:
+        desc: Check formatting of the Go scanner
+        dir: scanner
+        cmds:
+            - |
+                unformatted=$(gofmt -l .)
+                if [ -n "$unformatted" ]; then
+                    echo "Files not formatted with gofmt:"
+                    echo "$unformatted"
+                    exit 1
+                fi
+
+    lint:
+        desc: Lint the TypeScript and Go code
+        deps: [lint:ts, lint:go]
+
+    lint:ts:
+        desc: Lint the TypeScript code with ESLint
+        cmds:
+            - pnpm lint
+
+    lint:go:
+        desc: Lint the Go scanner with go vet
+        dir: scanner
+        cmds:
+            - go vet ./...
+
+    lint:fix:
+        desc: Lint the TypeScript code and fix what can be fixed automatically
+        cmds:
+            - pnpm lint:fix
