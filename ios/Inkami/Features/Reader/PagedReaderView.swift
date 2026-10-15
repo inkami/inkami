@@ -44,7 +44,9 @@ private struct PageView: View {
     var body: some View {
         ZStack {
             if let image {
-                ZoomableImageView(image: image, onTap: onTap)
+                ZoomableImageView(image: image, onTap: onTap) { isZoomed in
+                    model.isZoomed = isZoomed
+                }
             } else {
                 Color.black.opacity(0.001)
                     .onTapGesture(coordinateSpace: .local) { _ in onTap(0.5) }

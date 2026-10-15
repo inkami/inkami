@@ -6,6 +6,7 @@ import UIKit
 struct ZoomableImageView: UIViewRepresentable {
     let image: UIImage
     var onTap: (_ fractionX: CGFloat) -> Void
+    var onZoomChange: (_ isZoomed: Bool) -> Void = { _ in }
 
     func makeUIView(context: Context) -> ZoomingScrollView {
         ZoomingScrollView()
@@ -14,12 +15,17 @@ struct ZoomableImageView: UIViewRepresentable {
     func updateUIView(_ view: ZoomingScrollView, context: Context) {
         view.setImage(image)
         view.onTap = onTap
+        view.onZoomChange = onZoomChange
     }
 }
 
 final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
     private let imageView = UIImageView()
     var onTap: ((CGFloat) -> Void)?
+    var onZoomChange: ((Bool) -> Void)?
+    private var isZoomed = false {
+        didSet { if isZoomed != oldValue { onZoomChange?(isZoomed) } }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -53,6 +59,7 @@ final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
         guard imageView.image !== image else { return }
         imageView.image = image
         zoomScale = 1
+        isZoomed = false
         setNeedsLayout()
     }
 
@@ -86,6 +93,7 @@ final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
         centerImage()
         // when not zoomed, swipes go to the page scroller instead
         isScrollEnabled = zoomScale > 1
+        isZoomed = zoomScale > 1
     }
 
     @objc private func handleDoubleTap(_ recognizer: UITapGestureRecognizer) {

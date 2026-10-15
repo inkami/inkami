@@ -9,6 +9,7 @@ final class ReaderModel {
     private(set) var startPage: Int
 
     var position: Int?
+    var isZoomed = false
     var direction: ReadingDirection = .rtl {
         didSet {
             guard let mangaId = data?.manga.id else { return }
