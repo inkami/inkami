@@ -5,6 +5,7 @@ import crypto from 'crypto';
 import logger from '../util/logging/logger.js';
 import { db } from '../db/initDatabase.js';
 import { constantTimeEqualHex, hashApiKey } from '../services/apiKeyHelpers.js';
+import { ContentRating } from '../../common/interfaces/MangaAttributes.js';
 
 const TOKEN_ISSUER = 'Inkami';
 const TOKEN_AUDIENCE = 'inkami-api';
@@ -53,7 +54,7 @@ function safeEqual(a: Buffer, b: Buffer) {
 async function validateOpdsUser(username: string, password: string) {
     const user = await db.Users.findOne({
         where: { username },
-        attributes: ['id', 'username', 'role', 'opds_password'],
+        attributes: ['id', 'username', 'role', 'max_content_rating', 'opds_password'],
     });
     if (!user) return null;
 
@@ -65,6 +66,7 @@ async function validateOpdsUser(username: string, password: string) {
         id: user.getDataValue('id'),
         username: user.getDataValue('username'),
         role: user.getDataValue('role'),
+        max_content_rating: user.getDataValue('max_content_rating'),
     };
 }
 
@@ -83,7 +85,7 @@ export function authenticate(allowBasicAuth: boolean = false) {
                         {
                             model: db.Users,
                             as: 'User',
-                            attributes: ['id', 'username', 'role'],
+                            attributes: ['id', 'username', 'role', 'max_content_rating'],
                         },
                     ],
                 });
@@ -95,16 +97,18 @@ export function authenticate(allowBasicAuth: boolean = false) {
                     return res.status(401).json({ error: 'Unauthorized' });
                 }
 
-                const user: { id: string; username: string; role: string } = record.get('User') as {
+                const user = record.get('User') as {
                     id: string;
                     username: string;
                     role: string;
+                    max_content_rating: ContentRating;
                 };
 
                 (req as any).user = {
                     id: user.id,
                     username: user.username,
                     role: user.role,
+                    max_content_rating: user.max_content_rating,
                 };
 
                 return next();
