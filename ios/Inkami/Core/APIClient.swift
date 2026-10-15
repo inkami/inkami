@@ -31,17 +31,39 @@ final class APIClient {
         return URLSession(configuration: config)
     }()
 
-    /// e.g. `Inkami-iOS/0.1.0 (iPhone; iOS 27.0; iPhone18,1)`
+    /// Shown in the web dashboard's sessions, e.g. `Inkami-iOS/0.1.0 (iPhone; iOS 27.0; iPhone18,1)`.
+    /// The iPad app also runs on Macs and Apple Vision, which report their own platform.
     static let userAgent: String = {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+        let (device, system, model) = platform
+        return "Inkami-iOS/\(version) (\(device); \(system); \(model))"
+    }()
+
+    private static var platform: (device: String, system: String, model: String) {
+        let processInfo = ProcessInfo.processInfo
+        let hostVersion = {
+            let v = processInfo.operatingSystemVersion
+            return v.patchVersion > 0
+                ? "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
+                : "\(v.majorVersion).\(v.minorVersion)"
+        }()
+
+        if processInfo.isiOSAppOnMac {
+            return ("Mac", "macOS \(hostVersion)", "Mac")
+        }
+        if #available(iOS 26.1, *), processInfo.isiOSAppOnVision {
+            return ("Apple Vision", "visionOS \(hostVersion)", "RealityDevice")
+        }
+
         var systemInfo = utsname()
         uname(&systemInfo)
         let machine = withUnsafeBytes(of: &systemInfo.machine) { bytes in
             String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
         }
+        // systemName is "iPadOS" on iPad
         let device = UIDevice.current
-        return "Inkami-iOS/\(version) (\(device.model); iOS \(device.systemVersion); \(machine))"
-    }()
+        return (device.model, "\(device.systemName) \(device.systemVersion)", machine)
+    }
 
     static let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
