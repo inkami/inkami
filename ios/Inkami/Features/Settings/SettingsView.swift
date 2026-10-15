@@ -31,6 +31,10 @@ struct SettingsView: View {
                 }
                 .inkamiCardRows()
 
+                if let user {
+                    OpdsSection(username: user.username)
+                }
+
                 Section {
                     Button("Log Out", role: .destructive) { confirmLogout = true }
                         .disabled(isLoggingOut)
