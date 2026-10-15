@@ -1,0 +1,45 @@
+import SwiftUI
+
+@main
+struct InkamiApp: App {
+    @State private var session = SessionStore()
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(session)
+        }
+    }
+}
+
+struct RootView: View {
+    @Environment(SessionStore.self) private var session
+
+    var body: some View {
+        Group {
+            if let client = session.client {
+                MainTabView()
+                    .environment(\.apiClient, client)
+            } else {
+                OnboardingView()
+            }
+        }
+        .animation(.default, value: session.client == nil)
+    }
+}
+
+struct MainTabView: View {
+    var body: some View {
+        TabView {
+            Tab("Home", systemImage: "house") {
+                HomeView()
+            }
+            Tab("Settings", systemImage: "gearshape") {
+                SettingsView()
+            }
+            Tab("Search", systemImage: "magnifyingglass", role: .search) {
+                SearchView()
+            }
+        }
+    }
+}

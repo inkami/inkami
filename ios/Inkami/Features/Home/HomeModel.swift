@@ -1,0 +1,82 @@
+import Foundation
+import Observation
+
+@Observable
+final class HomeModel {
+    private(set) var continueReading: [ContinueReadingItem] = []
+    private(set) var readingList: [Manga] = []
+    private(set) var library: [Manga] = []
+    private(set) var libraryTotal = 0
+    private(set) var isLoading = false
+    private(set) var isLoadingMore = false
+    private(set) var error: Error?
+    private(set) var hasLoaded = false
+
+    var sortField: MangaSortField = .title
+    var sortOrder: SortOrder = .asc
+
+    private static let pageSize = 50
+
+    var canLoadMore: Bool { library.count < libraryTotal }
+
+    /// Loads all sections. Continue reading and the reading list are optional,
+    /// so their failures don't hide the library.
+    func load(using client: APIClient) async {
+        isLoading = true
+        defer {
+            isLoading = false
+            hasLoaded = true
+        }
+
+        async let continueTask: [ContinueReadingItem] = client.get("reading/continueReading")
+        async let readingListTask: [Manga] = client.get("readinglists")
+        async let libraryTask: MangaPage = fetchLibraryPage(client: client, offset: 0)
+
+        do {
+            let page = try await libraryTask
+            library = page.items
+            libraryTotal = page.total
+            error = nil
+        } catch {
+            if !Task.isCancelled { self.error = error }
+        }
+        continueReading = (try? await continueTask) ?? []
+        readingList = (try? await readingListTask) ?? []
+    }
+
+    /// Reloads only the library, e.g. after changing the sort order.
+    func reloadLibrary(using client: APIClient) async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let page = try await fetchLibraryPage(client: client, offset: 0)
+            library = page.items
+            libraryTotal = page.total
+            error = nil
+        } catch {
+            if !Task.isCancelled { self.error = error }
+        }
+    }
+
+    func loadMoreIfNeeded(after manga: Manga, using client: APIClient) async {
+        guard manga.id == library.last?.id, canLoadMore, !isLoadingMore, !isLoading else { return }
+        isLoadingMore = true
+        defer { isLoadingMore = false }
+
+        guard let page = try? await fetchLibraryPage(client: client, offset: library.count) else {
+            return
+        }
+        let known = Set(library.map(\.id))
+        library += page.items.filter { !known.contains($0.id) }
+        libraryTotal = page.total
+    }
+
+    private func fetchLibraryPage(client: APIClient, offset: Int) async throws -> MangaPage {
+        try await client.get("mangas", query: [
+            URLQueryItem(name: "sortBy", value: sortField.rawValue),
+            URLQueryItem(name: "sortOrder", value: sortOrder.rawValue),
+            URLQueryItem(name: "limit", value: String(Self.pageSize)),
+            URLQueryItem(name: "offset", value: String(offset)),
+        ])
+    }
+}
