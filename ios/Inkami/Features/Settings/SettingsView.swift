@@ -35,6 +35,8 @@ struct SettingsView: View {
                     OpdsSection(username: user.username)
                 }
 
+                SessionsSection()
+
                 Section {
                     Button("Log Out", role: .destructive) { confirmLogout = true }
                         .disabled(isLoggingOut)

@@ -22,6 +22,7 @@ type AccessClaims = JwtPayload & {
     username?: string;
     role?: string;
     token_use?: 'access';
+    sid?: number;
 };
 
 function verifyJwtAsync<T = any>(token: string, secret: string): Promise<T> {
@@ -141,6 +142,7 @@ export function authenticate(allowBasicAuth: boolean = false) {
                     }
 
                     (req as any).user = currentUserData;
+                    (req as any).sessionId = decoded.sid;
                     return next();
                 } catch (err) {
                     const message = err instanceof Error ? err.message : 'Unknown error';

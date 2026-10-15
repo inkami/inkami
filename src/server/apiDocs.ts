@@ -388,6 +388,10 @@ export const openapiSpec = swaggerJSDoc({
                         consumed_at: { type: 'string', format: 'date-time', nullable: true },
                         parent_id: { type: 'integer', nullable: true },
                         child_id: { type: 'integer', nullable: true },
+                        current: {
+                            type: 'boolean',
+                            description: 'Whether this is the session making the request',
+                        },
                     },
                 },
 

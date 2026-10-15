@@ -71,9 +71,15 @@ function sha256(str: string) {
     return crypto.createHash('sha256').update(str).digest('hex');
 }
 
-function signAccessToken(user: { id: number; username: string; role: string }) {
+function signAccessToken(user: { id: number; username: string; role: string }, sessionId: number) {
     return jwt.sign(
-        { id: user.id, username: user.username, role: user.role, token_use: 'access' },
+        {
+            id: user.id,
+            username: user.username,
+            role: user.role,
+            sid: sessionId,
+            token_use: 'access',
+        },
         JWT_SECRET,
         {
             expiresIn: ACCESS_TTL_SECONDS,
@@ -277,17 +283,11 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
             }
         }
 
-        const accessToken = signAccessToken({
-            id: user.getDataValue('id'),
-            username: user.getDataValue('username'),
-            role: user.getDataValue('role'),
-        });
-
         const rtPlain = makeOpaqueToken(32);
         const now = new Date();
         const expiresAt = new Date(now.getTime() + REFRESH_TTL_MS);
 
-        await db.RefreshTokens.create({
+        const session = await db.RefreshTokens.create({
             user_id: user.getDataValue('id'),
             token_hash: sha256(rtPlain),
             issued_at: now,
@@ -299,6 +299,15 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
             consumed_at: null,
             revoked_at: null,
         });
+
+        const accessToken = signAccessToken(
+            {
+                id: user.getDataValue('id'),
+                username: user.getDataValue('username'),
+                role: user.getDataValue('role'),
+            },
+            session.getDataValue('id')
+        );
 
         return sendTokens(res, client, accessToken, rtPlain, expiresAt, 'Login successful');
     } catch (error) {
@@ -380,6 +389,7 @@ authRouter.post('/refresh', refreshLimiter, async (req, res) => {
     const newRtPlain = makeOpaqueToken(32);
     const newExpiresAt = new Date(now.getTime() + REFRESH_TTL_MS);
 
+    let newSessionId: number;
     const t = await sequelize.transaction();
     try {
         await rt.update({ consumed_at: now }, { transaction: t });
@@ -402,17 +412,21 @@ authRouter.post('/refresh', refreshLimiter, async (req, res) => {
         )?.toJSON();
         await rt.update({ child_id: newRt.id }, { transaction: t });
         await t.commit();
+        newSessionId = newRt.id;
     } catch (e) {
         await t.rollback();
         logger.error('Refresh error:', e);
         return res.status(500).json({ error: 'Internal server error' });
     }
 
-    const accessToken = signAccessToken({
-        id: user.getDataValue('id'),
-        username: user.getDataValue('username'),
-        role: user.getDataValue('role'),
-    });
+    const accessToken = signAccessToken(
+        {
+            id: user.getDataValue('id'),
+            username: user.getDataValue('username'),
+            role: user.getDataValue('role'),
+        },
+        newSessionId
+    );
 
     return sendTokens(res, client, accessToken, newRtPlain, newExpiresAt, 'Refreshed');
 });

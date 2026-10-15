@@ -10,4 +10,5 @@ export interface RefreshTokensAttributes {
     child_id: number | null;
     consumed_at: Date | null;
     revoked_at: Date | null;
+    current?: boolean;
 }
