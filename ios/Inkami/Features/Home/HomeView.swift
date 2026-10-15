@@ -4,8 +4,6 @@ struct HomeView: View {
     @Environment(\.apiClient) private var client
     @State private var model = HomeModel()
 
-    private let gridColumns = [GridItem(.adaptive(minimum: 104, maximum: 160), spacing: 14)]
-
     var body: some View {
         NavigationStack {
             content
@@ -98,16 +96,10 @@ struct HomeView: View {
                     description: Text("Add manga to your server's library folder and run a scan.")
                 )
             } else {
-                LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 18) {
-                    ForEach(model.library) { manga in
-                        MangaCard(manga: manga)
-                            .task {
-                                guard let client else { return }
-                                await model.loadMoreIfNeeded(after: manga, using: client)
-                            }
-                    }
+                MangaGrid(mangas: model.library) { manga in
+                    guard let client else { return }
+                    await model.loadMoreIfNeeded(after: manga, using: client)
                 }
-                .padding(.horizontal)
 
                 if model.isLoadingMore {
                     ProgressView()

@@ -41,5 +41,17 @@ struct MainTabView: View {
                 SearchView()
             }
         }
+        .searchTabActivation()
+    }
+}
+
+extension View {
+    @ViewBuilder
+    func searchTabActivation() -> some View {
+        if #available(iOS 26, *) {
+            tabViewSearchActivation(.searchTabSelection)
+        } else {
+            self
+        }
     }
 }

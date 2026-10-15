@@ -30,6 +30,24 @@ struct MangaCard: View {
     }
 }
 
+/// Adaptive grid of manga cards
+struct MangaGrid: View {
+    let mangas: [Manga]
+    var onAppear: (Manga) async -> Void = { _ in }
+
+    private let columns = [GridItem(.adaptive(minimum: 104, maximum: 160), spacing: 14)]
+
+    var body: some View {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 18) {
+            ForEach(mangas) { manga in
+                MangaCard(manga: manga)
+                    .task { await onAppear(manga) }
+            }
+        }
+        .padding(.horizontal)
+    }
+}
+
 /// Chapter cover with reading progress
 struct ContinueReadingCard: View {
     let item: ContinueReadingItem
