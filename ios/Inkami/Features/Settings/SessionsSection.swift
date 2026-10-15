@@ -145,11 +145,7 @@ struct UserSession: Decodable, Identifiable {
     let issuedAt: String
     @FlexibleBool var current: Bool
 
-    var issuedDate: Date? {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter.date(from: issuedAt) ?? ISO8601DateFormatter().date(from: issuedAt)
-    }
+    var issuedDate: Date? { Date(serverString: issuedAt) }
 }
 
 /// `current` is missing on servers from before it was added.

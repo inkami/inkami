@@ -272,3 +272,14 @@ extension KeyedDecodingContainer {
         try decodeIfPresent(type, forKey: key) ?? FlexibleInt(wrappedValue: 0)
     }
 }
+
+extension Date {
+    /// Parses timestamps from the API, e.g. `2026-10-15T20:31:18.850Z`.
+    init?(serverString: String) {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let date = formatter.date(from: serverString) ?? ISO8601DateFormatter().date(from: serverString)
+        else { return nil }
+        self = date
+    }
+}

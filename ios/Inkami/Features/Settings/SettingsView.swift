@@ -35,6 +35,15 @@ struct SettingsView: View {
                     OpdsSection(username: user.username)
                 }
 
+                Section {
+                    NavigationLink {
+                        ApiKeysView()
+                    } label: {
+                        Label("API Keys", systemImage: "key")
+                    }
+                }
+                .inkamiCardRows()
+
                 SessionsSection()
 
                 Section {
