@@ -21,11 +21,12 @@ import totpRouter from './totp.js';
 import webhookRouter from './webhooks.js';
 import themeRouter from './themes.js';
 import logoRouter from './logo.js';
+import { VERSION } from '../../../../common/version.js';
 
 const router = express.Router();
 
-router.get('/status', (req, res) => {
-    res.json({ status: 'ok' });
+router.get('/about', (req, res) => {
+    res.json({ status: 'ok', version: VERSION });
 });
 
 router.use('/logo', logoRouter);
