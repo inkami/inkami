@@ -225,7 +225,7 @@ struct MangaDetailView: View {
     private func tagList(_ tags: [Tag]) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                ForEach(tags.sorted { $0.name < $1.name }) { tag in
+                ForEach(sortedTags(tags)) { tag in
                     Badge(text: tag.name, tint: tagColor(tag.color))
                 }
             }
@@ -359,6 +359,21 @@ struct MangaDetailView: View {
         case "erotica": .orange
         case "pornographic": .pink
         default: .green
+        }
+    }
+
+    private func sortedTags(_ tags: [Tag]) -> [Tag] {
+        func priority(_ color: String?) -> Int {
+            switch color {
+            case "red": 0
+            case "yellow": 1
+            case "normal": 2
+            default: 3
+            }
+        }
+        return tags.sorted {
+            let (lhs, rhs) = (priority($0.color), priority($1.color))
+            return lhs != rhs ? lhs < rhs : $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
         }
     }
 
