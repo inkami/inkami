@@ -76,13 +76,13 @@ export async function createApp(options: CreateAppOptions = {}) {
     app.get('/openapi.json', (_req, res) => res.json(openapiSpec));
     app.use('/api/docs', (swaggerUi as any).serve, (swaggerUi as any).setup(openapiSpec));
 
-    const [{ default: apiv1Router }, { default: authRouter }] = await Promise.all([
+    const [{ default: apiv1Router }, { default: webRouter }] = await Promise.all([
         import('./routes/api/v1/index.js'),
-        import('./routes/api/v1/auth.js'),
+        import('./routes/web.js'),
     ]);
 
     app.use('/api/v1', apiv1Router);
-    app.use(authRouter);
+    app.use(webRouter);
 
     app.use('/api', (req, res) => {
         res.status(404).json({

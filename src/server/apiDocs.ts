@@ -12,7 +12,10 @@ export const openapiSpec = swaggerJSDoc({
             { url: 'http://localhost:52000/api/v1/' },
         ],
         components: {
-            securitySchemes: { api_key: { type: 'apiKey', in: 'header', name: 'X-API-Key' } },
+            securitySchemes: {
+                api_key: { type: 'apiKey', in: 'header', name: 'X-API-Key' },
+                bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+            },
             schemas: {
                 // --- Enums ---
                 UserRole: { type: 'string', enum: ['admin', 'user'] },
@@ -35,6 +38,25 @@ export const openapiSpec = swaggerJSDoc({
                     type: 'string',
                     enum: ['mangabaka-local', 'mangabaka-api', 'mangadex'],
                     example: 'mangabaka-local',
+                },
+
+                // --- Auth ---
+                AuthTokens: {
+                    type: 'object',
+                    description:
+                        'refreshToken, refreshExpiresAt and tokenType are only returned for client "app". Web clients get the refresh token as a cookie.',
+                    properties: {
+                        message: { type: 'string', example: 'Login successful' },
+                        tokenType: { type: 'string', example: 'Bearer' },
+                        accessToken: { type: 'string' },
+                        expiresIn: {
+                            type: 'integer',
+                            description: 'Access token lifetime in seconds',
+                            example: 600,
+                        },
+                        refreshToken: { type: 'string' },
+                        refreshExpiresAt: { type: 'string', format: 'date-time' },
+                    },
                 },
 
                 // --- Core ---
@@ -458,7 +480,7 @@ export const openapiSpec = swaggerJSDoc({
                 },
             },
         },
-        security: [{ api_key: [] }],
+        security: [{ api_key: [] }, { bearer: [] }],
         tags: [
             {
                 name: 'Mangas',

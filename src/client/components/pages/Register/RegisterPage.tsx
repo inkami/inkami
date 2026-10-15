@@ -13,7 +13,7 @@ interface RegisterForm {
 }
 
 const register = async (formData: RegisterForm, failMsgFallback: string) => {
-    const res = await fetch('/register', {
+    const res = await fetch('/api/v1/auth/register', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',

@@ -28,6 +28,7 @@ import { useTranslation } from 'react-i18next';
 import ServerSettingsSection from './ServerSettings';
 import ApiKeysSection from './ApiKeysSection';
 import UserSection from './UserSection/UserSection';
+import { clearAuth } from '../../../auth/refresh';
 import { VERSION } from '../../../../common/version';
 import ReaderSection from './ReaderSection';
 import Page from '../Page';
@@ -67,6 +68,16 @@ function isTab(value: string): value is Tab {
         'server_stats',
         'server_branding',
     ].includes(value);
+}
+
+async function logout() {
+    try {
+        await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'include' });
+    } finally {
+        clearAuth();
+        // full reload so no cached user data survives the logout
+        window.location.assign('/login');
+    }
 }
 
 const DashboardPage = () => {
@@ -236,10 +247,14 @@ const DashboardPage = () => {
                                 {tab.label}
                             </button>
                         ))}
-                        <a href="/logout" className="btn-ghost text-destructive justify-start">
+                        <button
+                            type="button"
+                            className="btn-ghost text-destructive justify-start"
+                            onClick={logout}
+                        >
                             <LogOut />
                             {t('dashboard:logout')}
-                        </a>
+                        </button>
                     </div>
 
                     {user.role === 'admin' && (

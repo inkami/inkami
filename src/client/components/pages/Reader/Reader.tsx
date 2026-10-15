@@ -16,6 +16,7 @@ import {
     Maximize,
     Minimize,
 } from 'lucide-react';
+import { ensureFreshToken } from '../../../auth/refresh';
 import KeyboardShortcutsModal from './KeyboardShortcutsModal';
 import VerticalReader from './VerticalReader';
 import HorizontalReader from './HorizontalReader';
@@ -61,7 +62,7 @@ const Reader = () => {
         const interval = setInterval(
             async () => {
                 try {
-                    await fetch('/auth/refresh', { method: 'POST', credentials: 'include' });
+                    await ensureFreshToken();
                     console.log('Session refreshed.');
                 } catch (err) {
                     console.error('Failed to refresh session:', err);

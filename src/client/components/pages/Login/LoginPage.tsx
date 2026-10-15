@@ -6,6 +6,7 @@ import Page from '../Page';
 import { useTranslation } from 'react-i18next';
 import Header from '../../layout/Header';
 import { FormErrorBox } from '../../common/FormErrorBox';
+import { setAccessToken } from '../../../auth/tokenStore';
 
 interface LoginForm {
     username: string;
@@ -17,10 +18,11 @@ interface LoginForm {
 interface LoginResponse {
     message?: string;
     requiresTOTP?: boolean;
+    accessToken?: string;
 }
 
 const login = async (formData: LoginForm): Promise<LoginResponse> => {
-    const res = await fetch('/login', {
+    const res = await fetch('/api/v1/auth/login', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -57,6 +59,7 @@ const LoginPage = () => {
             if (data.requiresTOTP) {
                 setRequiresTOTP(true);
             } else {
+                if (data.accessToken) setAccessToken(data.accessToken);
                 navigate('/');
             }
         },

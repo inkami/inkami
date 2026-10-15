@@ -3,7 +3,7 @@ import { setAccessToken } from './tokenStore';
 let refreshPromise: Promise<string | null> | null = null;
 
 async function callRefresh(): Promise<string | null> {
-    const r = await fetch('/auth/refresh', {
+    const r = await fetch('/api/v1/auth/refresh', {
         method: 'POST',
         credentials: 'include',
         headers: {

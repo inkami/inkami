@@ -21,6 +21,7 @@ import totpRouter from './totp.js';
 import webhookRouter from './webhooks.js';
 import themeRouter from './themes.js';
 import logoRouter from './logo.js';
+import authRouter from './auth.js';
 import { VERSION } from '../../../../common/version.js';
 
 const router = express.Router();
@@ -29,6 +30,7 @@ router.get('/about', (req, res) => {
     res.json({ status: 'ok', version: VERSION });
 });
 
+router.use('/auth', authRouter);
 router.use('/logo', logoRouter);
 router.use('/scans', scanRouter);
 router.use('/mangas', mangaRouter);

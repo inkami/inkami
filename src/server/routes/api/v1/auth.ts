@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { JWT_SECRET, SECURE_COOKIES } from '../../../util/env.js';
@@ -42,6 +42,27 @@ const registerLimiter = rateLimit({
 
 const authRouter = express.Router();
 
+/**
+ * How tokens are handed to the client:
+ * - `web`: access + refresh token are set as httpOnly cookies (browser / PWA)
+ * - `app`: access + refresh token are returned in the response body, no cookies are set
+ *   (native apps that store the tokens themselves and send `Authorization: Bearer`)
+ */
+type ClientType = 'web' | 'app';
+
+const ACCESS_TTL_SECONDS = 10 * 60;
+const REFRESH_TTL_DAYS = 45;
+const REFRESH_TTL_MS = REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000;
+
+const TOKEN_ISSUER = 'Inkami';
+const TOKEN_AUDIENCE = 'inkami-api';
+
+const cookieOptions = {
+    httpOnly: true,
+    secure: SECURE_COOKIES,
+    sameSite: 'lax' as const,
+};
+
 function makeOpaqueToken(bytes: number = 32) {
     return crypto.randomBytes(bytes).toString('base64url');
 }
@@ -50,37 +71,146 @@ function sha256(str: string) {
     return crypto.createHash('sha256').update(str).digest('hex');
 }
 
-const ACCESS_TTL_SECONDS = 10 * 60;
-const REFRESH_TTL_DAYS = 45;
-
-const TOKEN_ISSUER = 'Inkami';
-const TOKEN_AUDIENCE = 'inkami-api';
-
-authRouter.get('/login', async (req, res, next) => {
-    try {
-        if (req.cookies.token) {
-            const decoded = jwt.verify(req.cookies.token, JWT_SECRET);
-            if (decoded) return res.redirect('/');
+function signAccessToken(user: { id: number; username: string; role: string }) {
+    return jwt.sign(
+        { id: user.id, username: user.username, role: user.role, token_use: 'access' },
+        JWT_SECRET,
+        {
+            expiresIn: ACCESS_TTL_SECONDS,
+            issuer: TOKEN_ISSUER,
+            audience: TOKEN_AUDIENCE,
+            algorithm: 'HS256',
         }
+    );
+}
 
-        const firstUser = await db.Users.findOne();
-        if (!firstUser) return res.redirect('/register');
-
-        next();
-    } catch (error) {
-        logger.error('Error in login route:', error);
-        next(error);
+/**
+ * Sends a freshly issued token pair to the client in the way that fits the client type.
+ */
+function sendTokens(
+    res: Response,
+    client: ClientType,
+    accessToken: string,
+    refreshToken: string,
+    refreshExpiresAt: Date,
+    message: string
+) {
+    if (client === 'app') {
+        return res.json({
+            message,
+            tokenType: 'Bearer',
+            accessToken,
+            expiresIn: ACCESS_TTL_SECONDS,
+            refreshToken,
+            refreshExpiresAt: refreshExpiresAt.toISOString(),
+        });
     }
-});
 
+    res.cookie('token', accessToken, { ...cookieOptions, maxAge: ACCESS_TTL_SECONDS * 1000 });
+    res.cookie('refreshToken', refreshToken, { ...cookieOptions, maxAge: REFRESH_TTL_MS });
+
+    // The refresh token stays cookie-only for web clients, the short-lived access token
+    // is also returned so the SPA can send it as a bearer token.
+    return res.json({ message, accessToken, expiresIn: ACCESS_TTL_SECONDS });
+}
+
+function clearAuthCookies(res: Response) {
+    res.clearCookie('token', cookieOptions);
+    res.clearCookie('refreshToken', cookieOptions);
+}
+
+/**
+ * Reads the refresh token from the request body (app) or from the cookie (web).
+ */
+function readRefreshToken(req: Request): { token: string | null; client: ClientType } {
+    const bodyToken = req.body?.refreshToken;
+    if (typeof bodyToken === 'string' && bodyToken.length > 0) {
+        return { token: bodyToken, client: 'app' };
+    }
+    const cookieToken = req.cookies?.refreshToken;
+    return { token: typeof cookieToken === 'string' ? cookieToken : null, client: 'web' };
+}
+
+/**
+ * @openapi
+ * /auth/login:
+ *   post:
+ *     summary: Log in
+ *     description: |
+ *       Authenticate with username and password.
+ *
+ *       With `client: "web"` (default) the tokens are set as httpOnly cookies.
+ *       With `client: "app"` the access and refresh token are returned in the response body
+ *       and no cookies are set. Send the access token as `Authorization: Bearer <token>`.
+ *
+ *       If the user has 2FA enabled and neither `totpToken` nor `backupCode` is given,
+ *       the server responds with `422` and `requiresTOTP: true`. Repeat the request with
+ *       the same credentials and either a `totpToken` or a `backupCode`.
+ *     tags: [Auth]
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [username, password]
+ *             properties:
+ *               username:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *               totpToken:
+ *                 type: string
+ *                 description: 6 digit code from the authenticator app
+ *               backupCode:
+ *                 type: string
+ *                 description: One-time 2FA backup code
+ *               client:
+ *                 type: string
+ *                 enum: [web, app]
+ *                 default: web
+ *     responses:
+ *       200:
+ *         description: Login successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AuthTokens'
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       422:
+ *         description: 2FA code required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: TOTP verification required
+ *                 requiresTOTP:
+ *                   type: boolean
+ *                   example: true
+ *       429:
+ *         description: Too many login attempts
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 authRouter.post('/login', loginLimiter, async (req, res) => {
-    const { username, password, totpToken, backupCode } = req.body;
+    const { username, password, totpToken, backupCode, client = 'web' } = req.body ?? {};
 
     try {
         if (!username || !password) {
             return res.status(400).json({
                 error: 'Username and password are required',
             });
+        }
+
+        if (client !== 'web' && client !== 'app') {
+            return res.status(400).json({ error: 'client must be either "web" or "app"' });
         }
 
         const user = await db.Users.findOne({
@@ -147,30 +277,19 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
             }
         }
 
-        const accessToken = jwt.sign(
-            {
-                id: user.getDataValue('id'),
-                username: user.getDataValue('username'),
-                role: user.getDataValue('role'),
-            },
-            JWT_SECRET,
-            {
-                expiresIn: ACCESS_TTL_SECONDS,
-                issuer: TOKEN_ISSUER,
-                audience: TOKEN_AUDIENCE,
-                algorithm: 'HS256',
-            }
-        );
+        const accessToken = signAccessToken({
+            id: user.getDataValue('id'),
+            username: user.getDataValue('username'),
+            role: user.getDataValue('role'),
+        });
 
         const rtPlain = makeOpaqueToken(32);
-        const rtHash = sha256(rtPlain);
-
         const now = new Date();
-        const expiresAt = new Date(now.getTime() + REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000);
+        const expiresAt = new Date(now.getTime() + REFRESH_TTL_MS);
 
         await db.RefreshTokens.create({
             user_id: user.getDataValue('id'),
-            token_hash: rtHash,
+            token_hash: sha256(rtPlain),
             issued_at: now,
             expires_at: expiresAt,
             user_agent: req.headers['user-agent'] || '',
@@ -181,51 +300,85 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
             revoked_at: null,
         });
 
-        res.cookie('token', accessToken, {
-            httpOnly: true,
-            secure: SECURE_COOKIES,
-            sameSite: 'lax',
-            maxAge: ACCESS_TTL_SECONDS * 1000,
-        });
-
-        res.cookie('refreshToken', rtPlain, {
-            httpOnly: true,
-            secure: SECURE_COOKIES,
-            sameSite: 'lax',
-            maxAge: REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000,
-        });
-
-        return res.json({ message: 'Login successful' });
+        return sendTokens(res, client, accessToken, rtPlain, expiresAt, 'Login successful');
     } catch (error) {
         logger.error('Login error:', error);
         return res.status(500).json({ error: 'Internal server error' });
     }
 });
 
-authRouter.post('/auth/refresh', refreshLimiter, async (req, res) => {
-    const rtPlain = req.cookies?.refreshToken;
+/**
+ * @openapi
+ * /auth/refresh:
+ *   post:
+ *     summary: Refresh the access token
+ *     description: |
+ *       Exchange a refresh token for a new access and refresh token. The old refresh token
+ *       is consumed; reusing it revokes the whole session.
+ *
+ *       Apps send the refresh token in the body and receive the new pair in the body.
+ *       Web clients omit the body and use the `refreshToken` cookie instead.
+ *     tags: [Auth]
+ *     security: []
+ *     requestBody:
+ *       required: false
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               refreshToken:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Tokens refreshed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AuthTokens'
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       429:
+ *         description: Too many refresh attempts
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+authRouter.post('/refresh', refreshLimiter, async (req, res) => {
+    const { token: rtPlain, client } = readRefreshToken(req);
     if (!rtPlain) return res.status(401).json({ error: 'Missing refresh token' });
 
-    const rtHash = sha256(rtPlain);
-    const rt = await db.RefreshTokens.findOne({ where: { token_hash: rtHash } });
+    const rt = await db.RefreshTokens.findOne({ where: { token_hash: sha256(rtPlain) } });
 
-    if (!rt) return res.status(401).json({ error: 'Invalid refresh token' });
+    if (!rt) {
+        if (client === 'web') clearAuthCookies(res);
+        return res.status(401).json({ error: 'Invalid refresh token' });
+    }
 
     const now = new Date();
     if (rt.getDataValue('expires_at') <= now || rt.getDataValue('revoked_at')) {
-        res.clearCookie('refreshToken');
+        if (client === 'web') clearAuthCookies(res);
         return res.status(401).json({ error: 'Refresh token expired or revoked' });
     }
 
     if (rt.getDataValue('consumed_at')) {
         await revokeTokenFamily(rt.getDataValue('id'));
-        res.clearCookie('refreshToken');
+        if (client === 'web') clearAuthCookies(res);
         return res.status(401).json({ error: 'Refresh token reuse detected' });
     }
 
+    const user = await db.Users.findOne({
+        where: { id: rt.getDataValue('user_id') },
+        attributes: ['id', 'username', 'role'],
+    });
+
+    if (!user) {
+        logger.error('User not found:', rt.getDataValue('user_id'));
+        if (client === 'web') clearAuthCookies(res);
+        return res.status(401).json({ error: 'Invalid user' });
+    }
+
     const newRtPlain = makeOpaqueToken(32);
-    const newRtHash = sha256(newRtPlain);
-    const newExpiresAt = new Date(now.getTime() + REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000);
+    const newExpiresAt = new Date(now.getTime() + REFRESH_TTL_MS);
 
     const t = await sequelize.transaction();
     try {
@@ -234,7 +387,7 @@ authRouter.post('/auth/refresh', refreshLimiter, async (req, res) => {
             await db.RefreshTokens.create(
                 {
                     user_id: rt.getDataValue('user_id'),
-                    token_hash: newRtHash,
+                    token_hash: sha256(newRtPlain),
                     issued_at: now,
                     expires_at: newExpiresAt,
                     user_agent: req.headers['user-agent'] || '',
@@ -249,51 +402,19 @@ authRouter.post('/auth/refresh', refreshLimiter, async (req, res) => {
         )?.toJSON();
         await rt.update({ child_id: newRt.id }, { transaction: t });
         await t.commit();
-
-        const user = await db.Users.findOne({
-            where: { id: rt.getDataValue('user_id') },
-            attributes: ['id', 'username', 'role'],
-        });
-
-        if (!user) {
-            logger.error('User not found:', rt.getDataValue('user_id'));
-            return res.status(401).json({ error: 'Invalid user' });
-        }
-
-        const accessToken = jwt.sign(
-            {
-                id: user.getDataValue('id'),
-                username: user.getDataValue('username'),
-                role: user.getDataValue('role'),
-            },
-            JWT_SECRET,
-            {
-                expiresIn: ACCESS_TTL_SECONDS,
-                issuer: TOKEN_ISSUER,
-                audience: TOKEN_AUDIENCE,
-                algorithm: 'HS256',
-            }
-        );
-
-        res.cookie('token', accessToken, {
-            httpOnly: true,
-            secure: SECURE_COOKIES,
-            sameSite: 'lax',
-            maxAge: ACCESS_TTL_SECONDS * 1000,
-        });
-        res.cookie('refreshToken', newRtPlain, {
-            httpOnly: true,
-            secure: SECURE_COOKIES,
-            sameSite: 'lax',
-            maxAge: REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000,
-        });
-
-        return res.json({ message: 'Refreshed' });
     } catch (e) {
         await t.rollback();
         logger.error('Refresh error:', e);
         return res.status(500).json({ error: 'Internal server error' });
     }
+
+    const accessToken = signAccessToken({
+        id: user.getDataValue('id'),
+        username: user.getDataValue('username'),
+        role: user.getDataValue('role'),
+    });
+
+    return sendTokens(res, client, accessToken, newRtPlain, newExpiresAt, 'Refreshed');
 });
 
 async function revokeTokenFamily(tokenId: number) {
@@ -308,26 +429,89 @@ async function revokeTokenFamily(tokenId: number) {
     }
 }
 
-authRouter.get('/logout', async (req, res) => {
-    const rtPlain = req.cookies?.refreshToken;
+/**
+ * Revokes the session belonging to the refresh token in the body or cookie and clears the
+ * auth cookies. Always succeeds, even if the token is unknown.
+ */
+export async function logout(req: Request, res: Response) {
+    const { token: rtPlain } = readRefreshToken(req);
     if (rtPlain) {
-        const rtHash = sha256(rtPlain);
-        const rt = await db.RefreshTokens.findOne({ where: { token_hash: rtHash } });
+        const rt = await db.RefreshTokens.findOne({ where: { token_hash: sha256(rtPlain) } });
         if (rt && !rt.getDataValue('revoked_at')) await rt.update({ revoked_at: new Date() });
     }
-    res.clearCookie('token', {
-        httpOnly: true,
-        secure: SECURE_COOKIES,
-        sameSite: 'lax',
-    });
-    res.clearCookie('refreshToken', {
-        httpOnly: true,
-        secure: SECURE_COOKIES,
-        sameSite: 'lax',
-    });
-    res.redirect('/login');
+    clearAuthCookies(res);
+}
+
+/**
+ * @openapi
+ * /auth/logout:
+ *   post:
+ *     summary: Log out
+ *     description: |
+ *       Revoke the current session. Apps send their refresh token in the body,
+ *       web clients use the `refreshToken` cookie. Auth cookies are cleared.
+ *     tags: [Auth]
+ *     security: []
+ *     requestBody:
+ *       required: false
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               refreshToken:
+ *                 type: string
+ *     responses:
+ *       204:
+ *         description: Logged out
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+authRouter.post('/logout', async (req, res) => {
+    try {
+        await logout(req, res);
+        return res.sendStatus(204);
+    } catch (error) {
+        logger.error('Logout error:', error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
 });
 
+/**
+ * @openapi
+ * /auth/register:
+ *   post:
+ *     summary: Register a new user
+ *     description: |
+ *       Create a new user account. The first registered user becomes admin.
+ *       Further registrations are only possible if user registration is enabled.
+ *       Does not log the user in.
+ *     tags: [Auth]
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [username, password, repeatPassword]
+ *             properties:
+ *               username:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *               repeatPassword:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: User registered
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       429:
+ *         description: Too many registration attempts
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
 authRouter.post('/register', registerLimiter, async (req, res) => {
     const serverSettings = await fetchServerSettings();
 
@@ -336,7 +520,7 @@ authRouter.post('/register', registerLimiter, async (req, res) => {
         return res.status(400).json({ error: 'User registration is not allowed.' });
     }
 
-    const { username, password, repeatPassword } = req.body;
+    const { username, password, repeatPassword } = req.body ?? {};
 
     if (!username || !password || !repeatPassword) {
         return res.status(400).json({ error: 'All fields are required.' });
