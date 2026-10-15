@@ -64,6 +64,13 @@ router.get('/', authenticate(true), async (req, res) => {
     const mangaId = req.params.mangaId;
     const format = req.query.format as string | undefined;
 
+    if (mangaId === undefined) {
+        return res.status(400).json({ error: 'Manga ID is required' });
+    }
+    if (typeof mangaId !== 'string') {
+        return res.status(400).json({ error: 'Manga ID must be a string' });
+    }
+
     try {
         const manga = await db.Mangas.findByPk(mangaId);
         if (!manga) return res.status(404).json({ error: 'Manga not found' });
@@ -204,6 +211,13 @@ router.patch(
             const mangaId = req.params.mangaId;
             const fileName = req.file ? req.file.filename : null;
             const coverUrl = req.body.cover_url;
+
+            if (mangaId === undefined) {
+                return res.status(400).json({ error: 'Manga ID is required' });
+            }
+            if (typeof mangaId !== 'string') {
+                return res.status(400).json({ error: 'Manga ID must be a string' });
+            }
 
             if (!fileName && !coverUrl) {
                 return res.status(400).json({ error: 'No valid cover image uploaded' });
