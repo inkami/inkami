@@ -193,7 +193,8 @@ struct MangaDetailView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.vertical, 6)
             }
-            .buttonStyle(.borderedProminent)
+            .prominentGlassButtonStyle()
+            
         }
     }
 
@@ -216,7 +217,7 @@ struct MangaDetailView: View {
                 .frame(maxHeight: .infinity)
                 .contentTransition(.symbolEffect(.replace))
         }
-        .buttonStyle(.bordered)
+        .glassButtonStyle()
         .disabled(model.isUpdatingReadingList)
         .accessibilityLabel(model.isInReadingList ? "Remove from Reading List" : "Add to Reading List")
     }
