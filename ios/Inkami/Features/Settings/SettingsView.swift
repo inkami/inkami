@@ -12,15 +12,21 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("Account") {
-                    LabeledContent("Username", value: user?.username ?? "–")
-                    LabeledContent("Role", value: user.map { $0.isAdmin ? "Admin" : "User" } ?? "–")
-                }
-                .inkamiCardRows()
-
-                Section("Server") {
-                    LabeledContent("Address", value: client?.baseURL.absoluteString ?? "–")
-                    if let version = session.serverVersion {
-                        LabeledContent("Version", value: version)
+                    if let user = user {
+                        HStack(spacing: 10) {
+                            RemoteImage(path: "users/\(user.id)/profile-picture")
+                                .clipShape(Circle())
+                                .frame(width: 48, height: 48)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(user.username)
+                                    .font(.headline)
+                                Text("\(user.isAdmin ? "Admin" : "User") ⋅ \(session.client?.baseURL.absoluteString ?? "-")")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    } else {
+                        Text("Not logged in")
                     }
                 }
                 .inkamiCardRows()
