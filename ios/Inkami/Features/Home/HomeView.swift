@@ -3,9 +3,11 @@ import SwiftUI
 struct HomeView: View {
     @Environment(\.apiClient) private var client
     @State private var model = HomeModel()
+    @State private var readerLaunch: ReaderLaunch?
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             content
                 .inkamiBackground()
                 .navigationTitle("Inkami")
@@ -20,6 +22,13 @@ struct HomeView: View {
                     Task { await model.refreshShelves(using: client) }
                 }
                 .navigationDestination(for: MangaRoute.self) { MangaDetailView(route: $0) }
+        }
+        .fullScreenCover(item: $readerLaunch, onDismiss: {
+            guard let client else { return }
+            Task { await model.refreshShelves(using: client) }
+        }) { launch in
+            ReaderView(launch: launch)
+                .environment(\.apiClient, client)
         }
     }
 
@@ -61,10 +70,21 @@ struct HomeView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(model.continueReading) { item in
-                        NavigationLink(value: MangaRoute(id: item.mangaId)) {
+                        Button {
+                            readerLaunch = ReaderLaunch(
+                                chapterId: item.chapterId,
+                                savedPage: item.currentPage,
+                                totalPages: item.totalPages
+                            )
+                        } label: {
                             ContinueReadingCard(item: item)
                         }
                         .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Go to Manga", systemImage: "book") {
+                                path.append(MangaRoute(id: item.mangaId))
+                            }
+                        }
                         .frame(width: 120)
                     }
                 }

@@ -144,6 +144,73 @@ struct NextChapter: Decodable {
     }
 }
 
+enum ReadingDirection: String, CaseIterable, Identifiable {
+    case rtl, ltr, vertical
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .rtl: String(localized: "Right to Left")
+        case .ltr: String(localized: "Left to Right")
+        case .vertical: String(localized: "Vertical")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .rtl: "arrow.left"
+        case .ltr: "arrow.right"
+        case .vertical: "arrow.down"
+        }
+    }
+}
+
+struct ReaderData: Decodable {
+    struct ReaderChapter: Decodable {
+        let id: String
+        let mangaId: String
+        let volumeNumber: Double?
+        let chapterNumber: Double?
+        let title: String?
+        @FlexibleInt var totalPages: Int
+    }
+
+    struct ReaderManga: Decodable {
+        let id: String
+        let title: String
+        let displayTitle: String?
+        let readingDirection: String?
+
+        var name: String {
+            if let displayTitle, !displayTitle.isEmpty { return displayTitle }
+            return title
+        }
+    }
+
+    let chapter: ReaderChapter
+    let manga: ReaderManga
+    let nextChapterId: String?
+}
+
+/// Opens the reader at a chapter. `startPage` is a 0-based page index.
+struct ReaderLaunch: Identifiable {
+    let id = UUID()
+    let chapterId: String
+    var startPage: Int = 0
+
+    /// The server stores progress as a 1-based page number; a finished chapter starts over.
+    init(chapterId: String, savedPage: Int?, totalPages: Int?) {
+        self.chapterId = chapterId
+        let page = savedPage ?? 0
+        if let totalPages, totalPages > 0, page >= totalPages {
+            startPage = 0
+        } else {
+            startPage = max(page - 1, 0)
+        }
+    }
+}
+
 struct ChapterPage: Decodable {
     let items: [Chapter]
     let total: Int

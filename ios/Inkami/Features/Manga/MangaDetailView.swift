@@ -7,7 +7,7 @@ struct MangaDetailView: View {
     @State private var model: MangaDetailModel
     @State private var descriptionExpanded = false
     @State private var showsNavigationTitle = false
-    @State private var showsReaderComingSoon = false
+    @State private var readerLaunch: ReaderLaunch?
 
     private let heroHeight: CGFloat = 520
 
@@ -40,10 +40,12 @@ struct MangaDetailView: View {
             } message: {
                 Text(model.actionError ?? "")
             }
-            .alert("Reader coming soon", isPresented: $showsReaderComingSoon) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text("Reading isn't available in the app yet.")
+            .fullScreenCover(item: $readerLaunch, onDismiss: {
+                guard let client else { return }
+                Task { await model.load(using: client) }
+            }) { launch in
+                ReaderView(launch: launch)
+                    .environment(\.apiClient, client)
             }
     }
 
@@ -169,7 +171,11 @@ struct MangaDetailView: View {
     private var readButton: some View {
         if let next = model.nextChapter {
             Button {
-                showsReaderComingSoon = true
+                readerLaunch = ReaderLaunch(
+                    chapterId: next.nextChapterId,
+                    savedPage: next.currentPage,
+                    totalPages: next.totalPages
+                )
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "play.fill")
@@ -288,7 +294,16 @@ struct MangaDetailView: View {
     private func chapterCard(_ chapters: [Chapter]) -> some View {
         LazyVStack(spacing: 0) {
             ForEach(chapters) { chapter in
-                ChapterRow(chapter: chapter)
+                Button {
+                    readerLaunch = ReaderLaunch(
+                        chapterId: chapter.id,
+                        savedPage: chapter.currentPage,
+                        totalPages: chapter.totalPages
+                    )
+                } label: {
+                    ChapterRow(chapter: chapter)
+                }
+                .buttonStyle(.plain)
                     .contextMenu {
                         if chapter.isRead {
                             Button("Mark as Unread", systemImage: "circle") {
