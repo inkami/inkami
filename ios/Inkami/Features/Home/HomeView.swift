@@ -14,6 +14,12 @@ struct HomeView: View {
                 .task {
                     if !model.hasLoaded { await load() }
                 }
+                .onAppear {
+                    // progress or the reading list may have changed
+                    guard model.hasLoaded, let client else { return }
+                    Task { await model.refreshShelves(using: client) }
+                }
+                .navigationDestination(for: MangaRoute.self) { MangaDetailView(route: $0) }
         }
     }
 
@@ -55,8 +61,11 @@ struct HomeView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(model.continueReading) { item in
-                        ContinueReadingCard(item: item)
-                            .frame(width: 120)
+                        NavigationLink(value: MangaRoute(id: item.mangaId)) {
+                            ContinueReadingCard(item: item)
+                        }
+                        .buttonStyle(.plain)
+                        .frame(width: 120)
                     }
                 }
                 .padding(.horizontal)
@@ -70,8 +79,11 @@ struct HomeView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(model.readingList) { manga in
-                        MangaCard(manga: manga)
-                            .frame(width: 120)
+                        NavigationLink(value: MangaRoute(manga)) {
+                            MangaCard(manga: manga)
+                        }
+                        .buttonStyle(.plain)
+                        .frame(width: 120)
                     }
                 }
                 .padding(.horizontal)

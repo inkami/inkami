@@ -66,6 +66,24 @@ final class APIClient {
         return try await send(request)
     }
 
+    @discardableResult
+    func request(_ method: String, _ path: String) async throws -> Data {
+        var request = URLRequest(url: try Self.url(baseURL, path))
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        return try await send(request)
+    }
+
+    @discardableResult
+    func request<Body: Encodable>(_ method: String, _ path: String, body: Body) async throws -> Data {
+        var request = URLRequest(url: try Self.url(baseURL, path))
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(body)
+        return try await send(request)
+    }
+
     /// Revokes the refresh token on the server. Errors are ignored, the local session is
     /// discarded either way.
     func logout() async {

@@ -40,8 +40,11 @@ struct MangaGrid: View {
     var body: some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: 18) {
             ForEach(mangas) { manga in
-                MangaCard(manga: manga)
-                    .task { await onAppear(manga) }
+                NavigationLink(value: MangaRoute(manga)) {
+                    MangaCard(manga: manga)
+                }
+                .buttonStyle(.plain)
+                .task { await onAppear(manga) }
             }
         }
         .padding(.horizontal)

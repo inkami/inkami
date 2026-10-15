@@ -44,6 +44,13 @@ final class HomeModel {
         readingList = (try? await readingListTask) ?? []
     }
 
+    func refreshShelves(using client: APIClient) async {
+        async let continueTask: [ContinueReadingItem] = client.get("reading/continueReading")
+        async let readingListTask: [Manga] = client.get("readinglists")
+        if let items = try? await continueTask { continueReading = items }
+        if let items = try? await readingListTask { readingList = items }
+    }
+
     /// Reloads only the library, e.g. after changing the sort order.
     func reloadLibrary(using client: APIClient) async {
         isLoading = true

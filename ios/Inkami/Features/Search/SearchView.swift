@@ -14,6 +14,7 @@ struct SearchView: View {
                     guard let client else { return }
                     await model.search(using: client)
                 }
+                .navigationDestination(for: MangaRoute.self) { MangaDetailView(route: $0) }
         }
         .searchable(text: $model.query, prompt: "Titles, authors, tags…")
     }

@@ -47,6 +47,7 @@ struct MangaPage: Decodable {
 }
 
 struct ContinueReadingItem: Decodable, Identifiable {
+    let mangaId: String
     let chapterId: String
     let chapterTitle: String?
     let chapterNumber: Double?
@@ -61,6 +62,91 @@ struct ContinueReadingItem: Decodable, Identifiable {
         guard let totalPages, totalPages > 0, let currentPage else { return 0 }
         return min(1, Double(currentPage) / Double(totalPages))
     }
+}
+
+/// Navigation value for the manga detail page. `preview` fills the header while loading.
+struct MangaRoute: Hashable {
+    let id: String
+    var preview: Manga?
+
+    init(_ manga: Manga) {
+        id = manga.id
+        preview = manga
+    }
+
+    init(id: String) {
+        self.id = id
+    }
+}
+
+nonisolated struct Tag: Decodable, Identifiable, Hashable {
+    let id: Int
+    let name: String
+    let color: String?
+}
+
+nonisolated struct MangaDetail: Decodable, Identifiable {
+    let id: String
+    let title: String
+    let displayTitle: String?
+    let altTitle: String?
+    let description: String?
+    let author: String?
+    let artist: String?
+    let status: String?
+    let contentRating: String?
+    let language: String?
+    let coverVersion: Int?
+    let chapterCount: Int
+    let tags: [Tag]?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, displayTitle, altTitle, description, author, artist, status
+        case contentRating, language, coverVersion, chapterCount
+        case tags = "Tags"
+    }
+
+    var name: String {
+        if let displayTitle, !displayTitle.isEmpty { return displayTitle }
+        return title
+    }
+
+    var coverPath: String {
+        "mangas/\(id)/cover?v=\(coverVersion ?? 0)"
+    }
+}
+
+struct Chapter: Decodable, Identifiable {
+    let id: String
+    let volumeNumber: Double?
+    let chapterNumber: Double?
+    let title: String?
+    @FlexibleInt var totalPages: Int
+    @FlexibleInt var currentPage: Int
+
+    var isRead: Bool { totalPages > 0 && currentPage >= totalPages }
+
+    var progress: Double {
+        guard totalPages > 0 else { return 0 }
+        return min(1, Double(currentPage) / Double(totalPages))
+    }
+}
+
+struct NextChapter: Decodable {
+    let nextChapterId: String
+    let currentPage: Int?
+    let totalPages: Int?
+    let chapterNumber: Double?
+
+    /// Matches the web: anything past the very beginning counts as continuing.
+    var isContinuing: Bool {
+        (chapterNumber ?? 0) > 1 || (currentPage ?? 0) > 0
+    }
+}
+
+struct ChapterPage: Decodable {
+    let items: [Chapter]
+    let total: Int
 }
 
 enum MangaSortField: String, CaseIterable, Identifiable {
