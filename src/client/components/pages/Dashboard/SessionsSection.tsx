@@ -7,13 +7,27 @@ import { useTranslation } from 'react-i18next';
 import { LoadingDisplay } from '../../common/LoadingDisplay';
 import { ErrorDisplay } from '../../common/ErrorDisplay';
 
+function parseAppUserAgent(userAgent: string) {
+    const match = /^Inkami-iOS\/(\S+)(?: \(([^;)]+); iOS ([^;)]+)(?:; ([^)]+))?\))?/.exec(
+        userAgent
+    );
+    if (match) {
+        return { appVersion: match[1], device: match[2], osVersion: match[3] };
+    }
+    if (/^Inkami\/\S+ CFNetwork\//.test(userAgent)) {
+        return { appVersion: undefined, device: undefined, osVersion: undefined };
+    }
+    return null;
+}
+
 const SessionDisplay = ({ session }: { session: RefreshTokensAttributes }) => {
     const { t } = useTranslation(['dashboard']);
 
     const queryClient = useQueryClient();
     const parsedUA = UAParser(session.user_agent);
+    const app = parseAppUserAgent(session.user_agent ?? '');
 
-    const deviceType = parsedUA?.device?.type;
+    const deviceType = app ? (app.device === 'iPad' ? 'tablet' : 'mobile') : parsedUA?.device?.type;
     const deviceIcon =
         deviceType === 'mobile' ? (
             <Smartphone />
@@ -23,16 +37,29 @@ const SessionDisplay = ({ session }: { session: RefreshTokensAttributes }) => {
             <Computer />
         );
 
-    const deviceModel = parsedUA?.device?.model ? parsedUA?.device?.model + ', ' : '';
-    const title = deviceModel + parsedUA?.device.vendor;
-
-    const browserInfo = parsedUA?.browser?.name
-        ? parsedUA?.browser?.name + ' ' + parsedUA?.browser?.version
-        : t('dashboard:unknown_browser');
-    const osInfo = parsedUA?.os?.name
-        ? parsedUA?.os?.name + ' ' + parsedUA?.os?.version
-        : t('dashboard:unknown_os');
-    const subtitle = browserInfo + ', ' + osInfo + ', ' + session.ip;
+    let title: string;
+    let subtitle: string;
+    if (app) {
+        title = [t('dashboard:ios_app'), app.device].filter(Boolean).join(', ');
+        subtitle = [
+            app.appVersion && `v${app.appVersion}`,
+            app.osVersion ? `iOS ${app.osVersion}` : 'iOS',
+            session.ip,
+        ]
+            .filter(Boolean)
+            .join(', ');
+    } else {
+        title =
+            [parsedUA?.device?.model, parsedUA?.device?.vendor].filter(Boolean).join(', ') ||
+            t('dashboard:unknown_device');
+        const browserInfo = parsedUA?.browser?.name
+            ? parsedUA?.browser?.name + ' ' + parsedUA?.browser?.version
+            : t('dashboard:unknown_browser');
+        const osInfo = parsedUA?.os?.name
+            ? parsedUA?.os?.name + ' ' + parsedUA?.os?.version
+            : t('dashboard:unknown_os');
+        subtitle = browserInfo + ', ' + osInfo + ', ' + session.ip;
+    }
 
     const revokeSession = useMutation({
         mutationFn: async () => {

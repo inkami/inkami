@@ -16,6 +16,8 @@
   "revoke_session": "Sitzung beenden",
   "unknown_browser": "Unbekannter Browser",
   "unknown_os": "Unbekanntes Betriebssystem",
+  "unknown_device": "Unbekanntes Gerät",
+  "ios_app": "Inkami iOS-App",
   "error_loading_users": "Fehler beim Laden der Benutzer",
   "add_user": "Benutzer hinzufügen",
   "profile": "Profil",

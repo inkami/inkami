@@ -27,7 +27,20 @@ final class APIClient {
             diskCapacity: 500 * 1024 * 1024
         )
         config.timeoutIntervalForRequest = 30
+        config.httpAdditionalHeaders = ["User-Agent": userAgent]
         return URLSession(configuration: config)
+    }()
+
+    /// e.g. `Inkami-iOS/0.1.0 (iPhone; iOS 27.0; iPhone18,1)`
+    static let userAgent: String = {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+        var systemInfo = utsname()
+        uname(&systemInfo)
+        let machine = withUnsafeBytes(of: &systemInfo.machine) { bytes in
+            String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+        }
+        let device = UIDevice.current
+        return "Inkami-iOS/\(version) (\(device.model); iOS \(device.systemVersion); \(machine))"
     }()
 
     static let decoder: JSONDecoder = {

@@ -14,6 +14,8 @@
     "revoke_session": "セッションを取り消す",
     "unknown_browser": "不明なブラウザ",
     "unknown_os": "不明なOS",
+    "unknown_device": "不明なデバイス",
+    "ios_app": "Inkami iOSアプリ",
     "error_loading_users": "ユーザーの読み込みエラー",
     "add_user": "ユーザーを追加",
     "profile": "プロフィール",
