@@ -10,6 +10,7 @@ import { dataPath } from '../../../../util/paths.js';
 import { getAllowedRatings } from '../../../../util/allowedRatings.js';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
 import { db } from '../../../../db/initDatabase.js';
+import { handleConditionalGet, PAGE_MAX_AGE } from '../../../../util/httpCache.js';
 import path from 'path';
 import fs from 'fs';
 
@@ -92,13 +93,19 @@ router.get('/:pageIndex', authenticate(true), async (req: Request, res: Response
             return res.status(404).json({ error: 'Chapter file not found' });
         }
 
+        // Archives: the archive itself is the source, so check freshness before extracting
+        if (type === 'cbz' || type === 'cbt') {
+            const variant = `${pageIndex}${format ? `-${format}` : ''}`;
+            if (await handleConditionalGet(req, res, chapterPath, PAGE_MAX_AGE, variant)) return;
+        }
+
         switch (type) {
             case 'cbz':
                 await serveCbzImage(chapterPath, pageIndex, format, res);
                 break;
 
             case 'folder':
-                await serveFolderImage(chapterPath, pageIndex, format, res);
+                await serveFolderImage(chapterPath, pageIndex, format, req, res);
                 break;
 
             case 'cbt':
@@ -147,6 +154,7 @@ async function serveFolderImage(
     folderPath: string,
     pageIndex: number,
     format: string | null,
+    req: express.Request,
     res: express.Response
 ) {
     const files = (await fs.promises.readdir(folderPath))
@@ -158,6 +166,7 @@ async function serveFolderImage(
     }
 
     const imagePath = path.join(folderPath, files[pageIndex]);
+    if (await handleConditionalGet(req, res, imagePath, PAGE_MAX_AGE, format ?? '')) return;
 
     if (format === 'jpeg') {
         res.setHeader('Content-Type', 'image/jpeg');

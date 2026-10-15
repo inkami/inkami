@@ -15,6 +15,7 @@ import path from 'path';
 import fs from 'fs';
 import sharp from 'sharp';
 import { guessMimeType } from '../../../../util/guessMimeType.js';
+import { COVER_MAX_AGE, handleConditionalGet } from '../../../../util/httpCache.js';
 
 const router = express.Router({ mergeParams: true });
 
@@ -75,6 +76,10 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
         if (!externalCoverPath || !fs.existsSync(externalCoverPath)) {
             // Just use the first page from images route
             return res.status(302).redirect('/api/v1/chapters/' + chapterId + '/images/0');
+        }
+
+        if (await handleConditionalGet(req, res, externalCoverPath, COVER_MAX_AGE, format ?? '')) {
+            return;
         }
 
         if (format === 'jpeg') {

@@ -9,6 +9,7 @@ import { CONFIG_PATH, DATA_PATH } from '../../../../util/env.js';
 import fs from 'fs';
 import sharp from 'sharp';
 import { guessMimeType } from '../../../../util/guessMimeType.js';
+import { COVER_MAX_AGE, handleConditionalGet } from '../../../../util/httpCache.js';
 import multer from 'multer';
 import fsPromises from 'fs/promises';
 import {
@@ -91,6 +92,10 @@ router.get('/', authenticate(true), async (req, res) => {
 
         if (!fs.existsSync(coverFilePath) && !fs.statSync(coverFilePath).isDirectory()) {
             return res.status(404).json({ error: 'Cover not found' });
+        }
+
+        if (await handleConditionalGet(req, res, coverFilePath, COVER_MAX_AGE, format ?? '')) {
+            return;
         }
 
         if (format === 'jpeg') {
