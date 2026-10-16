@@ -61,7 +61,7 @@
         "node-cache": "^5.1.2",
         "node-cron": "^4.6.0",
         "node-unrar-js": "^2.0.2",
-        "opds-ts": "^2.1.1",
+        "opds-ts": "^3.0.0",
         "otplib": "^13.5.0",
         "p-limit": "^7.3.3",
         "pwa-asset-generator": "^8.1.7",
