@@ -53,6 +53,11 @@ struct SettingsView: View {
                         } label: {
                             Label("General", systemImage: "gearshape")
                         }
+                        NavigationLink {
+                            ServerScansView()
+                        } label: {
+                            Label("Scans", systemImage: "dot.radiowaves.left.and.right")
+                        }
                     }
                     .inkamiCardRows()
                 }
