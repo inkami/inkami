@@ -46,6 +46,17 @@ struct SettingsView: View {
 
                 SessionsSection()
 
+                if user?.isAdmin == true {
+                    Section("Server") {
+                        NavigationLink {
+                            ServerGeneralSettingsView()
+                        } label: {
+                            Label("General", systemImage: "gearshape")
+                        }
+                    }
+                    .inkamiCardRows()
+                }
+
                 Section {
                     Button("Log Out", role: .destructive) { confirmLogout = true }
                         .disabled(isLoggingOut)
