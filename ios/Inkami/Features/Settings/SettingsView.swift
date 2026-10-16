@@ -58,6 +58,11 @@ struct SettingsView: View {
                         } label: {
                             Label("Scans", systemImage: "dot.radiowaves.left.and.right")
                         }
+                        NavigationLink {
+                            ServerUsersView()
+                        } label: {
+                            Label("Users", systemImage: "person.2")
+                        }
                     }
                     .inkamiCardRows()
                 }

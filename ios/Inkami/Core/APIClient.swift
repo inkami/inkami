@@ -119,6 +119,31 @@ final class APIClient {
         return try await send(request)
     }
 
+    /// POSTs a single file as `multipart/form-data`, e.g. a profile picture.
+    @discardableResult
+    func upload(
+        _ path: String,
+        field: String,
+        fileName: String,
+        mimeType: String,
+        data fileData: Data
+    ) async throws -> Data {
+        let boundary = "Boundary-\(UUID().uuidString)"
+        var body = Data()
+        body.append(Data("--\(boundary)\r\n".utf8))
+        body.append(Data("Content-Disposition: form-data; name=\"\(field)\"; filename=\"\(fileName)\"\r\n".utf8))
+        body.append(Data("Content-Type: \(mimeType)\r\n\r\n".utf8))
+        body.append(fileData)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+
+        var request = URLRequest(url: try Self.url(baseURL, path))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        request.httpBody = body
+        return try await send(request)
+    }
+
     /// Revokes the refresh token on the server. Errors are ignored, the local session is
     /// discarded either way.
     func logout() async {
