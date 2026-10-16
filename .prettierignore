@@ -11,3 +11,4 @@ pnpm-lock.yaml
 pnpm-workspace.yaml
 src/i18n/resources/**
 express.d.tsios
+ios
