@@ -58,15 +58,14 @@ struct ServerUnreachableView: View {
 
 struct ConnectingView: View {
     var body: some View {
-        VStack(spacing: 16) {
-            Image("Logo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 88, height: 88)
-            ProgressView()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.appBackground.ignoresSafeArea())
+        Image("LaunchLogo")
+            .overlay(alignment: .bottom) {
+                ProgressView()
+                    .offset(y: 48)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.appBackground)
+            .ignoresSafeArea()
     }
 }
 
