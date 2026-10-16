@@ -114,14 +114,6 @@ struct LoginView: View {
                 error = nil
                 focus = .code
             }
-            Button("Back", role: .cancel) {
-                requiresTOTP = false
-                totpCode = ""
-                backupCode = ""
-                useBackupCode = false
-                error = nil
-                focus = .password
-            }
         }
     }
 
