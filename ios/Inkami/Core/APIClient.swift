@@ -145,10 +145,10 @@ final class APIClient {
     }
 
     /// Revokes the refresh token on the server. Errors are ignored, the local session is
-    /// discarded either way.
-    func logout() async {
+    /// discarded either way. Pass `revoke: false` when the server can't be reached.
+    func logout(revoke: Bool = true) async {
         refreshTask?.cancel()
-        if let refreshToken {
+        if revoke, let refreshToken {
             _ = try? await Self.postJSON(
                 baseURL, "auth/logout", body: ["refreshToken": refreshToken]
             )
@@ -240,22 +240,25 @@ final class APIClient {
                 throw APIError.invalidURL
             }
             do {
-                var request = URLRequest(url: try Self.url(url, "about"))
-                request.timeoutInterval = 8
-                let (data, response) = try await session.data(for: request)
-                guard (response as? HTTPURLResponse)?.statusCode == 200,
-                      let info = try? decoder.decode(ServerInfo.self, from: data),
-                      info.status == "ok"
-                else {
-                    lastError = APIError.notAnInkamiServer
-                    continue
-                }
-                return (url, info)
+                return (url, try await about(url))
             } catch {
                 lastError = error
             }
         }
         throw lastError
+    }
+
+    /// Checks that an Inkami server answers at `baseURL`.
+    static func about(_ baseURL: URL) async throws -> ServerInfo {
+        var request = URLRequest(url: try Self.url(baseURL, "about"))
+        request.timeoutInterval = 8
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        let (data, response) = try await session.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              let info = try? decoder.decode(ServerInfo.self, from: data),
+              info.status == "ok"
+        else { throw APIError.notAnInkamiServer }
+        return info
     }
 
     enum LoginResult {

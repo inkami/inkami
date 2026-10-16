@@ -18,13 +18,23 @@ struct RootView: View {
     var body: some View {
         Group {
             if let client = session.client {
-                MainTabView()
-                    .environment(\.apiClient, client)
+                switch session.connection {
+                case .checking:
+                    ConnectingView()
+                case .unreachable(let message):
+                    ServerUnreachableView(message: message)
+                case .offline:
+                    OfflineView()
+                case .online:
+                    MainTabView()
+                        .environment(\.apiClient, client)
+                }
             } else {
                 OnboardingView()
             }
         }
         .animation(.default, value: session.client == nil)
+        .animation(.default, value: session.connection)
     }
 }
 
