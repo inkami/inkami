@@ -47,7 +47,13 @@ sessionsRouter.get('/', async (req, res) => {
             order: [['issued_at', 'DESC']],
         });
 
-        res.json(activeRefreshTokens);
+        const currentSessionId = (req as any).sessionId;
+        res.json(
+            activeRefreshTokens.map((token) => ({
+                ...token.toJSON(),
+                current: token.getDataValue('id') === currentSessionId,
+            }))
+        );
     } catch (error) {
         logger.error('Failed to retrieve active sessions:', error);
         res.status(500).json({ message: 'Failed to retrieve active sessions' });

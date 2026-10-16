@@ -1,0 +1,94 @@
+import SwiftUI
+
+struct SettingsView: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.apiClient) private var client
+
+    @State private var user: CurrentUser?
+    @State private var confirmLogout = false
+    @State private var isLoggingOut = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Account") {
+                    if let user = user {
+                        HStack(spacing: 10) {
+                            RemoteImage(path: "users/\(user.id)/profile-picture")
+                                .clipShape(Circle())
+                                .frame(width: 48, height: 48)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(user.username)
+                                    .font(.headline)
+                                Text("\(user.isAdmin ? "Admin" : "User") ⋅ \(session.client?.baseURL.absoluteString ?? "-")")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    } else {
+                        Text("Not logged in")
+                    }
+                }
+                .inkamiCardRows()
+
+                if let user {
+                    OpdsSection(username: user.username)
+                }
+
+                Section {
+                    NavigationLink {
+                        ApiKeysView()
+                    } label: {
+                        Label("API Keys", systemImage: "key")
+                    }
+                }
+                .inkamiCardRows()
+
+                SessionsSection()
+
+                if user?.isAdmin == true {
+                    Section("Server") {
+                        NavigationLink {
+                            ServerGeneralSettingsView()
+                        } label: {
+                            Label("General", systemImage: "gearshape")
+                        }
+                        NavigationLink {
+                            ServerScansView()
+                        } label: {
+                            Label("Scans", systemImage: "dot.radiowaves.left.and.right")
+                        }
+                        NavigationLink {
+                            ServerUsersView()
+                        } label: {
+                            Label("Users", systemImage: "person.2")
+                        }
+                    }
+                    .inkamiCardRows()
+                }
+
+                Section {
+                    Button("Log Out", role: .destructive) { confirmLogout = true }
+                        .disabled(isLoggingOut)
+                        .confirmationDialog(
+                            "Log out of this server?",
+                            isPresented: $confirmLogout,
+                            titleVisibility: .visible
+                        ) {
+                            Button("Log Out", role: .destructive) {
+                                isLoggingOut = true
+                                Task { await session.signOut() }
+                            }
+                        }
+                }
+                .inkamiCardRows()
+            }
+            .inkamiBackground()
+            .navigationTitle("Settings")
+            .task {
+                guard user == nil, let client else { return }
+                user = try? await client.get("users/me")
+            }
+        }
+    }
+}

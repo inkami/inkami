@@ -107,6 +107,45 @@ describe('v1 auth (integration)', () => {
         expect(afterReuse.status).toBe(401);
     });
 
+    it('sessions list marks the current session, also after a refresh', async () => {
+        const login = (client: string) =>
+            request(app)
+                .post('/api/v1/auth/login')
+                .send({ username: 'alice', password: PASSWORD, client });
+        const a = await login('app');
+        const b = await login('app');
+
+        const sessionsFor = async (accessToken: string) =>
+            (
+                await request(app)
+                    .get('/api/v1/sessions')
+                    .set('Authorization', `Bearer ${accessToken}`)
+                    .expect(200)
+            ).body as { id: number; current: boolean }[];
+
+        const before = await sessionsFor(a.body.accessToken);
+        expect(before.filter((s) => s.current)).toHaveLength(1);
+
+        const refreshed = await request(app)
+            .post('/api/v1/auth/refresh')
+            .send({ refreshToken: a.body.refreshToken });
+        const after = await sessionsFor(refreshed.body.accessToken);
+        const current = after.filter((s) => s.current);
+        expect(current).toHaveLength(1);
+        expect(current[0].id).not.toBe(before.find((s) => s.current)!.id);
+
+        // revoking another session from this one logs that one out
+        const other = (await sessionsFor(b.body.accessToken)).find((s) => s.current)!;
+        await request(app)
+            .delete(`/api/v1/sessions/${other.id}`)
+            .set('Authorization', `Bearer ${refreshed.body.accessToken}`)
+            .expect(200);
+        await request(app)
+            .post('/api/v1/auth/refresh')
+            .send({ refreshToken: b.body.refreshToken })
+            .expect(401);
+    });
+
     it('app logout revokes the refresh token', async () => {
         const login = await request(app)
             .post('/api/v1/auth/login')

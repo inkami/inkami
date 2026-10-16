@@ -34,3 +34,8 @@ scanner/bin
 *.njsproj
 *.sln
 *.sw?
+
+# iOS
+ios/**/xcuserdata
+ios/build
+!ios/Config/

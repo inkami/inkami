@@ -10,4 +10,4 @@ library
 pnpm-lock.yaml
 pnpm-workspace.yaml
 src/i18n/resources/**
-express.d.ts
+express.d.tsios
