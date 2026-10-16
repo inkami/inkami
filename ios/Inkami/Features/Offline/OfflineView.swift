@@ -5,21 +5,26 @@ struct OfflineView: View {
 
     var body: some View {
         NavigationStack {
-            ContentUnavailableView {
-                Label("Downloads Coming Soon", systemImage: "arrow.down.circle")
-            } description: {
-                Text("You're offline. Soon you'll be able to read downloaded chapters here.")
-            } actions: {
-                Button {
-                    Task { await session.checkConnection() }
-                } label: {
-                    Text("Reconnect").bold()
+            Group {
+                if let url = session.client?.baseURL {
+                    DownloadsView(serverURL: url)
                 }
-                .prominentGlassButtonStyle()
-                .controlSize(.large)
             }
-            .background(Color.appBackground.ignoresSafeArea())
-            .navigationTitle("Offline")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        Task { await session.checkConnection() }
+                    } label: {
+                        Label("Reconnect", systemImage: "arrow.clockwise")
+                    }
+                }
+                ToolbarItem(placement: .principal) {
+                    Label("Offline", systemImage: "wifi.slash")
+                        .labelStyle(.titleAndIcon)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
     }
 }
@@ -27,4 +32,5 @@ struct OfflineView: View {
 #Preview {
     OfflineView()
         .environment(SessionStore())
+        .environment(DownloadStore.shared)
 }

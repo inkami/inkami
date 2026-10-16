@@ -4,6 +4,7 @@ struct MangaDetailView: View {
     let route: MangaRoute
 
     @Environment(\.apiClient) private var client
+    @Environment(DownloadStore.self) private var downloads
     @State private var model: MangaDetailModel
     @State private var descriptionExpanded = false
     @State private var showsNavigationTitle = false
@@ -39,6 +40,11 @@ struct MangaDetailView: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(model.actionError ?? "")
+            }
+            .toolbar {
+                if model.manga != nil, !model.chapters.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) { downloadMenu }
+                }
             }
             .fullScreenCover(item: $readerLaunch, onDismiss: {
                 guard let client else { return }
@@ -302,10 +308,11 @@ struct MangaDetailView: View {
                         totalPages: chapter.totalPages
                     )
                 } label: {
-                    ChapterRow(chapter: chapter)
+                    ChapterRow(chapter: chapter, downloadState: downloads.state(of: chapter.id))
                 }
                 .buttonStyle(.plain)
                     .contextMenu {
+                        downloadActions(chapter)
                         if chapter.isRead {
                             Button("Mark as Unread", systemImage: "circle") {
                                 setRead(false, chapter)
@@ -327,6 +334,61 @@ struct MangaDetailView: View {
         }
         .background(Color.cardBackground, in: .rect(cornerRadius: 14))
         .padding(.horizontal)
+    }
+
+    // MARK: - Downloads
+
+    @ViewBuilder
+    private func downloadActions(_ chapter: Chapter) -> some View {
+        switch downloads.state(of: chapter.id) {
+        case .none:
+            Button("Download", systemImage: "arrow.down.circle") { download([chapter]) }
+        case .queued, .downloading:
+            Button("Cancel Download", systemImage: "xmark.circle", role: .destructive) {
+                downloads.remove(chapter.id)
+            }
+        case .failed:
+            Button("Retry Download", systemImage: "arrow.clockwise") { downloads.retry(chapter.id) }
+            Button("Cancel Download", systemImage: "xmark.circle", role: .destructive) {
+                downloads.remove(chapter.id)
+            }
+        case .downloaded:
+            Button("Remove Download", systemImage: "trash", role: .destructive) {
+                downloads.remove(chapter.id)
+            }
+        }
+    }
+
+    private var downloadMenu: some View {
+        Menu {
+            Button("Download Unread Chapters", systemImage: "arrow.down.circle") {
+                downloadAll(unreadOnly: true)
+            }
+            Button("Download All Chapters", systemImage: "arrow.down.circle.dotted") {
+                downloadAll(unreadOnly: false)
+            }
+            if !downloads.downloadedChapters(of: model.mangaId).isEmpty
+                || downloads.queue.contains(where: { $0.mangaId == model.mangaId }) {
+                Button("Remove Downloads", systemImage: "trash", role: .destructive) {
+                    downloads.removeManga(model.mangaId)
+                }
+            }
+        } label: {
+            Label("Downloads", systemImage: "arrow.down.circle")
+        }
+    }
+
+    private func download(_ chapters: [Chapter]) {
+        guard let client, let manga = model.manga else { return }
+        downloads.download(chapters, of: manga, using: client)
+    }
+
+    private func downloadAll(unreadOnly: Bool) {
+        guard let client else { return }
+        Task {
+            await model.loadAllChapters(using: client)
+            download(unreadOnly ? model.chapters.filter { !$0.isRead } : model.chapters)
+        }
     }
 
     private func setRead(_ read: Bool, _ chapter: Chapter) {
@@ -388,6 +450,7 @@ struct MangaDetailView: View {
 
 private struct ChapterRow: View {
     let chapter: Chapter
+    var downloadState: ChapterDownloadState = .none
 
     var body: some View {
         HStack(spacing: 12) {
@@ -401,6 +464,8 @@ private struct ChapterRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
+            DownloadStateIcon(state: downloadState)
+                .font(.subheadline)
             if chapter.isRead {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.tint)

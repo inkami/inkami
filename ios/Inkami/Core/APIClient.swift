@@ -157,15 +157,25 @@ final class APIClient {
         refreshToken = nil
     }
 
-    private func send(_ request: URLRequest, isRetry: Bool = false) async throws -> Data {
+    /// A GET request with a fresh access token, for transfers that don't go through `send`,
+    /// e.g. background downloads.
+    func authorizedRequest(_ path: String) async throws -> URLRequest {
+        try await authorize(URLRequest(url: try Self.url(baseURL, path)))
+    }
+
+    private func authorize(_ request: URLRequest) async throws -> URLRequest {
         if accessToken == nil || accessTokenExpiry <= .now {
             try await refreshTokens()
         }
-
         var request = request
         if let accessToken {
             request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         }
+        return request
+    }
+
+    private func send(_ request: URLRequest, isRetry: Bool = false) async throws -> Data {
+        let request = try await authorize(request)
 
         let (data, response) = try await Self.session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }

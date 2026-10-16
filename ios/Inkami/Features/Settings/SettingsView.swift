@@ -35,6 +35,17 @@ struct SettingsView: View {
                     OpdsSection(username: user.username)
                 }
 
+                if let url = session.client?.baseURL {
+                    Section {
+                        NavigationLink {
+                            DownloadsView(serverURL: url)
+                        } label: {
+                            Label("Downloads", systemImage: "arrow.down.circle")
+                        }
+                    }
+                    .inkamiCardRows()
+                }
+
                 Section {
                     NavigationLink {
                         ApiKeysView()

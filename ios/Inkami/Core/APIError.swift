@@ -31,7 +31,7 @@ enum APIError: LocalizedError {
 }
 
 /// Shape of error bodies sent by the Inkami API.
-struct ServerErrorBody: Decodable {
+nonisolated struct ServerErrorBody: Decodable {
     let error: String?
     let requiresTOTP: Bool?
 }

@@ -33,11 +33,10 @@ struct ReaderView: View {
         .animation(.easeInOut(duration: 0.2), value: showsControls)
         .task { if model.data == nil { load() } }
         .onChange(of: model.position) {
-            guard let client else { return }
             model.pageChanged(using: client)
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase != .active, let client else { return }
+            guard phase != .active else { return }
             Task { await model.saveProgress(using: client) }
         }
     }
@@ -142,7 +141,6 @@ struct ReaderView: View {
 
             if model.data?.nextChapterId != nil {
                 Button {
-                    guard let client else { return }
                     Task { await model.openNextChapter(using: client) }
                 } label: {
                     Label("Next Chapter", systemImage: model.direction == .rtl ? "arrow.left" : "arrow.right")
@@ -256,14 +254,11 @@ struct ReaderView: View {
     // MARK: - Actions
 
     private func load() {
-        guard let client else { return }
         Task { await model.load(using: client) }
     }
 
     private func close() {
-        if let client {
-            Task { await model.saveProgress(using: client) }
-        }
+        Task { await model.saveProgress(using: client) }
         dismiss()
     }
 }

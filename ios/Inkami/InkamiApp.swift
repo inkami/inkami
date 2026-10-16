@@ -2,13 +2,25 @@ import SwiftUI
 
 @main
 struct InkamiApp: App {
+    @UIApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @State private var session = SessionStore()
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(session)
+                .environment(DownloadStore.shared)
         }
+    }
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        handleEventsForBackgroundURLSession identifier: String,
+        completionHandler: @escaping () -> Void
+    ) {
+        DownloadStore.shared.backgroundCompletionHandler = completionHandler
     }
 }
 
@@ -35,6 +47,12 @@ struct RootView: View {
         }
         .animation(.default, value: session.client == nil)
         .animation(.default, value: session.connection)
+        .onChange(of: session.connection, initial: true) {
+            DownloadStore.shared.attach(session.connection == .online ? session.client : nil)
+        }
+        .onChange(of: session.client == nil) {
+            DownloadStore.shared.attach(session.connection == .online ? session.client : nil)
+        }
     }
 }
 

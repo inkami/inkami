@@ -74,6 +74,17 @@ final class MangaDetailModel {
         chapterTotal = page.total
     }
 
+    func loadAllChapters(using client: APIClient) async {
+        while canLoadMoreChapters {
+            guard let page = try? await fetchChapters(client: client, offset: chapters.count),
+                  !page.items.isEmpty
+            else { return }
+            let known = Set(chapters.map(\.id))
+            chapters += page.items.filter { !known.contains($0.id) }
+            chapterTotal = page.total
+        }
+    }
+
     func toggleReadingList(using client: APIClient) async {
         isUpdatingReadingList = true
         defer { isUpdatingReadingList = false }
