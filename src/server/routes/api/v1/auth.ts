@@ -2,6 +2,7 @@ import express, { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { JWT_SECRET, SECURE_COOKIES } from '../../../util/env.js';
+import { getDefaultShelfIds, setUserShelves } from '../../../services/shelves.js';
 import logger from '../../../util/logging/logger.js';
 import crypto from 'crypto';
 import { db } from '../../../db/initDatabase.js';
@@ -574,6 +575,9 @@ authRouter.post('/register', registerLimiter, async (req, res) => {
             opds_password: opdsPassword,
             role: firstUser ? 'user' : 'admin',
         });
+
+        // Admins see every shelf anyway, everyone else starts with the default shelves.
+        if (firstUser) await setUserShelves(newUser.getDataValue('id'), await getDefaultShelfIds());
 
         return res.status(201).json({
             message: 'User registered successfully.',

@@ -7,7 +7,7 @@ import logger from '../../../util/logging/logger.js';
 import { sequelize } from '../../../db/sequelize.js';
 import { Transaction, QueryTypes } from 'sequelize';
 import cache from '../../../util/cache.js';
-import { dataPath } from '../../../util/paths.js';
+import { getFolders } from '../../../services/shelves.js';
 import { CONFIG_PATH } from '../../../util/env.js';
 import { check as checkdu } from 'diskusage';
 import { readdir, stat } from 'fs/promises';
@@ -248,21 +248,16 @@ statsRouter.get('/', async (req, res) => {
             }
         );
 
-        const [libraryDu, configDu, librarySize, configSize] = await Promise.all([
-            checkdu(dataPath),
+        const [library, configDu, configSize] = await Promise.all([
+            libraryDiskStats(),
             checkdu(CONFIG_PATH),
-            dirSize(dataPath),
             dirSize(CONFIG_PATH),
         ]);
 
         const stats = {
             ...dbStats,
             fsStats: {
-                library: {
-                    usedBytes: librarySize,
-                    maxPossibleBytes: libraryDu.total,
-                    freeBytes: libraryDu.available,
-                },
+                library,
                 config: {
                     usedBytes: configSize,
                     maxPossibleBytes: configDu.total,
@@ -279,5 +274,24 @@ statsRouter.get('/', async (req, res) => {
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });
+
+/**
+ * Disk usage of all online shelf folders. Folders on the same disk count that disk only once.
+ */
+async function libraryDiskStats() {
+    const folders = (await getFolders()).filter((f) => f.online);
+    const results = await Promise.all(
+        folders.map(async (f) => ({ du: await checkdu(f.path), size: await dirSize(f.path) }))
+    );
+
+    const disks = new Map<string, { total: number; available: number }>();
+    for (const { du } of results) disks.set(`${du.total}:${du.available}`, du);
+
+    return {
+        usedBytes: results.reduce((acc, r) => acc + r.size, 0),
+        maxPossibleBytes: [...disks.values()].reduce((acc, d) => acc + d.total, 0),
+        freeBytes: [...disks.values()].reduce((acc, d) => acc + d.available, 0),
+    };
+}
 
 export default statsRouter;

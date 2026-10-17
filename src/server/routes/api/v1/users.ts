@@ -3,6 +3,7 @@ import { authenticate } from '../../../middleware/authenticateToken.js';
 import { sanitizeUser, UserRoles } from '../../../../common/interfaces/UserAttributes.js';
 import { body, validationResult } from 'express-validator';
 import { ContentRatings } from '../../../../common/interfaces/MangaAttributes.js';
+import { setUserShelves } from '../../../services/shelves.js';
 import logger from '../../../util/logging/logger.js';
 import { requireRole } from '../../../middleware/requireRole.js';
 import bcrypt from 'bcrypt';
@@ -213,8 +214,14 @@ userRouter.post('/me/opds-password/reset', authenticate(), async (req: Request, 
 userRouter.get('/', authenticate(), requireRole('admin'), async (req: Request, res: Response) => {
     try {
         const users = await db.Users.findAll();
+        const userShelves = await db.UserShelves.findAll({ raw: true });
 
-        const sanitizedUsers = users.map((user) => sanitizeUser(user.toJSON()));
+        const sanitizedUsers = users.map((user) => ({
+            ...sanitizeUser(user.toJSON()),
+            shelf_ids: userShelves
+                .filter((us: any) => us.user_id === user.getDataValue('id'))
+                .map((us: any) => us.shelf_id),
+        }));
 
         return res.json(sanitizedUsers);
     } catch (err) {
@@ -360,6 +367,11 @@ userRouter.get('/:id/profile-picture', async (req: Request, res: Response) => {
  *                 $ref: '#/components/schemas/UserRole'
  *               max_content_rating:
  *                 $ref: '#/components/schemas/ContentRating'
+ *               shelf_ids:
+ *                 type: array
+ *                 description: IDs of the shelves the user can access.
+ *                 items:
+ *                   type: integer
  *     responses:
  *       201:
  *         description: User created successfully
@@ -404,6 +416,8 @@ userRouter.post(
             .optional()
             .isIn(ContentRatings)
             .withMessage('Max content rating must be one of: ' + ContentRatings.join(', ')),
+        body('shelf_ids').optional().isArray().withMessage('Shelf IDs must be an array'),
+        body('shelf_ids.*').isInt().withMessage('Shelf IDs must be integers'),
     ],
     async (req: Request, res: Response) => {
         try {
@@ -415,7 +429,7 @@ userRouter.post(
                 });
             }
 
-            const { username, password, role, max_content_rating } = req.body;
+            const { username, password, role, max_content_rating, shelf_ids } = req.body;
 
             if (!/^[a-zA-Z0-9_]+$/.test(username)) {
                 return res.status(400).json({
@@ -442,6 +456,8 @@ userRouter.post(
                 role: role || 'user',
                 max_content_rating,
             });
+
+            await setUserShelves(newUser.getDataValue('id'), (shelf_ids ?? []).map(Number));
 
             createActivity({
                 level: 'info',
@@ -618,6 +634,8 @@ userRouter.patch(
         body('username').optional().isString(),
         body('role').optional().isIn(UserRoles),
         body('max_content_rating').optional({ nullable: true }).isIn(ContentRatings),
+        body('shelf_ids').optional().isArray(),
+        body('shelf_ids.*').isInt(),
     ],
     async (req: Request, res: Response) => {
         try {
@@ -644,13 +662,13 @@ userRouter.patch(
                 });
             }
 
-            const { username, role, max_content_rating } = req.body;
+            const { username, role, max_content_rating, shelf_ids } = req.body;
 
-            if (!username && !role && !max_content_rating) {
+            if (!username && !role && !max_content_rating && !shelf_ids) {
                 return res.status(400).json({ error: 'No fields to update' });
             }
 
-            if ((role || max_content_rating) && user.role !== 'admin') {
+            if ((role || max_content_rating || shelf_ids) && user.role !== 'admin') {
                 return res.status(403).json({ error: 'Forbidden, insufficient permissions' });
             }
 
@@ -660,14 +678,15 @@ userRouter.patch(
             if (role) updateData.role = role;
             if (max_content_rating) updateData.max_content_rating = max_content_rating;
 
-            const [updatedCount] = await db.Users.update(updateData, {
-                where: { id },
-                returning: true,
-            });
-
-            if (updatedCount === 0) {
+            if (!(await db.Users.findByPk(id))) {
                 return res.status(404).json({ error: 'User not found' });
             }
+
+            if (Object.keys(updateData).length > 0) {
+                await db.Users.update(updateData, { where: { id } });
+            }
+
+            if (shelf_ids) await setUserShelves(id, shelf_ids.map(Number));
 
             cache.del('mangas_list_' + id);
 
@@ -732,6 +751,7 @@ userRouter.delete(
                 return res.status(400).json({ error: 'You cannot delete yourself' });
             }
 
+            await db.UserShelves.destroy({ where: { user_id: id } });
             const deletedCount = await db.Users.destroy({
                 where: { id },
             });

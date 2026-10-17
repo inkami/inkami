@@ -3,7 +3,7 @@ import { authenticate } from '../../../../middleware/authenticateToken.js';
 import { db } from '../../../../db/initDatabase.js';
 import { SortableMangaAttributes } from '../../../../../common/interfaces/MangaAttributes.js';
 import { col, fn, Op, Order, where } from 'sequelize';
-import { getAllowedRatings } from '../../../../util/allowedRatings.js';
+import { visibleMangaWhere } from '../../../../services/access.js';
 import sequelize from 'sequelize/lib/sequelize';
 import logger from '../../../../util/logging/logger.js';
 
@@ -155,13 +155,8 @@ router.get('/', authenticate(), async (req, res) => {
             order = [[sortBy as string, sortOrder]];
         }
 
-        const allowedRatings = getAllowedRatings(
-            (req as any).user.max_content_rating,
-            (req as any).user.role === 'admin'
-        );
-
         const whereConditions: any = {
-            [Op.or]: [{ content_rating: { [Op.in]: allowedRatings } }, { content_rating: null }],
+            [Op.and]: [await visibleMangaWhere((req as any).user)],
         };
 
         if (req.query.author) {

@@ -1,6 +1,7 @@
 import express from 'express';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { db } from '../../../db/initDatabase.js';
+import { findVisibleManga, visibleMangaWhere } from '../../../services/access.js';
 import logger from '../../../util/logging/logger.js';
 import { ReadingListMangaAttributes } from '../../../../common/interfaces/ReadingListAttributes.js';
 
@@ -45,6 +46,8 @@ readingListsRouter.get('/', async (req, res) => {
                 {
                     model: db.Mangas,
                     through: { attributes: ['addedAt'] },
+                    where: await visibleMangaWhere((req as any).user),
+                    required: false,
                     include: [
                         {
                             model: db.Chapters,
@@ -152,6 +155,10 @@ readingListsRouter.post('/:mangaId', async (req, res) => {
 
         if (!mangaId) {
             return res.status(400).json({ error: 'Invalid manga ID' });
+        }
+
+        if (!(await findVisibleManga((req as any).user, String(mangaId)))) {
+            return res.status(404).json({ error: 'Manga not found' });
         }
 
         const [entry, created] = await db.ReadingLists.findOrCreate({

@@ -1,5 +1,6 @@
 import express, { Request, Response } from 'express';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
+import { findVisibleChapter } from '../../../../services/access.js';
 import { db } from '../../../../db/initDatabase.js';
 import { Op } from 'sequelize';
 import logger from '../../../../util/logging/logger.js';
@@ -39,13 +40,11 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
             return res.status(400).json({ error: 'Invalid chapter ID' });
         }
 
-        const chapter = await db.Chapters.findByPk(chapterId, {
-            include: [{ model: db.Mangas }],
-        });
-
-        if (!chapter) {
+        const found = await findVisibleChapter((req as any).user, String(chapterId));
+        if (!found) {
             return res.status(404).json({ error: 'Chapter not found' });
         }
+        const { chapter, manga } = found;
 
         const nextChapter = await db.Chapters.findOne({
             where: {
@@ -57,9 +56,7 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
             order: [['chapter_number', 'ASC']],
         });
 
-        const manga = chapter.get('Manga');
         const chapterData = chapter.toJSON();
-        delete chapterData.Manga;
 
         res.json({
             chapter: chapterData,

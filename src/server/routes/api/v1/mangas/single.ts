@@ -1,18 +1,16 @@
 import express, { Request, Response } from 'express';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
-import { getAllowedRatings } from '../../../../util/allowedRatings.js';
+import { findVisibleManga } from '../../../../services/access.js';
+import { deleteMangas, resolveMangaPath } from '../../../../services/shelves.js';
 import { db } from '../../../../db/initDatabase.js';
-import { Op } from 'sequelize';
 import logger from '../../../../util/logging/logger.js';
 import { createActivity } from '../../../../services/activities.js';
 import { associateTagsWithManga } from '../../../../util/tagManagement.js';
 import { requireRole } from '../../../../middleware/requireRole.js';
 import { body, validationResult } from 'express-validator';
 import { sequelize } from '../../../../db/sequelize.js';
-import path from 'path';
 import fs from 'fs';
-import { DATA_PATH } from '../../../../util/env.js';
-import { deleteMangaFromIndex, indexManga } from '../../../../services/meiliIndex.js';
+import { indexManga } from '../../../../services/meiliIndex.js';
 
 const router = express.Router({ mergeParams: true });
 
@@ -52,19 +50,7 @@ router.get('/', authenticate(), async (req, res) => {
     }
 
     try {
-        const allowedRatings = getAllowedRatings(
-            (req as any).user.max_content_rating,
-            (req as any).user.role === 'admin'
-        );
-
-        const manga = await db.Mangas.findOne({
-            where: {
-                id: mangaId,
-                [Op.or]: [
-                    { content_rating: { [Op.in]: allowedRatings } },
-                    { content_rating: null },
-                ],
-            },
+        const manga = await findVisibleManga((req as any).user, String(mangaId), {
             include: [
                 {
                     model: db.Tags,
@@ -284,11 +270,9 @@ router.delete('/', authenticate(), requireRole('admin'), async (req, res) => {
         const mangaTitle = manga.getDataValue('title');
 
         const removeFiles = req.query.removeFiles === 'true';
-        const mangaPath = path.join(DATA_PATH, manga.getDataValue('title'));
+        const mangaPath = await resolveMangaPath(manga.get({ plain: true }));
 
-        await db.Chapters.destroy({ where: { manga_id: mangaId } });
-        await db.MangaTags.destroy({ where: { manga_id: mangaId } });
-        await db.Mangas.destroy({ where: { id: mangaId } });
+        await deleteMangas([String(mangaId)]);
 
         if (removeFiles && fs.existsSync(mangaPath)) {
             fs.rmdirSync(mangaPath, { recursive: true });
@@ -299,8 +283,6 @@ router.delete('/', authenticate(), requireRole('admin'), async (req, res) => {
                 (req as any).user.id
             }) deleted manga with ID ${mangaId} (${mangaTitle})`
         );
-
-        await deleteMangaFromIndex(mangaId);
 
         createActivity({
             level: 'info',

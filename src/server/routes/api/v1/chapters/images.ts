@@ -6,10 +6,9 @@ import { guessMimeType } from '../../../../util/guessMimeType.js';
 import { isImageName } from '../../../../util/imageIdentifier.js';
 import { extractImagesFromCbz } from '../../../../services/fileExtractors/cbzFileExtractor.js';
 import logger from '../../../../util/logging/logger.js';
-import { dataPath } from '../../../../util/paths.js';
-import { getAllowedRatings } from '../../../../util/allowedRatings.js';
+import { findVisibleChapter } from '../../../../services/access.js';
+import { recheckFolderOnError, resolveFolderPath } from '../../../../services/shelves.js';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
-import { db } from '../../../../db/initDatabase.js';
 import { handleConditionalGet, PAGE_MAX_AGE } from '../../../../util/httpCache.js';
 import path from 'path';
 import fs from 'fs';
@@ -67,29 +66,18 @@ router.get('/:pageIndex', authenticate(true), async (req: Request, res: Response
             return res.status(400).json({ error: 'Invalid page index' });
         }
 
-        const chapter = await db.Chapters.findByPk(chapterId, {
-            attributes: ['id', 'file_path', 'type', 'manga_id'],
-        });
-        if (!chapter) return res.status(404).json({ error: 'Chapter not found' });
+        const found = await findVisibleChapter((req as any).user, String(chapterId));
+        if (!found) return res.status(404).json({ error: 'Chapter not found' });
+        const { chapter, manga } = found;
 
-        const manga = await db.Mangas.findByPk(chapter.getDataValue('manga_id'));
-        if (!manga) return res.status(404).json({ error: 'Manga not found' });
-
-        const isAdmin = (req as any).user?.role === 'admin';
-        const maxContentRating = (req as any).user?.max_content_rating || 'safe';
-        const allowedRatings = getAllowedRatings(maxContentRating, isAdmin);
-        const mangaRating = manga.getDataValue('content_rating') || 'safe';
-
-        if (!allowedRatings.includes(mangaRating)) {
-            return res
-                .status(403)
-                .json({ error: 'You do not have permission to access this chapter' });
-        }
-
-        const chapterPath: string = path.join(dataPath, chapter.getDataValue('file_path'));
+        const chapterPath: string = await resolveFolderPath(
+            manga.getDataValue('folder_id'),
+            chapter.getDataValue('file_path')
+        );
         const type: 'cbz' | 'cbr' | 'folder' | 'cbt' = chapter.getDataValue('type');
 
         if (!fs.existsSync(chapterPath)) {
+            recheckFolderOnError(manga.getDataValue('folder_id'));
             return res.status(404).json({ error: 'Chapter file not found' });
         }
 

@@ -10,6 +10,47 @@ import { ContentRatings } from '../../../../common/interfaces/MangaAttributes';
 import { Trans, useTranslation } from 'react-i18next';
 import ProfilePicture from '../../common/ProfilePicture';
 import FileInput from '../../common/FileInput';
+import { ShelfAttributes } from '../../../../common/interfaces/ShelfAttributes';
+
+/** Checkbox list of all shelves for choosing which shelves a user can access. */
+const ShelfPicker: FC<{
+    value: number[];
+    onChange: (value: number[]) => void;
+    disabled?: boolean;
+}> = ({ value, onChange, disabled }) => {
+    const { t } = useTranslation(['dashboard']);
+    const { data: shelves } = useApiQuery<ShelfAttributes[]>(['shelves'], '/api/v1/shelves');
+
+    return (
+        <fieldset
+            className={'flex flex-col gap-1 ' + (disabled ? 'opacity-50 cursor-not-allowed' : '')}
+            title={disabled ? t('dashboard:shelves_admin_tooltip') : ''}
+            disabled={disabled}
+        >
+            <span className="text-sm">{t('dashboard:section_shelves')}</span>
+            {shelves?.length === 0 && (
+                <span className="text-sm text-muted-foreground">{t('dashboard:no_shelves')}</span>
+            )}
+            {shelves?.map((shelf) => (
+                <label key={shelf.id} className="label text-sm">
+                    <input
+                        type="checkbox"
+                        className="input"
+                        checked={value.includes(shelf.id)}
+                        onChange={(e) =>
+                            onChange(
+                                e.target.checked
+                                    ? [...value, shelf.id]
+                                    : value.filter((id) => id !== shelf.id)
+                            )
+                        }
+                    />
+                    {shelf.name}
+                </label>
+            ))}
+        </fieldset>
+    );
+};
 
 interface UserDisplayProps {
     user: SanitizedUserAttributes;
@@ -23,6 +64,7 @@ async function patchUser(
         username?: string;
         role?: 'user' | 'admin';
         max_content_rating?: string | null;
+        shelf_ids?: number[];
     }
 ): Promise<SanitizedUserAttributes | null> {
     const res = await fetch(`/api/v1/users/${id}`, {
@@ -57,6 +99,7 @@ async function createUser(body: {
     password: string;
     role?: 'user' | 'admin';
     max_content_rating?: string;
+    shelf_ids?: number[];
 }): Promise<SanitizedUserAttributes> {
     const res = await fetch('/api/v1/users', {
         method: 'POST',
@@ -108,6 +151,7 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
             (user as any).max_content_rating !== null
                 ? String((user as any).max_content_rating)
                 : null,
+        shelf_ids: user.shelf_ids ?? [],
     }));
 
     const [editFile, setEditFile] = useState<File | null>(null);
@@ -122,6 +166,7 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                 (user as any).max_content_rating !== null
                     ? String((user as any).max_content_rating)
                     : null,
+            shelf_ids: user.shelf_ids ?? [],
         });
         setEditFile(null);
         if (editPreview) URL.revokeObjectURL(editPreview);
@@ -148,6 +193,7 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                     form.max_content_rating === '' || form.max_content_rating === undefined
                         ? null
                         : String(form.max_content_rating).trim(),
+                shelf_ids: form.shelf_ids,
             });
 
             if (editFile) await uploadProfilePictureFile(user.id, editFile);
@@ -307,6 +353,12 @@ const UserDisplay: FC<UserDisplayProps> = ({ user }) => {
                                         ))}
                                     </select>
                                 </label>
+
+                                <ShelfPicker
+                                    value={form.shelf_ids}
+                                    onChange={(shelf_ids) => setForm((f) => ({ ...f, shelf_ids }))}
+                                    disabled={form.role === 'admin'}
+                                />
                             </div>
 
                             <div className="flex justify-end gap-3 mt-4">
@@ -389,11 +441,13 @@ const UserManagementSection = () => {
         password: string;
         role: 'user' | 'admin';
         max_content_rating: string;
+        shelf_ids: number[];
     }>({
         username: '',
         password: '',
         role: 'user',
         max_content_rating: 'pornographic',
+        shelf_ids: [],
     });
 
     const [addFile, setAddFile] = useState<File | null>(null);
@@ -405,6 +459,7 @@ const UserManagementSection = () => {
                 username: addForm.username.trim(),
                 password: addForm.password,
                 role: addForm.role,
+                shelf_ids: addForm.shelf_ids,
                 ...(addForm.max_content_rating
                     ? { max_content_rating: String(addForm.max_content_rating) }
                     : {}),
@@ -424,6 +479,7 @@ const UserManagementSection = () => {
                 password: '',
                 role: 'user',
                 max_content_rating: '',
+                shelf_ids: [],
             });
             if (addPreview) URL.revokeObjectURL(addPreview);
             setAddPreview(null);
@@ -601,6 +657,14 @@ const UserManagementSection = () => {
                                         ))}
                                     </select>
                                 </label>
+
+                                <ShelfPicker
+                                    value={addForm.shelf_ids}
+                                    onChange={(shelf_ids) =>
+                                        setAddForm((f) => ({ ...f, shelf_ids }))
+                                    }
+                                    disabled={addForm.role === 'admin'}
+                                />
                             </div>
 
                             <div className="flex justify-end gap-3 mt-4">

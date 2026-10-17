@@ -1,8 +1,7 @@
 import express from 'express';
 import { db } from '../../db/initDatabase.js';
 import { Entry, Feed } from 'opds-ts/v1.2';
-import { getAllowedRatings } from '../../util/allowedRatings.js';
-import { Op } from 'sequelize';
+import { findVisibleManga, visibleMangaWhere } from '../../services/access.js';
 
 const router = express.Router();
 
@@ -15,15 +14,9 @@ const getFullImageUrl = (
 };
 
 router.get('/', async (req, res) => {
-    const allowedRatings = getAllowedRatings(
-        (req as any).user.max_content_rating,
-        (req as any).user.role === 'admin'
-    );
     const mangas = await db.Mangas.findAll({
         order: [['title', 'ASC']],
-        where: {
-            [Op.or]: [{ content_rating: { [Op.in]: allowedRatings } }, { content_rating: null }],
-        },
+        where: await visibleMangaWhere((req as any).user),
     });
 
     const opdsBaseUrl = `${req.protocol}://${req.get('host')}/opds/v1.2`;
@@ -62,17 +55,8 @@ router.get('/', async (req, res) => {
 router.get('/manga/:id', async (req, res) => {
     const mangaId = req.params.id;
     if (!mangaId) return res.status(400).send('Manga ID is required');
-    const manga = await db.Mangas.findByPk(req.params.id);
+    const manga = await findVisibleManga((req as any).user, String(mangaId));
     if (!manga) return res.status(404).send('Manga not found');
-
-    const allowedRatings = getAllowedRatings(
-        (req as any).user.max_content_rating,
-        (req as any).user.role === 'admin'
-    );
-    const mangaRating = manga.getDataValue('content_rating') || 'safe';
-    if (!allowedRatings.includes(mangaRating)) {
-        return res.status(403).json({ error: 'You do not have permission to access this chapter' });
-    }
 
     const chapters = await db.Chapters.findAll({
         where: { manga_id: manga.getDataValue('id') },

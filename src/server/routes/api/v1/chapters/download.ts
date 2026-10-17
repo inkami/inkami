@@ -1,12 +1,10 @@
 import express, { Request, Response } from 'express';
 import logger from '../../../../util/logging/logger.js';
-import { getAllowedRatings } from '../../../../util/allowedRatings.js';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
-import { dataPath } from '../../../../util/paths.js';
+import { findVisibleChapter } from '../../../../services/access.js';
+import { recheckFolderOnError, resolveFolderPath } from '../../../../services/shelves.js';
 import { ZipArchive } from 'archiver';
-import path from 'path';
 import fs from 'fs';
-import { db } from '../../../../db/initDatabase.js';
 
 const router = express.Router({ mergeParams: true });
 
@@ -56,31 +54,19 @@ router.get('/', authenticate(true), async (req: Request, res: Response) => {
             return res.status(400).json({ error: 'Invalid chapter ID' });
         }
 
-        const chapter = await db.Chapters.findByPk(chapterId);
-        if (!chapter) {
-            return res.status(404).json({ error: 'Chapter not found' });
-        }
-
-        const manga = await db.Mangas.findByPk(chapter.getDataValue('manga_id'));
-        if (!manga) {
-            return res.status(404).json({ error: 'Manga not found' });
-        }
-
-        const isAdmin = (req as any).user?.role === 'admin';
-        const maxContentRating = (req as any).user?.max_content_rating || 'safe';
-        const allowedRatings = getAllowedRatings(maxContentRating, isAdmin);
-
-        if (!allowedRatings.includes(manga.getDataValue('content_rating'))) {
-            return res
-                .status(403)
-                .json({ error: 'You do not have permission to access this chapter' });
-        }
+        const found = await findVisibleChapter((req as any).user, String(chapterId));
+        if (!found) return res.status(404).json({ error: 'Chapter not found' });
+        const { chapter, manga } = found;
 
         const chapterName =
             chapter.getDataValue('title') || `Chapter ${chapter.getDataValue('chapter_number')}`;
-        const chapterPath = path.join(dataPath, chapter.getDataValue('file_path'));
+        const chapterPath = await resolveFolderPath(
+            manga.getDataValue('folder_id'),
+            chapter.getDataValue('file_path')
+        );
 
         if (!fs.existsSync(chapterPath)) {
+            recheckFolderOnError(manga.getDataValue('folder_id'));
             return res.status(404).json({ error: 'Chapter file not found' });
         }
 

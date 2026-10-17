@@ -10,6 +10,12 @@ export function defineManga(sequelize: Sequelize) {
         'Mangas',
         {
             id: { type: DataTypes.STRING(12), primaryKey: true, unique: true },
+            folder_id: {
+                type: DataTypes.INTEGER,
+                allowNull: false,
+                references: { model: 'ShelfFolders', key: 'id' },
+            },
+            /** Name of the manga's directory inside its shelf folder. */
             title: { type: DataTypes.STRING, allowNull: false },
             display_title: { type: DataTypes.STRING, allowNull: true },
             alt_title: { type: DataTypes.STRING, allowNull: true },
@@ -30,6 +36,11 @@ export function defineManga(sequelize: Sequelize) {
                 defaultValue: 'rtl',
             },
         },
-        { timestamps: true, createdAt: 'created_at', updatedAt: 'updated_at' }
+        {
+            timestamps: true,
+            createdAt: 'created_at',
+            updatedAt: 'updated_at',
+            indexes: [{ unique: true, fields: ['folder_id', 'title'] }],
+        }
     );
 }

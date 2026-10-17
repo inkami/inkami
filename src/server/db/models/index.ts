@@ -12,6 +12,7 @@ import { defineMangaTag, defineTag } from './Tags.js';
 import { defineReadingList } from './ReadingList.js';
 import { defineUserSettings } from './UserSettings.js';
 import { defineWebhook, defineWebhookEvents } from './Webhooks.js';
+import { defineShelf, defineShelfFolder, defineUserShelf } from './Shelves.js';
 
 export type DbModels = {
     Mangas: ModelStatic<Model>;
@@ -28,9 +29,15 @@ export type DbModels = {
     UserSettings: ModelStatic<Model>;
     Webhooks: ModelStatic<Model>;
     WebhookEvents: ModelStatic<Model>;
+    Shelves: ModelStatic<Model>;
+    ShelfFolders: ModelStatic<Model>;
+    UserShelves: ModelStatic<Model>;
 };
 
 export function initModels(sequelize: Sequelize): DbModels {
+    const Shelves = defineShelf(sequelize);
+    const ShelfFolders = defineShelfFolder(sequelize);
+    const UserShelves = defineUserShelf(sequelize);
     const Mangas = defineManga(sequelize);
     const Chapters = defineChapter(sequelize);
     const Users = defineUser(sequelize);
@@ -141,7 +148,29 @@ export function initModels(sequelize: Sequelize): DbModels {
         onUpdate: 'CASCADE',
     });
 
+    Shelves.hasMany(ShelfFolders, { foreignKey: 'shelf_id', as: 'folders', onDelete: 'CASCADE' });
+    ShelfFolders.belongsTo(Shelves, { foreignKey: 'shelf_id', as: 'shelf' });
+
+    ShelfFolders.hasMany(Mangas, { foreignKey: 'folder_id', onDelete: 'CASCADE' });
+    Mangas.belongsTo(ShelfFolders, { foreignKey: 'folder_id', as: 'folder' });
+
+    Users.belongsToMany(Shelves, {
+        through: UserShelves,
+        foreignKey: 'user_id',
+        otherKey: 'shelf_id',
+        as: 'shelves',
+    });
+    Shelves.belongsToMany(Users, {
+        through: UserShelves,
+        foreignKey: 'shelf_id',
+        otherKey: 'user_id',
+        as: 'users',
+    });
+
     return {
+        Shelves,
+        ShelfFolders,
+        UserShelves,
         Mangas,
         Chapters,
         Users,

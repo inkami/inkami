@@ -19,7 +19,6 @@ import {
     updateJob,
     weightedProgress,
 } from '../../../services/jobs.js';
-import { DATA_PATH } from '../../../util/env.js';
 import { fetchServerSettings } from '../../../services/settings.js';
 import { renameZipToCbz } from '../../../services/scans/renameZips.js';
 import {
@@ -39,6 +38,14 @@ import {
     scanLibraryWithGoScanner,
     scannerCoversCachePath,
 } from '../../../services/scans/goScanner.js';
+import { ScannedLibrary } from '../../../../common/interfaces/Scans.js';
+import {
+    checkFolder,
+    getFolder,
+    getFolders,
+    invalidateShelfCaches,
+    ShelfFolder,
+} from '../../../services/shelves.js';
 
 const router = express.Router();
 
@@ -112,66 +119,54 @@ router.post('/fullscan', async (req, res) => {
                     `Scanning library with the ${useGoScanner ? 'Go' : 'built-in TypeScript'} scanner (job ${id})...`
                 );
 
-                let scannedLibrary = useGoScanner
-                    ? await scanLibraryWithGoScanner(
-                          DATA_PATH,
-                          serverSettings.concurrencyLimit,
-                          serverSettings.saveChapterCoversSeparately,
-                          reporter
-                      )
-                    : await scanLibrary(DATA_PATH, serverSettings.concurrencyLimit, reporter);
-
-                if (serverSettings.convertUnsupportedToCbz) {
-                    await convertIncompatibleChapters(
-                        scannedLibrary,
-                        serverSettings.concurrencyLimit,
-                        serverSettings.deleteOriginalAfterConversion,
-                        DATA_PATH,
-                        reporter
-                    );
-                } else {
-                    // Filter out Unsupported chapters (if conversion is disabled)
-                    for (const manga of scannedLibrary.mangas) {
-                        manga.chapters = manga.chapters.filter((ch) =>
-                            directlySupportedChapterTypes.includes(ch.type)
-                        );
-                    }
-                    scannedLibrary.mangas = scannedLibrary.mangas.filter(
-                        (m) => m.chapters.length > 0
-                    );
-                }
-
-                if (serverSettings.renameZipToCbz) {
-                    scannedLibrary = await renameZipToCbz(
-                        scannedLibrary,
-                        serverSettings.concurrencyLimit,
-                        DATA_PATH,
-                        reporter
-                    );
+                const folders = await getFolders();
+                if (folders.length === 0) {
+                    logger.warn(`No shelf folders configured, nothing to scan (job ${id}).`);
                 }
 
                 const metadataService = new MetadataService(serverSettings.metadataProviders);
+                let foundMangas = 0;
+                let foundChapters = 0;
 
-                await saveScannedLibrary(
-                    scannedLibrary,
-                    metadataService,
-                    serverSettings.metadataFetchConcurrency || serverSettings.concurrencyLimit,
-                    serverSettings.saveChapterCoversSeparately,
-                    serverSettings.createOptimisedMangaCovers,
-                    reporter
-                );
+                for (const folder of folders) {
+                    // Offline folders are skipped so their mangas are kept until the folder is back.
+                    if (!(await checkFolder(folder.id))) {
+                        logger.warn(`Skipping offline shelf folder ${folder.path} (job ${id}).`);
+                        continue;
+                    }
+
+                    logger.info(`Scanning shelf folder ${folder.path} (job ${id})...`);
+                    const scannedLibrary = await scanFolder(
+                        folder,
+                        useGoScanner,
+                        serverSettings,
+                        reporter
+                    );
+
+                    await saveScannedLibrary(
+                        scannedLibrary,
+                        folder,
+                        metadataService,
+                        serverSettings.metadataFetchConcurrency || serverSettings.concurrencyLimit,
+                        serverSettings.saveChapterCoversSeparately,
+                        serverSettings.createOptimisedMangaCovers,
+                        reporter
+                    );
+
+                    foundMangas += scannedLibrary.mangas.length;
+                    foundChapters += scannedLibrary.mangas.reduce(
+                        (acc, m) => acc + m.chapters.length,
+                        0
+                    );
+                }
 
                 const timeElapsed = Date.now() - start.getTime();
-                const foundChapters = scannedLibrary.mangas.reduce(
-                    (acc, m) => acc + m.chapters.length,
-                    0
-                );
 
                 logger.info(
-                    `Full scan completed (job ${id}). Found ${scannedLibrary.mangas.length} mangas, ${foundChapters} chapters in ${timeElapsed}ms.`
+                    `Full scan completed (job ${id}). Found ${foundMangas} mangas, ${foundChapters} chapters in ${timeElapsed}ms.`
                 );
 
-                cache.del('mangas_list');
+                invalidateShelfCaches();
 
                 createActivity({
                     level: 'info',
@@ -240,6 +235,8 @@ router.post('/mangas/:mangaid', async (req, res) => {
         if (!manga) return res.status(404).json({ error: 'Manga not found.' });
 
         const title: string = manga.getDataValue('title');
+        const folder = await getFolder(manga.getDataValue('folder_id'));
+        if (!folder) return res.status(404).json({ error: 'Manga not found.' });
 
         const id = generateJobId();
         const job = {
@@ -271,12 +268,16 @@ router.post('/mangas/:mangaid', async (req, res) => {
             try {
                 const settings = await fetchServerSettings();
 
+                if (!(await checkFolder(folder.id))) {
+                    throw new Error(`Shelf folder ${folder.path} is offline.`);
+                }
+
                 updateJob(id, { phase: 'scanning' });
 
                 let scanResult = await scanManga(
-                    path.join(DATA_PATH, title),
+                    path.join(folder.path, title),
                     title,
-                    DATA_PATH,
+                    folder.path,
                     settings.concurrencyLimit
                 );
 
@@ -293,7 +294,7 @@ router.post('/mangas/:mangaid', async (req, res) => {
                         scannedLibrary,
                         settings.concurrencyLimit,
                         settings.deleteOriginalAfterConversion,
-                        DATA_PATH,
+                        folder.path,
                         reporter
                     );
                 } else {
@@ -311,7 +312,7 @@ router.post('/mangas/:mangaid', async (req, res) => {
                     scannedLibrary = await renameZipToCbz(
                         scannedLibrary,
                         settings.concurrencyLimit,
-                        DATA_PATH,
+                        folder.path,
                         reporter
                     );
                 }
@@ -333,6 +334,7 @@ router.post('/mangas/:mangaid', async (req, res) => {
                 await saveMangaChapters(
                     mangaId,
                     scanResult.chapters,
+                    folder.path,
                     settings.concurrencyLimit,
                     settings.saveChapterCoversSeparately,
                     reporter
@@ -469,6 +471,54 @@ router.delete('/chaptercovers', async (req, res) => {
         res.status(500).json({ error: 'Failed to delete chapter covers.' });
     }
 });
+
+/**
+ * Scans one shelf folder and applies the conversion and renaming settings to the result.
+ */
+async function scanFolder(
+    folder: ShelfFolder,
+    useGoScanner: boolean,
+    serverSettings: Awaited<ReturnType<typeof fetchServerSettings>>,
+    reporter: ReturnType<typeof createFullScanReporter>
+): Promise<ScannedLibrary> {
+    let scannedLibrary = useGoScanner
+        ? await scanLibraryWithGoScanner(
+              folder.path,
+              serverSettings.concurrencyLimit,
+              serverSettings.saveChapterCoversSeparately ? String(folder.id) : null,
+              reporter
+          )
+        : await scanLibrary(folder.path, serverSettings.concurrencyLimit, reporter);
+
+    if (serverSettings.convertUnsupportedToCbz) {
+        await convertIncompatibleChapters(
+            scannedLibrary,
+            serverSettings.concurrencyLimit,
+            serverSettings.deleteOriginalAfterConversion,
+            folder.path,
+            reporter
+        );
+    } else {
+        // Filter out Unsupported chapters (if conversion is disabled)
+        for (const manga of scannedLibrary.mangas) {
+            manga.chapters = manga.chapters.filter((ch) =>
+                directlySupportedChapterTypes.includes(ch.type)
+            );
+        }
+        scannedLibrary.mangas = scannedLibrary.mangas.filter((m) => m.chapters.length > 0);
+    }
+
+    if (serverSettings.renameZipToCbz) {
+        scannedLibrary = await renameZipToCbz(
+            scannedLibrary,
+            serverSettings.concurrencyLimit,
+            folder.path,
+            reporter
+        );
+    }
+
+    return scannedLibrary;
+}
 
 async function deleteChapterCovers() {
     // Also clear the Go scanner's cover cache, otherwise the next scan would reuse the old covers.

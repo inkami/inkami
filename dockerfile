@@ -29,7 +29,6 @@ COPY --from=scanner /scanner/bin/scanner /app/scanner/bin/scanner
 
 RUN mkdir -p /config /library
 ENV CONFIG_PATH=/config
-ENV DATA_PATH=/library
 ENV PORT=52000
 
 RUN pnpm build

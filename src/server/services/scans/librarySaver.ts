@@ -8,7 +8,6 @@ import { MangaSaveReporter, SaveReporter } from '../../../common/interfaces/Jobs
 import { extractImagesFromCbz } from '../fileExtractors/cbzFileExtractor.js';
 import fs from 'fs';
 import path from 'path';
-import { DATA_PATH } from '../../util/env.js';
 import { ScannedChapter, ScannedLibrary, ScannedManga } from '../../../common/interfaces/Scans.js';
 import { associateTagsWithManga } from '../../util/tagManagement.js';
 import sharp from 'sharp';
@@ -29,6 +28,7 @@ import { downloadMangaCover } from '../downloadCover.js';
 import { extractImagesFromCbt } from '../fileExtractors/cbtFileExtractor.js';
 import { meiliClient } from '../meilisearch.js';
 import { generateChapterId, generateMangaId } from '../../util/idMaker.js';
+import { ShelfFolder } from '../shelves.js';
 
 sharp.concurrency(Math.max(1, Math.floor(os.cpus().length / 2)));
 sharp.cache({ memory: 100, files: 200, items: 200 });
@@ -39,14 +39,16 @@ type FetchAllResult = {
 }[];
 
 /**
- * Saves the scanned library to the database.
+ * Saves the scanned library of one shelf folder to the database.
  * @param scannedLibrary The scanned library object containing manga and chapters to save.
+ * @param folder The shelf folder that was scanned.
  * @param concurrency The number of concurrent operations to perform when fetching metadata.
  * @param reporter An optional reporter object to report progress.
  */
 
 export async function saveScannedLibrary(
     scannedLibrary: ScannedLibrary,
+    folder: ShelfFolder,
     metadataService: MetadataService,
     concurrency: number = 5,
     saveChapterCoversSeparately: boolean = false,
@@ -56,9 +58,13 @@ export async function saveScannedLibrary(
     const mangas = scannedLibrary.mangas;
 
     const existingTitles = new Set(
-        (await db.Mangas.findAll({ attributes: ['title'], raw: true })).map(
-            (m: any) => m.title as string
-        )
+        (
+            await db.Mangas.findAll({
+                where: { folder_id: folder.id },
+                attributes: ['title'],
+                raw: true,
+            })
+        ).map((m: any) => m.title as string)
     );
 
     // Phase: metadata
@@ -87,6 +93,7 @@ export async function saveScannedLibrary(
     let saved = 0;
     await saveMangasAndChapters(
         mangaMetadataResults,
+        folder,
         concurrency,
         saveChapterCoversSeparately,
         createOptimisedMangaCovers,
@@ -132,6 +139,7 @@ async function fetchAllMetadata(
  */
 async function saveMangasAndChapters(
     results: FetchAllResult,
+    folder: ShelfFolder,
     concurrencyLimit: number,
     saveChapterCoversSeparately: boolean,
     createOptimisedMangaCovers: boolean,
@@ -147,7 +155,7 @@ async function saveMangasAndChapters(
         const postCommitTagTasks: { mangaId: string; tags: string[] | undefined | null }[] = [];
 
         for (const { manga, metadata } of results) {
-            const existingManga = await findOrCreateManga(manga, metadata, transaction);
+            const existingManga = await findOrCreateManga(manga, folder.id, metadata, transaction);
 
             // collect tags to apply after the main transaction commits
             if (metadata?.tags && metadata.tags.length > 0) {
@@ -163,7 +171,7 @@ async function saveMangasAndChapters(
                         if (manga.coverPath) {
                             await saveOptimisedMangaCover(
                                 existingManga.getDataValue('id'),
-                                manga.coverPath
+                                path.join(folder.path, manga.coverPath)
                             );
                         } else if (metadata?.coverUrl) {
                             await downloadMangaCover(
@@ -191,7 +199,7 @@ async function saveMangasAndChapters(
                 if (chapterId && saveChapterCoversSeparately) {
                     coverTasks.push(async () => {
                         try {
-                            await saveChapterCover(chapter, chapterId);
+                            await saveChapterCover(chapter, chapterId, folder.path);
                         } catch (err) {
                             logger.error(
                                 `Error saving chapter cover for chapter ${chapterId}:`,
@@ -251,7 +259,7 @@ async function saveMangasAndChapters(
 /**
  * Save an optimised manga cover in webp format.
  * @param mangaId The ID of the manga.
- * @param coverPath The path to the original cover image.
+ * @param coverPath The absolute path to the original cover image.
  * @returns A promise that resolves when the cover has been saved.
  */
 async function saveOptimisedMangaCover(mangaId: string, coverPath: string | null) {
@@ -266,7 +274,7 @@ async function saveOptimisedMangaCover(mangaId: string, coverPath: string | null
         // not exists
     }
 
-    const readStream = fs.createReadStream(path.join(DATA_PATH, coverPath));
+    const readStream = fs.createReadStream(coverPath);
 
     const transformer = sharp()
         .resize(MANGA_COVER_WIDTH, MANGA_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
@@ -290,16 +298,17 @@ async function saveOptimisedMangaCover(mangaId: string, coverPath: string | null
  * Save the cover image of a chapter separately in the same directory as the chapter file.
  * @param chapter The chapter object containing information about the chapter.
  * @param chapterId The ID of the chapter to which the cover image belongs.
+ * @param folderPath The path of the shelf folder the chapter path is relative to.
  * @returns A promise that resolves when the cover image has been saved.
  */
-async function saveChapterCover(chapter: ScannedChapter, chapterId: string) {
+async function saveChapterCover(chapter: ScannedChapter, chapterId: string, folderPath: string) {
     if (chapter.coverPath) {
         await linkPrerenderedChapterCover(chapter.coverPath, chapterId);
         return;
     }
 
     if (chapter.type === 'folder') {
-        const images = await fs.promises.readdir(path.join(DATA_PATH, chapter.path));
+        const images = await fs.promises.readdir(path.join(folderPath, chapter.path));
         const imageFiles = images.filter(isImageName);
         if (imageFiles.length === 0) return;
         imageFiles.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
@@ -313,7 +322,7 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: string) {
             // not exists
         }
 
-        const readStream = fs.createReadStream(path.join(DATA_PATH, chapter.path, imageFiles[0]));
+        const readStream = fs.createReadStream(path.join(folderPath, chapter.path, imageFiles[0]));
 
         const transformer = sharp()
             .resize(CHAPTER_COVER_WIDTH, CHAPTER_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
@@ -335,7 +344,7 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: string) {
     }
 
     if (chapter.type === 'cbz') {
-        const images = await extractImagesFromCbz(path.join(DATA_PATH, chapter.path));
+        const images = await extractImagesFromCbz(path.join(folderPath, chapter.path));
         if (!images || images.length === 0) return;
 
         const coverPath = await CoverPathService.getChapterCoverPath(chapterId);
@@ -369,7 +378,7 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: string) {
     }
 
     if (chapter.type === 'cbt') {
-        const images = await extractImagesFromCbt(path.join(DATA_PATH, chapter.path));
+        const images = await extractImagesFromCbt(path.join(folderPath, chapter.path));
         if (!images || images.length === 0) return;
 
         const coverPath = await CoverPathService.getChapterCoverPath(chapterId);
@@ -437,7 +446,7 @@ async function saveChapterIfNeeded(
     transaction: any
 ): Promise<string | null> {
     const existingChapter = await db.Chapters.findOne({
-        where: { file_path: chapter.path },
+        where: { manga_id: mangaId, file_path: chapter.path },
         transaction,
     });
 
@@ -472,18 +481,20 @@ async function saveChapterIfNeeded(
 }
 
 /**
- * Find an existing manga by title, or create it if it doesn't exist.
+ * Find an existing manga by title in a shelf folder, or create it if it doesn't exist.
  * @param manga The scanned manga object
+ * @param folderId The ID of the shelf folder the manga is in.
  * @param metadata The metadata for the manga, if available.
  * @param transaction The database transaction to use for the operation.
  */
 async function findOrCreateManga(
     manga: ScannedManga,
+    folderId: number,
     metadata: MangaMetadata | null,
     transaction: any
 ) {
     let existingManga = await db.Mangas.findOne({
-        where: { title: manga.name },
+        where: { folder_id: folderId, title: manga.name },
         transaction,
     });
 
@@ -491,6 +502,7 @@ async function findOrCreateManga(
         existingManga = await db.Mangas.create(
             {
                 id: generateMangaId(),
+                folder_id: folderId,
                 title: manga.name,
                 alt_title: metadata?.altTitle || null,
                 cover: manga.coverPath,
@@ -517,6 +529,7 @@ async function findOrCreateManga(
 async function saveChapters(
     chapters: ScannedChapter[],
     mangaId: string,
+    folderPath: string,
     concurrencyLimit: number,
     saveChapterCoversSeparately: boolean,
     transaction: any
@@ -527,7 +540,7 @@ async function saveChapters(
     for (const chapter of chapters) {
         let chapterId: string | null = null;
         const existingChapter = await db.Chapters.findOne({
-            where: { file_path: chapter.path },
+            where: { manga_id: mangaId, file_path: chapter.path },
             transaction,
         });
 
@@ -566,7 +579,7 @@ async function saveChapters(
             coverTasks.push(
                 coverLimit(async () => {
                     try {
-                        await saveChapterCover(chapter, chapterId);
+                        await saveChapterCover(chapter, chapterId, folderPath);
                     } catch (err) {
                         logger.error(`Error saving chapter cover for chapter ${chapterId}:`, err);
                     }
@@ -580,11 +593,13 @@ async function saveChapters(
  * Save scanned chapters for a manga. Tis is intended for use when a specific manga gets rescanned
  * @param mangaId The ID of the manga to which the chapters belong.
  * @param chapters The array of scanned chapters to save.
+ * @param folderPath The path of the shelf folder the chapter paths are relative to.
  * @param reporter Optional reporter for progress updates.
  */
 export async function saveMangaChapters(
     mangaId: string,
     chapters: ScannedChapter[],
+    folderPath: string,
     concurrencyLimit: number = 5,
     saveChapterCoversSeparately: boolean = false,
     reporter?: MangaSaveReporter
@@ -599,6 +614,7 @@ export async function saveMangaChapters(
             await saveChapters(
                 [chapter],
                 mangaId,
+                folderPath,
                 concurrencyLimit,
                 saveChapterCoversSeparately,
                 transaction

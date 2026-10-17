@@ -7,7 +7,8 @@ import { CoverPathService } from '../../../../services/CoverPathService.js';
 import { deleteFirstImage } from '../../../../services/deleteFirstImage.js';
 import { fetchServerSettings } from '../../../../services/settings.js';
 import { ChapterType } from '../../../../../common/interfaces/ChapterAttributes.js';
-import { dataPath } from '../../../../util/paths.js';
+import { findVisibleChapter } from '../../../../services/access.js';
+import { resolveChapterPath } from '../../../../services/shelves.js';
 import { db } from '../../../../db/initDatabase.js';
 import { requireRole } from '../../../../middleware/requireRole.js';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
@@ -70,6 +71,10 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
         const chapterId = req.params.chapterId;
         if (!chapterId) {
             return res.status(400).json({ error: 'Invalid chapter ID' });
+        }
+
+        if (!(await findVisibleChapter((req as any).user, String(chapterId)))) {
+            return res.status(404).json({ error: 'Chapter not found' });
         }
 
         const externalCoverPath = await CoverPathService.getChapterCoverPath(chapterId);
@@ -155,7 +160,7 @@ router.delete('/', authenticate(), requireRole('admin'), async (req: Request, re
             return res.status(404).json({ error: 'Chapter not found' });
         }
 
-        const chapterPath = path.join(dataPath, chapter.getDataValue('file_path'));
+        const chapterPath = await resolveChapterPath(chapter.get({ plain: true }));
 
         if (!fs.existsSync(chapterPath)) {
             return res.status(404).json({ error: 'Chapter file not found' });

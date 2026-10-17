@@ -115,6 +115,32 @@ export const openapiSpec = swaggerJSDoc({
                         updated_at: { type: 'string', format: 'date-time' },
                         role: { $ref: '#/components/schemas/UserRole' },
                         max_content_rating: { $ref: '#/components/schemas/ContentRating' },
+                        shelf_ids: {
+                            type: 'array',
+                            description: 'Only included when listing users as admin.',
+                            items: { type: 'integer' },
+                        },
+                    },
+                },
+                Shelf: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'integer' },
+                        name: { type: 'string' },
+                        is_default: { type: 'boolean' },
+                        folders: {
+                            type: 'array',
+                            items: {
+                                type: 'object',
+                                properties: {
+                                    id: { type: 'integer' },
+                                    path: { type: 'string' },
+                                    online: { type: 'boolean' },
+                                    last_checked_at: { type: 'string', format: 'date-time' },
+                                    mangaCount: { type: 'integer' },
+                                },
+                            },
+                        },
                     },
                 },
                 Me: {
@@ -412,6 +438,11 @@ export const openapiSpec = swaggerJSDoc({
                         },
                         max_content_rating: {
                             $ref: '#/components/schemas/ContentRating',
+                        },
+                        shelf_ids: {
+                            type: 'array',
+                            description: 'IDs of the shelves the user can access. Admin only.',
+                            items: { type: 'integer' },
                         },
                     },
                 },

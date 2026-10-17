@@ -5,7 +5,9 @@ import { authenticate } from '../../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../../middleware/requireRole.js';
 import { db } from '../../../../db/initDatabase.js';
 import path from 'path';
-import { CONFIG_PATH, DATA_PATH } from '../../../../util/env.js';
+import { CONFIG_PATH } from '../../../../util/env.js';
+import { findVisibleManga } from '../../../../services/access.js';
+import { resolveMangaPath } from '../../../../services/shelves.js';
 import fs from 'fs';
 import sharp from 'sharp';
 import { guessMimeType } from '../../../../util/guessMimeType.js';
@@ -72,10 +74,9 @@ router.get('/', authenticate(true), async (req, res) => {
     }
 
     try {
-        const manga = await db.Mangas.findByPk(mangaId);
+        const manga = await findVisibleManga((req as any).user, mangaId);
         if (!manga) return res.status(404).json({ error: 'Manga not found' });
-        const mangaName = manga.getDataValue('title');
-        const mangaDir = path.join(DATA_PATH, mangaName);
+        const mangaDir = await resolveMangaPath(manga.get({ plain: true }));
 
         let coverFilePath = null;
 

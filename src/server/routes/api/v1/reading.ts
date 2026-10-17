@@ -1,5 +1,11 @@
 import express, { Request, Response } from 'express';
 import { body, validationResult } from 'express-validator';
+import {
+    AccessUser,
+    findVisibleChapter,
+    findVisibleManga,
+    visibleMangaSql,
+} from '../../../services/access.js';
 import logger from '../../../util/logging/logger.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { QueryTypes } from 'sequelize';
@@ -53,6 +59,10 @@ readingRouter.get('/nextChapter/:mangaId', async (req: Request, res: Response) =
     try {
         const mangaId = req.params.mangaId;
         const userId = (req as any).user.id;
+
+        if (!(await findVisibleManga((req as any).user, String(mangaId)))) {
+            return res.status(404).json({ error: 'Manga not found' });
+        }
 
         const [result] = await sequelize.query(
             `
@@ -243,6 +253,10 @@ readingRouter.put(
                 });
             }
 
+            if (!(await findVisibleChapter((req as any).user, String(chapterId)))) {
+                return res.status(404).json({ error: 'Chapter not found' });
+            }
+
             await db.ChapterProgress.upsert({
                 chapter_id: chapterId,
                 user_id: userId,
@@ -260,7 +274,8 @@ readingRouter.put(
     }
 );
 
-async function getContinueReading(userId: number) {
+async function getContinueReading(user: AccessUser) {
+    const userId = user.id;
     const [rows] = await sequelize.query(
         `WITH chapter_candidates AS (
     SELECT
@@ -285,9 +300,11 @@ async function getContinueReading(userId: number) {
             CASE WHEN cp.current_page IS NULL OR cp.current_page < c.total_pages THEN 1 ELSE 0 END
         ) OVER (PARTITION BY c.manga_id) AS has_unfinished
     FROM Chapters c
+    JOIN Mangas m ON m.id = c.manga_id
     LEFT JOIN ChapterProgress cp
         ON c.id = cp.chapter_id
         AND cp.user_id = :userId
+    WHERE ${await visibleMangaSql(user, 'm')}
 )
 SELECT
     manga_id,
@@ -362,7 +379,7 @@ readingRouter.get('/continueReading', async (req: Request, res: Response) => {
             });
         }
 
-        const continueData = await getContinueReading(userId);
+        const continueData = await getContinueReading((req as any).user);
 
         return res.json(continueData);
     } catch (error) {

@@ -14,6 +14,7 @@ import { initMeilisearch } from './services/meilisearch.js';
 import { sequelize } from './db/sequelize.js';
 import { printWelcomeBanner } from './util/ascii.js';
 import { startGoScanner, stopGoScanner } from './services/scans/goScanner.js';
+import { startFolderChecks } from './services/shelves.js';
 
 let isShuttingDown = false;
 
@@ -32,6 +33,8 @@ let isShuttingDown = false;
     initMeilisearch();
 
     await startGoScanner();
+
+    await startFolderChecks();
 
     TokenCleanupService.startScheduledCleanup();
 

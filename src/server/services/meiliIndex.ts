@@ -30,6 +30,7 @@ export async function setupMeiliIndex() {
                 'artist',
             ],
             filterableAttributes: [
+                'folder_id',
                 'content_rating',
                 'status',
                 'language',
@@ -74,6 +75,7 @@ function buildMangaDocument(manga: any) {
 
     return {
         id: manga.id,
+        folder_id: manga.folder_id,
         title: manga.title,
         display_title: manga.display_title,
         alt_title: manga.alt_title,

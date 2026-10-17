@@ -1,5 +1,6 @@
 import express, { Request, Response } from 'express';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
+import { findVisibleManga } from '../../../../services/access.js';
 import { db } from '../../../../db/initDatabase.js';
 import logger from '../../../../util/logging/logger.js';
 
@@ -66,6 +67,10 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
         if (offset < 0 || limit <= 0 || isNaN(offset) || isNaN(limit))
             return res.status(400).json({ error: 'Invalid pagination parameters' });
         if (limit > 100) return res.status(400).json({ error: 'Limit exceeds maximum allowed' });
+
+        if (!(await findVisibleManga((req as any).user, String(mangaId)))) {
+            return res.status(404).json({ error: 'Manga not found' });
+        }
 
         const total = await db.Chapters.count({ where: { manga_id: mangaId } });
 

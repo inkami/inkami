@@ -97,12 +97,13 @@ export function isGoScannerAvailable(): boolean {
  *
  * @param libraryPath - The path to the manga library directory.
  * @param concurrencyLimit - The maximum number of mangas scanned concurrently.
- * @param createChapterCovers - Whether the scanner should pre-render chapter covers.
+ * @param coversCacheKey - Subdirectory of the covers cache to pre-render chapter covers into,
+ *   or null to not pre-render them. Must be unique per library path, since covers are keyed by name.
  */
 export async function scanLibraryWithGoScanner(
     libraryPath: string,
     concurrencyLimit: number,
-    createChapterCovers: boolean,
+    coversCacheKey: string | null,
     reporter?: ScanReporter
 ): Promise<ScannedLibrary> {
     if (!scannerUrl) throw new Error('Go scanner is not available');
@@ -116,7 +117,7 @@ export async function scanLibraryWithGoScanner(
         `${scannerUrl}/api/scans`,
         {
             libraryPath,
-            coversPath: createChapterCovers ? scannerCoversCachePath : '',
+            coversPath: coversCacheKey ? path.join(scannerCoversCachePath, coversCacheKey) : '',
             concurrencyLimit,
         },
         (event, data) => {

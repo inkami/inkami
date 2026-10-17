@@ -2,6 +2,7 @@ import express from 'express';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
 import { SortableMangaAttributes } from '../../../../../common/interfaces/MangaAttributes.js';
 import { getAllowedRatings } from '../../../../util/allowedRatings.js';
+import { visibleMangaMeiliFilter, visibleMangaWhere } from '../../../../services/access.js';
 import { col, fn, literal, Op, Order, where } from 'sequelize';
 import { db } from '../../../../db/initDatabase.js';
 import logger from '../../../../util/logging/logger.js';
@@ -165,24 +166,16 @@ router.get('/', authenticate(), async (req, res) => {
             try {
                 const index = meiliClient.index(MANGA_INDEX_NAME);
 
-                const filters: string[] = [];
+                const filters: string[] = [await visibleMangaMeiliFilter((req as any).user)];
 
-                if (allowedRatings && allowedRatings.length > 0) {
-                    const ratingsList = allowedRatings.map((r: string) => `"${r}"`).join(',');
-
-                    if (req.query.content_rating) {
-                        const contentRating = String(req.query.content_rating).toLowerCase();
-                        if (allowedRatings.includes(contentRating)) {
-                            filters.push(`content_rating = "${contentRating}"`);
-                        } else {
-                            return res
-                                .status(400)
-                                .json({ error: 'Not allowed to use this content_rating' });
-                        }
+                if (req.query.content_rating) {
+                    const contentRating = String(req.query.content_rating).toLowerCase();
+                    if (allowedRatings.includes(contentRating)) {
+                        filters.push(`content_rating = "${contentRating}"`);
                     } else {
-                        filters.push(
-                            `(content_rating IN [${ratingsList}] OR content_rating IS NULL)`
-                        );
+                        return res
+                            .status(400)
+                            .json({ error: 'Not allowed to use this content_rating' });
                     }
                 }
 
@@ -261,7 +254,7 @@ router.get('/', authenticate(), async (req, res) => {
 
         // Build where conditions starting with content rating and search
         const whereConditions: any = {
-            [Op.or]: [{ content_rating: { [Op.in]: allowedRatings } }, { content_rating: null }],
+            [Op.and]: [await visibleMangaWhere((req as any).user)],
         };
 
         // Add additional filters

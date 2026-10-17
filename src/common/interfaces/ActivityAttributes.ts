@@ -27,6 +27,9 @@ export type ActivityType =
     | 'WebhookCreated'
     | 'WebhookDeleted'
     | 'WebhookUpdated'
+    | 'ShelfCreated'
+    | 'ShelfUpdated'
+    | 'ShelfDeleted'
     | 'ServerShutdown';
 export const ActivityTypes: ActivityType[] = [
     'ServerStart',
@@ -54,6 +57,9 @@ export const ActivityTypes: ActivityType[] = [
     'WebhookCreated',
     'WebhookDeleted',
     'WebhookUpdated',
+    'ShelfCreated',
+    'ShelfUpdated',
+    'ShelfDeleted',
     'ServerShutdown',
 ];
 export function isActivityType(value: string): value is ActivityType {

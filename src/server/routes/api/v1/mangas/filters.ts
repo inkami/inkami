@@ -1,5 +1,6 @@
 import express from 'express';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
+import { visibleMangaWhere } from '../../../../services/access.js';
 import { db } from '../../../../db/initDatabase.js';
 import { col, fn } from 'sequelize';
 import ISO6391 from 'iso-639-1';
@@ -41,6 +42,7 @@ router.get('/languages', authenticate(), async (req, res) => {
     try {
         const languages = await db.Mangas.findAll({
             attributes: [[fn('DISTINCT', col('language')), 'language']],
+            where: await visibleMangaWhere((req as any).user),
         });
         const isoLanguages = ISO6391.getAllCodes();
         const languageList = languages
@@ -89,6 +91,7 @@ router.get('/authors', authenticate(), async (req, res) => {
     try {
         const authors = await db.Mangas.findAll({
             attributes: [[fn('DISTINCT', col('author')), 'author']],
+            where: await visibleMangaWhere((req as any).user),
         });
         const authorList = authors
             .map((author) => author.getDataValue('author'))
@@ -134,6 +137,7 @@ router.get('/artists', authenticate(), async (req, res) => {
     try {
         const artists = await db.Mangas.findAll({
             attributes: [[fn('DISTINCT', col('artist')), 'artist']],
+            where: await visibleMangaWhere((req as any).user),
         });
         const artistList = artists
             .map((artist) => artist.getDataValue('artist'))

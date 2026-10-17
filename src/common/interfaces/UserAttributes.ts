@@ -26,6 +26,8 @@ export interface SanitizedUserAttributes {
     role: UserRole;
     max_content_rating: ContentRating;
     totp_enabled: boolean;
+    /** IDs of the shelves the user can access. Only included when admins list users. */
+    shelf_ids?: number[];
 }
 
 export interface AuthUser {

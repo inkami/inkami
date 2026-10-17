@@ -4,12 +4,9 @@ config({
     quiet: true,
 });
 
-if (!process.env.DATA_PATH) throw new Error('DATA_PATH is not defined in environment variables');
-
 if (!process.env.CONFIG_PATH)
     throw new Error('CONFIG_PATH is not defined in environment variables');
 
-mkdirSync(process.env.DATA_PATH, { recursive: true });
 mkdirSync(process.env.CONFIG_PATH, { recursive: true });
 
 function envNumber(envVar: string, defaultValue: number): number {
@@ -24,8 +21,6 @@ function envNumber(envVar: string, defaultValue: number): number {
 export const NODE_ENV: string = process.env.NODE_ENV || 'development';
 export const isProduction: boolean = NODE_ENV === 'production';
 export const PORT: number = envNumber('PORT', 52000);
-/** The path to the library. */
-export const DATA_PATH: string = process.env.DATA_PATH as string;
 /** The path to the config files, db, user profile pictures, etc. */
 export const CONFIG_PATH: string = process.env.CONFIG_PATH as string;
 export const JWT_SECRET: string = process.env.JWT_SECRET as string;

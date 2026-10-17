@@ -3,6 +3,7 @@ import {
     BookOpen,
     ChartLine,
     KeyRound,
+    Library,
     LogOut,
     MonitorSmartphone,
     Palette,
@@ -35,6 +36,7 @@ import Page from '../Page';
 import { useNavigate } from 'react-router';
 import WebhooksSection from './WebhooksSection';
 import BrandingSection from './BrandingSection';
+import ShelvesSection from './ShelvesSection';
 
 type Tab =
     | 'user_general'
@@ -46,6 +48,7 @@ type Tab =
     | 'server_activity'
     | 'server_webhooks'
     | 'server_scans'
+    | 'server_shelves'
     | 'server_stats'
     | 'server_branding';
 
@@ -65,6 +68,7 @@ function isTab(value: string): value is Tab {
         'server_activity',
         'server_webhooks',
         'server_scans',
+        'server_shelves',
         'server_stats',
         'server_branding',
     ].includes(value);
@@ -162,6 +166,15 @@ const DashboardPage = () => {
                 <>
                     <Settings />
                     {t('dashboard:section_settings')}
+                </>
+            ),
+        },
+        {
+            id: 'server_shelves',
+            label: (
+                <>
+                    <Library />
+                    {t('dashboard:section_shelves')}
                 </>
             ),
         },
@@ -282,7 +295,7 @@ const DashboardPage = () => {
                         Inkami v{VERSION}
                     </span>
                 </nav>
-                <main className="grow">
+                <main className="grow min-w-0">
                     {selectedTab === 'user_general' && <UserSection user={user} />}
                     {selectedTab === 'user_reader_settings' && <ReaderSection />}
                     {selectedTab === 'user_api_keys' && <ApiKeysSection />}
@@ -298,6 +311,9 @@ const DashboardPage = () => {
                     )}
                     {selectedTab === 'server_webhooks' && user.role === 'admin' && (
                         <WebhooksSection />
+                    )}
+                    {selectedTab === 'server_shelves' && user.role === 'admin' && (
+                        <ShelvesSection />
                     )}
                     {selectedTab === 'server_scans' && user.role === 'admin' && (
                         <ScanManagementSection />

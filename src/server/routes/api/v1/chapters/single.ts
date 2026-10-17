@@ -4,8 +4,8 @@ import cache from '../../../../util/cache.js';
 import { db } from '../../../../db/initDatabase.js';
 import logger from '../../../../util/logging/logger.js';
 import { requireRole } from '../../../../middleware/requireRole.js';
-import path from 'path';
-import { dataPath } from '../../../../util/paths.js';
+import { findVisibleChapter } from '../../../../services/access.js';
+import { resolveChapterPath } from '../../../../services/shelves.js';
 import { ChapterType } from '../../../../../common/interfaces/ChapterAttributes.js';
 import fs from 'fs';
 import { createActivity } from '../../../../services/activities.js';
@@ -55,16 +55,12 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
             return res.status(400).json({ error: 'Invalid chapter ID' });
         }
 
-        const cacheKey = `chapter:${chapterId}`;
-        if (cache.has(cacheKey)) return res.json(cache.get(cacheKey));
-
-        const chapter = await db.Chapters.findByPk(chapterId);
-        if (!chapter) {
+        const found = await findVisibleChapter((req as any).user, String(chapterId));
+        if (!found) {
             return res.status(404).json({ error: 'Chapter not found' });
         }
 
-        cache.set(cacheKey, chapter);
-        res.json(chapter);
+        res.json(found.chapter);
     } catch (error) {
         logger.error('Error fetching chapter:', error);
         res.status(500).json({ error: 'Internal Server Error' });
@@ -257,7 +253,7 @@ router.delete('/', authenticate(), requireRole('admin'), async (req: Request, re
         const mangaId = chapter.getDataValue('manga_id');
 
         const removeFiles = req.query.removeFiles === 'true';
-        const chapterPath = path.join(dataPath, chapter.getDataValue('file_path'));
+        const chapterPath = await resolveChapterPath(chapter.get({ plain: true }));
 
         await chapter.destroy();
 
