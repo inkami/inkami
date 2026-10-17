@@ -8,7 +8,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { LoadingState } from '@/components/common/StateViews';
 import ProtectedRoute from './components/pages/ProtectedRoute.tsx';
 import UnProtectedRoute from './components/pages/UnprotectedRoute.tsx';
-import LibraryPage from './components/pages/library/LibraryPage.tsx';
+import LibraryPage from './components/pages/librarypage/LibraryPage.tsx';
 import i18n from './i18n';
 
 import './index.css';
