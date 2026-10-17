@@ -154,6 +154,7 @@ router.get('/', authenticate(), async (req, res) => {
         } else {
             order = [[sortBy as string, sortOrder]];
         }
+        order.push([col('Mangas.id'), 'ASC']);
 
         const whereConditions: any = {
             [Op.and]: [await visibleMangaWhere((req as any).user)],

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -6,9 +6,10 @@ import { Bookmark, BookOpenText, Library, LibraryBig, SearchX } from 'lucide-rea
 import type { MangaWithChapterCount } from '@inkami/shared/interfaces/MangaAttributes';
 import type { ContinueReadingData } from '@inkami/shared/interfaces/ContinueReadingData';
 import type { ReadingListMangaAttributes } from '@inkami/shared/interfaces/ReadingListAttributes';
-import { useApiQuery } from '@/hooks/rq';
+import { useApiInfiniteQuery, useApiQuery } from '@/hooks/rq';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { Cover, CoverProgress } from '@/components/common/Cover';
 import { Backdrop } from '@/components/common/Backdrop';
 import { MangaGrid, mangaCoverUrl } from '@/components/common/MangaGrid';
@@ -78,6 +79,50 @@ function ContinueReading({ items }: { items: ContinueReadingData[] }) {
     );
 }
 
+function LoadMore({
+    hasNextPage,
+    isFetching,
+    paused,
+    onLoadMore,
+}: {
+    hasNextPage: boolean;
+    isFetching: boolean;
+    paused: boolean;
+    onLoadMore: () => void;
+}) {
+    const { t } = useTranslation(['main']);
+    const ref = useRef<HTMLDivElement>(null);
+    const onLoadMoreRef = useRef(onLoadMore);
+    onLoadMoreRef.current = onLoadMore;
+
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || !hasNextPage || isFetching || paused) return;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((e) => e.isIntersecting)) onLoadMoreRef.current();
+            },
+            { rootMargin: '600px 0px' }
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [hasNextPage, isFetching, paused]);
+
+    if (!hasNextPage) return null;
+
+    return (
+        <div ref={ref} className="flex justify-center pt-8">
+            {isFetching ? (
+                <Spinner className="size-6 text-muted-foreground" />
+            ) : (
+                <Button variant="outline" size="sm" onClick={onLoadMore}>
+                    {t('main:load_more')}
+                </Button>
+            )}
+        </div>
+    );
+}
+
 interface BgItem {
     id: string;
     cover_version: number;
@@ -91,10 +136,11 @@ export default function LibraryPage() {
     const [sortBy, setSortBy] = useState('title');
     const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
 
-    const library = useApiQuery<{ items: MangaWithChapterCount[] }>(
+    const library = useApiInfiniteQuery<MangaWithChapterCount>(
         ['mangas', { sortBy, sortOrder, ...filters }],
         '/api/v1/mangas'
     );
+    const libraryItems = library.data?.pages.flatMap((page) => page.items) ?? [];
     const continueReading = useApiQuery<ContinueReadingData[]>(
         ['continueReading'],
         '/api/v1/reading/continueReading'
@@ -113,7 +159,7 @@ export default function LibraryPage() {
                   id: continueReadingItems[0].manga_id,
                   cover_version: continueReadingItems[0].manga_cover_version,
               }
-            : library.data?.items[0];
+            : libraryItems[0];
 
     return (
         <div className="flex flex-col gap-12">
@@ -158,9 +204,9 @@ export default function LibraryPage() {
             >
                 {library.isLoading ? (
                     <LoadingState label={t('main:loading_mangas')} />
-                ) : library.error ? (
+                ) : library.error && !libraryItems.length ? (
                     <ErrorState error={library.error} />
-                ) : !library.data?.items.length ? (
+                ) : !libraryItems.length ? (
                     hasFilters ? (
                         <EmptyState title={t('main:library_no_mangas_filter')} icon={<SearchX />}>
                             <Button variant="outline" size="sm" onClick={() => setFilters({})}>
@@ -171,7 +217,15 @@ export default function LibraryPage() {
                         <EmptyState title={t('main:library_no_mangas')} icon={<LibraryBig />} />
                     )
                 ) : (
-                    <MangaGrid mangas={library.data.items} />
+                    <>
+                        <MangaGrid mangas={libraryItems} />
+                        <LoadMore
+                            hasNextPage={library.hasNextPage}
+                            isFetching={library.isFetchingNextPage}
+                            paused={library.isFetchNextPageError}
+                            onLoadMore={() => void library.fetchNextPage()}
+                        />
+                    </>
                 )}
             </Section>
         </div>
