@@ -33,6 +33,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { toastManager } from '@/components/ui/toast';
+import { Backdrop } from '@/components/common/Backdrop';
 import { Cover } from '@/components/common/Cover';
 import { mangaCoverUrl } from '@/components/common/MangaGrid';
 import { Section } from '@/components/common/Section';
@@ -64,22 +65,6 @@ function DotPill({ dot, children }: { dot: string; children: ReactNode }) {
             <span className={cn('size-1.5 rounded-full', dot)} aria-hidden />
             {children}
         </span>
-    );
-}
-
-function Backdrop({ src }: { src: string }) {
-    return (
-        <div
-            aria-hidden
-            className="pointer-events-none absolute -top-[calc(env(safe-area-inset-top)+5.75rem)] left-1/2 -z-10 h-[30.25rem] w-screen -translate-x-1/2 overflow-hidden mask-b-from-30% mask-b-to-100% md:-top-[calc(env(safe-area-inset-top)+6.25rem)] md:h-[34.25rem]"
-        >
-            <img
-                src={src}
-                alt=""
-                className="size-full scale-125 object-cover opacity-45 blur-3xl saturate-150 dark:opacity-35"
-            />
-            <div className="absolute inset-0 bg-linear-to-b from-background/10 to-background/70" />
-        </div>
     );
 }
 

@@ -27,5 +27,7 @@
     "chapter_num": "チャプター {{count}}",
     "no_chapter_num": "チャプター番号なし",
     "library_no_mangas": "ライブラリにマンガがありません。スキャンを開始して追加してください！",
-    "library_search_button": "検索"
+    "library_search_button": "検索",
+    "page_of": "{{total}}ページ中{{page}}ページ",
+    "continue": "続きを読む"
 }

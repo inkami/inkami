@@ -145,7 +145,15 @@ export function FilterPopover({
 
     return (
         <Popover>
-            <PopoverTrigger render={<Button variant="outline" aria-label={t('main:filter_by')} />}>
+            <PopoverTrigger
+                render={
+                    <Button
+                        variant="outline"
+                        className="rounded-full"
+                        aria-label={t('main:filter_by')}
+                    />
+                }
+            >
                 <ListFilter />
                 <span className="hidden sm:inline">{t('main:filter_by')}</span>
                 {activeCount > 0 && <Badge size="sm">{activeCount}</Badge>}
@@ -246,7 +254,15 @@ export function SortMenu({
 
     return (
         <Menu>
-            <MenuTrigger render={<Button variant="outline" aria-label={t('main:sort_by')} />}>
+            <MenuTrigger
+                render={
+                    <Button
+                        variant="outline"
+                        className="rounded-full"
+                        aria-label={t('main:sort_by')}
+                    />
+                }
+            >
                 <ArrowDownUp />
                 <span className="hidden sm:inline">{t('main:sort_by')}</span>
             </MenuTrigger>

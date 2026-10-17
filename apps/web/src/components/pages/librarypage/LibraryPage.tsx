@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Bookmark, BookOpenText, Library, LibraryBig, SearchX } from 'lucide-react';
 import type { MangaWithChapterCount } from '@inkami/shared/interfaces/MangaAttributes';
 import type { ContinueReadingData } from '@inkami/shared/interfaces/ContinueReadingData';
@@ -9,7 +10,8 @@ import { useApiQuery } from '@/hooks/rq';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { Button } from '@/components/ui/button';
 import { Cover, CoverProgress } from '@/components/common/Cover';
-import { MangaGrid } from '@/components/common/MangaGrid';
+import { Backdrop } from '@/components/common/Backdrop';
+import { MangaGrid, mangaCoverUrl } from '@/components/common/MangaGrid';
 import { Section } from '@/components/common/Section';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateViews';
 import {
@@ -19,41 +21,53 @@ import {
     type SortOrder,
 } from '@/components/common/LibraryControls';
 
+function chapterProgress(chapter: ContinueReadingData) {
+    const percent =
+        chapter.total_pages > 0 ? (chapter.current_page / chapter.total_pages) * 100 : 0;
+    const pageIndex = Math.max(0, Math.min(chapter.current_page - 1, chapter.total_pages - 1));
+    return {
+        percent,
+        pageUrl: `/api/v1/chapters/${chapter.chapter_id}/images/${pageIndex}?allowExternal=false`,
+        readerUrl: `/reader/${chapter.chapter_id}?startPage=${chapter.current_page || 0}`,
+    };
+}
+
+function chapterLabel(chapter: ContinueReadingData, t: TFunction<['main']>) {
+    return chapter.chapter_title
+        ? chapter.chapter_title
+        : chapter.chapter_number
+          ? t('main:chapter_num', { count: chapter.chapter_number })
+          : t('main:untitled_chapter');
+}
+
 function ContinueReading({ items }: { items: ContinueReadingData[] }) {
     const { t } = useTranslation(['main']);
 
     return (
         <ul className="-mx-4 -mt-3 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pt-3 pb-2 scrollbar-thin">
             {items.map((chapter) => {
-                const progress =
-                    chapter.total_pages > 0
-                        ? (chapter.current_page / chapter.total_pages) * 100
-                        : 0;
-                const pageIndex = Math.max(
-                    0,
-                    Math.min(chapter.current_page - 1, chapter.total_pages - 1)
-                );
+                const { percent, pageUrl, readerUrl } = chapterProgress(chapter);
                 return (
                     <li key={chapter.chapter_id} className="w-32 shrink-0 snap-start sm:w-36">
                         <Link
-                            to={`/reader/${chapter.chapter_id}?startPage=${chapter.current_page || 0}`}
+                            to={readerUrl}
                             className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                             <Cover
-                                src={`/api/v1/chapters/${chapter.chapter_id}/images/${pageIndex}?allowExternal=false`}
+                                src={pageUrl}
                                 alt={t('main:chapter_cover', { chapter: chapter.chapter_number })}
-                                className=""
                             >
-                                <CoverProgress value={progress} />
+                                <CoverProgress value={percent} />
                             </Cover>
                             <div className="min-w-0 px-0.5">
-                                <p className="truncate text-sm font-semibold">
-                                    {chapter.chapter_title || t('main:untitled_chapter')}
+                                <p
+                                    className="truncate text-sm font-semibold"
+                                    title={chapter.manga_title}
+                                >
+                                    {chapter.manga_title}
                                 </p>
                                 <p className="truncate text-xs text-muted-foreground">
-                                    {chapter.chapter_number
-                                        ? t('main:chapter_num', { count: chapter.chapter_number })
-                                        : t('main:no_chapter_num')}
+                                    {chapterLabel(chapter, t)}
                                 </p>
                             </div>
                         </Link>
@@ -62,6 +76,11 @@ function ContinueReading({ items }: { items: ContinueReadingData[] }) {
             })}
         </ul>
     );
+}
+
+interface BgItem {
+    id: string;
+    cover_version: number;
 }
 
 export default function LibraryPage() {
@@ -85,14 +104,35 @@ export default function LibraryPage() {
         '/api/v1/readinglists'
     );
 
+    const continueReadingItems = continueReading.data ?? [];
     const hasFilters = Object.values(filters).some((v) => v !== undefined);
 
+    const bgItem: BgItem | undefined =
+        continueReadingItems.length > 0
+            ? {
+                  id: continueReadingItems[0].manga_id,
+                  cover_version: continueReadingItems[0].manga_cover_version,
+              }
+            : library.data?.items[0];
+
     return (
-        <div className="flex flex-col gap-10">
-            {continueReading.data && continueReading.data.length > 0 && (
-                <Section title={t('main:continue_reading_title')} icon={<BookOpenText />}>
-                    <ContinueReading items={continueReading.data} />
-                </Section>
+        <div className="flex flex-col gap-12">
+            {bgItem && (
+                <section className="relative isolate flex flex-col gap-6 pt-2 md:pt-6">
+                    <Backdrop
+                        src={mangaCoverUrl({
+                            id: bgItem.id,
+                            cover_version: bgItem.cover_version,
+                        })}
+                    />
+                    <h2 className="flex items-center gap-2.5 font-semibold text-xl tracking-tight [&_svg]:size-5 [&_svg]:text-muted-foreground">
+                        <BookOpenText />
+                        {t('main:continue_reading_title')}
+                    </h2>
+                    {continueReadingItems.length > 0 && (
+                        <ContinueReading items={continueReadingItems} />
+                    )}
+                </section>
             )}
 
             {readingList.data && readingList.data.length > 0 && (

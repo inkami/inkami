@@ -46,5 +46,7 @@
   "library_search_button": "Suchen",
   "reading_list_title": "Leseliste",
   "error": "Fehler",
-  "clear_filters": "Filter zurücksetzen"
+  "clear_filters": "Filter zurücksetzen",
+  "page_of": "Seite {{page}} von {{total}}",
+  "continue": "Weiterlesen"
 }

@@ -280,6 +280,8 @@ async function getContinueReading(user: AccessUser) {
         `WITH chapter_candidates AS (
     SELECT
         c.manga_id,
+        COALESCE(m.display_title, m.title) AS manga_title,
+        m.cover_version AS manga_cover_version,
         c.id AS chapter_id,
         c.chapter_number,
         c.title AS chapter_title,
@@ -308,6 +310,8 @@ async function getContinueReading(user: AccessUser) {
 )
 SELECT
     manga_id,
+    manga_title,
+    manga_cover_version,
     chapter_id,
     chapter_number,
     chapter_title,
@@ -337,6 +341,8 @@ LIMIT :limit;`,
 
     return rows as {
         manga_id: string;
+        manga_title: string;
+        manga_cover_version: number;
         chapter_id: string;
         current_page: number;
         chapter_title: string;

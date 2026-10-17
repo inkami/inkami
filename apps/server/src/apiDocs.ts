@@ -287,6 +287,8 @@ export const openapiSpec = swaggerJSDoc({
                         chapter_number: { type: 'number' },
                         current_page: { type: 'integer' },
                         manga_id: { type: 'integer' },
+                        manga_title: { type: 'string' },
+                        manga_cover_version: { type: 'integer' },
                         last_read_time: { type: 'string', format: 'date-time' },
                     },
                 },
