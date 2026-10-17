@@ -30,7 +30,6 @@ Inkami is a self-hosted manga server and reader that makes it easy to manage and
 
 ### Roadmap
 
-- Per server collections
 - OPDS v2 support
 - Plugin system
 
@@ -67,6 +66,18 @@ Inkami is a self-hosted manga server and reader that makes it easy to manage and
 
 > [!NOTE]
 > Make sure you are using **pnpm** and **Node.js v24** or higher (see `.nvmrc` / `.node-version`).
+
+The repository is a pnpm workspace:
+
+| Path              | Package          | Contents                                          |
+| ----------------- | ---------------- | ------------------------------------------------- |
+| `apps/server`     | `@inkami/server` | Express API, OPDS feed, scanner integration, CLI  |
+| `apps/web`        | `@inkami/web`    | React frontend, built with Vite                   |
+| `packages/shared` | `@inkami/shared` | Types shared by server and web, translation files |
+| `scanner`         | –                | Go scanner, built with `pnpm build:scanner`       |
+| `ios`             | –                | iOS app                                           |
+
+The root scripts (`pnpm dev`, `pnpm build`, `pnpm test`, `pnpm lint`, …) run the matching script in the right package.
 
 To run Inkami locally for development:
 

@@ -1,0 +1,56 @@
+import { ActivityLevel, ActivityType } from '@inkami/shared/interfaces/ActivityAttributes';
+import { NODE_ENV } from '../../util/env.js';
+
+export interface WebhookPayload {
+    level: ActivityLevel;
+    name: string;
+    overview?: string | null;
+    type: ActivityType;
+    userId?: number | null;
+}
+
+export abstract class WebhookSender {
+    private url: string;
+
+    constructor(url: string) {
+        this.url = url;
+    }
+
+    abstract send(payload: WebhookPayload): Promise<void>;
+
+    protected getSenderName(): string {
+        return 'Inkami';
+    }
+
+    protected getSenderIconUrl(): string {
+        return NODE_ENV === 'development'
+            ? 'https://f.j4n.net/inkami_discord.png'
+            : 'https://inkami.org/logo.png';
+    }
+
+    protected getUrl(): string {
+        return this.url;
+    }
+
+    public static async createWebhookSender(
+        service: string,
+        url: string
+    ): Promise<WebhookSender | null> {
+        switch (service) {
+            case 'discord': {
+                const { DiscordWebhookSender } = await import('./DiscordWebhookSender.js');
+                return new DiscordWebhookSender(url);
+            }
+            case 'slack': {
+                const { SlackWebhookSender } = await import('./SlackWebhookSender.js');
+                return new SlackWebhookSender(url);
+            }
+            case 'custom': {
+                const { CustomWebhookSender } = await import('./CustomWebhookSender.js');
+                return new CustomWebhookSender(url);
+            }
+            default:
+                return null;
+        }
+    }
+}

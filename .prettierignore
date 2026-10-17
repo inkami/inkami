@@ -9,6 +9,6 @@ library
 .github
 pnpm-lock.yaml
 pnpm-workspace.yaml
-src/i18n/resources/**
+packages/shared/locales/**
 express.d.tsios
 ios

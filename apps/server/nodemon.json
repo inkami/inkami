@@ -1,0 +1,5 @@
+{
+    "watch": ["src", "../../packages/shared"],
+    "ext": "ts,json",
+    "exec": "tsx src/main.ts"
+}

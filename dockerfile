@@ -20,7 +20,11 @@ RUN apk add --no-cache build-base curl ca-certificates bash
 # Installs the pnpm version pinned in package.json
 RUN corepack enable
 
+# Only the manifests first, so the install layer is cached until dependencies change
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/server/package.json apps/server/
+COPY apps/web/package.json apps/web/
+COPY packages/shared/package.json packages/shared/
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
 
@@ -32,11 +36,15 @@ ENV CONFIG_PATH=/config
 ENV PORT=52000
 
 RUN pnpm build
-RUN pnpm prune --prod
+# Keep only the server's production dependencies. `pnpm prune` doesn't handle workspaces well,
+# so reinstall from the (cached) store instead.
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    rm -rf node_modules apps/*/node_modules packages/*/node_modules && \
+    CI=true pnpm install --prod --frozen-lockfile --filter "@inkami/server..."
 
 # Install CLI globally
-RUN ln -s /app/scripts/cli.js /usr/local/bin/inkami-cli
-RUN chmod +x /usr/local/bin/inkami-cli
+RUN ln -s /app/apps/server/scripts/cli.js /usr/local/bin/inkami-cli
+RUN chmod +x /app/apps/server/scripts/cli.js
 
 EXPOSE ${PORT}
 

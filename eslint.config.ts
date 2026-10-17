@@ -9,13 +9,13 @@ import configPrettier from 'eslint-config-prettier';
 export default defineConfig([
     {
         ignores: [
-            'dist/**',
+            '**/dist/**',
             'build/**',
             '.vscode/**',
             '.idea/**',
             '.github/**',
             'pnpm-lock.yaml',
-            'src/i18n/resources/**',
+            'packages/shared/locales/**',
         ],
     },
     js.configs.recommended,

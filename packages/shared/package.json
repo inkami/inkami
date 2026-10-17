@@ -1,0 +1,13 @@
+{
+    "name": "@inkami/shared",
+    "private": true,
+    "version": "0.0.0",
+    "type": "module",
+    "exports": {
+        "./*": "./src/*.ts",
+        "./locales/*": "./locales/*"
+    },
+    "scripts": {
+        "typecheck": "tsc --noEmit"
+    }
+}
