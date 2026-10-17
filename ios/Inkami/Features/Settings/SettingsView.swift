@@ -70,6 +70,11 @@ struct SettingsView: View {
                             Label("Scans", systemImage: "dot.radiowaves.left.and.right")
                         }
                         NavigationLink {
+                            ServerShelvesView()
+                        } label: {
+                            Label("Shelves", systemImage: "books.vertical")
+                        }
+                        NavigationLink {
                             ServerUsersView()
                         } label: {
                             Label("Users", systemImage: "person.2")

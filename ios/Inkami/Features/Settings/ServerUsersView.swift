@@ -7,6 +7,7 @@ private struct ManagedUser: Decodable, Identifiable {
     let username: String
     let role: String
     let maxContentRating: String?
+    let shelfIds: [Int]?
 
     var isAdmin: Bool { role == "admin" }
 }
@@ -201,6 +202,8 @@ private struct UserEditorSheet: View {
     @State private var password = ""
     @State private var isAdmin: Bool
     @State private var maxContentRating: ContentRating
+    @State private var shelfIds: Set<Int>
+    @State private var shelves: [Shelf]?
     @State private var photoItem: PhotosPickerItem?
     @State private var photo: UIImage?
     @State private var isSaving = false
@@ -211,10 +214,12 @@ private struct UserEditorSheet: View {
         let password: String
         let role: String
         let maxContentRating: String
+        let shelfIds: [Int]
 
         enum CodingKeys: String, CodingKey {
             case username, password, role
             case maxContentRating = "max_content_rating"
+            case shelfIds = "shelf_ids"
         }
     }
 
@@ -222,10 +227,12 @@ private struct UserEditorSheet: View {
         let username: String
         let role: String
         let maxContentRating: String
+        let shelfIds: [Int]
 
         enum CodingKeys: String, CodingKey {
             case username, role
             case maxContentRating = "max_content_rating"
+            case shelfIds = "shelf_ids"
         }
     }
 
@@ -242,6 +249,7 @@ private struct UserEditorSheet: View {
         _maxContentRating = State(
             initialValue: user?.maxContentRating.flatMap(ContentRating.init(rawValue:)) ?? .pornographic
         )
+        _shelfIds = State(initialValue: Set(user?.shelfIds ?? []))
     }
 
     private var isCreating: Bool { user == nil }
@@ -326,6 +334,8 @@ private struct UserEditorSheet: View {
                     }
                 }
                 .inkamiCardRows()
+
+                shelvesSection
             }
             .inkamiBackground()
             .navigationTitle(isCreating ? "Add User" : "Edit User")
@@ -353,8 +363,42 @@ private struct UserEditorSheet: View {
                 Text(error ?? "")
             }
             .task(id: photoItem) { await loadPhoto() }
+            .task { await loadShelves() }
             .interactiveDismissDisabled(isSaving)
         }
+    }
+
+    @ViewBuilder
+    private var shelvesSection: some View {
+        if let shelves {
+            Section {
+                ForEach(shelves) { shelf in
+                    Toggle(shelf.name, isOn: Binding(
+                        get: { isAdmin || shelfIds.contains(shelf.id) },
+                        set: { isOn in
+                            if isOn { shelfIds.insert(shelf.id) } else { shelfIds.remove(shelf.id) }
+                        }
+                    ))
+                }
+                .disabled(isAdmin)
+            } header: {
+                Text("Shelves")
+            } footer: {
+                if shelves.isEmpty {
+                    Text("There are no shelves yet. Create them under Settings > Shelves.")
+                } else if isAdmin {
+                    Text("Admins have access to all shelves.")
+                } else {
+                    Text("The user only sees mangas from these shelves.")
+                }
+            }
+            .inkamiCardRows()
+        }
+    }
+
+    private func loadShelves() async {
+        guard let client else { return }
+        shelves = try? await client.get("shelves")
     }
 
     @ViewBuilder
@@ -393,13 +437,14 @@ private struct UserEditorSheet: View {
                 let id: Int
                 if let user {
                     try await client.request("PATCH", "users/\(user.id)", body: UpdateBody(
-                        username: trimmedUsername, role: role, maxContentRating: maxContentRating.rawValue
+                        username: trimmedUsername, role: role, maxContentRating: maxContentRating.rawValue,
+                        shelfIds: shelfIds.sorted()
                     ))
                     id = user.id
                 } else {
                     let data = try await client.request("POST", "users", body: CreateBody(
                         username: trimmedUsername, password: password, role: role,
-                        maxContentRating: maxContentRating.rawValue
+                        maxContentRating: maxContentRating.rawValue, shelfIds: shelfIds.sorted()
                     ))
                     id = try APIClient.decoder.decode(Created.self, from: data).id
                 }
