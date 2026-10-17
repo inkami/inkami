@@ -12,6 +12,7 @@ export function VerticalReader({
     jumpTo,
     onPageChange,
     onToggleControls,
+    imageFilter,
 }: {
     chapterId: string;
     totalPages: number;
@@ -20,6 +21,7 @@ export function VerticalReader({
     jumpTo: { page: number } | null;
     onPageChange: (page: number) => void;
     onToggleControls: () => void;
+    imageFilter?: string;
 }) {
     const containerRef = useRef<HTMLDivElement>(null);
     const imgsRef = useRef<(HTMLImageElement | null)[]>([]);
@@ -69,6 +71,7 @@ export function VerticalReader({
                         alt={`Page ${p + 1}`}
                         loading="lazy"
                         className="min-h-40 w-full select-none bg-muted/30"
+                        style={{ filter: imageFilter }}
                         onClick={onToggleControls}
                     />
                 ))}

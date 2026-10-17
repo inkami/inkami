@@ -106,7 +106,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (value: str
                 </PopoverPopup>
             </Popover>
             {transparent ? (
-                <span className="w-20 px-1 font-mono text-muted-foreground text-sm">
+                <span className="w-24 px-1 font-mono text-muted-foreground text-sm">
                     transparent
                 </span>
             ) : (
@@ -114,7 +114,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (value: str
                     color={value}
                     onChange={onChange}
                     prefixed
-                    className="w-20 bg-transparent px-1 font-mono text-sm uppercase outline-none"
+                    className="w-24 bg-transparent px-1 font-mono text-sm uppercase outline-none"
                 />
             )}
             <Button

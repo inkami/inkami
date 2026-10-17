@@ -11,10 +11,6 @@ export function pageUrl(chapterId: string, page: number) {
     return `/api/v1/chapters/${chapterId}/images/${page}?allowExternal=false`;
 }
 
-/**
- * One page at a time. Tapping the outer quarters turns pages (mirrored for RTL),
- * tapping the middle toggles the reader controls, and horizontal swipes turn pages.
- */
 export function PagedReader({
     chapterId,
     totalPages,
@@ -24,6 +20,7 @@ export function PagedReader({
     onNext,
     onToggleControls,
     onSwipeDown,
+    imageFilter,
 }: {
     chapterId: string;
     totalPages: number;
@@ -33,6 +30,7 @@ export function PagedReader({
     onNext: () => void;
     onToggleControls: () => void;
     onSwipeDown: () => void;
+    imageFilter?: string;
 }) {
     const containerRef = useRef<HTMLDivElement>(null);
     const [loaded, setLoaded] = useState<Record<number, boolean>>({});
@@ -97,14 +95,14 @@ export function PagedReader({
         >
             <button
                 type="button"
-                className="absolute inset-y-0 start-0 z-20 w-1/4 cursor-w-resize outline-none"
+                className="absolute inset-y-0 inset-s-0 z-20 w-1/4 cursor-w-resize outline-none"
                 onClick={left}
                 aria-label={direction === 'rtl' ? 'Next page' : 'Previous page'}
                 tabIndex={-1}
             />
             <button
                 type="button"
-                className="absolute inset-y-0 end-0 z-20 w-1/4 cursor-e-resize outline-none"
+                className="absolute inset-y-0 inset-e-0 z-20 w-1/4 cursor-e-resize outline-none"
                 onClick={right}
                 aria-label={direction === 'rtl' ? 'Previous page' : 'Next page'}
                 tabIndex={-1}
@@ -125,6 +123,7 @@ export function PagedReader({
                         draggable={false}
                         onLoad={() => setLoaded((l) => ({ ...l, [p]: true }))}
                         onClick={onToggleControls}
+                        style={{ filter: imageFilter }}
                         className={cn(
                             'reader-page select-none',
                             !active && 'reader-page--hidden',

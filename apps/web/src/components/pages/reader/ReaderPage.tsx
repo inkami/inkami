@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { ReaderData } from '@inkami/shared/interfaces/ReaderData';
 import type { ReadingDirection } from '@inkami/shared/interfaces/MangaAttributes';
+import type { UserSettings } from '@inkami/shared/interfaces/UserSettingsAttributes';
 import { ensureFreshToken } from '@/auth/refresh';
 import { useApiQuery } from '@/hooks/rq';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -78,6 +79,22 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
     });
     useDocumentTitle(title);
     useReadingProgress(chapter.id, manga.id, page, total);
+
+    const { data: settings } = useApiQuery<UserSettings>(['usersettings'], '/api/v1/usersettings');
+    const imageFilter = settings
+        ? [
+              settings.readerGrayScale && 'grayscale(1)',
+              settings.readerInvert && 'invert(1)',
+              settings.readerContrast != null && `contrast(${settings.readerContrast})`,
+              settings.readerBrightness != null && `brightness(${settings.readerBrightness})`,
+          ]
+              .filter(Boolean)
+              .join(' ') || undefined
+        : undefined;
+    const bgColor =
+        settings?.readerBgColor && settings.readerBgColor !== 'transparent'
+            ? settings.readerBgColor
+            : undefined;
 
     // Keep the session alive while reading for a long time.
     useEffect(() => {
@@ -215,7 +232,11 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
     );
 
     return (
-        <div ref={rootRef} className="fixed inset-0 bg-background text-foreground">
+        <div
+            ref={rootRef}
+            className="fixed inset-0 bg-background text-foreground"
+            style={bgColor ? { backgroundColor: bgColor } : undefined}
+        >
             {direction === 'vertical' ? (
                 <VerticalReader
                     chapterId={chapter.id}
@@ -224,6 +245,7 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
                     jumpTo={jumpTo}
                     onPageChange={setPage}
                     onToggleControls={toggleControls}
+                    imageFilter={imageFilter}
                 />
             ) : (
                 <PagedReader
@@ -235,6 +257,7 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
                     onNext={next}
                     onToggleControls={toggleControls}
                     onSwipeDown={close}
+                    imageFilter={imageFilter}
                 />
             )}
 
