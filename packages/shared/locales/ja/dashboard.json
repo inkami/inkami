@@ -225,5 +225,14 @@
     "webhook_service_slack": "Slack",
     "webhook_service_custom": "カスタム",
     "add_webhook": "Webhook を追加",
-    "edit_webhook": "Webhook を編集"
+    "edit_webhook": "Webhook を編集",
+    "stats_description": "ライブラリと使用中のディスク容量の概要です。",
+    "refresh": "更新",
+    "storage": "ストレージ",
+    "library_storage": "ライブラリ",
+    "config_storage": "設定",
+    "storage_inkami": "Inkami",
+    "storage_other": "その他のファイル",
+    "storage_free_of": "{{total}} 中 {{free}} 空き",
+    "no_tags_yet": "タグはまだありません。"
 }

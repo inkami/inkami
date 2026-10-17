@@ -320,5 +320,14 @@
   "event_ApiKeyCreated": "API-Schlüssel erstellt",
   "event_WebhookCreated": "Webhook erstellt",
   "event_WebhookUpdated": "Webhook geändert",
-  "event_WebhookDeleted": "Webhook gelöscht"
+  "event_WebhookDeleted": "Webhook gelöscht",
+  "stats_description": "Ein Überblick über deine Bibliothek und den belegten Speicherplatz.",
+  "refresh": "Aktualisieren",
+  "storage": "Speicher",
+  "library_storage": "Bibliothek",
+  "config_storage": "Konfiguration",
+  "storage_inkami": "Inkami",
+  "storage_other": "Andere Dateien",
+  "storage_free_of": "{{free}} von {{total}} frei",
+  "no_tags_yet": "Noch keine Tags."
 }

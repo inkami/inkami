@@ -52,6 +52,12 @@ const dirSize = async (directory: string): Promise<number> => {
  *   get:
  *     summary: Get statistics about the manga and chapters
  *     tags: [Misc]
+ *     parameters:
+ *       - in: query
+ *         name: refresh
+ *         required: false
+ *         description: Skip the 5 minute cache and recompute the statistics.
+ *         schema: { type: boolean }
  *     responses:
  *       200:
  *         description: A summary of manga and chapter statistics
@@ -173,7 +179,7 @@ const dirSize = async (directory: string): Promise<number> => {
 statsRouter.get('/', async (req, res) => {
     try {
         const cachedStats = cache.get<StatsAttributes>('stats');
-        if (cachedStats) return res.json(cachedStats);
+        if (cachedStats && req.query.refresh !== 'true') return res.json(cachedStats);
 
         const dbStats = await sequelize.transaction(
             {
