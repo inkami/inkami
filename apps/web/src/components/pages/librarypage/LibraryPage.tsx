@@ -162,22 +162,23 @@ export default function LibraryPage() {
             : libraryItems[0];
 
     return (
-        <div className="flex flex-col gap-12">
+        <div className="relative isolate flex flex-col gap-12 pt-2 md:pt-6">
             {bgItem && (
-                <section className="relative isolate flex flex-col gap-6 pt-2 md:pt-6">
-                    <Backdrop
-                        src={mangaCoverUrl({
-                            id: bgItem.id,
-                            cover_version: bgItem.cover_version,
-                        })}
-                    />
+                <Backdrop
+                    src={mangaCoverUrl({
+                        id: bgItem.id,
+                        cover_version: bgItem.cover_version,
+                    })}
+                />
+            )}
+
+            {continueReadingItems.length > 0 && (
+                <section className="flex flex-col gap-6">
                     <h2 className="flex items-center gap-2.5 font-semibold text-xl tracking-tight [&_svg]:size-5 [&_svg]:text-muted-foreground">
                         <BookOpenText />
                         {t('main:continue_reading_title')}
                     </h2>
-                    {continueReadingItems.length > 0 && (
-                        <ContinueReading items={continueReadingItems} />
-                    )}
+                    <ContinueReading items={continueReadingItems} />
                 </section>
             )}
 
