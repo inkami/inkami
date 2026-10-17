@@ -129,5 +129,11 @@
     "top_tags": "トップタグ",
     "color": "色",
     "usage_count": "使用回数",
-    "usage_percentage": "使用率"
+    "usage_percentage": "使用率",
+    "settings": "設定",
+    "only_images_allowed": "画像ファイルを選択してください。",
+    "this_device": "このデバイス",
+    "show_password": "パスワードを表示",
+    "hide_password": "パスワードを隠す",
+    "choose_image": "画像を選択"
 }

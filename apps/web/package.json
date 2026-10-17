@@ -12,7 +12,6 @@
         "preview": "vite preview"
     },
     "dependencies": {
-        "country-flag-icons": "^1.6.19",
         "@base-ui/react": "^1.9.0",
         "@daypicker/react": "^10.0.2",
         "@fontsource-variable/geist-mono": "^5.3.0",
@@ -23,18 +22,22 @@
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "cn": "^0.4.0",
+        "country-flag-icons": "^1.6.19",
         "i18next": "^26.4.2",
         "i18next-browser-languagedetector": "^8.2.1",
         "i18next-http-backend": "^4.0.2",
         "iso-639-1": "^3.1.6",
         "lucide-react": "^1.58.0",
+        "qrcode.react": "^4.2.0",
         "radix-ui": "^1.8.1",
         "react": "^19.3.0",
+        "react-colorful": "^5.8.1",
         "react-dom": "^19.3.0",
         "react-i18next": "^17.0.15",
         "react-router": "^8.4.0",
         "tailwind-merge": "^3.7.0",
-        "tailwindcss": "^4"
+        "tailwindcss": "^4",
+        "ua-parser-js": "^2.0.10"
     },
     "devDependencies": {
         "@eslint/js": "^10",

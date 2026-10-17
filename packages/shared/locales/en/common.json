@@ -43,5 +43,8 @@
     "tag_selector_help": "Type to search existing tags or press Enter to add new ones",
     "tag_selector_placeholder": "Type to search or add tags...",
     "or": "or",
-    "status_upcoming": "Upcoming"
+    "status_upcoming": "Upcoming",
+    "uploading": "Uploading…",
+    "copy": "Copy",
+    "copied": "Copied"
 }

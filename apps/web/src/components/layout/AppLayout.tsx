@@ -1,15 +1,24 @@
 import { Link, NavLink, Outlet } from 'react-router';
-import { House, Languages, Laptop, LogOut, Moon, Search, Sun, SunMoon } from 'lucide-react';
+import {
+    House,
+    Languages,
+    Laptop,
+    LogOut,
+    Moon,
+    Search,
+    Settings,
+    Sun,
+    SunMoon,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useProfilePictureUrl } from '@/hooks/useProfilePicture';
 import { useTheme } from '@/components/theme-provider';
 import { logout } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
     Menu,
-    MenuGroup,
-    MenuGroupLabel,
     MenuItem,
     MenuPopup,
     MenuRadioGroup,
@@ -29,13 +38,7 @@ export interface SupportedLanguage {
     label: string;
 }
 
-const FLAGS: Partial<Record<string, FlagComponent>> = {
-    US,
-    DE,
-    JP,
-};
-
-const LANGUAGES: SupportedLanguage[] = [
+export const LANGUAGES: SupportedLanguage[] = [
     { code: 'en', label: 'English', Flag: US },
     { code: 'de', label: 'Deutsch', Flag: DE },
     { code: 'ja', label: '日本語', Flag: JP },
@@ -58,6 +61,7 @@ function UserMenu() {
     const { t, i18n } = useTranslation(['dashboard']);
     const { data: user } = useCurrentUser();
     const { theme, setTheme } = useTheme();
+    const avatarUrl = useProfilePictureUrl(user?.id);
 
     if (!user) return null;
 
@@ -73,7 +77,7 @@ function UserMenu() {
                 }
             >
                 <Avatar className="size-6">
-                    <AvatarImage src={`/api/v1/users/${user.id}/profile-picture`} alt="" />
+                    <AvatarImage src={avatarUrl} alt="" />
                     <AvatarFallback className="text-xs">
                         {user.username.slice(0, 2).toUpperCase()}
                     </AvatarFallback>
@@ -84,7 +88,7 @@ function UserMenu() {
                 <MenuItem disabled className="cursor-default data-disabled:opacity-100">
                     <div className="flex items-center gap-2">
                         <Avatar className="size-6">
-                            <AvatarImage src={`/api/v1/users/${user.id}/profile-picture`} alt="" />
+                            <AvatarImage src={avatarUrl} alt="" />
                             <AvatarFallback className="text-xs">
                                 {user.username.slice(0, 2).toUpperCase()}
                             </AvatarFallback>
@@ -147,6 +151,10 @@ function UserMenu() {
                         </MenuRadioGroup>
                     </MenuSubPopup>
                 </MenuSub>
+                <MenuItem render={<Link to="/settings/account" />}>
+                    <Settings />
+                    {t('dashboard:settings')}
+                </MenuItem>
                 <MenuSeparator />
                 <MenuItem variant="destructive" onClick={() => void logout()}>
                     <LogOut />

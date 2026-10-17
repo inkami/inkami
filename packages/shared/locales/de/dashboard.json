@@ -241,5 +241,11 @@
   "folder_manga_count_other": "{{count}} Mangas",
   "check_folders": "Ordner prüfen",
   "no_shelves": "Noch keine Regale. Erstelle eines im Bereich Regale.",
-  "shelves_admin_tooltip": "Administratoren haben Zugriff auf alle Regale."
+  "shelves_admin_tooltip": "Administratoren haben Zugriff auf alle Regale.",
+  "settings": "Einstellungen",
+  "only_images_allowed": "Bitte wähle eine Bilddatei.",
+  "this_device": "Dieses Gerät",
+  "show_password": "Passwort anzeigen",
+  "hide_password": "Passwort verbergen",
+  "choose_image": "Bild auswählen"
 }

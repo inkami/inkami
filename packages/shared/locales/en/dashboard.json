@@ -245,5 +245,11 @@
     "folder_manga_count_other": "{{count}} mangas",
     "check_folders": "Check folders",
     "no_shelves": "No shelves yet. Create one in the Shelves section.",
-    "shelves_admin_tooltip": "Admins have access to all shelves."
+    "shelves_admin_tooltip": "Admins have access to all shelves.",
+    "settings": "Settings",
+    "only_images_allowed": "Please choose an image file.",
+    "this_device": "This device",
+    "show_password": "Show password",
+    "hide_password": "Hide password",
+    "choose_image": "Choose image"
 }
