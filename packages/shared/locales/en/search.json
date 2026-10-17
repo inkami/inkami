@@ -4,5 +4,9 @@
     "search_placeholder": "Search...",
     "no_results": "No mangas found.",
     "searching": "Searching...",
-    "error_loading": "Error loading search results."
+    "error_loading": "Error loading search results.",
+    "search_placeholder_long": "Search titles, authors and artists",
+    "result_count": "{{count}} result",
+    "result_count_plural": "{{count}} results",
+    "clear_search": "Clear search"
 }

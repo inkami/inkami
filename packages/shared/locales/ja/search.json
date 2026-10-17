@@ -4,5 +4,9 @@
     "search_placeholder": "検索...",
     "no_results": "マンガが見つかりませんでした。",
     "searching": "検索中...",
-    "error_loading": "検索結果の読み込みエラー。"
+    "error_loading": "検索結果の読み込みエラー。",
+    "search_placeholder_long": "タイトル・作者・作画で検索",
+    "result_count": "{{count}}件",
+    "result_count_plural": "{{count}}件",
+    "clear_search": "検索をクリア"
 }
