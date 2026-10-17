@@ -1,5 +1,5 @@
-import { MetadataProvider } from './MetadataSevriceAttributes.js';
-import { ServerTheme } from './ServerTheme.js';
+import type { MetadataProvider } from './MetadataSevriceAttributes.js';
+import type { ServerTheme } from './ServerTheme.js';
 
 export interface ServerSettings {
     concurrencyLimit: number;

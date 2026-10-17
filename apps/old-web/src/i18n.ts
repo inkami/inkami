@@ -1,0 +1,22 @@
+import i18next from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import Backend from 'i18next-http-backend';
+import LanguageDetector from 'i18next-browser-languagedetector';
+
+if (!i18next.isInitialized) {
+    void i18next
+        .use(Backend)
+        .use(LanguageDetector)
+        .use(initReactI18next)
+        .init({
+            fallbackLng: 'en',
+            supportedLngs: ['en', 'de', 'ja'],
+            ns: ['common', 'main', 'manga', 'dashboard', 'reader', 'misc'],
+            defaultNS: 'common',
+            backend: { loadPath: '/locales/{{lng}}/{{ns}}.json' },
+            interpolation: { escapeValue: false },
+            react: { useSuspense: true },
+        });
+}
+
+export default i18next;

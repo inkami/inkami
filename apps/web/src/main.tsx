@@ -1,27 +1,31 @@
-import { BrowserRouter, Route, Routes } from 'react-router';
-import ReactDOM from 'react-dom/client';
-import Main from './components/pages/Main/Main';
-import ServerThemeLoader from './theme/ServerThemeLoader';
+import { StrictMode, Suspense, lazy, useEffect } from 'react';
+import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import './index.css';
-import MangaPage from './components/pages/Manga/MangaPage';
-import Reader from './components/pages/Reader/Reader';
-import RegisterPage from './components/pages/Register/RegisterPage';
-import LoginPage from './components/pages/Login/LoginPage';
-import ProtectedRoute from './components/pages/ProtectedRoute';
-import DashboardPage from './components/pages/Dashboard/DashboardPage';
-import NotFoundPage from './components/pages/404/404';
-import { useEffect } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router';
+import { ThemeProvider } from '@/components/theme-provider.tsx';
+import { ToastProvider } from '@/components/ui/toast';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { LoadingState } from '@/components/common/StateViews';
+import ProtectedRoute from './components/pages/ProtectedRoute.tsx';
+import UnProtectedRoute from './components/pages/UnprotectedRoute.tsx';
+import LibraryPage from './components/pages/library/LibraryPage.tsx';
 import i18n from './i18n';
-import UnProtectedRoute from './components/pages/UnprotectedRoute';
-import SearchPage from './components/pages/Search/SearchPage';
+
+import './index.css';
+
+// Pages other than the library load on demand.
+const MangaPage = lazy(() => import('./components/pages/manga/MangaPage.tsx'));
+const SearchPage = lazy(() => import('./components/pages/search/SearchPage.tsx'));
+const LoginPage = lazy(() => import('./components/pages/auth/LoginPage.tsx'));
+const RegisterPage = lazy(() => import('./components/pages/auth/RegisterPage.tsx'));
+const ReaderPage = lazy(() => import('./components/pages/reader/ReaderPage.tsx'));
+const NotFoundPage = lazy(() => import('./components/pages/NotFoundPage.tsx'));
 
 const queryClient = new QueryClient();
 
 const HtmlDirSync = () => {
     useEffect(() => {
         const updateDir = () => {
-            console.log('lang', i18n.language);
             const rtl =
                 i18n.language && ['ar', 'fa', 'he', 'ur'].includes(i18n.language.split('-')[0]);
             document.documentElement.setAttribute('lang', i18n.language);
@@ -34,73 +38,56 @@ const HtmlDirSync = () => {
     return null;
 };
 
-ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-    <QueryClientProvider client={queryClient}>
-        <HtmlDirSync />
-        <ServerThemeLoader />
-        <BrowserRouter>
-            <Routes>
-                {/* Public routes */}
-                <Route
-                    path="/register"
-                    element={
-                        <UnProtectedRoute>
-                            <RegisterPage />
-                        </UnProtectedRoute>
-                    }
-                />
-                <Route
-                    path="/login"
-                    element={
-                        <UnProtectedRoute>
-                            <LoginPage />
-                        </UnProtectedRoute>
-                    }
-                />
+createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+        <QueryClientProvider client={queryClient}>
+            <ThemeProvider>
+                <ToastProvider>
+                    <HtmlDirSync />
+                    <BrowserRouter>
+                        {/* Translations load lazily and suspend until ready. */}
+                        <Suspense fallback={<LoadingState className="min-h-dvh" />}>
+                            <Routes>
+                                <Route
+                                    element={
+                                        <UnProtectedRoute>
+                                            <AppLayout />
+                                        </UnProtectedRoute>
+                                    }
+                                >
+                                    <Route path="/login" element={<LoginPage />} />
+                                    <Route path="/register" element={<RegisterPage />} />
+                                </Route>
 
-                {/* Protected routes */}
-                <Route
-                    path="/"
-                    element={
-                        <ProtectedRoute>
-                            <Main />
-                        </ProtectedRoute>
-                    }
-                />
-                <Route
-                    path="/manga/:mangaid"
-                    element={
-                        <ProtectedRoute>
-                            <MangaPage />
-                        </ProtectedRoute>
-                    }
-                />
-                <Route
-                    path="/search"
-                    element={
-                        <ProtectedRoute>
-                            <SearchPage />
-                        </ProtectedRoute>
-                    }
-                />
-                <Route
-                    path="/reader/:chapterid"
-                    element={
-                        <ProtectedRoute>
-                            <Reader />
-                        </ProtectedRoute>
-                    }
-                />
-                <Route
-                    path="/dashboard"
-                    element={
-                        <ProtectedRoute>
-                            <DashboardPage />
-                        </ProtectedRoute>
-                    }
-                />
-                <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-        </BrowserRouter>
-    </QueryClientProvider>
+                                <Route
+                                    element={
+                                        <ProtectedRoute>
+                                            <AppLayout />
+                                        </ProtectedRoute>
+                                    }
+                                >
+                                    <Route index element={<LibraryPage />} />
+                                    <Route path="/search" element={<SearchPage />} />
+                                    <Route path="/manga/:mangaid" element={<MangaPage />} />
+                                </Route>
+
+                                <Route
+                                    path="/reader/:chapterid"
+                                    element={
+                                        <ProtectedRoute>
+                                            <ReaderPage />
+                                        </ProtectedRoute>
+                                    }
+                                />
+
+                                <Route element={<AppLayout />}>
+                                    <Route path="*" element={<NotFoundPage />} />
+                                </Route>
+                            </Routes>
+                        </Suspense>
+                    </BrowserRouter>
+                </ToastProvider>
+            </ThemeProvider>
+        </QueryClientProvider>
+    </StrictMode>
 );

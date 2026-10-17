@@ -21,5 +21,9 @@
   "registration_failed": "Registrierung fehlgeschlagen",
   "already_have_account": "Hast du bereits ein Konto?",
   "404_title": "404 – Nicht gefunden",
-  "404_subtitle": "Die von Ihnen gesuchte Seite existiert nicht."
+  "404_subtitle": "Die von Ihnen gesuchte Seite existiert nicht.",
+  "forgot_admin_credentials": "Admin-Zugangsdaten vergessen?",
+  "username_rules": "Benutzernamen dürfen nur Buchstaben, Zahlen und Unterstriche enthalten.",
+  "password_min_length": "Das Passwort muss mindestens 3 Zeichen lang sein.",
+  "passwords_do_not_match": "Die Passwörter stimmen nicht überein."
 }

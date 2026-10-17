@@ -1,4 +1,4 @@
-import { ContentRating, MangaStatus } from './MangaAttributes.js';
+import type { ContentRating, MangaStatus } from './MangaAttributes.js';
 
 export type MetadataProvider = 'mangabaka-local' | 'mangabaka-api' | 'mangadex';
 export const METADATA_PROVIDERS: MetadataProvider[] = [

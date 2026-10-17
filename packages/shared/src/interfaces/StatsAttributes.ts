@@ -1,6 +1,6 @@
-import { ChapterType } from './ChapterAttributes.js';
-import { ContentRating } from './MangaAttributes.js';
-import { TagColor } from './TagAttributes.js';
+import type { ChapterType } from './ChapterAttributes.js';
+import type { ContentRating } from './MangaAttributes.js';
+import type { TagColor } from './TagAttributes.js';
 
 export interface TopTagStats {
     id: number;

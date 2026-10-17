@@ -1,4 +1,4 @@
-import { MangaWithChapterCount } from './MangaAttributes.js';
+import type { MangaWithChapterCount } from './MangaAttributes.js';
 
 export interface ReadingListDBAttributes {
     manga_id: string;

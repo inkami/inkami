@@ -1,4 +1,4 @@
-import { ActivityType } from './ActivityAttributes.js';
+import type { ActivityType } from './ActivityAttributes.js';
 
 export type WebhookService = 'discord' | 'slack' | 'custom';
 

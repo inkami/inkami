@@ -60,5 +60,6 @@
   "edit_chapter_release_date": "Veröffentlichungsdatum",
   "edit_chapter_volume_number": "Bandnummer",
   "edit_chapter_number": "Kapitelnummer",
-  "edit_chapter_volume_number_placeholder": "Geben Sie die Bandnummer ein oder lassen Sie das Feld leer."
+  "edit_chapter_volume_number_placeholder": "Geben Sie die Bandnummer ein oder lassen Sie das Feld leer.",
+  "chapter_options": "Kapiteloptionen"
 }

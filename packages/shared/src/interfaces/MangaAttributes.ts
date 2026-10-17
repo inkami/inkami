@@ -1,4 +1,4 @@
-import { TagAttributes } from './TagAttributes.js';
+import type { TagAttributes } from './TagAttributes.js';
 
 export type ContentRating = 'safe' | 'suggestive' | 'erotica' | 'pornographic';
 

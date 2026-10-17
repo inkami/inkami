@@ -1,178 +1,90 @@
-import { useEffect, useState } from 'react';
-import Header from '../../layout/Header';
-import Page from '../Page';
-import { useApiQuery } from '../../../hooks/rq';
-import { MangaWithChapterCount } from '@inkami/shared/interfaces/MangaAttributes';
-import { LoadingDisplay } from '../../common/LoadingDisplay';
-import { ErrorDisplay } from '../../common/ErrorDisplay';
-import { CircleQuestionMark, Delete, Search } from 'lucide-react';
-import { Link } from 'react-router';
-import MangaCover from '../../common/MangaCover';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import useDebounce from '../../../hooks/useDebounce';
-import { useNavigate } from 'react-router';
-import FilterPopover from '../../common/FilterPopover';
-import SortPopover from '../../common/SortPopover';
+import { Search, SearchX } from 'lucide-react';
+import type { MangaWithChapterCount } from '@inkami/shared/interfaces/MangaAttributes';
+import { useApiQuery } from '@/hooks/rq';
+import useDebounce from '@/hooks/useDebounce';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { MangaGrid } from '@/components/common/MangaGrid';
+import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateViews';
+import {
+    FilterPopover,
+    SortMenu,
+    type LibraryFilters,
+    type SortOrder,
+} from '@/components/common/LibraryControls';
 
-const SearchPage = () => {
-    const navigate = useNavigate();
-
-    const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
-    const [contentRatingFilter, setContentRatingFilter] = useState<string | undefined>(undefined);
-    const [nsfwFilter, setNsfwFilter] = useState<boolean | undefined>(undefined);
-    const [languageFilter, setLanguageFilter] = useState<string | undefined>(undefined);
-    const [artistFilter, setArtistFilter] = useState<string | undefined>(undefined);
-    const [authorFilter, setAuthorFilter] = useState<string | undefined>(undefined);
-
-    const [sortBy, setSortBy] = useState('score');
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-
-    const urlQuery = new URLSearchParams(window.location.search).get('q') || '';
-    const [initialQuery] = useState(urlQuery);
-
-    const { t } = useTranslation(['main', 'search']);
-    const [query, setQuery] = useState<string>(initialQuery);
-    const debouncedQuery = useDebounce(query, 300);
-
-    const { data, isLoading, error } = useApiQuery<{ items: MangaWithChapterCount[] }>(
-        [
-            'searchMangas',
-            {
-                q: debouncedQuery,
-                sortBy: sortBy,
-                sortOrder: sortOrder,
-                status: statusFilter,
-                content_rating: contentRatingFilter,
-                nsfw: nsfwFilter,
-                language: languageFilter,
-                artist: artistFilter,
-                author: authorFilter,
-            },
-        ],
-        '/api/v1/mangas/search'
+export default function SearchPage() {
+    const { t } = useTranslation(['search', 'main']);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [query, setQuery] = useState(searchParams.get('q') ?? '');
+    const debouncedQuery = useDebounce(query.trim(), 300);
+    useDocumentTitle(
+        debouncedQuery
+            ? t('search:results_for_title', { query: debouncedQuery })
+            : t('search:default_title')
     );
 
-    useEffect(() => {
-        if (debouncedQuery) {
-            navigate(`?q=${encodeURIComponent(debouncedQuery)}`, { replace: true });
-        } else {
-            navigate('', { replace: true });
-        }
-    }, [debouncedQuery, navigate]);
+    const [filters, setFilters] = useState<LibraryFilters>({});
+    const [sortBy, setSortBy] = useState('score');
+    const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
 
-    useEffect(() => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, [debouncedQuery]);
+    const { data, isLoading, isFetching, error } = useApiQuery<{ items: MangaWithChapterCount[] }>(
+        ['searchMangas', { q: debouncedQuery, sortBy, sortOrder, ...filters }],
+        '/api/v1/mangas/search',
+        { placeholderData: (previous) => previous }
+    );
+
+    const updateQuery = (value: string) => {
+        setQuery(value);
+        setSearchParams(value.trim() ? { q: value.trim() } : {}, { replace: true });
+    };
 
     return (
-        <Page title="Search">
-            <Header />
-            <main className="mb-6">
-                <h1 className="flex items-center gap-3 text-2xl font-bold mb-6">
-                    {debouncedQuery ? (
-                        <>
-                            <Search />
-                            {t('search:results_for_title', { query: debouncedQuery })}
-                        </>
-                    ) : (
-                        <>
-                            <Search />
-                            {t('search:default_title')}
-                        </>
-                    )}
-                </h1>
-                <div className="flex gap-3 mb-6">
-                    <input
-                        className="input"
-                        type="text"
-                        placeholder={t('search:search_placeholder')}
+        <div className="flex flex-col gap-6">
+            <h1 className="font-semibold text-2xl tracking-tight">
+                {debouncedQuery
+                    ? t('search:results_for_title', { query: debouncedQuery })
+                    : t('search:default_title')}
+            </h1>
+
+            <div className="flex gap-2">
+                <InputGroup className="flex-1">
+                    <InputGroupInput
+                        type="search"
                         value={query}
-                        onChange={(e) => setQuery(e.target.value)}
+                        onChange={(e) => updateQuery(e.target.value)}
+                        placeholder={t('search:search_placeholder')}
+                        aria-label={t('search:search_placeholder')}
                         autoFocus
                     />
-                    <button
-                        className="btn-secondary"
-                        onClick={() => setQuery('')}
-                        disabled={!debouncedQuery}
-                    >
-                        <Delete />
-                    </button>
-                    <FilterPopover
-                        filters={{
-                            status: statusFilter,
-                            setStatus: setStatusFilter,
-                            content_rating: contentRatingFilter,
-                            setContentRating: setContentRatingFilter,
-                            nsfw: nsfwFilter,
-                            setNsfw: setNsfwFilter,
-                            language: languageFilter,
-                            setLanguage: setLanguageFilter,
-                            artist: artistFilter,
-                            setArtist: setArtistFilter,
-                            author: authorFilter,
-                            setAuthor: setAuthorFilter,
-                        }}
-                    />
-                    <SortPopover
-                        sortBy={sortBy}
-                        setSortBy={setSortBy}
-                        sortOrder={sortOrder}
-                        setSortOrder={setSortOrder}
-                        allowSortByScore={true}
-                    />
-                </div>
+                    <InputGroupAddon>
+                        <Search />
+                    </InputGroupAddon>
+                </InputGroup>
+                <FilterPopover filters={filters} onChange={setFilters} />
+                <SortMenu
+                    sortBy={sortBy}
+                    sortOrder={sortOrder}
+                    onSortByChange={setSortBy}
+                    onSortOrderChange={setSortOrder}
+                    allowScore
+                />
+            </div>
 
-                <div className="results">
-                    {isLoading && !error && <LoadingDisplay message={t('search:searching')} />}
-                    {error && !isLoading && <ErrorDisplay error={error} />}
-                    {!isLoading && !error && (!data || data.items.length === 0) && (
-                        <ErrorDisplay
-                            error={t('search:no_results')}
-                            icon={<CircleQuestionMark className="h-9 w-9" />}
-                        />
-                    )}
-                    {data && !isLoading && !error && data.items.length > 0 && (
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
-                            {data.items.map((manga) => (
-                                <Link
-                                    key={manga.id}
-                                    className="flex flex-col items-center group"
-                                    to={`/manga/${manga.id}`}
-                                >
-                                    <div
-                                        className="relative w-full aspect-[2/3] overflow-hidden rounded-md mb-2 
-                                       border-2 border-transparent group-hover:border-border 
-                                       transition-colors duration-100"
-                                    >
-                                        <MangaCover
-                                            manga={manga}
-                                            className="transition-transform duration-300 ease-out group-hover:scale-105 h-full w-full"
-                                        />
-
-                                        <div className="absolute inset-0 bg-accent animate-pulse rounded-md -z-10"></div>
-                                    </div>
-                                    <span className="text-center font-semibold line-clamp-1">
-                                        {manga.display_title || manga.title}
-                                    </span>
-                                    <span className="text-sm text-muted-foreground line-clamp-1">
-                                        {manga.chapterCount > 0
-                                            ? manga.chapterCount > 1
-                                                ? t('main:chapter_count_plural', {
-                                                      count: manga.chapterCount,
-                                                  })
-                                                : t('main:chapter_count', {
-                                                      count: manga.chapterCount,
-                                                  })
-                                            : t('main:no_chapters')}
-                                    </span>
-                                </Link>
-                            ))}
-                        </div>
-                    )}
+            {isLoading ? (
+                <LoadingState label={t('search:searching')} />
+            ) : error ? (
+                <ErrorState error={error} />
+            ) : !data?.items.length ? (
+                <EmptyState title={t('search:no_results')} icon={<SearchX />} />
+            ) : (
+                <div className={isFetching ? 'opacity-60 transition-opacity' : undefined}>
+                    <MangaGrid mangas={data.items} />
                 </div>
-            </main>
-        </Page>
+            )}
+        </div>
     );
-};
-
-export default SearchPage;
+}

@@ -1,8 +1,7 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { Loader2 } from 'lucide-react';
-import { useTheme } from '../../hooks/useTheme';
+import { Spinner } from '@/components/ui/spinner';
 import { apiFetch } from '../../auth/apiFetch';
 
 interface ProtectedRouteProps {
@@ -27,7 +26,6 @@ export default function ProtectedRoute({
     requiredRole,
 }: ProtectedRouteProps) {
     const navigate = useNavigate();
-    useTheme();
 
     const {
         data: me,
@@ -70,8 +68,8 @@ export default function ProtectedRoute({
     const deciding = meLoading || ((meError || (!meLoading && !me)) && firstExistsLoading);
     if (deciding) {
         return (
-            <div className="flex items-center justify-center h-full w-full">
-                {showSpinner && <Loader2 className="animate-spin h-8 w-8" />}
+            <div className="flex min-h-dvh w-full items-center justify-center">
+                {showSpinner && <Spinner className="size-6 text-muted-foreground" />}
             </div>
         );
     }

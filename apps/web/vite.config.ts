@@ -1,11 +1,16 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
 
-// https://vitejs.dev/config/
+// https://vite.dev/config/
 export default defineConfig({
-    // The server starts Vite from apps/server, so the root has to be explicit.
     root: fileURLToPath(new URL('.', import.meta.url)),
-    plugins: [tailwindcss(), react()],
+    plugins: [react(), tailwindcss()],
+    resolve: {
+        alias: {
+            '@': resolve(import.meta.dirname, './src'),
+        },
+    },
 });

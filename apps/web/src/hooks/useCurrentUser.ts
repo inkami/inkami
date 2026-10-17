@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { UserRole } from '@inkami/shared/interfaces/UserAttributes';
+import { type UserRole } from '@inkami/shared/interfaces/UserAttributes';
 import { apiFetch } from '../auth/apiFetch';
 
 export type CurrentUser = {

@@ -1,88 +1,78 @@
-import React, { useEffect, useRef } from 'react';
-import { ReaderData } from '@inkami/shared/interfaces/ReaderData';
+import { useEffect, useRef } from 'react';
+import { pageUrl } from './PagedReader';
 
-interface Props {
-    chapterId: string;
-    readerData: ReaderData;
-    currentPage: number;
-    setCurrentPage: React.Dispatch<React.SetStateAction<number>>;
-    initialPage: number;
-    toggleMenu: () => void;
-}
-
-const VerticalReader: React.FC<Props> = ({
+/**
+ * All pages stacked for scrolling (webtoon style). The current page is the
+ * last one whose top has scrolled past the top edge.
+ */
+export function VerticalReader({
     chapterId,
-    readerData,
-    currentPage,
-    setCurrentPage,
+    totalPages,
     initialPage,
-    toggleMenu,
-}) => {
-    const containerRef = useRef<HTMLDivElement | null>(null);
-    const imgsRef = useRef<Array<HTMLImageElement | null>>([]);
+    jumpTo,
+    onPageChange,
+    onToggleControls,
+}: {
+    chapterId: string;
+    totalPages: number;
+    initialPage: number;
+    /** Changes when the page should be scrolled into view, e.g. from the controls. */
+    jumpTo: { page: number } | null;
+    onPageChange: (page: number) => void;
+    onToggleControls: () => void;
+}) {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const imgsRef = useRef<(HTMLImageElement | null)[]>([]);
 
     useEffect(() => {
-        // scroll to initial page on mount
-        const container = containerRef.current;
-        if (!container) return;
-
-        const target = imgsRef.current[initialPage];
-        if (target) {
-            // scroll so target is near top with small offset
-            container.scrollTo({ top: target.offsetTop - 12, behavior: 'auto' });
-            setCurrentPage(initialPage);
-        }
-    }, [initialPage, setCurrentPage]);
+        imgsRef.current[initialPage]?.scrollIntoView({ block: 'start' });
+        // Only on mount; later jumps go through `jumpTo`.
+    }, []);
 
     useEffect(() => {
-        const container = containerRef.current;
-        if (!container) return;
+        if (jumpTo)
+            imgsRef.current[jumpTo.page]?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, [jumpTo]);
 
-        let raf = 0;
+    useEffect(() => {
+        const el = containerRef.current;
+        if (!el) return;
+        let frame = 0;
         const onScroll = () => {
-            if (raf) cancelAnimationFrame(raf);
-            raf = requestAnimationFrame(() => {
-                const top = container.scrollTop + 24;
-                let best = 0;
-                for (let i = 0; i < imgsRef.current.length; i++) {
-                    const el = imgsRef.current[i];
-                    if (!el) continue;
-                    if (el.offsetTop <= top) best = i;
-                }
-                setCurrentPage(best);
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => {
+                const top = el.scrollTop + 24;
+                let current = 0;
+                imgsRef.current.forEach((img, i) => {
+                    if (img && img.offsetTop <= top) current = i;
+                });
+                onPageChange(current);
             });
         };
-
-        container.addEventListener('scroll', onScroll, { passive: true });
+        el.addEventListener('scroll', onScroll, { passive: true });
         return () => {
-            container.removeEventListener('scroll', onScroll);
-            if (raf) cancelAnimationFrame(raf);
+            el.removeEventListener('scroll', onScroll);
+            cancelAnimationFrame(frame);
         };
-    }, [setCurrentPage]);
-
-    const pages = new Array(readerData.chapter.total_pages).fill(0).map((_, i) => i);
+    }, [onPageChange]);
 
     return (
-        <div
-            ref={containerRef}
-            className="w-full h-full-safe overflow-y-auto reader-vertical flex flex-col items-center"
-            style={{ WebkitOverflowScrolling: 'touch' }}
-        >
-            {pages.map((p) => (
-                <img
-                    ref={(el) => {
-                        imgsRef.current[p] = el;
-                    }}
-                    key={p}
-                    src={`/api/v1/chapters/${chapterId}/images/${p}?allowExternal=false`}
-                    alt={`Page ${p + 1}`}
-                    className={`max-w-full reader-page-vertical ${p === currentPage ? 'is-active' : ''}`}
-                    loading="lazy"
-                    onClick={toggleMenu}
-                />
-            ))}
+        <div ref={containerRef} className="size-full overflow-y-auto overscroll-contain">
+            <div className="mx-auto flex max-w-3xl flex-col items-center">
+                {Array.from({ length: totalPages }, (_, p) => (
+                    <img
+                        key={p}
+                        ref={(el) => {
+                            imgsRef.current[p] = el;
+                        }}
+                        src={pageUrl(chapterId, p)}
+                        alt={`Page ${p + 1}`}
+                        loading="lazy"
+                        className="min-h-40 w-full select-none bg-muted/30"
+                        onClick={onToggleControls}
+                    />
+                ))}
+            </div>
         </div>
     );
-};
-
-export default VerticalReader;
+}

@@ -45,5 +45,6 @@
     "library_no_mangas_filter": "No mangas found with the current filters.",
     "library_search_button": "Search",
     "reading_list_title": "Reading List",
-    "error": "Error"
+    "error": "Error",
+    "clear_filters": "Clear filters"
 }

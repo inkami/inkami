@@ -1,10 +1,10 @@
 // hooks/rq.ts
 import {
     useQuery,
-    UseQueryOptions,
+    type UseQueryOptions,
     useMutation,
-    UseMutationOptions,
-    QueryKey,
+    type UseMutationOptions,
+    type QueryKey,
 } from '@tanstack/react-query';
 import { apiFetch } from '../auth/apiFetch';
 

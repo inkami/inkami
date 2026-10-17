@@ -1,5 +1,5 @@
-import { getAccessToken } from '../auth/tokenStore';
-import { ensureFreshToken, clearAuth } from '../auth/refresh';
+import { getAccessToken } from './tokenStore';
+import { ensureFreshToken, clearAuth } from './refresh';
 
 export class UnauthorizedError extends Error {}
 

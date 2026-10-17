@@ -1,4 +1,4 @@
-import { Job, JobStatus } from '@inkami/shared/interfaces/Jobs';
+import { type Job, type JobStatus } from '@inkami/shared/interfaces/Jobs';
 import { useApiQuery } from './rq';
 
 const RUNNING: JobStatus[] = ['queued', 'running'];

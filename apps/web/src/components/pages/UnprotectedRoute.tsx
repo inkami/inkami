@@ -1,11 +1,9 @@
-import { ReactNode } from 'react';
-import { useTheme } from '../../hooks/useTheme';
+import { type ReactNode } from 'react';
 
 interface UnProtectedRouteProps {
     children: ReactNode;
 }
 
 export default function UnProtectedRoute({ children }: UnProtectedRouteProps) {
-    useTheme();
     return <>{children}</>;
 }

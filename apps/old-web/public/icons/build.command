@@ -1,0 +1,1 @@
+npx pwa-asset-generator public/logo.svg public/icons -m public/manifest.json --padding "calc(50vh - 45%) calc(50vw - 45%)" -b "#E6FAE3" -q 100 --icon-only --favicon
