@@ -10,6 +10,7 @@ import ProtectedRoute from './components/pages/ProtectedRoute.tsx';
 import UnProtectedRoute from './components/pages/UnprotectedRoute.tsx';
 import LibraryPage from './components/pages/librarypage/LibraryPage.tsx';
 import { AuthLayout } from './components/pages/auth/AuthLayout.tsx';
+import { SetupGate } from './components/pages/setup/SetupGate.tsx';
 import i18n from './i18n';
 
 import './index.css';
@@ -22,6 +23,7 @@ const RegisterPage = lazy(() => import('./components/pages/auth/RegisterPage.tsx
 const ReaderPage = lazy(() => import('./components/pages/reader/ReaderPage.tsx'));
 const SettingsPage = lazy(() => import('./components/pages/settings/SettingsPage.tsx'));
 const DashboardPage = lazy(() => import('./components/pages/dashboard/DashboardPage.tsx'));
+const SetupPage = lazy(() => import('./components/pages/setup/SetupPage.tsx'));
 const NotFoundPage = lazy(() => import('./components/pages/NotFoundPage.tsx'));
 
 const queryClient = new QueryClient();
@@ -65,7 +67,19 @@ createRoot(document.getElementById('root')!).render(
                                 <Route
                                     element={
                                         <ProtectedRoute>
-                                            <AppLayout />
+                                            <AuthLayout />
+                                        </ProtectedRoute>
+                                    }
+                                >
+                                    <Route path="/setup" element={<SetupPage />} />
+                                </Route>
+
+                                <Route
+                                    element={
+                                        <ProtectedRoute>
+                                            <SetupGate>
+                                                <AppLayout />
+                                            </SetupGate>
                                         </ProtectedRoute>
                                     }
                                 >

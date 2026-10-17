@@ -60,7 +60,7 @@ function jobCounters(job: Job, t: TFunction<['dashboard']>) {
         .join(' · ');
 }
 
-function ActiveJob({ job }: { job: Job }) {
+export function ActiveJob({ job }: { job: Job }) {
     const { t } = useTranslation(['dashboard']);
     const percent = Math.round(Math.max(0, Math.min(1, job.progress ?? 0)) * 100);
     const counters = jobCounters(job, t);

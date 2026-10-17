@@ -49,7 +49,7 @@ export default function RegisterPage() {
             }
             setAccessToken(session.accessToken);
             void queryClient.invalidateQueries({ queryKey: ['me'] });
-            navigate('/', { replace: true });
+            navigate(isSetup ? '/setup' : '/', { replace: true });
         },
     });
 

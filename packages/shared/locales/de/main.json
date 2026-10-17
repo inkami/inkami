@@ -51,5 +51,10 @@
   "error": "Fehler",
   "clear_filters": "Filter zurücksetzen",
   "page_of": "Seite {{page}} von {{total}}",
-  "continue": "Weiterlesen"
+  "continue": "Weiterlesen",
+  "library_empty_title": "Deine Bibliothek ist leer",
+  "library_empty_admin": "Füge einem Regal einen Ordner hinzu und starte einen Scan, um deine Mangas zu importieren.",
+  "library_empty_user": "Hier ist noch nichts. Bitte einen Admin, Mangas hinzuzufügen oder dir Zugriff auf ein Regal zu geben.",
+  "manage_shelves": "Regale verwalten",
+  "open_scans": "Scan starten"
 }

@@ -8,6 +8,7 @@ import type { ContinueReadingData } from '@inkami/shared/interfaces/ContinueRead
 import type { ReadingListMangaAttributes } from '@inkami/shared/interfaces/ReadingListAttributes';
 import { useApiInfiniteQuery, useApiQuery } from '@/hooks/rq';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Cover, CoverProgress } from '@/components/common/Cover';
@@ -21,6 +22,31 @@ import {
     type LibraryFilters,
     type SortOrder,
 } from '@/components/common/LibraryControls';
+
+function LibraryEmptyState() {
+    const { t } = useTranslation(['main']);
+    const { data: me } = useCurrentUser();
+    const isAdmin = me?.role === 'admin';
+
+    return (
+        <EmptyState
+            title={t('main:library_empty_title')}
+            description={isAdmin ? t('main:library_empty_admin') : t('main:library_empty_user')}
+            icon={<LibraryBig />}
+        >
+            {isAdmin && (
+                <div className="flex flex-wrap justify-center gap-2">
+                    <Button size="sm" render={<Link to="/dashboard/shelves" />}>
+                        {t('main:manage_shelves')}
+                    </Button>
+                    <Button variant="outline" size="sm" render={<Link to="/dashboard/scans" />}>
+                        {t('main:open_scans')}
+                    </Button>
+                </div>
+            )}
+        </EmptyState>
+    );
+}
 
 function chapterProgress(chapter: ContinueReadingData) {
     const percent =
@@ -215,7 +241,7 @@ export default function LibraryPage() {
                             </Button>
                         </EmptyState>
                     ) : (
-                        <EmptyState title={t('main:library_no_mangas')} icon={<LibraryBig />} />
+                        <LibraryEmptyState />
                     )
                 ) : (
                     <>

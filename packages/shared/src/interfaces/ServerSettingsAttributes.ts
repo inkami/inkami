@@ -13,4 +13,5 @@ export interface ServerSettings {
     createOptimisedMangaCovers: boolean;
     metadataProviders: MetadataProvider[];
     theme?: ServerTheme;
+    setupCompleted: boolean;
 }

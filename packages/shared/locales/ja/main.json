@@ -32,5 +32,10 @@
     "library_no_mangas": "ライブラリにマンガがありません。スキャンを開始して追加してください！",
     "library_search_button": "検索",
     "page_of": "{{total}}ページ中{{page}}ページ",
-    "continue": "続きを読む"
+    "continue": "続きを読む",
+    "library_empty_title": "ライブラリは空です",
+    "library_empty_admin": "本棚にフォルダーを追加してスキャンし、マンガを取り込みましょう。",
+    "library_empty_user": "まだ何もありません。管理者にマンガの追加か本棚へのアクセスを依頼してください。",
+    "manage_shelves": "本棚を管理",
+    "open_scans": "スキャンする"
 }

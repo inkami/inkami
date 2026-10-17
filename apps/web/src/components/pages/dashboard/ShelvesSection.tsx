@@ -26,6 +26,7 @@ import { toastManager } from '@/components/ui/toast';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateViews';
 import { ConfirmActionDialog } from '@/components/pages/settings/ConfirmActionDialog';
 import { SettingsCard, SettingsHeader } from '@/components/pages/settings/SettingsCard';
+import { cn } from '@/lib/utils';
 import { FolderPickerDialog } from './FolderPickerDialog';
 
 const KEY = ['shelves'];
@@ -240,7 +241,7 @@ function ShelfCard({
     );
 }
 
-export function ShelvesSection() {
+export function ShelvesSection({ embedded = false }: { embedded?: boolean }) {
     const { t } = useTranslation(['dashboard', 'common']);
     const queryClient = useQueryClient();
     const [createOpen, setCreateOpen] = useState(false);
@@ -279,10 +280,12 @@ export function ShelvesSection() {
     return (
         <>
             <div className="flex flex-wrap items-end justify-between gap-4">
-                <SettingsHeader
-                    title={t('dashboard:section_shelves')}
-                    description={t('dashboard:shelves_description')}
-                />
+                {!embedded && (
+                    <SettingsHeader
+                        title={t('dashboard:section_shelves')}
+                        description={t('dashboard:shelves_description')}
+                    />
+                )}
                 {!!shelves?.length && (
                     <div className="flex items-center gap-2">
                         <Button
@@ -308,7 +311,7 @@ export function ShelvesSection() {
                     {createButton}
                 </EmptyState>
             ) : (
-                <div className="grid items-start gap-6 xl:grid-cols-2">
+                <div className={cn('grid items-start gap-6', !embedded && 'xl:grid-cols-2')}>
                     {shelves.map((shelf) => (
                         <ShelfCard key={shelf.id} shelf={shelf} onDelete={setPendingDelete} />
                     ))}

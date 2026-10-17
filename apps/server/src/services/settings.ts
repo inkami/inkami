@@ -16,6 +16,7 @@ export const defaultSettings: ServerSettings = {
     createOptimisedMangaCovers: true,
     metadataProviders: ['mangabaka-local', 'mangabaka-api', 'mangadex'],
     theme: undefined,
+    setupCompleted: false,
 };
 
 export const fetchServerSettings = async (): Promise<ServerSettings> => {

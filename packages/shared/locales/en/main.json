@@ -51,5 +51,10 @@
     "error": "Error",
     "clear_filters": "Clear filters",
     "page_of": "Page {{page}} of {{total}}",
-    "continue": "Continue"
+    "continue": "Continue",
+    "library_empty_title": "Your library is empty",
+    "library_empty_admin": "Add a folder to a shelf and run a scan to import your manga.",
+    "library_empty_user": "Nothing here yet. Ask an admin to add manga or give you access to a shelf.",
+    "manage_shelves": "Manage shelves",
+    "open_scans": "Run a scan"
 }
