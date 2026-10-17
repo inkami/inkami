@@ -25,5 +25,13 @@
   "forgot_admin_credentials": "Admin-Zugangsdaten vergessen?",
   "username_rules": "Benutzernamen dürfen nur Buchstaben, Zahlen und Unterstriche enthalten.",
   "password_min_length": "Das Passwort muss mindestens 3 Zeichen lang sein.",
-  "passwords_do_not_match": "Die Passwörter stimmen nicht überein."
+  "passwords_do_not_match": "Die Passwörter stimmen nicht überein.",
+  "login_welcome": "Willkommen zurück",
+  "login_subtitle": "Melde dich an, um weiterzulesen.",
+  "register_subtitle": "Erstelle ein Konto, um mit dem Lesen zu beginnen.",
+  "setup_title": "Willkommen bei Inkami",
+  "setup_subtitle": "Erstelle das Admin-Konto, um die Einrichtung deines Servers abzuschließen.",
+  "create_account": "Konto erstellen",
+  "show_password": "Passwort anzeigen",
+  "hide_password": "Passwort verbergen"
 }

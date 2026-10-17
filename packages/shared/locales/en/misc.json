@@ -25,5 +25,13 @@
     "forgot_admin_credentials": "Forgot your admin credentials?",
     "username_rules": "Usernames can only contain letters, numbers and underscores.",
     "password_min_length": "Password must be at least 3 characters long.",
-    "passwords_do_not_match": "Passwords do not match."
+    "passwords_do_not_match": "Passwords do not match.",
+    "login_welcome": "Welcome back",
+    "login_subtitle": "Sign in to continue reading.",
+    "register_subtitle": "Create an account to start reading.",
+    "setup_title": "Welcome to Inkami",
+    "setup_subtitle": "Create the admin account to finish setting up your server.",
+    "create_account": "Create account",
+    "show_password": "Show password",
+    "hide_password": "Hide password"
 }

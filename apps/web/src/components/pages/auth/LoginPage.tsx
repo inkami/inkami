@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert, KeyRound, LogIn, ShieldCheck, User } from 'lucide-react';
 import { setAccessToken } from '@/auth/tokenStore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -10,35 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Form } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { OTPField, OTPFieldInput } from '@/components/ui/otp-field';
-import { AuthCard } from './AuthCard';
-
-interface LoginPayload {
-    username: string;
-    password: string;
-    totpToken?: string;
-    backupCode?: string;
-}
-
-interface LoginResponse {
-    requiresTOTP?: boolean;
-    accessToken?: string;
-}
-
-async function login(payload: LoginPayload): Promise<LoginResponse> {
-    const res = await fetch('/api/v1/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(payload),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-        if (data?.requiresTOTP) return { requiresTOTP: true };
-        throw new Error(data?.error || 'Login failed');
-    }
-    return data;
-}
+import { AuthCard, PasswordInput } from './AuthCard';
+import { login } from './authApi';
 
 const OTP_LENGTH = 6;
 
@@ -78,7 +53,25 @@ export default function LoginPage() {
 
     if (step !== 'password') {
         return (
-            <AuthCard title={t('misc:login_2fa')} description={t('misc:login_2fa_desc')}>
+            <AuthCard
+                title={t('misc:login_2fa')}
+                description={t('misc:login_2fa_desc')}
+                icon={step === 'totp' ? <ShieldCheck /> : <KeyRound />}
+                footer={
+                    <Button
+                        variant="link"
+                        size="sm"
+                        className="text-muted-foreground"
+                        onClick={() => {
+                            setStep('password');
+                            setCode('');
+                            mutation.reset();
+                        }}
+                    >
+                        {t('misc:back_to_login')}
+                    </Button>
+                }
+            >
                 <Form
                     className="flex flex-col gap-5"
                     onSubmit={(e) => {
@@ -94,12 +87,15 @@ export default function LoginPage() {
                     )}
                     {step === 'totp' ? (
                         <Field className="items-center">
-                            <FieldLabel>{t('misc:verification_code')}</FieldLabel>
+                            <FieldLabel className="sr-only">
+                                {t('misc:verification_code')}
+                            </FieldLabel>
                             <OTPField
                                 length={OTP_LENGTH}
                                 value={code}
                                 onValueChange={setCode}
                                 onValueComplete={(value: string) => submitCode(value)}
+                                size="lg"
                                 autoFocus
                             >
                                 {Array.from({ length: OTP_LENGTH }, (_, i) => (
@@ -117,7 +113,8 @@ export default function LoginPage() {
                                 value={code}
                                 onChange={(e) => setCode(e.target.value)}
                                 placeholder="XXXX-XXXX"
-                                className="text-center tracking-widest"
+                                size="lg"
+                                className="text-center font-mono tracking-widest"
                                 autoComplete="one-time-code"
                                 autoFocus
                             />
@@ -125,45 +122,52 @@ export default function LoginPage() {
                     )}
                     <Button
                         type="submit"
+                        size="lg"
                         loading={mutation.isPending}
                         disabled={step === 'totp' ? code.length !== OTP_LENGTH : !code.trim()}
                     >
                         {t('misc:verify_and_login')}
                     </Button>
-                    <div className="flex flex-col items-center gap-1 text-sm">
-                        <Button
-                            variant="link"
-                            size="sm"
-                            onClick={() => {
-                                setStep(step === 'totp' ? 'backup' : 'totp');
-                                setCode('');
-                                mutation.reset();
-                            }}
-                        >
-                            {step === 'totp'
-                                ? t('misc:use_backup_code')
-                                : t('misc:back_to_verification')}
-                        </Button>
-                        <Button
-                            variant="link"
-                            size="sm"
-                            className="text-muted-foreground"
-                            onClick={() => {
-                                setStep('password');
-                                setCode('');
-                                mutation.reset();
-                            }}
-                        >
-                            {t('misc:back_to_login')}
-                        </Button>
-                    </div>
+                    <Button
+                        variant="link"
+                        size="sm"
+                        className="-mt-2"
+                        onClick={() => {
+                            setStep(step === 'totp' ? 'backup' : 'totp');
+                            setCode('');
+                            mutation.reset();
+                        }}
+                    >
+                        {step === 'totp'
+                            ? t('misc:use_backup_code')
+                            : t('misc:back_to_verification')}
+                    </Button>
                 </Form>
             </AuthCard>
         );
     }
 
     return (
-        <AuthCard title={t('misc:login')}>
+        <AuthCard
+            title={t('misc:login_welcome')}
+            description={t('misc:login_subtitle')}
+            footer={
+                <Button
+                    variant="link"
+                    size="sm"
+                    className="text-muted-foreground"
+                    render={
+                        <a
+                            href="https://inkami.org/docs/guides/pwd_reset/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        />
+                    }
+                >
+                    {t('misc:forgot_admin_credentials')}
+                </Button>
+            }
+        >
             <Form
                 className="flex flex-col gap-4"
                 onSubmit={(e) => {
@@ -185,43 +189,36 @@ export default function LoginPage() {
                 )}
                 <Field>
                     <FieldLabel>{t('misc:username').replace(/:$/, '')}</FieldLabel>
-                    <Input
-                        name="username"
-                        placeholder={t('misc:enter_username')}
-                        autoComplete="username"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        autoFocus
-                        required
-                    />
+                    <InputGroup>
+                        <InputGroupAddon>
+                            <User />
+                        </InputGroupAddon>
+                        <InputGroupInput
+                            name="username"
+                            size="lg"
+                            placeholder={t('misc:enter_username')}
+                            autoComplete="username"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            autoFocus
+                            required
+                        />
+                    </InputGroup>
                 </Field>
                 <Field>
                     <FieldLabel>{t('misc:password').replace(/:$/, '')}</FieldLabel>
-                    <Input
+                    <PasswordInput
                         name="password"
-                        type="password"
+                        size="lg"
                         placeholder={t('misc:enter_password')}
                         autoComplete="current-password"
                         required
                     />
                 </Field>
-                <Button type="submit" className="mt-2" loading={mutation.isPending}>
+                <Button type="submit" size="lg" className="mt-2" loading={mutation.isPending}>
+                    <LogIn />
                     {t('misc:login')}
-                </Button>
-                <Button
-                    variant="link"
-                    size="sm"
-                    className="text-muted-foreground"
-                    render={
-                        <a
-                            href="https://inkami.org/docs/guides/pwd_reset/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        />
-                    }
-                >
-                    {t('misc:forgot_admin_credentials')}
                 </Button>
             </Form>
         </AuthCard>
