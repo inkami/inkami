@@ -18,5 +18,8 @@
   "toggle_menu_esc": "Menü an/ausschalten (zweimal drücken, um Reader zu beenden)",
   "previous_page": "Vorherige Seite",
   "next_page": "Nächste Seite",
-  "next_chapter": "Nächstes Kapitel"
+  "next_chapter": "Nächstes Kapitel",
+  "chapter_label": "Band {{volume}} · Kap. {{chapter}}",
+  "chapter_label_no_volume": "Kapitel {{chapter}}",
+  "back": "Zurück"
 }

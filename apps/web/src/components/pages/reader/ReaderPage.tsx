@@ -189,7 +189,30 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
     const ordered = rtl ? [...navButtons].reverse() : navButtons;
     const mirror = rtl ? '[&_svg]:-scale-x-100' : '';
 
-    const bar = 'bg-background/80 backdrop-blur-xl transition-[translate,opacity] duration-200';
+    const pill =
+        'pointer-events-auto rounded-full border bg-background/72 shadow-lg shadow-black/5 backdrop-blur-xl supports-[backdrop-filter]:bg-background/56 dark:shadow-black/30';
+    const bar =
+        'pointer-events-none absolute inset-x-0 z-30 flex flex-col items-center gap-2 px-3 transition-[translate,opacity] duration-200 motion-reduce:transition-none';
+    const chapterLabel =
+        chapter.volume_number != null
+            ? t('reader:chapter_label', {
+                  volume: chapter.volume_number,
+                  chapter: chapter.chapter_number,
+              })
+            : t('reader:chapter_label_no_volume', { chapter: chapter.chapter_number });
+    const navButton = (b: (typeof navButtons)[number]) => (
+        <Button
+            key={b.label}
+            variant="ghost"
+            size="icon"
+            className="rounded-full"
+            onClick={b.onClick}
+            disabled={b.disabled}
+            aria-label={b.label}
+        >
+            {b.icon}
+        </Button>
+    );
 
     return (
         <div ref={rootRef} className="fixed inset-0 bg-background text-foreground">
@@ -218,15 +241,33 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
             <header
                 className={cn(
                     bar,
-                    'absolute inset-x-0 top-0 z-30 flex items-center gap-2 border-b px-3 pt-[env(safe-area-inset-top)]',
-                    !controls && 'pointer-events-none -translate-y-full opacity-0'
+                    'top-0 pt-[calc(env(safe-area-inset-top)+0.75rem)]',
+                    !controls && '-translate-y-[150%] opacity-0'
                 )}
             >
-                <div className="flex h-14 w-full items-center gap-2">
-                    <Button variant="ghost" size="icon" onClick={close} aria-label="Back">
+                <div
+                    className={cn(
+                        pill,
+                        'flex h-14 w-full max-w-3xl items-center gap-1 ps-1.5 pe-2'
+                    )}
+                >
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="rounded-full"
+                        onClick={close}
+                        aria-label={t('reader:back')}
+                    >
                         <ArrowLeft />
                     </Button>
-                    <h1 className="min-w-0 flex-1 truncate font-medium text-sm">{title}</h1>
+                    <div className="flex min-w-0 flex-1 flex-col px-1 leading-tight" title={title}>
+                        <h1 className="truncate font-semibold text-sm">
+                            {manga.display_title || manga.title}
+                        </h1>
+                        <p className="truncate text-muted-foreground text-xs">
+                            {chapter.title ? `${chapterLabel} · ${chapter.title}` : chapterLabel}
+                        </p>
+                    </div>
                     <Select
                         items={directionItems}
                         value={direction}
@@ -234,7 +275,7 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
                     >
                         <SelectTrigger
                             size="sm"
-                            className="w-auto min-w-28"
+                            className="w-auto min-w-28 rounded-full before:rounded-full"
                             aria-label={t('reader:reading_direction')}
                         >
                             <SelectValue />
@@ -250,7 +291,7 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
                     <Button
                         variant="ghost"
                         size="icon"
-                        className="max-md:hidden"
+                        className="rounded-full max-md:hidden"
                         onClick={() => setShortcutsOpen(true)}
                         aria-label={t('reader:keyboard_shortcuts')}
                     >
@@ -259,7 +300,7 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
                     <Button
                         variant="ghost"
                         size="icon"
-                        className="max-md:hidden"
+                        className="rounded-full max-md:hidden"
                         onClick={toggleFullscreen}
                         aria-label={t('reader:fullscreen')}
                     >
@@ -271,69 +312,47 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
             <footer
                 className={cn(
                     bar,
-                    'absolute inset-x-0 bottom-0 z-30 border-t px-3 pb-[env(safe-area-inset-bottom)]',
-                    !controls && 'pointer-events-none translate-y-full opacity-0'
+                    'bottom-0 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]',
+                    !controls && 'translate-y-[150%] opacity-0'
                 )}
             >
-                <div className="mx-auto flex max-w-2xl items-center gap-3 py-2">
+                {isLastPage && data.nextChapterId && (
+                    <Button
+                        size="lg"
+                        className="pointer-events-auto rounded-full ps-4 pe-5 shadow-lg"
+                        render={
+                            <Link
+                                to={`/reader/${data.nextChapterId}?${searchParams.get('from') === 'manga' ? 'from=manga' : ''}`}
+                                replace
+                            />
+                        }
+                    >
+                        <SkipForward />
+                        {t('reader:next_chapter')}
+                    </Button>
+                )}
+                <div className={cn(pill, 'flex h-14 w-full max-w-2xl items-center gap-1 px-1.5')}>
                     <div className={cn('flex items-center', mirror)}>
-                        {ordered.slice(0, 2).map((b) => (
-                            <Button
-                                key={b.label}
-                                variant="ghost"
-                                size="icon"
-                                onClick={b.onClick}
-                                disabled={b.disabled}
-                                aria-label={b.label}
-                            >
-                                {b.icon}
-                            </Button>
-                        ))}
+                        {ordered.slice(0, 2).map(navButton)}
                     </div>
-                    <div className="flex flex-1 flex-col gap-1">
-                        <Slider
-                            min={0}
-                            max={Math.max(total - 1, 0)}
-                            value={page}
-                            onValueChange={(v) => goTo(Array.isArray(v) ? v[0] : v)}
-                            className={rtl ? '-scale-x-100' : undefined}
-                            aria-label={t('reader:page', { current: page + 1, total })}
-                        />
-                        <span className="text-center text-muted-foreground text-xs tabular-nums">
-                            {t('reader:page', { current: page + 1, total })}
-                        </span>
-                    </div>
+                    <Slider
+                        min={0}
+                        max={Math.max(total - 1, 0)}
+                        value={page}
+                        onValueChange={(v) => goTo(Array.isArray(v) ? v[0] : v)}
+                        className={cn('mx-2 flex-1', rtl && '-scale-x-100')}
+                        aria-label={t('reader:page', { current: page + 1, total })}
+                    />
+                    <span
+                        className="shrink-0 rounded-full bg-foreground/8 px-2.5 py-1 font-medium text-xs tabular-nums"
+                        aria-hidden
+                    >
+                        {page + 1} / {total}
+                    </span>
                     <div className={cn('flex items-center', mirror)}>
-                        {ordered.slice(2).map((b) => (
-                            <Button
-                                key={b.label}
-                                variant="ghost"
-                                size="icon"
-                                onClick={b.onClick}
-                                disabled={b.disabled}
-                                aria-label={b.label}
-                            >
-                                {b.icon}
-                            </Button>
-                        ))}
+                        {ordered.slice(2).map(navButton)}
                     </div>
                 </div>
-                {isLastPage && data.nextChapterId && (
-                    <div className="flex justify-center pb-2">
-                        <Button
-                            size="sm"
-                            render={
-                                <Link
-                                    to={`/reader/${data.nextChapterId}?${searchParams.get('from') === 'manga' ? 'from=manga' : ''}`}
-                                    replace
-                                />
-                            }
-                        >
-                            <SkipForward />
-                            {t('reader:next_chapter')}
-                        </Button>
-                    </div>
-                )}
             </footer>
 
             <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>

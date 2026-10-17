@@ -19,5 +19,8 @@
     "toggle_menu_esc": "Toggle Menu (Double-press to Exit Reader)",
     "previous_page": "Previous Page",
     "next_page": "Next Page",
-    "next_chapter": "Next Chapter"
+    "next_chapter": "Next Chapter",
+    "chapter_label": "Vol. {{volume}} · Ch. {{chapter}}",
+    "chapter_label_no_volume": "Chapter {{chapter}}",
+    "back": "Back"
 }

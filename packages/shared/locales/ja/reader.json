@@ -18,5 +18,8 @@
     "toggle_menu_esc": "メニューを切り替え（ダブルプレスでリーダーを終了）",
     "previous_page": "前のページ",
     "next_page": "次のページ",
-    "next_chapter": "次のチャプター"
+    "next_chapter": "次のチャプター",
+    "chapter_label": "第{{volume}}巻 · 第{{chapter}}話",
+    "chapter_label_no_volume": "第{{chapter}}話",
+    "back": "戻る"
 }
