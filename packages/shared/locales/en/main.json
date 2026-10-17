@@ -37,6 +37,8 @@
     "no_chapters": "No chapters available",
     "chapter_count": "{{count}} chapter",
     "chapter_count_plural": "{{count}} chapters",
+    "volume_count": "{{count}} volume",
+    "volume_count_plural": "{{count}} volumes",
     "manga_cover": "{{manga}} cover",
     "chapter_cover": "Cover for chapter {{chapter}}",
     "untitled_chapter": "Untitled Chapter",

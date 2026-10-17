@@ -6,6 +6,7 @@ import { col, fn, Op, Order, where } from 'sequelize';
 import { visibleMangaWhere } from '../../../../services/access.js';
 import sequelize from 'sequelize/lib/sequelize';
 import logger from '../../../../util/logging/logger.js';
+import { withVolumesOnly } from '../../../../services/volumesOnly.js';
 
 const router = express.Router();
 
@@ -286,7 +287,7 @@ router.get('/', authenticate(), async (req, res) => {
         });
 
         res.json({
-            items: mangas,
+            items: await withVolumesOnly(mangas as any[]),
             total,
             limit,
             offset,

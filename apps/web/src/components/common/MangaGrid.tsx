@@ -7,6 +7,13 @@ export function mangaCoverUrl(manga: { id: string; cover_version: number }) {
     return `/api/v1/mangas/${manga.id}/cover?v=${manga.cover_version}`;
 }
 
+/** Volume-only mangas (every file a whole volume) are counted in volumes instead of chapters. */
+function countKey(manga: MangaWithChapterCount) {
+    const plural = manga.chapterCount > 1;
+    if (manga.volumesOnly) return plural ? 'main:volume_count_plural' : 'main:volume_count';
+    return plural ? 'main:chapter_count_plural' : 'main:chapter_count';
+}
+
 export function MangaGrid({ mangas }: { mangas: MangaWithChapterCount[] }) {
     const { t } = useTranslation(['main']);
 
@@ -30,12 +37,7 @@ export function MangaGrid({ mangas }: { mangas: MangaWithChapterCount[] }) {
                                 </p>
                                 <p className="truncate text-xs text-muted-foreground">
                                     {manga.chapterCount > 0
-                                        ? t(
-                                              manga.chapterCount > 1
-                                                  ? 'main:chapter_count_plural'
-                                                  : 'main:chapter_count',
-                                              { count: manga.chapterCount }
-                                          )
+                                        ? t(countKey(manga), { count: manga.chapterCount })
                                         : t('main:no_chapters')}
                                 </p>
                             </div>

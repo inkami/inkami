@@ -6,6 +6,7 @@ import { visibleMangaMeiliFilter, visibleMangaWhere } from '../../../../services
 import { col, fn, literal, Op, Order, where } from 'sequelize';
 import { db } from '../../../../db/initDatabase.js';
 import logger from '../../../../util/logging/logger.js';
+import { withVolumesOnly } from '../../../../services/volumesOnly.js';
 import sequelize from 'sequelize/lib/sequelize';
 import { meiliClient } from '../../../../services/meilisearch.js';
 import { MANGA_INDEX_NAME } from '../../../../services/meiliIndex.js';
@@ -242,7 +243,7 @@ router.get('/', authenticate(), async (req, res) => {
                     (Array.isArray(searchResult?.hits) ? searchResult.hits.length : 0);
 
                 return res.json({
-                    items: searchResult.hits || [],
+                    items: await withVolumesOnly(searchResult.hits || []),
                     total: totalHits,
                     limit,
                     offset,
@@ -442,7 +443,7 @@ router.get('/', authenticate(), async (req, res) => {
         });
 
         res.json({
-            items: mangas,
+            items: await withVolumesOnly(mangas as any[]),
             total,
             limit,
             offset,

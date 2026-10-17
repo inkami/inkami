@@ -22,6 +22,8 @@
     "no_chapters": "利用可能なチャプターはありません",
     "chapter_count": "{{count}} チャプター",
     "chapter_count_plural": "{{count}} チャプター",
+    "volume_count": "{{count}} 巻",
+    "volume_count_plural": "{{count}} 巻",
     "manga_cover": "{{manga}} の表紙",
     "chapter_cover": "チャプター{{chapter}}の表紙",
     "untitled_chapter": "無題のチャプター",

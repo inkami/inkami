@@ -11,6 +11,7 @@ import { body, validationResult } from 'express-validator';
 import { sequelize } from '../../../../db/sequelize.js';
 import fs from 'fs';
 import { Op } from 'sequelize';
+import { findVolumesOnlyMangaIds } from '../../../../services/volumesOnly.js';
 import { indexManga } from '../../../../services/meiliIndex.js';
 
 const router = express.Router({ mergeParams: true });
@@ -69,6 +70,7 @@ router.get('/', authenticate(), async (req, res) => {
         const chapterCount = await db.Chapters.count({
             where: { manga_id: mangaId },
         });
+        const volumesOnly = (await findVolumesOnlyMangaIds([String(mangaId)])).has(String(mangaId));
 
         const volumeCount = await db.Chapters.count({
             where: { manga_id: mangaId, volume_number: { [Op.ne]: null } },
@@ -76,7 +78,7 @@ router.get('/', authenticate(), async (req, res) => {
             col: 'volume_number',
         });
 
-        const result = { ...manga.toJSON(), chapterCount, volumeCount };
+        const result = { ...manga.toJSON(), chapterCount, volumeCount, volumesOnly };
         return res.json(result);
     } catch (error: any) {
         logger.error('Error fetching manga:', error);

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import ISO6391 from 'iso-639-1';
 import {
     Bookmark,
@@ -113,17 +114,19 @@ function Description({ text }: { text: string }) {
     );
 }
 
+/** "5 Chapters", or "5 Volumes" when every file is a whole volume. */
+function unitCount(t: TFunction<['manga']>, count: number, volumesOnly: boolean) {
+    const key = volumesOnly ? 'manga:volume_count' : 'manga:chapter_count';
+    return t(count === 1 ? key : `${key}_plural`, { count });
+}
+
 function MetaLine({ manga }: { manga: MangaDetails }) {
     const { t, i18n } = useTranslation(['manga', 'reader']);
 
     const items: string[] = [];
     if (manga.language) items.push(ISO6391.getName(manga.language) || manga.language);
-    items.push(
-        t(manga.chapterCount === 1 ? 'manga:chapter_count' : 'manga:chapter_count_plural', {
-            count: manga.chapterCount,
-        })
-    );
-    if (manga.volumeCount > 0)
+    items.push(unitCount(t, manga.chapterCount, manga.volumesOnly));
+    if (manga.volumeCount > 0 && !manga.volumesOnly)
         items.push(
             t(manga.volumeCount === 1 ? 'manga:volume_count' : 'manga:volume_count_plural', {
                 count: manga.volumeCount,
@@ -152,7 +155,15 @@ function MetaLine({ manga }: { manga: MangaDetails }) {
     );
 }
 
-function ReadProgress({ read, total }: { read: number; total: number }) {
+function ReadProgress({
+    read,
+    total,
+    volumesOnly,
+}: {
+    read: number;
+    total: number;
+    volumesOnly: boolean;
+}) {
     const { t } = useTranslation(['manga']);
     if (total <= 0 || read <= 0) return null;
 
@@ -165,7 +176,7 @@ function ReadProgress({ read, total }: { read: number; total: number }) {
                 />
             </div>
             <span className="text-muted-foreground text-xs tabular-nums">
-                {t('manga:chapters_read', { read, total })}
+                {t(volumesOnly ? 'manga:volumes_read' : 'manga:chapters_read', { read, total })}
             </span>
         </div>
     );
@@ -258,7 +269,13 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
                         <MetaLine manga={manga} />
                     </div>
 
-                    {next && <ReadProgress read={next.readChapters} total={next.totalChapters} />}
+                    {next && (
+                        <ReadProgress
+                            read={next.readChapters}
+                            total={next.totalChapters}
+                            volumesOnly={manga.volumesOnly}
+                        />
+                    )}
 
                     <div className="flex w-full flex-wrap items-center justify-center gap-2 md:justify-start">
                         {next?.nextChapterId && (
@@ -394,7 +411,7 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
     );
 }
 
-function Chapters({ mangaId }: { mangaId: string }) {
+function Chapters({ mangaId, volumesOnly }: { mangaId: string; volumesOnly: boolean }) {
     const { t } = useTranslation(['manga', 'common']);
     const [page, setPage] = useState(0);
 
@@ -463,13 +480,7 @@ function Chapters({ mangaId }: { mangaId: string }) {
     );
 
     return (
-        <Section
-            title={t(total === 1 ? 'manga:chapter_count' : 'manga:chapter_count_plural', {
-                count: total,
-            })}
-            icon={<BookOpenText />}
-            actions={pager}
-        >
+        <Section title={unitCount(t, total, volumesOnly)} icon={<BookOpenText />} actions={pager}>
             {isLoading ? (
                 <LoadingState label={t('manga:loading_chapters')} />
             ) : error ? (
@@ -527,7 +538,7 @@ export default function MangaPage() {
     return (
         <div className="flex flex-col gap-12">
             <MangaHeader manga={manga} />
-            <Chapters mangaId={manga.id} />
+            <Chapters mangaId={manga.id} volumesOnly={manga.volumesOnly} />
         </div>
     );
 }

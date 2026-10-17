@@ -55,6 +55,8 @@ export interface MangaAttributes {
 
 export interface MangaWithChapterCount extends MangaAttributes {
     chapterCount: number;
+    /** Every file is a whole volume, so the UI counts volumes instead of chapters. */
+    volumesOnly: boolean;
 }
 
 export interface MangaDetails extends MangaWithChapterCount {

@@ -3,6 +3,7 @@ import { authenticate } from '../../../middleware/authenticateToken.js';
 import { db } from '../../../db/initDatabase.js';
 import { findVisibleManga, visibleMangaWhere } from '../../../services/access.js';
 import logger from '../../../util/logging/logger.js';
+import { withVolumesOnly } from '../../../services/volumesOnly.js';
 import { ReadingListMangaAttributes } from '@inkami/shared/interfaces/ReadingListAttributes';
 
 const readingListsRouter = express.Router();
@@ -87,7 +88,7 @@ readingListsRouter.get('/', async (req, res) => {
                 new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()
         );
 
-        res.json(mangas);
+        res.json(await withVolumesOnly(mangas));
     } catch (error) {
         logger.error('Error fetching reading list:', error);
         res.status(500).json({ error: 'Internal server error' });

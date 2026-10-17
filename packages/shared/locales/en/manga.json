@@ -79,5 +79,6 @@
     "added_on": "Added {{date}}",
     "chapters_read": "{{read}} of {{total}} chapters read",
     "no_metadata_title": "No description yet",
-    "no_metadata_description": "Add a description, tags and other details to fill out this page."
+    "no_metadata_description": "Add a description, tags and other details to fill out this page.",
+    "volumes_read": "{{read}} of {{total}} volumes read"
 }
