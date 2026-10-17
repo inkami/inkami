@@ -1,10 +1,8 @@
-import type { ReactNode } from 'react';
-import { Navigate, NavLink, useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, KeyRound, LogOut, MonitorSmartphone, User } from 'lucide-react';
 import { VERSION } from '@inkami/shared/version';
 import { logout } from '@/lib/api';
-import { cn } from '@/lib/utils';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useProfilePictureUrl } from '@/hooks/useProfilePicture';
@@ -14,6 +12,7 @@ import { AccountSection } from './AccountSection';
 import { ReaderSettingsSection } from './ReaderSettingsSection';
 import { ApiKeysSection } from './ApiKeysSection';
 import { SessionsSection } from './SessionsSection';
+import { SidebarNav, SidebarNavItem } from './SettingsCard';
 
 const SECTIONS = {
     account: { icon: <User />, label: 'dashboard:section_general', element: <AccountSection /> },
@@ -37,26 +36,6 @@ type SectionId = keyof typeof SECTIONS;
 
 const isSection = (value: string | undefined): value is SectionId =>
     value !== undefined && value in SECTIONS;
-
-function NavItem({ to, icon, children }: { to: string; icon: ReactNode; children: ReactNode }) {
-    return (
-        <NavLink
-            to={to}
-            replace
-            className={({ isActive }) =>
-                cn(
-                    'flex h-10 shrink-0 items-center gap-2.5 rounded-full px-4 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0',
-                    isActive
-                        ? 'bg-foreground text-background'
-                        : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                )
-            }
-        >
-            {icon}
-            {children}
-        </NavLink>
-    );
-}
 
 export default function SettingsPage() {
     const { t } = useTranslation(['dashboard', 'common']);
@@ -86,12 +65,11 @@ export default function SettingsPage() {
                     </div>
                 </div>
 
-                {/* A scrolling row of pills on small screens, a column beside the content on wide ones. */}
-                <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-col md:overflow-visible md:rounded-3xl md:border md:bg-card/60 md:p-2">
+                <SidebarNav>
                     {(Object.keys(SECTIONS) as SectionId[]).map((id) => (
-                        <NavItem key={id} to={`/settings/${id}`} icon={SECTIONS[id].icon}>
+                        <SidebarNavItem key={id} to={`/settings/${id}`} icon={SECTIONS[id].icon}>
                             {t(SECTIONS[id].label)}
-                        </NavItem>
+                        </SidebarNavItem>
                     ))}
                     <button
                         type="button"
@@ -101,7 +79,7 @@ export default function SettingsPage() {
                         <LogOut />
                         {t('dashboard:logout')}
                     </button>
-                </nav>
+                </SidebarNav>
 
                 <span className="px-1 text-muted-foreground text-xs max-md:hidden">
                     Inkami v{VERSION}

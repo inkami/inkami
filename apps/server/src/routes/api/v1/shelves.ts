@@ -1,5 +1,5 @@
 import express, { Request, Response } from 'express';
-import { body, validationResult } from 'express-validator';
+import { body, query, validationResult } from 'express-validator';
 import { fn, col } from 'sequelize';
 import path from 'path';
 import { db } from '../../../db/initDatabase.js';
@@ -12,6 +12,7 @@ import {
     checkFolder,
     deleteFolders,
     invalidateShelfCaches,
+    listDirectory,
     validateFolderPath,
 } from '../../../services/shelves.js';
 
@@ -375,6 +376,69 @@ shelvesRouter.delete('/:shelfId/folders/:folderId', async (req, res) => {
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });
+
+/**
+ * @openapi
+ * /shelves/browse:
+ *   get:
+ *     summary: List directories on the server
+ *     description: Lists the subdirectories of a directory, for picking shelf folders. Hidden directories are left out.
+ *     tags: [Shelves]
+ *     parameters:
+ *       - in: query
+ *         name: path
+ *         required: false
+ *         description: Absolute path of the directory to list. Defaults to the filesystem root.
+ *         schema: { type: string, example: /library }
+ *     responses:
+ *       200:
+ *         description: The directory and its subdirectories.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 path: { type: string }
+ *                 parent: { type: string, nullable: true }
+ *                 unavailable:
+ *                   type: string
+ *                   nullable: true
+ *                   description: Why this directory cannot be added as a shelf folder.
+ *                 directories:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       name: { type: string }
+ *                       path: { type: string }
+ *                       unavailable: { type: string, nullable: true }
+ *       400:
+ *         $ref: '#/components/responses/400'
+ *       404:
+ *         $ref: '#/components/responses/404'
+ *       500:
+ *         $ref: '#/components/responses/500'
+ */
+shelvesRouter.get(
+    '/browse',
+    [query('path').optional().isString()],
+    async (req: Request, res: Response) => {
+        if (sendValidationErrors(req, res)) return;
+        const dir = req.query.path as string | undefined;
+        if (dir && !path.isAbsolute(dir)) {
+            return res.status(400).json({ error: 'Path must be absolute.' });
+        }
+        try {
+            res.json(await listDirectory(dir));
+        } catch (error: any) {
+            if (['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM'].includes(error?.code)) {
+                return res.status(404).json({ error: 'Folder does not exist or is not readable.' });
+            }
+            logger.error('Error browsing directory:', error);
+            res.status(500).json({ error: 'Internal Server Error' });
+        }
+    }
+);
 
 /**
  * @openapi

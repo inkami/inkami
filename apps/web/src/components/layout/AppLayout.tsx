@@ -6,6 +6,7 @@ import {
     LogOut,
     Moon,
     Search,
+    Server,
     Settings,
     Sun,
     SunMoon,
@@ -151,10 +152,17 @@ function UserMenu() {
                         </MenuRadioGroup>
                     </MenuSubPopup>
                 </MenuSub>
+                <MenuSeparator />
                 <MenuItem render={<Link to="/settings/account" />}>
                     <Settings />
                     {t('dashboard:settings')}
                 </MenuItem>
+                {user.role === 'admin' && (
+                    <MenuItem render={<Link to="/dashboard/settings" />}>
+                        <Server />
+                        {t('dashboard:title')}
+                    </MenuItem>
+                )}
                 <MenuSeparator />
                 <MenuItem variant="destructive" onClick={() => void logout()}>
                     <LogOut />

@@ -33,6 +33,9 @@ export interface Job {
     finishedAt?: number;
     userId?: number;
     error?: string;
+    /** Set on manga scans. */
+    mangaId?: string | number;
+    mangaTitle?: string;
 }
 
 export interface ScanReporter {

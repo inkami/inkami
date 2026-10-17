@@ -21,6 +21,7 @@ const LoginPage = lazy(() => import('./components/pages/auth/LoginPage.tsx'));
 const RegisterPage = lazy(() => import('./components/pages/auth/RegisterPage.tsx'));
 const ReaderPage = lazy(() => import('./components/pages/reader/ReaderPage.tsx'));
 const SettingsPage = lazy(() => import('./components/pages/settings/SettingsPage.tsx'));
+const DashboardPage = lazy(() => import('./components/pages/dashboard/DashboardPage.tsx'));
 const NotFoundPage = lazy(() => import('./components/pages/NotFoundPage.tsx'));
 
 const queryClient = new QueryClient();
@@ -73,6 +74,8 @@ createRoot(document.getElementById('root')!).render(
                                     <Route path="/manga/:mangaid" element={<MangaPage />} />
                                     <Route path="/settings" element={<SettingsPage />} />
                                     <Route path="/settings/:section" element={<SettingsPage />} />
+                                    <Route path="/dashboard" element={<DashboardPage />} />
+                                    <Route path="/dashboard/:section" element={<DashboardPage />} />
                                 </Route>
 
                                 <Route

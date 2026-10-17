@@ -1,22 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { HexColorInput, HexColorPicker } from 'react-colorful';
-import { Check, CircleAlert, Square, SquareDashed } from 'lucide-react';
+import { CircleAlert, Square, SquareDashed } from 'lucide-react';
 import type { UserSettings } from '@inkami/shared/interfaces/UserSettingsAttributes';
-import { api } from '@/lib/api';
 import { useApiQuery } from '@/hooks/rq';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverPopup, PopoverTrigger } from '@/components/ui/popover';
 import { Slider } from '@/components/ui/slider';
-import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { ErrorState, LoadingState } from '@/components/common/StateViews';
 import { SettingsCard, SettingsHeader, SettingsRow } from './SettingsCard';
+import { SaveIndicator, useSettingSaver } from './useSettingSaver';
 
 type Key = keyof UserSettings;
-type SaveState = 'saving' | 'saved' | 'error';
 
 const DEFAULTS: UserSettings = {
     readerBgColor: 'transparent',
@@ -25,57 +22,6 @@ const DEFAULTS: UserSettings = {
     readerBrightness: 1,
     readerInvert: false,
 };
-
-/** Saves each setting on its own as it changes and tracks how each save went. */
-function useSettingSaver() {
-    const queryClient = useQueryClient();
-    const [states, setStates] = useState<Partial<Record<Key, SaveState>>>({});
-    const [error, setError] = useState<string | null>(null);
-    const timers = useRef<Partial<Record<Key, ReturnType<typeof setTimeout>>>>({});
-
-    useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
-
-    const save = async <K extends Key>(key: K, value: UserSettings[K]) => {
-        clearTimeout(timers.current[key]);
-        setStates((s) => ({ ...s, [key]: 'saving' }));
-        setError(null);
-        try {
-            await api.put(`/api/v1/usersettings/${key}`, { value });
-            queryClient.setQueryData<UserSettings>(['usersettings'], (old) =>
-                old ? { ...old, [key]: value } : old
-            );
-            setStates((s) => ({ ...s, [key]: 'saved' }));
-            timers.current[key] = setTimeout(
-                () => setStates((s) => ({ ...s, [key]: undefined })),
-                1500
-            );
-        } catch (err) {
-            setStates((s) => ({ ...s, [key]: 'error' }));
-            setError(err instanceof Error ? err.message : String(err));
-        }
-    };
-
-    return { save, states, error };
-}
-
-function SaveIndicator({ state }: { state?: SaveState }) {
-    const { t } = useTranslation(['common']);
-    if (state === 'saving') return <Spinner className="size-3.5 text-muted-foreground" />;
-    if (state === 'saved')
-        return (
-            <span className="inline-flex items-center gap-1 font-normal text-success-foreground text-xs">
-                <Check className="size-3.5" />
-                {t('common:saved')}
-            </span>
-        );
-    if (state === 'error')
-        return (
-            <span className="font-normal text-destructive-foreground text-xs">
-                {t('common:error')}
-            </span>
-        );
-    return null;
-}
 
 /** A swatch that opens a picker; "transparent" leaves the page background showing. */
 function ColorPicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
@@ -165,7 +111,9 @@ function FactorSlider({
 function ReaderSettingsForm({ initial }: { initial: UserSettings }) {
     const { t } = useTranslation(['dashboard']);
     const [settings, setSettings] = useState(initial);
-    const { save, states, error } = useSettingSaver();
+    const { save, states, error } = useSettingSaver<UserSettings>('/api/v1/usersettings', [
+        'usersettings',
+    ]);
 
     const set = <K extends Key>(key: K, value: UserSettings[K], persist = true) => {
         setSettings((s) => ({ ...s, [key]: value }));

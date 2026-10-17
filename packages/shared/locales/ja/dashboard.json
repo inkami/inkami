@@ -135,5 +135,21 @@
     "this_device": "このデバイス",
     "show_password": "パスワードを表示",
     "hide_password": "パスワードを隠す",
-    "choose_image": "画像を選択"
+    "choose_image": "画像を選択",
+    "title": "ダッシュボード",
+    "admin_only": "管理者専用",
+    "admin_only_description": "サーバーを管理するには管理者である必要があります。",
+    "server_settings_description": "サーバー全体とすべてのユーザーに適用される設定です。",
+    "add_shelf_description": "シェルフはライブラリのフォルダーをまとめます。シェルフを作成した後にフォルダーを追加できます。",
+    "no_shelves_yet": "シェルフはまだありません",
+    "only_one_scan_short": "同時に実行できるスキャンは1つだけです。",
+    "select_manga": "マンガを選択",
+    "no_mangas_found": "マンガが見つかりません。",
+    "choose_folder": "フォルダーを選択",
+    "choose_folder_description": "サーバーのファイルシステムを参照して、「{{name}}」に追加するフォルダーを選択します。",
+    "go_up": "親フォルダー",
+    "go_to_path": "パスを開く",
+    "no_subfolders": "このフォルダーにはサブフォルダーがありません。",
+    "folder_in_use": "使用中",
+    "add_this_folder": "このフォルダーを追加"
 }

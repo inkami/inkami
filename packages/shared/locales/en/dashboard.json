@@ -251,5 +251,20 @@
     "this_device": "This device",
     "show_password": "Show password",
     "hide_password": "Hide password",
-    "choose_image": "Choose image"
+    "choose_image": "Choose image",
+    "admin_only": "Admins only",
+    "admin_only_description": "You need to be an admin to manage the server.",
+    "server_settings_description": "Settings that apply to the whole server and every user.",
+    "add_shelf_description": "Shelves group library folders. You can add folders once the shelf exists.",
+    "no_shelves_yet": "No shelves yet",
+    "only_one_scan_short": "Only one scan can run at a time.",
+    "select_manga": "Select a manga",
+    "no_mangas_found": "No mangas found.",
+    "choose_folder": "Choose Folder",
+    "choose_folder_description": "Browse the server's file system and pick a folder for \"{{name}}\".",
+    "go_up": "Parent folder",
+    "go_to_path": "Open path",
+    "no_subfolders": "This folder has no subfolders.",
+    "folder_in_use": "In use",
+    "add_this_folder": "Add this folder"
 }

@@ -135,6 +135,65 @@ export function recheckFolderOnError(folderId: number) {
     );
 }
 
+/** Why an absolute path cannot become a shelf folder next to the existing ones, if it can't. */
+function findOverlap(resolved: string, folders: ShelfFolder[]): string | null {
+    for (const folder of folders) {
+        const other = path.resolve(folder.path);
+        if (resolved === other) return 'This folder is already part of a shelf.';
+        if (resolved.startsWith(withSep(other)) || other.startsWith(withSep(resolved))) {
+            return `Folder overlaps with existing folder ${folder.path}.`;
+        }
+    }
+    return null;
+}
+
+/** Appends a separator unless the path already ends with one, as a filesystem root does. */
+function withSep(p: string) {
+    return p.endsWith(path.sep) ? p : p + path.sep;
+}
+
+export interface DirectoryListing {
+    path: string;
+    parent: string | null;
+    unavailable: string | null;
+    directories: { name: string; path: string; unavailable: string | null }[];
+}
+
+export async function listDirectory(dir?: string): Promise<DirectoryListing> {
+    const resolved = dir ? path.resolve(dir) : path.parse(process.cwd()).root;
+    const folders = await getFolders();
+
+    const entries = await fs.readdir(resolved, { withFileTypes: true });
+    const directories = [];
+    for (const entry of entries) {
+        if (entry.name.startsWith('.')) continue;
+        const full = path.join(resolved, entry.name);
+        let isDir = entry.isDirectory();
+        if (!isDir && entry.isSymbolicLink()) {
+            isDir = await fs
+                .stat(full)
+                .then((s) => s.isDirectory())
+                .catch(() => false);
+        }
+        if (isDir) {
+            directories.push({
+                name: entry.name,
+                path: full,
+                unavailable: findOverlap(full, folders),
+            });
+        }
+    }
+    directories.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+    const parent = path.dirname(resolved);
+    return {
+        path: resolved,
+        parent: parent === resolved ? null : parent,
+        unavailable: findOverlap(resolved, folders),
+        directories,
+    };
+}
+
 /**
  * Validates a folder path for a new shelf folder.
  * @returns An error message, or null if the path can be used.
@@ -143,13 +202,8 @@ export async function validateFolderPath(folderPath: string): Promise<string | n
     if (!path.isAbsolute(folderPath)) return 'Folder path must be absolute.';
 
     const resolved = path.resolve(folderPath);
-    for (const folder of await getFolders()) {
-        const other = path.resolve(folder.path);
-        if (resolved === other) return 'This folder is already part of a shelf.';
-        if (resolved.startsWith(other + path.sep) || other.startsWith(resolved + path.sep)) {
-            return `Folder overlaps with existing folder ${folder.path}.`;
-        }
-    }
+    const overlap = findOverlap(resolved, await getFolders());
+    if (overlap) return overlap;
 
     try {
         if (!(await fs.stat(resolved)).isDirectory()) return 'Path is not a directory.';

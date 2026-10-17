@@ -247,5 +247,20 @@
   "this_device": "Dieses Gerät",
   "show_password": "Passwort anzeigen",
   "hide_password": "Passwort verbergen",
-  "choose_image": "Bild auswählen"
+  "choose_image": "Bild auswählen",
+  "admin_only": "Nur für Admins",
+  "admin_only_description": "Du musst Admin sein, um den Server zu verwalten.",
+  "server_settings_description": "Einstellungen, die für den ganzen Server und alle Benutzer gelten.",
+  "add_shelf_description": "Regale gruppieren Ordner der Bibliothek. Ordner kannst du hinzufügen, sobald das Regal existiert.",
+  "no_shelves_yet": "Noch keine Regale",
+  "only_one_scan_short": "Es kann immer nur ein Scan gleichzeitig laufen.",
+  "select_manga": "Manga auswählen",
+  "no_mangas_found": "Keine Mangas gefunden.",
+  "choose_folder": "Ordner auswählen",
+  "choose_folder_description": "Durchsuche das Dateisystem des Servers und wähle einen Ordner für „{{name}}“.",
+  "go_up": "Übergeordneter Ordner",
+  "go_to_path": "Pfad öffnen",
+  "no_subfolders": "Dieser Ordner hat keine Unterordner.",
+  "folder_in_use": "Belegt",
+  "add_this_folder": "Diesen Ordner hinzufügen"
 }
