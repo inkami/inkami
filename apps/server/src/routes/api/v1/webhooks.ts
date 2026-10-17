@@ -10,6 +10,7 @@ import logger from '../../../util/logging/logger.js';
 import { createActivity } from '../../../services/activities.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
+import { WebhookSender } from '../../../services/webhooks/WebhookSender.js';
 
 const webhookRouter = express.Router();
 
@@ -452,6 +453,52 @@ webhookRouter.put(
         }
     }
 );
+
+/**
+ * @openapi
+ * /api/v1/webhooks/{id}/test:
+ *   post:
+ *     summary: Send a test message to a webhook
+ *     tags:
+ *       - Webhooks
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       204:
+ *         description: The webhook accepted the test message
+ *       404:
+ *         description: Webhook not found
+ *       502:
+ *         description: The webhook service rejected the message or could not be reached
+ */
+webhookRouter.post('/:id/test', async (req: Request, res: Response) => {
+    const webhook = await db.Webhooks.findByPk(parseInt(String(req.params.id), 10));
+    if (!webhook) return res.status(404).json({ error: 'Webhook not found' });
+
+    const sender = await WebhookSender.createWebhookSender(
+        webhook.getDataValue('service'),
+        webhook.getDataValue('url')
+    );
+    if (!sender) return res.status(400).json({ error: 'Unknown webhook service' });
+
+    try {
+        await sender.send({
+            level: 'info',
+            name: 'Test message',
+            overview: `Webhook "${webhook.getDataValue('name')}" is set up correctly.`,
+            type: 'WebhookUpdated',
+            userId: req.user?.id ?? null,
+        });
+        return res.status(204).send();
+    } catch (error: any) {
+        logger.warn('Webhook test failed:', error);
+        return res.status(502).json({ error: error?.message || 'Webhook could not be reached' });
+    }
+});
 
 /**
  * @openapi

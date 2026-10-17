@@ -2,7 +2,6 @@ import { WebhookPayload, WebhookSender } from './WebhookSender.js';
 
 export class SlackWebhookSender extends WebhookSender {
     async send(payload: WebhookPayload): Promise<void> {
-        const url = this.getUrl();
         const color =
             payload.level === 'error'
                 ? '#D00000'
@@ -29,12 +28,6 @@ export class SlackWebhookSender extends WebhookSender {
             ],
         };
 
-        await fetch(url, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(body),
-        });
+        await this.post(body);
     }
 }

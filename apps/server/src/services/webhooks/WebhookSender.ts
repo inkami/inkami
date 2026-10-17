@@ -32,6 +32,18 @@ export abstract class WebhookSender {
         return this.url;
     }
 
+    protected async post(body: unknown): Promise<void> {
+        const res = await fetch(this.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(10_000),
+        });
+        if (!res.ok) {
+            throw new Error(`Webhook responded with ${res.status} ${res.statusText}`.trim());
+        }
+    }
+
     public static async createWebhookSender(
         service: string,
         url: string

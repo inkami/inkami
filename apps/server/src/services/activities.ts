@@ -29,13 +29,16 @@ export async function createActivity({
             user_id: userId,
         });
 
-        const webhooks = await db.Webhooks.findAll();
+        const webhooks = await db.Webhooks.findAll({
+            include: [{ model: db.WebhookEvents, where: { event_type: type }, required: true }],
+        });
         for (const webhook of webhooks) {
             const sender = await WebhookSender.createWebhookSender(
                 webhook.getDataValue('service'),
                 webhook.getDataValue('url')
             );
-            if (sender) {
+            if (!sender) continue;
+            try {
                 await sender.send({
                     userId,
                     level,
@@ -43,6 +46,8 @@ export async function createActivity({
                     overview: overview ?? null,
                     type,
                 });
+            } catch (error) {
+                logger.warn(`Sending webhook "${webhook.getDataValue('name')}" failed:`, error);
             }
         }
     } catch (error) {
