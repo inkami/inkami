@@ -63,5 +63,15 @@
     "edit_chapter_number": "Chapter Number",
     "edit_chapter_volume_number_placeholder": "Enter volume number or leave blank",
     "copy_chapter_id": "Copy Chapter ID",
-    "chapter_options": "Chapter options"
+    "chapter_options": "Chapter options",
+    "show_more": "Show more",
+    "show_less": "Show less",
+    "details": "Details",
+    "status": "Status",
+    "language": "Language",
+    "reading_direction": "Reading direction",
+    "resume_position": "Chapter {{num}} · Page {{page}}",
+    "up_next": "Up next",
+    "read": "Read",
+    "chapters": "Chapters"
 }

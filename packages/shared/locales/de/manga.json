@@ -61,5 +61,15 @@
   "edit_chapter_volume_number": "Bandnummer",
   "edit_chapter_number": "Kapitelnummer",
   "edit_chapter_volume_number_placeholder": "Geben Sie die Bandnummer ein oder lassen Sie das Feld leer.",
-  "chapter_options": "Kapiteloptionen"
+  "chapter_options": "Kapiteloptionen",
+  "show_more": "Mehr anzeigen",
+  "show_less": "Weniger anzeigen",
+  "details": "Details",
+  "status": "Status",
+  "language": "Sprache",
+  "reading_direction": "Leserichtung",
+  "resume_position": "Kapitel {{num}} · Seite {{page}}",
+  "up_next": "Als Nächstes",
+  "read": "Gelesen",
+  "chapters": "Kapitel"
 }

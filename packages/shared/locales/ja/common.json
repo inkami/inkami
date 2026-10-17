@@ -41,5 +41,6 @@
     "new_tag": "新しいタグ",
     "existing_tag": "既存のタグ",
     "tag_selector_help": "既存のタグを検索するか、Enterキーを押して新しいタグを追加",
-    "tag_selector_placeholder": "タグを検索または追加..."
+    "tag_selector_placeholder": "タグを検索または追加...",
+    "status_upcoming": "近日公開"
 }

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
     BookCheck,
     BookX,
+    Check,
     Copy,
     Download,
     EllipsisVertical,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { ChapterAttributesWithProgress } from '@inkami/shared/interfaces/ChapterAttributes';
 import { api } from '@/lib/api';
+import { cn } from '@/lib/utils';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import useDeveloperMode from '@/hooks/useDeveloperMode';
 import { Button } from '@/components/ui/button';
@@ -60,7 +62,13 @@ const contextMenuItems: ItemComponents = {
     Separator: ContextMenuSeparator,
 };
 
-export function ChapterCard({ chapter }: { chapter: ChapterAttributesWithProgress }) {
+export function ChapterCard({
+    chapter,
+    upNext = false,
+}: {
+    chapter: ChapterAttributesWithProgress;
+    upNext?: boolean;
+}) {
     const { t } = useTranslation(['manga', 'common']);
     const queryClient = useQueryClient();
     const { data: user } = useCurrentUser();
@@ -163,8 +171,25 @@ export function ChapterCard({ chapter }: { chapter: ChapterAttributesWithProgres
                     <Cover
                         src={`/api/v1/chapters/${chapter.id}/cover?v=${chapter.cover_version}`}
                         alt={title}
-                        className={'' + (isRead ? 'opacity-60' : '')}
+                        className={cn(
+                            isRead && 'opacity-55 saturate-50',
+                            upNext && 'ring-2 ring-primary ring-offset-2 ring-offset-background'
+                        )}
                     >
+                        {isRead ? (
+                            <span
+                                className="absolute top-1.5 inset-e-1.5 flex size-5 items-center justify-center rounded-full bg-background/85 text-foreground shadow-sm backdrop-blur-sm"
+                                title={t('manga:read')}
+                            >
+                                <Check className="size-3.5" strokeWidth={3} />
+                            </span>
+                        ) : (
+                            upNext && (
+                                <span className="absolute top-1.5 inset-s-1.5 rounded-full bg-primary px-2 py-0.5 font-semibold text-[0.625rem] text-primary-foreground uppercase tracking-wide shadow-sm">
+                                    {t('manga:up_next')}
+                                </span>
+                            )
+                        )}
                         <CoverProgress value={progress} />
                     </Cover>
                     <div className="min-w-0 px-0.5 pe-7">
@@ -195,7 +220,7 @@ export function ChapterCard({ chapter }: { chapter: ChapterAttributesWithProgres
                     <MenuPopup align="end">{renderActions(menuItems)}</MenuPopup>
                 </Menu>
             </ContextMenuTrigger>
-            <ContextMenuPopup side="left" align="start">
+            <ContextMenuPopup side="bottom" align="end">
                 {renderActions(contextMenuItems)}
             </ContextMenuPopup>
 

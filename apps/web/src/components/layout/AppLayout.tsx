@@ -150,7 +150,7 @@ export function Header() {
 /** Page chrome for everything except the reader: sticky header and a centered content column. */
 export function AppLayout() {
     return (
-        <div className="flex min-h-dvh flex-col">
+        <div className="flex min-h-dvh flex-col overflow-x-clip">
             <Header />
             <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] md:py-8">
                 <Outlet />
