@@ -20,11 +20,25 @@ import {
     MenuSubTrigger,
     MenuTrigger,
 } from '@/components/ui/menu';
+import type { FlagComponent } from 'country-flag-icons/react/3x2';
+import { US, DE, JP } from 'country-flag-icons/react/3x2';
 
-const LANGUAGES = [
-    { code: 'en', label: 'English' },
-    { code: 'de', label: 'Deutsch' },
-    { code: 'ja', label: '日本語' },
+export interface SupportedLanguage {
+    code: string;
+    Flag: FlagComponent;
+    label: string;
+}
+
+const FLAGS: Partial<Record<string, FlagComponent>> = {
+    US,
+    DE,
+    JP,
+};
+
+const LANGUAGES: SupportedLanguage[] = [
+    { code: 'en', label: 'English', Flag: US },
+    { code: 'de', label: 'Deutsch', Flag: DE },
+    { code: 'ja', label: '日本語', Flag: JP },
 ];
 
 function NavButton({ to, icon, label }: { to: string; icon: React.ReactNode; label: string }) {
@@ -102,7 +116,12 @@ function UserMenu() {
                         >
                             {LANGUAGES.map((l) => (
                                 <MenuRadioItem key={l.code} value={l.code}>
-                                    {l.label}
+                                    <div className="flex items-center gap-2">
+                                        <span className="inline-block w-6 h-4 rounded shrink-0 overflow-hidden">
+                                            <l.Flag style={{ width: '100%', height: '100%' }} />
+                                        </span>
+                                        {l.label}
+                                    </div>
                                 </MenuRadioItem>
                             ))}
                         </MenuRadioGroup>
