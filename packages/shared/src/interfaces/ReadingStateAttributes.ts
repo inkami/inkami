@@ -12,4 +12,6 @@ export interface NextChapterToRead {
     currentPage: number;
     totalPages: number;
     chapterNumber: number;
+    readChapters: number;
+    totalChapters: number;
 }

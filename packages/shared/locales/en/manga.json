@@ -73,5 +73,11 @@
     "resume_position": "Chapter {{num}} · Page {{page}}",
     "up_next": "Up next",
     "read": "Read",
-    "chapters": "Chapters"
+    "chapters": "Chapters",
+    "volume_count": "{{count}} Volume",
+    "volume_count_plural": "{{count}} Volumes",
+    "added_on": "Added {{date}}",
+    "chapters_read": "{{read}} of {{total}} chapters read",
+    "no_metadata_title": "No description yet",
+    "no_metadata_description": "Add a description, tags and other details to fill out this page."
 }

@@ -8,5 +8,7 @@
   "search_placeholder_long": "Titel, Autoren und Künstler suchen",
   "result_count": "{{count}} Ergebnis",
   "result_count_plural": "{{count}} Ergebnisse",
-  "clear_search": "Suche leeren"
+  "clear_search": "Suche leeren",
+  "tag_filter": "Tag: {{tag}}",
+  "remove_tag_filter": "Tag-Filter entfernen"
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Search, SearchX, X } from 'lucide-react';
+import { Search, SearchX, Tag, X } from 'lucide-react';
 import type { MangaWithChapterCount } from '@inkami/shared/interfaces/MangaAttributes';
 import { useApiQuery } from '@/hooks/rq';
 import useDebounce from '@/hooks/useDebounce';
@@ -21,6 +21,7 @@ export default function SearchPage() {
     const { t } = useTranslation(['search', 'main']);
     const [searchParams, setSearchParams] = useSearchParams();
     const [query, setQuery] = useState(searchParams.get('q') ?? '');
+    const tag = searchParams.get('tag') ?? undefined;
     const debouncedQuery = useDebounce(query.trim(), 300);
     const title = debouncedQuery
         ? t('search:results_for_title', { query: debouncedQuery })
@@ -32,14 +33,21 @@ export default function SearchPage() {
     const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
 
     const { data, isLoading, isFetching, error } = useApiQuery<{ items: MangaWithChapterCount[] }>(
-        ['searchMangas', { q: debouncedQuery, sortBy, sortOrder, ...filters }],
+        ['searchMangas', { q: debouncedQuery, sortBy, sortOrder, tags: tag, ...filters }],
         '/api/v1/mangas/search',
         { placeholderData: (previous) => previous }
     );
 
+    const updateParams = (q: string, tagName: string | undefined) => {
+        const params: Record<string, string> = {};
+        if (q) params.q = q;
+        if (tagName) params.tag = tagName;
+        setSearchParams(params, { replace: true });
+    };
+
     const updateQuery = (value: string) => {
         setQuery(value);
-        setSearchParams(value.trim() ? { q: value.trim() } : {}, { replace: true });
+        updateParams(value.trim(), tag);
     };
 
     const count = data?.items.length ?? 0;
@@ -84,6 +92,21 @@ export default function SearchPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-2">
+                    {tag && (
+                        <span className="inline-flex h-8 items-center gap-1.5 rounded-full border bg-background/60 ps-3 pe-1 font-medium text-sm backdrop-blur-sm">
+                            <Tag className="size-3.5 text-muted-foreground" />
+                            {t('search:tag_filter', { tag })}
+                            <Button
+                                variant="ghost"
+                                size="icon-xs"
+                                className="rounded-full"
+                                onClick={() => updateParams(query.trim(), undefined)}
+                                aria-label={t('search:remove_tag_filter')}
+                            >
+                                <X />
+                            </Button>
+                        </span>
+                    )}
                     <FilterPopover filters={filters} onChange={setFilters} />
                     <SortMenu
                         sortBy={sortBy}

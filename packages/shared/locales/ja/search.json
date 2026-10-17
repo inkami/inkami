@@ -8,5 +8,7 @@
     "search_placeholder_long": "タイトル・作者・作画で検索",
     "result_count": "{{count}}件",
     "result_count_plural": "{{count}}件",
-    "clear_search": "検索をクリア"
+    "clear_search": "検索をクリア",
+    "tag_filter": "タグ: {{tag}}",
+    "remove_tag_filter": "タグフィルターを解除"
 }

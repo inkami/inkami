@@ -10,6 +10,7 @@ import { requireRole } from '../../../../middleware/requireRole.js';
 import { body, validationResult } from 'express-validator';
 import { sequelize } from '../../../../db/sequelize.js';
 import fs from 'fs';
+import { Op } from 'sequelize';
 import { indexManga } from '../../../../services/meiliIndex.js';
 
 const router = express.Router({ mergeParams: true });
@@ -69,7 +70,13 @@ router.get('/', authenticate(), async (req, res) => {
             where: { manga_id: mangaId },
         });
 
-        const result = { ...manga.toJSON(), chapterCount };
+        const volumeCount = await db.Chapters.count({
+            where: { manga_id: mangaId, volume_number: { [Op.ne]: null } },
+            distinct: true,
+            col: 'volume_number',
+        });
+
+        const result = { ...manga.toJSON(), chapterCount, volumeCount };
         return res.json(result);
     } catch (error: any) {
         logger.error('Error fetching manga:', error);

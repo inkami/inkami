@@ -46,6 +46,11 @@ readingRouter.use(authenticate());
  *                   type: integer
  *                 chapterNumber:
  *                   type: integer
+ *                 readChapters:
+ *                   type: integer
+ *                   description: Number of chapters the user has fully read
+ *                 totalChapters:
+ *                   type: integer
  *       400:
  *         $ref: '#/components/responses/400'
  *       401:
@@ -96,7 +101,32 @@ readingRouter.get('/nextChapter/:mangaId', async (req: Request, res: Response) =
         const totalPages = (result as any).total_pages;
         const chapterNumber = (result as any).chapter_number;
 
-        return res.json({ nextChapterId, currentPage, totalPages, chapterNumber });
+        const [counts] = await sequelize.query(
+            `
+            SELECT
+                COUNT(*) AS total,
+                SUM(CASE WHEN c.total_pages > 0 AND cp.current_page >= c.total_pages THEN 1 ELSE 0 END) AS read
+            FROM Chapters c
+            LEFT JOIN ChapterProgress cp
+            ON c.id = cp.chapter_id AND cp.user_id = :userId
+            WHERE c.manga_id = :mangaId;
+            `,
+            {
+                replacements: { mangaId, userId },
+                type: QueryTypes.SELECT,
+            }
+        );
+        const readChapters = Number((counts as any)?.read ?? 0);
+        const totalChapters = Number((counts as any)?.total ?? 0);
+
+        return res.json({
+            nextChapterId,
+            currentPage,
+            totalPages,
+            chapterNumber,
+            readChapters,
+            totalChapters,
+        });
     } catch (error) {
         logger.error('Error fetching next chapter to read:', error);
         res.status(500).json({ error: 'Internal Server Error' });

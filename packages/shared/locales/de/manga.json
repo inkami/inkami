@@ -72,5 +72,11 @@
   "resume_position": "Kapitel {{num}} · Seite {{page}}",
   "up_next": "Als Nächstes",
   "read": "Gelesen",
-  "chapters": "Kapitel"
+  "chapters": "Kapitel",
+  "volume_count": "{{count}} Band",
+  "volume_count_plural": "{{count}} Bände",
+  "added_on": "Hinzugefügt {{date}}",
+  "chapters_read": "{{read}} von {{total}} Kapiteln gelesen",
+  "no_metadata_title": "Noch keine Beschreibung",
+  "no_metadata_description": "Füge eine Beschreibung, Tags und weitere Details hinzu, um diese Seite zu vervollständigen."
 }

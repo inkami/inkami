@@ -13,13 +13,14 @@ import {
     EllipsisVertical,
     Pen,
     Play,
+    Plus,
     Trash2,
     TriangleAlert,
 } from 'lucide-react';
 import type {
     ContentRating,
+    MangaDetails,
     MangaStatus,
-    MangaWithChapterCount,
 } from '@inkami/shared/interfaces/MangaAttributes';
 import type { ChapterPage } from '@inkami/shared/interfaces/ChapterAttributes';
 import type { NextChapterToRead } from '@inkami/shared/interfaces/ReadingStateAttributes';
@@ -112,43 +113,65 @@ function Description({ text }: { text: string }) {
     );
 }
 
-function Details({ manga }: { manga: MangaWithChapterCount }) {
-    const { t } = useTranslation(['manga', 'common', 'reader']);
+function MetaLine({ manga }: { manga: MangaDetails }) {
+    const { t, i18n } = useTranslation(['manga', 'reader']);
 
-    const rows: [string, ReactNode][] = [];
-    if (manga.author) rows.push([t('manga:author'), manga.author]);
-    if (manga.artist && manga.artist !== manga.author) rows.push([t('manga:artist'), manga.artist]);
-    if (manga.status && manga.status !== 'unknown')
-        rows.push([t('manga:status'), t(`common:status_${manga.status}`)]);
-    if (manga.content_rating)
-        rows.push([
-            t('manga:edit_metadata_content_rating'),
-            t(`common:content_rating_${manga.content_rating}`),
-        ]);
-    if (manga.language)
-        rows.push([t('manga:language'), ISO6391.getName(manga.language) || manga.language]);
-    if (manga.reading_direction)
-        rows.push([t('manga:reading_direction'), t(`reader:${manga.reading_direction}_long`)]);
-    rows.push([t('manga:chapters'), manga.chapterCount]);
+    const items: string[] = [];
+    if (manga.language) items.push(ISO6391.getName(manga.language) || manga.language);
+    items.push(
+        t(manga.chapterCount === 1 ? 'manga:chapter_count' : 'manga:chapter_count_plural', {
+            count: manga.chapterCount,
+        })
+    );
+    if (manga.volumeCount > 0)
+        items.push(
+            t(manga.volumeCount === 1 ? 'manga:volume_count' : 'manga:volume_count_plural', {
+                count: manga.volumeCount,
+            })
+        );
+    if (manga.reading_direction) items.push(t(`reader:${manga.reading_direction}_long`));
+    if (manga.created_at)
+        items.push(
+            t('manga:added_on', {
+                date: new Intl.DateTimeFormat(i18n.language, {
+                    month: 'short',
+                    year: 'numeric',
+                }).format(new Date(manga.created_at)),
+            })
+        );
 
     return (
-        <aside className="rounded-xl border bg-card/60 p-5">
-            <h2 className="mb-3 font-semibold text-sm">{t('manga:details')}</h2>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm">
-                {rows.map(([label, value]) => (
-                    <div key={label} className="contents">
-                        <dt className="text-muted-foreground">{label}</dt>
-                        <dd className="min-w-0 truncate text-end font-medium" title={String(value)}>
-                            {value}
-                        </dd>
-                    </div>
-                ))}
-            </dl>
-        </aside>
+        <p className="flex flex-wrap justify-center gap-x-2 text-muted-foreground text-sm md:justify-start">
+            {items.map((item, i) => (
+                <span key={item} className="inline-flex items-center gap-2">
+                    {i > 0 && <span aria-hidden>·</span>}
+                    {item}
+                </span>
+            ))}
+        </p>
     );
 }
 
-function MangaHeader({ manga }: { manga: MangaWithChapterCount }) {
+function ReadProgress({ read, total }: { read: number; total: number }) {
+    const { t } = useTranslation(['manga']);
+    if (total <= 0 || read <= 0) return null;
+
+    return (
+        <div className="flex w-full max-w-xs flex-col gap-1.5">
+            <div className="h-1.5 overflow-hidden rounded-full bg-foreground/10">
+                <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${Math.min(100, (read / total) * 100)}%` }}
+                />
+            </div>
+            <span className="text-muted-foreground text-xs tabular-nums">
+                {t('manga:chapters_read', { read, total })}
+            </span>
+        </div>
+    );
+}
+
+function MangaHeader({ manga }: { manga: MangaDetails }) {
     const { t } = useTranslation(['manga', 'common']);
     const navigate = useNavigate();
     const queryClient = useQueryClient();
@@ -232,7 +255,10 @@ function MangaHeader({ manga }: { manga: MangaWithChapterCount }) {
                             </p>
                         )}
                         {byline && <p className="font-medium text-sm">{byline}</p>}
+                        <MetaLine manga={manga} />
                     </div>
+
+                    {next && <ReadProgress read={next.readChapters} total={next.totalChapters} />}
 
                     <div className="flex w-full flex-wrap items-center justify-center gap-2 md:justify-start">
                         {next?.nextChapterId && (
@@ -309,31 +335,47 @@ function MangaHeader({ manga }: { manga: MangaWithChapterCount }) {
                 </div>
             </section>
 
-            <div className="grid gap-8 lg:grid-cols-[1fr_20rem] lg:gap-12">
-                <div className="flex min-w-0 flex-col gap-5">
+            {manga.description || tags.length > 0 ? (
+                <div className="flex max-w-4xl flex-col gap-5">
                     {manga.description && <Description text={manga.description} />}
                     {tags.length > 0 && (
                         <ul className="flex flex-wrap gap-1.5">
                             {tags.map((tag) => (
-                                <li
-                                    key={tag.id}
-                                    className={cn(
-                                        'rounded-full px-3 py-1 font-medium text-xs',
-                                        tag.color === 'red'
-                                            ? 'bg-destructive/10 text-destructive-foreground'
-                                            : tag.color === 'yellow'
-                                              ? 'bg-warning/12 text-warning-foreground'
-                                              : 'bg-secondary text-secondary-foreground'
-                                    )}
-                                >
-                                    {tag.name}
+                                <li key={tag.id}>
+                                    <Link
+                                        to={`/search?tag=${encodeURIComponent(tag.name)}`}
+                                        className={cn(
+                                            'inline-flex rounded-full px-3 py-1 font-medium text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                                            tag.color === 'red'
+                                                ? 'bg-destructive/10 text-destructive-foreground hover:bg-destructive/20'
+                                                : tag.color === 'yellow'
+                                                  ? 'bg-warning/12 text-warning-foreground hover:bg-warning/24'
+                                                  : 'bg-secondary text-secondary-foreground hover:bg-secondary/70'
+                                        )}
+                                    >
+                                        {tag.name}
+                                    </Link>
                                 </li>
                             ))}
                         </ul>
                     )}
                 </div>
-                <Details manga={manga} />
-            </div>
+            ) : (
+                user?.role === 'admin' && (
+                    <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed p-5 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-col gap-0.5">
+                            <p className="font-medium text-sm">{t('manga:no_metadata_title')}</p>
+                            <p className="text-muted-foreground text-sm">
+                                {t('manga:no_metadata_description')}
+                            </p>
+                        </div>
+                        <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+                            <Plus />
+                            {t('manga:edit_metadata')}
+                        </Button>
+                    </div>
+                )
+            )}
 
             {user?.role === 'admin' && (
                 <>
@@ -422,7 +464,9 @@ function Chapters({ mangaId }: { mangaId: string }) {
 
     return (
         <Section
-            title={t('manga:chapter_count_plural', { count: total })}
+            title={t(total === 1 ? 'manga:chapter_count' : 'manga:chapter_count_plural', {
+                count: total,
+            })}
             icon={<BookOpenText />}
             actions={pager}
         >
@@ -474,7 +518,7 @@ export default function MangaPage() {
         data: manga,
         isLoading,
         error,
-    } = useApiQuery<MangaWithChapterCount>(['manga', mangaid], `/api/v1/mangas/${mangaid}`);
+    } = useApiQuery<MangaDetails>(['manga', mangaid], `/api/v1/mangas/${mangaid}`);
     useDocumentTitle(manga ? manga.display_title || manga.title : undefined);
 
     if (isLoading) return <LoadingState label={t('manga:loading_details')} />;

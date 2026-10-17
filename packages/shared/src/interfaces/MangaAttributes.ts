@@ -57,6 +57,10 @@ export interface MangaWithChapterCount extends MangaAttributes {
     chapterCount: number;
 }
 
+export interface MangaDetails extends MangaWithChapterCount {
+    volumeCount: number;
+}
+
 export interface MinimalMangaAttributes {
     id: string;
     title: string;
