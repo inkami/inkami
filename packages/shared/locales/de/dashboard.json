@@ -262,5 +262,13 @@
   "go_to_path": "Pfad öffnen",
   "no_subfolders": "Dieser Ordner hat keine Unterordner.",
   "folder_in_use": "Belegt",
-  "add_this_folder": "Diesen Ordner hinzufügen"
+  "add_this_folder": "Diesen Ordner hinzufügen",
+  "users_description": "Lege fest, wer sich anmelden kann und welche Regale und Inhalte sichtbar sind.",
+  "add_user_description": "Erstelle ein Konto. Passwort und Profilbild kann der Nutzer später selbst ändern.",
+  "edit_user_description": "Konto und Zugriff von {{username}} ändern.",
+  "new_password_optional": "Leer lassen, um das aktuelle Passwort zu behalten.",
+  "you": "Du",
+  "all_shelves": "Alle Regale",
+  "no_shelf_access": "Keine Regale",
+  "no_users_yet": "Noch keine Nutzer"
 }

@@ -1,6 +1,6 @@
 import { Navigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Library, Radar, Server, Settings, ShieldAlert } from 'lucide-react';
+import { Library, Radar, Server, Settings, ShieldAlert, Users } from 'lucide-react';
 import { VERSION } from '@inkami/shared/version';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -9,6 +9,7 @@ import { SidebarNav, SidebarNavItem } from '@/components/pages/settings/Settings
 import { ServerSettingsSection } from './ServerSettingsSection';
 import { ShelvesSection } from './ShelvesSection';
 import { ScansSection } from './ScansSection';
+import { UsersSection } from './UsersSection';
 
 const SECTIONS = {
     settings: {
@@ -16,6 +17,7 @@ const SECTIONS = {
         label: 'dashboard:section_settings',
         element: <ServerSettingsSection />,
     },
+    users: { icon: <Users />, label: 'dashboard:section_users', element: <UsersSection /> },
     shelves: { icon: <Library />, label: 'dashboard:section_shelves', element: <ShelvesSection /> },
     scans: { icon: <Radar />, label: 'dashboard:section_scans', element: <ScansSection /> },
 } as const;

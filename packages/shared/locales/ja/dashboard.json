@@ -151,5 +151,17 @@
     "go_to_path": "パスを開く",
     "no_subfolders": "このフォルダーにはサブフォルダーがありません。",
     "folder_in_use": "使用中",
-    "add_this_folder": "このフォルダーを追加"
+    "add_this_folder": "このフォルダーを追加",
+    "users_description": "サインインできるユーザーと、閲覧できるシェルフやコンテンツを管理します。",
+    "add_user_description": "アカウントを作成します。パスワードとプロフィール画像は後からユーザー自身で変更できます。",
+    "edit_user_description": "{{username}} のアカウントとアクセスを変更します。",
+    "new_password_optional": "現在のパスワードを維持する場合は空のままにしてください。",
+    "you": "あなた",
+    "all_shelves": "すべてのシェルフ",
+    "no_shelf_access": "シェルフなし",
+    "no_users_yet": "ユーザーはまだいません",
+    "section_shelves": "シェルフ",
+    "shelves_admin_tooltip": "管理者はすべてのシェルフにアクセスできます。",
+    "no_shelves": "シェルフはまだありません。シェルフのセクションで作成してください。",
+    "2fa": "二要素認証"
 }

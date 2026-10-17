@@ -266,5 +266,13 @@
     "go_to_path": "Open path",
     "no_subfolders": "This folder has no subfolders.",
     "folder_in_use": "In use",
-    "add_this_folder": "Add this folder"
+    "add_this_folder": "Add this folder",
+    "users_description": "Manage who can sign in and which shelves and content they can see.",
+    "add_user_description": "Create an account. The user can change their password and profile picture later.",
+    "edit_user_description": "Change the account and access of {{username}}.",
+    "new_password_optional": "Leave empty to keep the current password.",
+    "you": "You",
+    "all_shelves": "All shelves",
+    "no_shelf_access": "No shelves",
+    "no_users_yet": "No users yet"
 }
