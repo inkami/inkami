@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router';
-import { House, Languages, LogOut, Search, SunMoon } from 'lucide-react';
+import { House, Languages, Laptop, LogOut, Moon, Search, Sun, SunMoon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useTheme } from '@/components/theme-provider';
@@ -81,9 +81,18 @@ function UserMenu() {
                 <span className="hidden sm:inline">{user.username}</span>
             </MenuTrigger>
             <MenuPopup align="end" className="min-w-48">
-                <MenuGroup>
-                    <MenuGroupLabel>{user.username}</MenuGroupLabel>
-                </MenuGroup>
+                <MenuItem disabled className="cursor-default data-disabled:opacity-100">
+                    <div className="flex items-center gap-2">
+                        <Avatar className="size-6">
+                            <AvatarImage src={`/api/v1/users/${user.id}/profile-picture`} alt="" />
+                            <AvatarFallback className="text-xs">
+                                {user.username.slice(0, 2).toUpperCase()}
+                            </AvatarFallback>
+                        </Avatar>
+                        <span className="text-sm">{user.username}</span>
+                    </div>
+                </MenuItem>
+                <MenuSeparator />
                 <MenuSub>
                     <MenuSubTrigger>
                         <SunMoon />
@@ -95,11 +104,22 @@ function UserMenu() {
                             onValueChange={(v) => setTheme(v as typeof theme)}
                         >
                             <MenuRadioItem value="light">
-                                {t('dashboard:theme_light')}
+                                <div className="flex items-center gap-2">
+                                    <Sun />
+                                    {t('dashboard:theme_light')}
+                                </div>
                             </MenuRadioItem>
-                            <MenuRadioItem value="dark">{t('dashboard:theme_dark')}</MenuRadioItem>
+                            <MenuRadioItem value="dark">
+                                <div className="flex items-center gap-2">
+                                    <Moon />
+                                    {t('dashboard:theme_dark')}
+                                </div>
+                            </MenuRadioItem>
                             <MenuRadioItem value="system">
-                                {t('dashboard:theme_system')}
+                                <div className="flex items-center gap-2">
+                                    <Laptop />
+                                    {t('dashboard:theme_system')}
+                                </div>
                             </MenuRadioItem>
                         </MenuRadioGroup>
                     </MenuSubPopup>
