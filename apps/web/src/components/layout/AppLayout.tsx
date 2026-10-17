@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useTheme } from '@/components/theme-provider';
 import { logout } from '@/lib/api';
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -32,14 +31,8 @@ function NavButton({ to, icon, label }: { to: string; icon: React.ReactNode; lab
     return (
         <Button
             variant="ghost"
-            render={
-                <NavLink
-                    to={to}
-                    end
-                    className={({ isActive }) => cn(isActive && 'bg-accent')}
-                    aria-label={label}
-                />
-            }
+            className="rounded-full aria-[current=page]:bg-accent"
+            render={<NavLink to={to} end aria-label={label} />}
         >
             {icon}
             <span className="hidden sm:inline">{label}</span>
@@ -58,7 +51,11 @@ function UserMenu() {
         <Menu>
             <MenuTrigger
                 render={
-                    <Button variant="ghost" className="gap-2 ps-2" aria-label={user.username} />
+                    <Button
+                        variant="ghost"
+                        className="gap-2 rounded-full ps-1.5"
+                        aria-label={user.username}
+                    />
                 }
             >
                 <Avatar className="size-6">
@@ -126,11 +123,11 @@ export function Header() {
     const { data: user } = useCurrentUser();
 
     return (
-        <header className="sticky top-0 z-40 border-b bg-background/72 pt-[env(safe-area-inset-top)] backdrop-blur-xl supports-[backdrop-filter]:bg-background/56">
-            <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
+        <header className="pointer-events-none sticky top-0 z-40 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+            <div className="pointer-events-auto mx-auto flex h-14 max-w-280 items-center justify-between gap-4 rounded-full border bg-background/72 ps-3 pe-2 shadow-lg shadow-black/5 backdrop-blur-xl supports-backdrop-filter:bg-background/56 dark:shadow-black/30">
                 <Link
                     to="/"
-                    className="flex items-center gap-2 rounded-lg font-semibold text-lg tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex items-center gap-2 rounded-full font-semibold text-lg tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     <img src="/api/v1/logo" alt="" className="size-8" />
                     Inkami
@@ -147,7 +144,6 @@ export function Header() {
     );
 }
 
-/** Page chrome for everything except the reader: sticky header and a centered content column. */
 export function AppLayout() {
     return (
         <div className="flex min-h-dvh flex-col overflow-x-clip">

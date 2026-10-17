@@ -71,7 +71,7 @@ function Backdrop({ src }: { src: string }) {
     return (
         <div
             aria-hidden
-            className="pointer-events-none absolute -top-6 left-1/2 -z-10 h-104 w-screen -translate-x-1/2 overflow-hidden mask-b-from-30% mask-b-to-100% md:-top-8 md:h-120"
+            className="pointer-events-none absolute -top-[calc(env(safe-area-inset-top)+5.75rem)] left-1/2 -z-10 h-[30.25rem] w-screen -translate-x-1/2 overflow-hidden mask-b-from-30% mask-b-to-100% md:-top-[calc(env(safe-area-inset-top)+6.25rem)] md:h-[34.25rem]"
         >
             <img
                 src={src}
