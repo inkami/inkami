@@ -121,8 +121,6 @@ async function serveCbzImage(
         return res.status(404).json({ error: 'No valid images found' });
     }
 
-    images.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
-
     if (pageIndex < 0 || pageIndex >= images.length) {
         return res.status(404).json({ error: 'Page not found' });
     }
