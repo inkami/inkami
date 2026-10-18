@@ -7,12 +7,13 @@ logs
 .git
 .gitignore
 config
-library
+library*
 .env
-test
-*.test.ts
-*.test.js
+**/*.test.ts
+**/*.test.js
 *.tar
 docker-commands.txt
 scanner/bin
 ios
+**/test
+**/*.tsbuildinfo
