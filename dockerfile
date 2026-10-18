@@ -31,7 +31,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
 COPY . .
 COPY --from=scanner /scanner/bin/scanner /app/scanner/bin/scanner
 
-RUN mkdir -p /config /library
+RUN mkdir -p /config
 ENV CONFIG_PATH=/config
 ENV PORT=52000
 
