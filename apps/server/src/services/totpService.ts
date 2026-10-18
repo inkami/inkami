@@ -1,5 +1,6 @@
 import { createGuardrails, generateSecret, generateURI, verifySync } from 'otplib';
 import crypto from 'crypto';
+import { fetchServerSettings } from './settings.js';
 
 const TOTP_OPTIONS = {
     epochTolerance: 30, // Allow 1 step before/after for clock drift
@@ -22,7 +23,7 @@ export interface TOTPSetupResult {
 export async function generateTOTPSetup(username: string): Promise<TOTPSetupResult> {
     const secret = generateSecret();
 
-    const serviceName = 'Inkami';
+    const serviceName = (await fetchServerSettings()).serverName;
     const qrCodeUrl = generateURI({ issuer: serviceName, label: username, secret });
 
     const backupCodes = generateBackupCodes();

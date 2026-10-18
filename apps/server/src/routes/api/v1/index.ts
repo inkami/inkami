@@ -23,11 +23,44 @@ import logoRouter from './logo.js';
 import authRouter from './auth.js';
 import shelvesRouter from './shelves.js';
 import { VERSION } from '@inkami/shared/version';
+import { defaultSettings, fetchServerSettings } from '../../../services/settings.js';
+import { getLogoVersion } from '../../../services/branding.js';
 
 const router = express.Router();
 
-router.get('/about', (req, res) => {
-    res.json({ status: 'ok', version: VERSION });
+/**
+ * @openapi
+ * /about:
+ *   get:
+ *     summary: Identify the server
+ *     description: Public, so clients can show the server's name and logo before signing in.
+ *     tags: [Branding]
+ *     responses:
+ *       200:
+ *         description: Server info
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: ok
+ *                 version:
+ *                   type: string
+ *                 name:
+ *                   type: string
+ *                   example: Inkami
+ *                 logoVersion:
+ *                   type: integer
+ *                   nullable: true
+ *                   description: Pass as ?v= to /logo; null when the default logo is used.
+ */
+router.get('/about', async (req, res) => {
+    const name = await fetchServerSettings()
+        .then((s) => s.serverName)
+        .catch(() => defaultSettings.serverName);
+    res.json({ status: 'ok', version: VERSION, name, logoVersion: await getLogoVersion() });
 });
 
 router.use('/auth', authRouter);

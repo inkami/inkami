@@ -1,5 +1,6 @@
 import { ActivityLevel, ActivityType } from '@inkami/shared/interfaces/ActivityAttributes';
 import { NODE_ENV } from '../../util/env.js';
+import { fetchServerSettings } from '../settings.js';
 
 export interface WebhookPayload {
     level: ActivityLevel;
@@ -18,8 +19,8 @@ export abstract class WebhookSender {
 
     abstract send(payload: WebhookPayload): Promise<void>;
 
-    protected getSenderName(): string {
-        return 'Inkami';
+    protected async getSenderName(): Promise<string> {
+        return (await fetchServerSettings()).serverName;
     }
 
     protected getSenderIconUrl(): string {

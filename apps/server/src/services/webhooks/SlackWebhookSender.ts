@@ -10,7 +10,7 @@ export class SlackWebhookSender extends WebhookSender {
                   : '#36a64f';
         const body = {
             icon_url: this.getSenderIconUrl(),
-            username: this.getSenderName(),
+            username: await this.getSenderName(),
             attachments: [
                 {
                     fallback: payload.name + (payload.overview ? ` - ${payload.overview}` : ''),

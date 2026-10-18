@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import {
@@ -6,15 +6,20 @@ import {
     CircleAlert,
     Download,
     ExternalLink,
+    ImageUp,
+    Palette,
     Radar,
+    RotateCcw,
     Settings2,
     Trash2,
 } from 'lucide-react';
 import type { ServerSettings } from '@inkami/shared/interfaces/ServerSettingsAttributes';
 import { api } from '@/lib/api';
 import { useApiQuery } from '@/hooks/rq';
+import { useBranding, useUpdateBranding } from '@/hooks/useBranding';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
     NumberField,
     NumberFieldDecrement,
@@ -101,6 +106,75 @@ function CleanupRow({
     );
 }
 
+function LogoRow() {
+    const { t } = useTranslation(['dashboard', 'common']);
+    const { logoUrl, logoVersion } = useBranding();
+    const updateBranding = useUpdateBranding();
+    const input = useRef<HTMLInputElement>(null);
+    const onError = (err: Error) =>
+        toastManager.add({ type: 'error', title: t('common:error'), description: err.message });
+
+    const upload = useMutation({
+        mutationFn: (file: File) => {
+            const form = new FormData();
+            form.append('logo', file);
+            return api.upload<{ logoVersion: number }>('/api/v1/logo', 'PUT', form);
+        },
+        onSuccess: ({ logoVersion }) => updateBranding({ logoVersion }),
+        onError,
+    });
+    const reset = useMutation({
+        mutationFn: () => api.delete('/api/v1/logo'),
+        onSuccess: () => updateBranding({ logoVersion: null }),
+        onError,
+    });
+
+    return (
+        <SettingsRow
+            label={t('dashboard:server_logo')}
+            description={t('dashboard:server_logo_description')}
+        >
+            <img src={logoUrl} alt="" className="size-10 shrink-0 rounded-lg" />
+            <input
+                ref={input}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                className="sr-only"
+                tabIndex={-1}
+                onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    if (!file.type.startsWith('image/')) {
+                        onError(new Error(t('dashboard:only_images_allowed')));
+                        return;
+                    }
+                    upload.mutate(file);
+                }}
+            />
+            <Button
+                variant="outline"
+                loading={upload.isPending}
+                onClick={() => input.current?.click()}
+            >
+                <ImageUp />
+                {t('dashboard:upload_logo')}
+            </Button>
+            {logoVersion !== null && (
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t('dashboard:reset_logo')}
+                    loading={reset.isPending}
+                    onClick={() => reset.mutate()}
+                >
+                    <RotateCcw />
+                </Button>
+            )}
+        </SettingsRow>
+    );
+}
+
 async function downloadLog() {
     const text = await api.get<string>('/api/v1/logs/download');
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
@@ -118,6 +192,21 @@ function ServerSettingsForm({ initial }: { initial: ServerSettings }) {
         onError: (err) =>
             toastManager.add({ type: 'error', title: t('common:error'), description: err.message }),
     });
+
+    const updateBranding = useUpdateBranding();
+    const savedName = useRef(initial.serverName);
+    const saveServerName = async () => {
+        const name = settings.serverName.trim();
+        if (!name || name === savedName.current) {
+            setSettings((s) => ({ ...s, serverName: savedName.current }));
+            return;
+        }
+        setSettings((s) => ({ ...s, serverName: name }));
+        if (await save('serverName', name)) {
+            savedName.current = name;
+            updateBranding({ name });
+        }
+    };
 
     const toggle = (key: ToggleKey, label: string, description: ReactNode, extra?: ReactNode) => (
         <SettingsRow
@@ -178,6 +267,30 @@ function ServerSettingsForm({ initial }: { initial: ServerSettings }) {
                     </AlertDescription>
                 </Alert>
             )}
+
+            <SettingsCard icon={<Palette />} title={t('dashboard:server_section_branding')}>
+                <div>
+                    <SettingsRow
+                        htmlFor="setting-serverName"
+                        label={t('dashboard:server_name')}
+                        description={t('dashboard:server_name_description')}
+                        status={<SaveIndicator state={states.serverName} />}
+                    >
+                        <Input
+                            id="setting-serverName"
+                            className="w-56"
+                            maxLength={64}
+                            value={settings.serverName}
+                            onChange={(e) =>
+                                setSettings((s) => ({ ...s, serverName: e.target.value }))
+                            }
+                            onBlur={() => void saveServerName()}
+                            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                        />
+                    </SettingsRow>
+                    <LogoRow />
+                </div>
+            </SettingsCard>
 
             <SettingsCard icon={<Radar />} title={t('dashboard:server_section_scan_settings')}>
                 <div>

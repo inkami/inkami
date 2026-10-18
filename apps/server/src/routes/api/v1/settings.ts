@@ -12,6 +12,8 @@ import { body } from 'express-validator';
 import cache from '../../../util/cache.js';
 import { jsTypeToDbType } from '../../../util/jsTypeToDbType.js';
 
+const SERVER_NAME_MAX_LENGTH = 64;
+
 const settingsRouter = express.Router();
 
 settingsRouter.use(authenticate());
@@ -180,13 +182,23 @@ settingsRouter.put(
             });
         }
 
+        if (key === 'serverName') {
+            const name = String(value).trim();
+            if (!name || name.length > SERVER_NAME_MAX_LENGTH) {
+                return res.status(400).json({
+                    error: `Server name must be between 1 and ${SERVER_NAME_MAX_LENGTH} characters`,
+                });
+            }
+            req.body.value = name;
+        }
+
         try {
             cache.del('server-settings');
 
             const [setting, created] = await db.ServerSettings.upsert(
                 {
                     key,
-                    value,
+                    value: req.body.value,
                     type: expectedType,
                 },
                 { returning: true }

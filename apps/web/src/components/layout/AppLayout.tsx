@@ -16,6 +16,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useProfilePictureUrl } from '@/hooks/useProfilePicture';
 import { useTheme } from '@/components/theme-provider';
 import { logout } from '@/lib/api';
+import { useBranding } from '@/hooks/useBranding';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -176,16 +177,17 @@ function UserMenu() {
 export function Header() {
     const { t } = useTranslation(['common']);
     const { data: user } = useCurrentUser();
+    const { name, logoUrl } = useBranding();
 
     return (
         <header className="pointer-events-none sticky top-0 z-40 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
             <div className="pointer-events-auto mx-auto flex h-14 max-w-280 items-center justify-between gap-4 rounded-full border bg-background/72 ps-3 pe-2 shadow-lg shadow-black/5 backdrop-blur-xl supports-backdrop-filter:bg-background/56 dark:shadow-black/30">
                 <Link
                     to="/"
-                    className="flex items-center gap-2 rounded-full font-semibold text-lg tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex min-w-0 items-center gap-2 rounded-full font-semibold text-lg tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                    <img src="/api/v1/logo" alt="" className="size-8" />
-                    Inkami
+                    <img src={logoUrl} alt="" className="size-8 shrink-0" />
+                    <span className="truncate">{name}</span>
                 </Link>
                 {user && (
                     <nav className="flex items-center gap-1">

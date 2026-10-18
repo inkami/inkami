@@ -2,6 +2,7 @@ import express from 'express';
 import { db } from '../../db/initDatabase.js';
 import { Entry, Feed } from 'opds-ts/v1.2';
 import { findVisibleManga, visibleMangaWhere } from '../../services/access.js';
+import { fetchServerSettings } from '../../services/settings.js';
 
 const router = express.Router();
 
@@ -24,7 +25,7 @@ router.get('/', async (req, res) => {
 
     const feed = new Feed('mangas', 'Manga Catalog')
         .setUpdated(new Date().toISOString())
-        .setAuthor('Inkami')
+        .setAuthor((await fetchServerSettings()).serverName)
         .setKind('navigation')
         .setLang('en')
         .addSelfLink('/')
@@ -78,7 +79,7 @@ router.get('/manga/:id', async (req, res) => {
         manga.getDataValue('display_title') || manga.getDataValue('title')
     )
         .setUpdated(new Date().toISOString())
-        .setAuthor('Inkami')
+        .setAuthor((await fetchServerSettings()).serverName)
         .setKind('acquisition')
         .setLang('en')
         .addSelfLink(`/manga/${id}`)

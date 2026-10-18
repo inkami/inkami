@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardPanel } from '@/components/ui/card';
 import { toastManager } from '@/components/ui/toast';
 import { LoadingState } from '@/components/common/StateViews';
+import { ServerLogo } from '@/components/pages/auth/AuthCard';
 import { ShelvesSection } from '@/components/pages/dashboard/ShelvesSection';
 import { ActiveJob } from '@/components/pages/dashboard/ScansSection';
 
@@ -278,7 +279,7 @@ export default function SetupPage() {
 
     const header = {
         welcome: {
-            icon: <img src="/api/v1/logo" alt="Inkami" className="size-10" />,
+            icon: <ServerLogo className="size-10" />,
             title: t('setup:welcome_title', { name: me.data.username }),
             description: t('setup:welcome_description'),
         },

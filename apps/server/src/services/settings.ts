@@ -15,6 +15,7 @@ export const defaultSettings: ServerSettings = {
     allowUserRegistration: false,
     createOptimisedMangaCovers: true,
     metadataProviders: ['mangabaka-local', 'mangabaka-api', 'mangadex'],
+    serverName: 'Inkami',
     setupCompleted: false,
 };
 

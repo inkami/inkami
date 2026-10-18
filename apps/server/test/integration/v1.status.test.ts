@@ -8,6 +8,7 @@ describe('v1 routes (integration)', () => {
         const app = await createApp({ initI18n: false });
         const res = await request(app).get('/api/v1/about');
         expect(res.status).toBe(200);
-        expect(res.body).toEqual({ status: 'ok', version: VERSION });
+        expect(res.body).toMatchObject({ status: 'ok', version: VERSION });
+        expect(typeof res.body.name).toBe('string');
     });
 });

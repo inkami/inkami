@@ -23,7 +23,8 @@ export function useSettingSaver<T extends object>(endpoint: string, queryKey: Qu
         []
     );
 
-    const save = async <K extends Key>(key: K, value: T[K]) => {
+    /** Resolves to whether the save succeeded. */
+    const save = async <K extends Key>(key: K, value: T[K]): Promise<boolean> => {
         clearTimeout(timers.current[key]);
         setStates((s) => ({ ...s, [key]: 'saving' }));
         setError(null);
@@ -35,9 +36,11 @@ export function useSettingSaver<T extends object>(endpoint: string, queryKey: Qu
                 () => setStates((s) => ({ ...s, [key]: undefined })),
                 1500
             );
+            return true;
         } catch (err) {
             setStates((s) => ({ ...s, [key]: 'error' }));
             setError(err instanceof Error ? err.message : String(err));
+            return false;
         }
     };
 

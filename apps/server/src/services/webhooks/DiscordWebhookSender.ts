@@ -37,7 +37,7 @@ export class DiscordWebhookSender extends WebhookSender {
             components: [],
             actions: {},
             flags: 0,
-            username: this.getSenderName(),
+            username: await this.getSenderName(),
             avatar_url: this.getSenderIconUrl(),
         };
 

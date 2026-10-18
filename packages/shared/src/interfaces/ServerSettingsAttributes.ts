@@ -11,5 +11,6 @@ export interface ServerSettings {
     allowUserRegistration: boolean;
     createOptimisedMangaCovers: boolean;
     metadataProviders: MetadataProvider[];
+    serverName: string;
     setupCompleted: boolean;
 }

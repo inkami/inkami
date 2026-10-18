@@ -5,6 +5,12 @@ import { Card, CardPanel } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import type { InputProps } from '@/components/ui/input';
+import { useBranding } from '@/hooks/useBranding';
+
+export function ServerLogo({ className }: { className?: string }) {
+    const { name, logoUrl } = useBranding();
+    return <img src={logoUrl} alt={name ?? ''} className={className} />;
+}
 
 export function AuthCard({
     title,
@@ -23,7 +29,7 @@ export function AuthCard({
         <div className="flex w-full max-w-sm flex-col items-center gap-6">
             <div className="flex flex-col items-center gap-4 text-center">
                 <div className="flex size-16 items-center justify-center rounded-2xl border bg-card shadow-lg shadow-black/5 dark:shadow-black/30 [&_svg]:size-7 [&_svg]:text-primary">
-                    {icon ?? <img src="/api/v1/logo" alt="Inkami" className="size-10" />}
+                    {icon ?? <ServerLogo className="size-10" />}
                 </div>
                 <div className="flex flex-col gap-1.5">
                     <h1 className="font-semibold text-2xl tracking-tight">{title}</h1>

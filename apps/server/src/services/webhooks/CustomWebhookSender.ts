@@ -9,7 +9,7 @@ export class CustomWebhookSender extends WebhookSender {
                   ? '#FFA500'
                   : '#36a64f';
         const body = {
-            appName: this.getSenderName(),
+            appName: await this.getSenderName(),
             appIconUrl: this.getSenderIconUrl(),
             activity: {
                 name: payload.name,
