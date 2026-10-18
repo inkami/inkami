@@ -62,5 +62,6 @@
     "chapters_read": "{{total}}話中{{read}}話読了",
     "no_metadata_title": "説明はまだありません",
     "no_metadata_description": "説明やタグなどの詳細を追加して、このページを充実させましょう。",
-    "volumes_read": "{{total}}巻中{{read}}巻読了"
+    "volumes_read": "{{total}}巻中{{read}}巻読了",
+    "reveal_cover": "表紙を表示"
 }

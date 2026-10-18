@@ -4,9 +4,11 @@ import SwiftUI
 struct MangaCard: View {
     let manga: Manga
 
+    @Environment(UserSettingsStore.self) private var settings
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Cover(path: manga.coverPath)
+            Cover(path: manga.coverPath, blurred: settings.shouldBlur(manga.contentRating))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(manga.name)
@@ -55,9 +57,11 @@ struct MangaGrid: View {
 struct ContinueReadingCard: View {
     let item: ContinueReadingItem
 
+    @Environment(UserSettingsStore.self) private var settings
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Cover(path: item.coverPath) {
+            Cover(path: item.coverPath, blurred: settings.shouldBlur(item.mangaContentRating)) {
                 GeometryReader { proxy in
                     Rectangle()
                         .fill(.tint)
@@ -88,17 +92,23 @@ struct ContinueReadingCard: View {
 
 private struct Cover<BottomOverlay: View>: View {
     let path: String
+    var blurred = false
     @ViewBuilder var bottomOverlay: BottomOverlay
 
-    init(path: String, @ViewBuilder bottomOverlay: () -> BottomOverlay = { EmptyView() }) {
+    init(
+        path: String,
+        blurred: Bool = false,
+        @ViewBuilder bottomOverlay: () -> BottomOverlay = { EmptyView() }
+    ) {
         self.path = path
+        self.blurred = blurred
         self.bottomOverlay = bottomOverlay()
     }
 
     var body: some View {
         Color.clear
             .aspectRatio(2 / 3, contentMode: .fit)
-            .overlay { RemoteImage(path: path) }
+            .overlay { RemoteImage(path: path, blurred: blurred) }
             .overlay {
                 // spine fold on the left edge
                 LinearGradient(
@@ -128,5 +138,23 @@ private struct Cover<BottomOverlay: View>: View {
             }
             .shadow(color: .black.opacity(0.14), radius: 1.5, y: 1)
             .shadow(color: .black.opacity(0.2), radius: 8, y: 6)
+    }
+}
+
+extension View {
+    @ViewBuilder
+    func blurredCover(_ blurred: Bool, radius: CGFloat = 16) -> some View {
+        if blurred {
+            self
+                .blur(radius: radius, opaque: true)
+                .overlay {
+                    Image(systemName: "eye.slash")
+                        .font(radius < 12 ? .caption : .title2)
+                        .foregroundStyle(.white.opacity(0.85))
+                        .shadow(radius: 3)
+                }
+        } else {
+            self
+        }
     }
 }

@@ -65,9 +65,11 @@ const contextMenuItems: ItemComponents = {
 export function ChapterCard({
     chapter,
     upNext = false,
+    blurred = false,
 }: {
     chapter: ChapterAttributesWithProgress;
     upNext?: boolean;
+    blurred?: boolean;
 }) {
     const { t } = useTranslation(['manga', 'common']);
     const queryClient = useQueryClient();
@@ -171,6 +173,7 @@ export function ChapterCard({
                     <Cover
                         src={`/api/v1/chapters/${chapter.id}/cover?v=${chapter.cover_version}`}
                         alt={title}
+                        blurred={blurred}
                         className={cn(
                             isRead && 'opacity-55 saturate-50',
                             upNext && 'ring-2 ring-primary ring-offset-2 ring-offset-background'

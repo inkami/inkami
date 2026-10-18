@@ -312,6 +312,7 @@ async function getContinueReading(user: AccessUser) {
         c.manga_id,
         COALESCE(m.display_title, m.title) AS manga_title,
         m.cover_version AS manga_cover_version,
+        m.content_rating AS manga_content_rating,
         c.id AS chapter_id,
         c.chapter_number,
         c.title AS chapter_title,
@@ -342,6 +343,7 @@ SELECT
     manga_id,
     manga_title,
     manga_cover_version,
+    manga_content_rating,
     chapter_id,
     chapter_number,
     chapter_title,
@@ -373,6 +375,7 @@ LIMIT :limit;`,
         manga_id: string;
         manga_title: string;
         manga_cover_version: number;
+        manga_content_rating: string | null;
         chapter_id: string;
         current_page: number;
         chapter_title: string;

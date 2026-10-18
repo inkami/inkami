@@ -289,6 +289,10 @@ export const openapiSpec = swaggerJSDoc({
                         manga_id: { type: 'integer' },
                         manga_title: { type: 'string' },
                         manga_cover_version: { type: 'integer' },
+                        manga_content_rating: {
+                            allOf: [{ $ref: '#/components/schemas/ContentRating' }],
+                            nullable: true,
+                        },
                         last_read_time: { type: 'string', format: 'date-time' },
                     },
                 },

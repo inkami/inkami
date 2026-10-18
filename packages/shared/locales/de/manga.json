@@ -79,5 +79,6 @@
   "chapters_read": "{{read}} von {{total}} Kapiteln gelesen",
   "no_metadata_title": "Noch keine Beschreibung",
   "no_metadata_description": "Füge eine Beschreibung, Tags und weitere Details hinzu, um diese Seite zu vervollständigen.",
-  "volumes_read": "{{read}} von {{total}} Bänden gelesen"
+  "volumes_read": "{{read}} von {{total}} Bänden gelesen",
+  "reveal_cover": "Cover anzeigen"
 }

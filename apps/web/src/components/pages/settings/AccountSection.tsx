@@ -15,6 +15,7 @@ import {
     User,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import type { UserSettings } from '@inkami/shared/interfaces/UserSettingsAttributes';
 import { useApiQuery } from '@/hooks/rq';
 import { useCurrentUser, type CurrentUser } from '@/hooks/useCurrentUser';
 import useDeveloperMode from '@/hooks/useDeveloperMode';
@@ -39,6 +40,7 @@ import { Switch } from '@/components/ui/switch';
 import { toastManager } from '@/components/ui/toast';
 import { ConfirmActionDialog } from './ConfirmActionDialog';
 import { SettingsCard, SettingsHeader, SettingsRow } from './SettingsCard';
+import { SaveIndicator, useSettingSaver } from './useSettingSaver';
 import { TwoFactorCard } from './TwoFactorCard';
 
 function ProfilePictureDialog({
@@ -385,6 +387,37 @@ function OpdsPasswordCard() {
     );
 }
 
+function CoverBlurCard() {
+    const { t } = useTranslation(['dashboard']);
+    const { data } = useApiQuery<UserSettings>(['usersettings'], '/api/v1/usersettings');
+    const { save, states } = useSettingSaver<UserSettings>('/api/v1/usersettings', [
+        'usersettings',
+    ]);
+
+    return (
+        <SettingsCard>
+            <SettingsRow
+                htmlFor="blur-pornographic-covers"
+                label={
+                    <>
+                        <EyeOff className="size-4 text-muted-foreground" />
+                        {t('dashboard:blur_pornographic_covers')}
+                    </>
+                }
+                description={t('dashboard:blur_pornographic_covers_description')}
+                status={<SaveIndicator state={states.blurPornographicCovers} />}
+            >
+                <Switch
+                    id="blur-pornographic-covers"
+                    checked={data?.blurPornographicCovers ?? false}
+                    disabled={!data}
+                    onCheckedChange={(v) => void save('blurPornographicCovers', v)}
+                />
+            </SettingsRow>
+        </SettingsCard>
+    );
+}
+
 function DeveloperModeCard() {
     const { t } = useTranslation(['dashboard']);
     const [enabled, , setEnabled] = useDeveloperMode();
@@ -423,6 +456,7 @@ export function AccountSection() {
                     <OpdsPasswordCard />
                 </div>
             </div>
+            <CoverBlurCard />
             <DeveloperModeCard />
         </>
     );

@@ -333,5 +333,7 @@
     "storage_inkami": "Inkami",
     "storage_other": "Other files",
     "storage_free_of": "{{free}} free of {{total}}",
-    "no_tags_yet": "No tags yet."
+    "no_tags_yet": "No tags yet.",
+    "blur_pornographic_covers": "Blur Pornographic Covers",
+    "blur_pornographic_covers_description": "Blur the covers of mangas rated pornographic throughout the library."
 }

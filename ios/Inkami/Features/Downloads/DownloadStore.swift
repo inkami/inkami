@@ -37,6 +37,7 @@ nonisolated struct DownloadedManga: Codable, Identifiable, Hashable {
     let serverURL: String
     var title: String
     var readingDirection: String?
+    var contentRating: String?
 }
 
 /// What the chapter list shows for a chapter.
@@ -166,7 +167,8 @@ final class DownloadStore {
             id: manga.id,
             serverURL: server,
             title: manga.name,
-            readingDirection: mangas[manga.id]?.readingDirection
+            readingDirection: mangas[manga.id]?.readingDirection,
+            contentRating: manga.contentRating
         )
         queue += new.map { chapter in
             DownloadedChapter(

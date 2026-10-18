@@ -29,6 +29,7 @@ import type { ReadingListMangaAttributes } from '@inkami/shared/interfaces/Readi
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useApiQuery } from '@/hooks/rq';
+import { useCoverBlur } from '@/hooks/useCoverBlur';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { Badge } from '@/components/ui/badge';
@@ -189,6 +190,8 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
     const { data: user } = useCurrentUser();
     const [editOpen, setEditOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
+    const [coverRevealed, setCoverRevealed] = useState(false);
+    const coverBlurred = useCoverBlur()(manga.content_rating) && !coverRevealed;
 
     const { data: next } = useApiQuery<NextChapterToRead>(
         ['nextChapterToRead', manga.id],
@@ -230,7 +233,19 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
             <section className="relative isolate flex flex-col items-center gap-6 pt-2 md:flex-row md:items-end md:gap-10 md:pt-10">
                 <Backdrop src={coverUrl} />
 
-                <Cover src={coverUrl} alt={title} className="w-44 shrink-0 sm:w-52 md:w-60" />
+                {coverBlurred ? (
+                    <button
+                        type="button"
+                        onClick={() => setCoverRevealed(true)}
+                        className="w-44 shrink-0 cursor-pointer rounded-[0.5rem] outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-52 md:w-60"
+                        aria-label={t('manga:reveal_cover')}
+                        title={t('manga:reveal_cover')}
+                    >
+                        <Cover src={coverUrl} alt={title} blurred />
+                    </button>
+                ) : (
+                    <Cover src={coverUrl} alt={title} className="w-44 shrink-0 sm:w-52 md:w-60" />
+                )}
 
                 <div className="flex min-w-0 flex-1 flex-col items-center gap-5 text-center md:items-start md:text-start">
                     <div className="flex flex-col items-center gap-3 md:items-start">
@@ -411,7 +426,15 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
     );
 }
 
-function Chapters({ mangaId, volumesOnly }: { mangaId: string; volumesOnly: boolean }) {
+function Chapters({
+    mangaId,
+    volumesOnly,
+    blurCovers,
+}: {
+    mangaId: string;
+    volumesOnly: boolean;
+    blurCovers: boolean;
+}) {
     const { t } = useTranslation(['manga', 'common']);
     const [page, setPage] = useState(0);
 
@@ -510,6 +533,7 @@ function Chapters({ mangaId, volumesOnly }: { mangaId: string; volumesOnly: bool
                                         key={chapter.id}
                                         chapter={chapter}
                                         upNext={chapter.id === next?.nextChapterId}
+                                        blurred={blurCovers}
                                     />
                                 ))}
                             </div>
@@ -530,6 +554,7 @@ export default function MangaPage() {
         isLoading,
         error,
     } = useApiQuery<MangaDetails>(['manga', mangaid], `/api/v1/mangas/${mangaid}`);
+    const shouldBlur = useCoverBlur();
     useDocumentTitle(manga ? manga.display_title || manga.title : undefined);
 
     if (isLoading) return <LoadingState label={t('manga:loading_details')} />;
@@ -538,7 +563,11 @@ export default function MangaPage() {
     return (
         <div className="flex flex-col gap-12">
             <MangaHeader manga={manga} />
-            <Chapters mangaId={manga.id} volumesOnly={manga.volumesOnly} />
+            <Chapters
+                mangaId={manga.id}
+                volumesOnly={manga.volumesOnly}
+                blurCovers={shouldBlur(manga.content_rating)}
+            />
         </div>
     );
 }

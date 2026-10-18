@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.apiClient) private var client
+    @Environment(UserSettingsStore.self) private var settings
 
     @State private var user: CurrentUser?
     @State private var confirmLogout = false
@@ -28,6 +29,21 @@ struct SettingsView: View {
                     } else {
                         Text("Not logged in")
                     }
+                }
+                .inkamiCardRows()
+
+                Section {
+                    Toggle(isOn: Binding(
+                        get: { settings.blurPornographicCovers },
+                        set: { value in
+                            guard let client else { return }
+                            Task { await settings.setBlurPornographicCovers(value, using: client) }
+                        }
+                    )) {
+                        Label("Blur Pornographic Covers", systemImage: "eye.slash")
+                    }
+                } footer: {
+                    Text("Blur the covers of mangas rated pornographic throughout the library.")
                 }
                 .inkamiCardRows()
 
@@ -101,6 +117,17 @@ struct SettingsView: View {
             }
             .inkamiBackground()
             .navigationTitle("Settings")
+            .alert(
+                "Couldn't save setting",
+                isPresented: Binding(
+                    get: { settings.saveError != nil },
+                    set: { if !$0 { settings.saveError = nil } }
+                )
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(settings.saveError ?? "")
+            }
             .task {
                 guard user == nil, let client else { return }
                 user = try? await client.get("users/me")

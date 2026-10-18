@@ -10,6 +10,7 @@ struct InkamiApp: App {
             RootView()
                 .environment(session)
                 .environment(DownloadStore.shared)
+                .environment(UserSettingsStore.shared)
         }
     }
 }
@@ -40,6 +41,9 @@ struct RootView: View {
                 case .online:
                     MainTabView()
                         .environment(\.apiClient, client)
+                        .task(id: ObjectIdentifier(client)) {
+                            await UserSettingsStore.shared.load(using: client)
+                        }
                 }
             } else {
                 OnboardingView()

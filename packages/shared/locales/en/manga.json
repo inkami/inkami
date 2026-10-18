@@ -80,5 +80,6 @@
     "chapters_read": "{{read}} of {{total}} chapters read",
     "no_metadata_title": "No description yet",
     "no_metadata_description": "Add a description, tags and other details to fill out this page.",
-    "volumes_read": "{{read}} of {{total}} volumes read"
+    "volumes_read": "{{read}} of {{total}} volumes read",
+    "reveal_cover": "Show cover"
 }

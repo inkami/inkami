@@ -230,7 +230,7 @@ router.patch(
                 });
             }
 
-            console.log('Updating cover for manga ID:', mangaId);
+            logger.debug('Updating cover for manga ID: ' + mangaId);
 
             const manga = await db.Mangas.findByPk(mangaId);
             if (!manga) return res.status(404).json({ error: 'Manga not found' });

@@ -27,6 +27,7 @@ struct Manga: Decodable, Identifiable, Hashable {
     let title: String
     let displayTitle: String?
     let coverVersion: Int?
+    var contentRating: String?
     @FlexibleInt var chapterCount: Int
 
     var name: String {
@@ -48,6 +49,7 @@ struct MangaPage: Decodable {
 
 struct ContinueReadingItem: Decodable, Identifiable {
     let mangaId: String
+    let mangaContentRating: String?
     let chapterId: String
     let chapterTitle: String?
     let chapterNumber: Double?

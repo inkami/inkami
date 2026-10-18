@@ -234,5 +234,7 @@
     "storage_inkami": "Inkami",
     "storage_other": "その他のファイル",
     "storage_free_of": "{{total}} 中 {{free}} 空き",
-    "no_tags_yet": "タグはまだありません。"
+    "no_tags_yet": "タグはまだありません。",
+    "blur_pornographic_covers": "成人向けの表紙をぼかす",
+    "blur_pornographic_covers_description": "ライブラリ全体で、成人向けに分類されたマンガの表紙をぼかします。"
 }

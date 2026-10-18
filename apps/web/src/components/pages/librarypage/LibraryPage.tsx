@@ -3,12 +3,16 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Bookmark, BookOpenText, Library, LibraryBig, SearchX } from 'lucide-react';
-import type { MangaWithChapterCount } from '@inkami/shared/interfaces/MangaAttributes';
+import type {
+    ContentRating,
+    MangaWithChapterCount,
+} from '@inkami/shared/interfaces/MangaAttributes';
 import type { ContinueReadingData } from '@inkami/shared/interfaces/ContinueReadingData';
 import type { ReadingListMangaAttributes } from '@inkami/shared/interfaces/ReadingListAttributes';
 import { useApiInfiniteQuery, useApiQuery } from '@/hooks/rq';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useCoverBlur } from '@/hooks/useCoverBlur';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Cover, CoverProgress } from '@/components/common/Cover';
@@ -69,6 +73,7 @@ function chapterLabel(chapter: ContinueReadingData, t: TFunction<['main']>) {
 
 function ContinueReading({ items }: { items: ContinueReadingData[] }) {
     const { t } = useTranslation(['main']);
+    const shouldBlur = useCoverBlur();
 
     return (
         <ul className="-mx-4 -mt-3 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pt-3 pb-2 scrollbar-thin">
@@ -83,6 +88,7 @@ function ContinueReading({ items }: { items: ContinueReadingData[] }) {
                             <Cover
                                 src={pageUrl}
                                 alt={t('main:chapter_cover', { chapter: chapter.chapter_number })}
+                                blurred={shouldBlur(chapter.manga_content_rating)}
                             >
                                 <CoverProgress value={percent} />
                             </Cover>
@@ -152,6 +158,7 @@ function LoadMore({
 interface BgItem {
     id: string;
     cover_version: number;
+    content_rating?: ContentRating | null;
 }
 
 export default function LibraryPage() {
@@ -184,6 +191,7 @@ export default function LibraryPage() {
             ? {
                   id: continueReadingItems[0].manga_id,
                   cover_version: continueReadingItems[0].manga_cover_version,
+                  content_rating: continueReadingItems[0].manga_content_rating,
               }
             : libraryItems[0];
 

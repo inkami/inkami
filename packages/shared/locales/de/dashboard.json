@@ -329,5 +329,7 @@
   "storage_inkami": "Inkami",
   "storage_other": "Andere Dateien",
   "storage_free_of": "{{free}} von {{total}} frei",
-  "no_tags_yet": "Noch keine Tags."
+  "no_tags_yet": "Noch keine Tags.",
+  "blur_pornographic_covers": "Pornografische Cover unscharf machen",
+  "blur_pornographic_covers_description": "Macht die Cover von als pornografisch eingestuften Mangas in der gesamten Bibliothek unscharf."
 }

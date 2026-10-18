@@ -11,6 +11,8 @@ private let imageCache: NSCache<NSString, UIImage> = {
 /// Loads an image from an authenticated API path, e.g. `mangas/abc/cover?v=1`.
 struct RemoteImage: View {
     let path: String
+    /// Hides the loaded image behind a heavy blur, see `blurredCover`.
+    var blurred = false
 
     @Environment(\.apiClient) private var client
     @State private var image: UIImage?
@@ -24,6 +26,7 @@ struct RemoteImage: View {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
+                    .blurredCover(blurred)
                     .transition(.opacity)
             } else if failed {
                 Image(systemName: "photo")

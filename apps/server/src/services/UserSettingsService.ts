@@ -11,6 +11,7 @@ const defaultUserSettings: UserSettings = {
     readerContrast: 1,
     readerBrightness: 1,
     readerInvert: false,
+    blurPornographicCovers: false,
 };
 
 export class UserSettingsService {

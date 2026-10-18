@@ -77,13 +77,14 @@ private struct DownloadedMangaRow: View {
     let manga: DownloadedManga
 
     @Environment(DownloadStore.self) private var downloads
+    @Environment(UserSettingsStore.self) private var settings
 
     var body: some View {
         let chapters = downloads.downloadedChapters(of: manga.id)
         let bytes = chapters.reduce(Int64(0)) { $0 + $1.bytes }
 
         HStack(spacing: 12) {
-            LocalCover(mangaId: manga.id)
+            LocalCover(mangaId: manga.id, blurred: settings.shouldBlur(manga.contentRating))
                 .frame(width: 44, height: 66)
             VStack(alignment: .leading, spacing: 3) {
                 Text(manga.title)
@@ -263,6 +264,7 @@ struct DownloadStateIcon: View {
 /// A downloaded manga's cover, read from disk.
 struct LocalCover: View {
     let mangaId: String
+    var blurred = false
 
     @Environment(DownloadStore.self) private var downloads
     @State private var image: UIImage?
@@ -274,6 +276,7 @@ struct LocalCover: View {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
+                    .blurredCover(blurred, radius: 8)
             } else {
                 Image(systemName: "book.closed")
                     .foregroundStyle(.secondary)

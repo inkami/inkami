@@ -5,7 +5,9 @@ struct MangaDetailView: View {
 
     @Environment(\.apiClient) private var client
     @Environment(DownloadStore.self) private var downloads
+    @Environment(UserSettingsStore.self) private var settings
     @State private var model: MangaDetailModel
+    @State private var coverRevealed = false
     @State private var descriptionExpanded = false
     @State private var showsNavigationTitle = false
     @State private var readerLaunch: ReaderLaunch?
@@ -108,8 +110,20 @@ struct MangaDetailView: View {
             Color.clear
                 .frame(maxWidth: .infinity)
                 .frame(height: heroHeight)
-                .overlay { RemoteImage(path: manga.coverPath) }
+                .overlay {
+                    RemoteImage(path: manga.coverPath)
+                        .blur(radius: coverBlurred(manga) ? 40 : 0, opaque: true)
+                }
                 .clipped()
+                .overlay {
+                    if coverBlurred(manga) {
+                        Button("Show Cover", systemImage: "eye.slash") {
+                            withAnimation { coverRevealed = true }
+                        }
+                        .glassButtonStyle()
+                        .offset(y: -40)
+                    }
+                }
                 .mask {
                     LinearGradient(
                         stops: [
@@ -125,6 +139,10 @@ struct MangaDetailView: View {
             info(manga)
                 .padding(.top, -110)
         }
+    }
+
+    private func coverBlurred(_ manga: MangaDetail) -> Bool {
+        settings.shouldBlur(manga.contentRating) && !coverRevealed
     }
 
     private func info(_ manga: MangaDetail) -> some View {

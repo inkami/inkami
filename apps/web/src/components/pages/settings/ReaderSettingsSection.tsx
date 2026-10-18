@@ -21,6 +21,7 @@ const DEFAULTS: UserSettings = {
     readerContrast: 1,
     readerBrightness: 1,
     readerInvert: false,
+    blurPornographicCovers: false,
 };
 
 /** A swatch that opens a picker; "transparent" leaves the page background showing. */

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ImageOff } from 'lucide-react';
+import { EyeOff, ImageOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // Same book look as the iOS app's covers (ios/Inkami/Features/Home/Cards.swift):
@@ -10,16 +10,18 @@ const LIGHT = 'linear-gradient(to bottom, rgb(255 255 255 / 0.14), transparent, 
 
 /**
  * A 2:3 cover drawn like a book, with a skeleton while loading and an icon
- * when the image is missing.
+ * when the image is missing. `blurred` hides the image behind a heavy blur.
  */
 export function Cover({
     src,
     alt,
+    blurred = false,
     className,
     children,
 }: {
     src: string;
     alt: string;
+    blurred?: boolean;
     className?: string;
     /** Overlays such as progress bars, rendered above the image. */
     children?: ReactNode;
@@ -61,7 +63,8 @@ export function Cover({
                     loading="lazy"
                     className={cn(
                         'size-full object-cover transition-opacity duration-300',
-                        state === 'loaded' ? 'opacity-100' : 'opacity-0'
+                        state === 'loaded' ? 'opacity-100' : 'opacity-0',
+                        blurred && 'scale-110 blur-xl'
                     )}
                     onLoad={() => setState('loaded')}
                     onError={() => setState('error')}
@@ -80,6 +83,14 @@ export function Cover({
                         style={{ backgroundImage: LIGHT }}
                     />
                 </>
+            )}
+            {blurred && state !== 'error' && (
+                <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 flex items-center justify-center text-white/80"
+                >
+                    <EyeOff className="size-8 drop-shadow-md" />
+                </div>
             )}
             {children}
         </div>
