@@ -4,7 +4,6 @@ import { Trans, useTranslation } from 'react-i18next';
 import {
     CircleAlert,
     CircleCheck,
-    Construction,
     Eye,
     EyeOff,
     IdCard,
@@ -18,7 +17,6 @@ import { api } from '@/lib/api';
 import type { UserSettings } from '@inkami/shared/interfaces/UserSettingsAttributes';
 import { useApiQuery } from '@/hooks/rq';
 import { useCurrentUser, type CurrentUser } from '@/hooks/useCurrentUser';
-import useDeveloperMode from '@/hooks/useDeveloperMode';
 import { useBumpProfilePicture, useProfilePictureUrl } from '@/hooks/useProfilePicture';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -418,28 +416,6 @@ function CoverBlurCard() {
     );
 }
 
-function DeveloperModeCard() {
-    const { t } = useTranslation(['dashboard']);
-    const [enabled, , setEnabled] = useDeveloperMode();
-
-    return (
-        <SettingsCard>
-            <SettingsRow
-                htmlFor="developer-mode"
-                label={
-                    <>
-                        <Construction className="size-4 text-muted-foreground" />
-                        {t('dashboard:developer_mode')}
-                    </>
-                }
-                description={t('dashboard:developer_mode_description')}
-            >
-                <Switch id="developer-mode" checked={enabled} onCheckedChange={setEnabled} />
-            </SettingsRow>
-        </SettingsCard>
-    );
-}
-
 export function AccountSection() {
     const { t } = useTranslation(['dashboard']);
     const { data: user } = useCurrentUser();
@@ -457,7 +433,6 @@ export function AccountSection() {
                 </div>
             </div>
             <CoverBlurCard />
-            <DeveloperModeCard />
         </>
     );
 }

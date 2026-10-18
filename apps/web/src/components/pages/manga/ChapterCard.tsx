@@ -6,7 +6,6 @@ import {
     BookCheck,
     BookX,
     Check,
-    Copy,
     Download,
     EllipsisVertical,
     FileMinus2,
@@ -17,7 +16,6 @@ import type { ChapterAttributesWithProgress } from '@inkami/shared/interfaces/Ch
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import useDeveloperMode from '@/hooks/useDeveloperMode';
 import { Button } from '@/components/ui/button';
 import {
     Menu,
@@ -74,7 +72,6 @@ export function ChapterCard({
     const { t } = useTranslation(['manga', 'common']);
     const queryClient = useQueryClient();
     const { data: user } = useCurrentUser();
-    const [isDeveloperMode] = useDeveloperMode();
     const isAdmin = user?.role === 'admin';
 
     const [editOpen, setEditOpen] = useState(false);
@@ -137,12 +134,6 @@ export function ChapterCard({
                 <BookX />
                 {t('manga:mark_as_unread')}
             </Item>
-            {isDeveloperMode && (
-                <Item onClick={() => void navigator.clipboard.writeText(chapter.id)}>
-                    <Copy />
-                    {t('manga:copy_chapter_id')}
-                </Item>
-            )}
             {isAdmin && (
                 <>
                     <Separator />
