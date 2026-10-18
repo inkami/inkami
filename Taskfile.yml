@@ -12,10 +12,10 @@ tasks:
             - pnpm dev
 
     clean:data:
-        desc: Remove server data (logs, themes, user profile pictures, data.sqlite)
-        prompt: This deletes the database, logs, themes and profile pictures in {{.CONFIG_PATH}}. Continue?
+        desc: Remove server data (logs, user profile pictures, data.sqlite)
+        prompt: This deletes the database, logs and profile pictures in {{.CONFIG_PATH}}. Continue?
         cmds:
-            - rm -rf "{{.CONFIG_PATH}}/logs" "{{.CONFIG_PATH}}/themes" "{{.CONFIG_PATH}}/users"
+            - rm -rf "{{.CONFIG_PATH}}/logs" "{{.CONFIG_PATH}}/users"
             - rm -f "{{.CONFIG_PATH}}"/data.sqlite "{{.CONFIG_PATH}}"/data.sqlite-*
 
     clean:mangabaka:

@@ -1,5 +1,4 @@
 import type { MetadataProvider } from './MetadataSevriceAttributes.js';
-import type { ServerTheme } from './ServerTheme.js';
 
 export interface ServerSettings {
     concurrencyLimit: number;
@@ -12,6 +11,5 @@ export interface ServerSettings {
     allowUserRegistration: boolean;
     createOptimisedMangaCovers: boolean;
     metadataProviders: MetadataProvider[];
-    theme?: ServerTheme;
     setupCompleted: boolean;
 }

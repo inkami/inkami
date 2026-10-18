@@ -15,7 +15,6 @@ export const defaultSettings: ServerSettings = {
     allowUserRegistration: false,
     createOptimisedMangaCovers: true,
     metadataProviders: ['mangabaka-local', 'mangabaka-api', 'mangadex'],
-    theme: undefined,
     setupCompleted: false,
 };
 

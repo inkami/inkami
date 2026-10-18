@@ -19,7 +19,6 @@ import userSettingsRouter from './userSettings.js';
 import metadataRouter from './metadata.js';
 import totpRouter from './totp.js';
 import webhookRouter from './webhooks.js';
-import themeRouter from './themes.js';
 import logoRouter from './logo.js';
 import authRouter from './auth.js';
 import shelvesRouter from './shelves.js';
@@ -49,7 +48,6 @@ router.use('/readinglists', readingListsRouter);
 router.use('/usersettings', userSettingsRouter);
 router.use('/metadata', metadataRouter);
 router.use('/webhooks', webhookRouter);
-router.use('/themes', themeRouter);
 router.use('/shelves', shelvesRouter);
 
 router.get('/logs/download', authenticate(), requireRole('admin'), (req, res) => {
