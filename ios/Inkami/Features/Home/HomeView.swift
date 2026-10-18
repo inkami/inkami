@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(\.apiClient) private var client
+    @Environment(SessionStore.self) private var session
     @State private var model = HomeModel()
     @State private var readerLaunch: ReaderLaunch?
     @State private var path = NavigationPath()
@@ -10,7 +11,7 @@ struct HomeView: View {
         NavigationStack(path: $path) {
             content
                 .inkamiBackground()
-                .navigationTitle("Inkami")
+                .navigationTitle(session.serverName ?? "Inkami")
                 .toolbar { sortMenu }
                 .refreshable { await load() }
                 .task {

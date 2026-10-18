@@ -21,7 +21,7 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(user.username)
                                     .font(.headline)
-                                Text("\(user.isAdmin ? "Admin" : "User") ⋅ \(session.client?.baseURL.absoluteString ?? "-")")
+                                Text("\(user.isAdmin ? "Admin" : "User") ⋅ \(session.serverName ?? "Inkami")")
                                     .font(.subheadline)
                                     .foregroundStyle(.secondary)
                             }

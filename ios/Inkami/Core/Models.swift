@@ -1,9 +1,11 @@
 import Foundation
 
 /// Response of `GET /api/v1/about`, used to verify that a URL points to an Inkami server.
-struct ServerInfo: Decodable {
+struct ServerInfo: Decodable, Hashable {
     let status: String
     let version: String?
+    let name: String?
+    let logoVersion: Int?
 }
 
 /// Token pair returned by `/api/v1/auth/login` and `/api/v1/auth/refresh` for `client: "app"`.

@@ -119,10 +119,11 @@ final class APIClient {
         return try await send(request)
     }
 
-    /// POSTs a single file as `multipart/form-data`, e.g. a profile picture.
+    /// Sends a single file as `multipart/form-data`, e.g. a profile picture.
     @discardableResult
     func upload(
         _ path: String,
+        method: String = "POST",
         field: String,
         fileName: String,
         mimeType: String,
@@ -137,7 +138,7 @@ final class APIClient {
         body.append(Data("\r\n--\(boundary)--\r\n".utf8))
 
         var request = URLRequest(url: try Self.url(baseURL, path))
-        request.httpMethod = "POST"
+        request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
@@ -269,6 +270,10 @@ final class APIClient {
               info.status == "ok"
         else { throw APIError.notAnInkamiServer }
         return info
+    }
+
+    static func logoURL(_ baseURL: URL, version: Int) throws -> URL {
+        try url(baseURL, "logo", query: [URLQueryItem(name: "v", value: String(version))])
     }
 
     enum LoginResult {

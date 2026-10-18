@@ -2,7 +2,7 @@ import SwiftUI
 
 struct LoginView: View {
     let serverURL: URL
-    let serverVersion: String?
+    let server: ServerInfo
 
     @Environment(SessionStore.self) private var session
 
@@ -21,6 +21,8 @@ struct LoginView: View {
 
     var body: some View {
         Form {
+            serverHeader
+
             Group {
                 if requiresTOTP {
                     totpSection
@@ -37,6 +39,23 @@ struct LoginView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { focus = .username }
         .animation(.default, value: requiresTOTP)
+    }
+
+    private var serverHeader: some View {
+        Section {
+            VStack(spacing: 8) {
+                ServerLogo(baseURL: serverURL, logoVersion: server.logoVersion)
+                    .frame(width: 72, height: 72)
+                Text(server.name ?? "Inkami")
+                    .font(.title2.bold())
+                    .multilineTextAlignment(.center)
+                Text(serverURL.host() ?? serverURL.absoluteString)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .listRowBackground(Color.clear)
+        }
     }
 
     private var submitSection: some View {
@@ -141,7 +160,7 @@ struct LoginView: View {
                 )
                 switch result {
                 case .success(let tokens):
-                    session.signIn(baseURL: serverURL, serverVersion: serverVersion, tokens: tokens)
+                    session.signIn(baseURL: serverURL, server: server, tokens: tokens)
                 case .requiresTOTP:
                     requiresTOTP = true
                     focus = .code
@@ -156,7 +175,10 @@ struct LoginView: View {
 
 #Preview {
     NavigationStack {
-        LoginView(serverURL: URL(string: "https://inkami.example.com")!, serverVersion: "1.0.0")
+        LoginView(
+            serverURL: URL(string: "https://inkami.example.com")!,
+            server: ServerInfo(status: "ok", version: "1.0.0", name: "Inkami", logoVersion: nil)
+        )
     }
     .environment(SessionStore())
 }

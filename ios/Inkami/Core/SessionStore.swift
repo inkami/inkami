@@ -7,6 +7,8 @@ import Observation
 final class SessionStore {
     private(set) var client: APIClient?
     private(set) var serverVersion: String?
+    private(set) var serverName: String?
+    private(set) var logoVersion: Int?
     private(set) var connection: Connection = .online
     /// Set when the session ended without the user logging out, shown on the login screen.
     var expiredMessage: String?
@@ -20,6 +22,8 @@ final class SessionStore {
 
     private static let serverURLKey = "serverURL"
     private static let serverVersionKey = "serverVersion"
+    private static let serverNameKey = "serverName"
+    private static let logoVersionKey = "logoVersion"
 
     /// The last server the user connected to, used to prefill the server screen.
     var lastServerURL: String? {
@@ -33,15 +37,16 @@ final class SessionStore {
         else { return }
 
         serverVersion = UserDefaults.standard.string(forKey: Self.serverVersionKey)
+        serverName = UserDefaults.standard.string(forKey: Self.serverNameKey)
+        logoVersion = UserDefaults.standard.object(forKey: Self.logoVersionKey) as? Int
         connection = .checking
         activate(APIClient(baseURL: url, refreshToken: refreshToken))
         Task { await checkConnection() }
     }
 
-    func signIn(baseURL: URL, serverVersion: String?, tokens: AuthTokens) {
+    func signIn(baseURL: URL, server: ServerInfo, tokens: AuthTokens) {
         UserDefaults.standard.set(baseURL.absoluteString, forKey: Self.serverURLKey)
-        UserDefaults.standard.set(serverVersion, forKey: Self.serverVersionKey)
-        self.serverVersion = serverVersion
+        apply(server)
         expiredMessage = nil
         connection = .online
         activate(APIClient(baseURL: baseURL, tokens: tokens))
@@ -58,11 +63,7 @@ final class SessionStore {
         guard let client else { return }
         connection = .checking
         do {
-            let info = try await APIClient.about(client.baseURL)
-            if let version = info.version {
-                serverVersion = version
-                UserDefaults.standard.set(version, forKey: Self.serverVersionKey)
-            }
+            apply(try await APIClient.about(client.baseURL))
             connection = .online
         } catch {
             connection = .unreachable(message: error.localizedDescription)
@@ -72,6 +73,26 @@ final class SessionStore {
     func goOffline() {
         guard client != nil else { return }
         connection = .offline
+    }
+
+    /// Called after an admin renames the server.
+    func setServerName(_ name: String) {
+        serverName = name
+        UserDefaults.standard.set(name, forKey: Self.serverNameKey)
+    }
+
+    /// Called after an admin uploads or resets the logo.
+    func setLogoVersion(_ version: Int?) {
+        logoVersion = version
+        UserDefaults.standard.set(version, forKey: Self.logoVersionKey)
+    }
+
+    private func apply(_ info: ServerInfo) {
+        serverVersion = info.version
+        UserDefaults.standard.set(info.version, forKey: Self.serverVersionKey)
+        serverName = info.name
+        UserDefaults.standard.set(info.name, forKey: Self.serverNameKey)
+        setLogoVersion(info.logoVersion)
     }
 
     private func activate(_ client: APIClient) {

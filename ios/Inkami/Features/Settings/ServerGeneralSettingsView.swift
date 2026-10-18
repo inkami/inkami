@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -11,10 +12,14 @@ private struct GeneralServerSettings: Decodable {
     var skipImageValidationDuringScan: Bool?
     var allowUserRegistration: Bool?
     var createOptimisedMangaCovers: Bool?
+    var serverName: String?
 }
+
+private let serverNameMaxLength = 64
 
 struct ServerGeneralSettingsView: View {
     @Environment(\.apiClient) private var client
+    @Environment(SessionStore.self) private var session
 
     @State private var loaded = false
     @State private var loadError: Error?
@@ -29,6 +34,13 @@ struct ServerGeneralSettingsView: View {
     @State private var concurrencyLimit = 12
     @State private var metadataFetchConcurrency = 5
     @State private var allowUserRegistration = false
+
+    @State private var serverName = ""
+    @State private var savedServerName = ""
+    @State private var isSavingName = false
+    @FocusState private var isEditingName: Bool
+    @State private var logoItem: PhotosPickerItem?
+    @State private var isUpdatingLogo = false
 
     @State private var pendingSaves: [String: Task<Void, Never>] = [:]
 
@@ -95,6 +107,7 @@ struct ServerGeneralSettingsView: View {
     private var content: some View {
         if loaded {
             Form {
+                brandingSection
                 scanSection
                 cleanupSection
                 otherSection
@@ -114,6 +127,57 @@ struct ServerGeneralSettingsView: View {
     }
 
     // MARK: - Sections
+
+    private var brandingSection: some View {
+        Section {
+            HStack {
+                Text("Name")
+                TextField("Server Name", text: $serverName)
+                    .multilineTextAlignment(.trailing)
+                    .focused($isEditingName)
+                    .submitLabel(.done)
+                    .onSubmit(saveServerName)
+                    .onChange(of: serverName) { _, newValue in
+                        if newValue.count > serverNameMaxLength {
+                            serverName = String(newValue.prefix(serverNameMaxLength))
+                        }
+                    }
+                    .onChange(of: isEditingName) { _, editing in
+                        if !editing { saveServerName() }
+                    }
+                if isSavingName { ProgressView() }
+            }
+
+            if let url = client?.baseURL {
+                HStack(spacing: 12) {
+                    ServerLogo(baseURL: url, logoVersion: session.logoVersion)
+                        .frame(width: 44, height: 44)
+                    VStack(alignment: .leading, spacing: 6) {
+                        PhotosPicker(selection: $logoItem, matching: .images) {
+                            Text("Upload Logo")
+                        }
+                        if session.logoVersion != nil {
+                            Button("Reset to Default Logo", role: .destructive, action: resetLogo)
+                        }
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(isUpdatingLogo)
+                    Spacer()
+                    if isUpdatingLogo { ProgressView() }
+                }
+                .onChange(of: logoItem) { _, item in
+                    guard let item else { return }
+                    logoItem = nil
+                    uploadLogo(item)
+                }
+            }
+        } header: {
+            Text("Branding")
+        } footer: {
+            Text("Shown in the apps, the browser tab, OPDS feeds, two-factor apps and webhooks. Square logos work best.")
+        }
+        .inkamiCardRows()
+    }
 
     private var scanSection: some View {
         Section {
@@ -319,6 +383,10 @@ struct ServerGeneralSettingsView: View {
             concurrencyLimit = settings.concurrencyLimit ?? concurrencyLimit
             metadataFetchConcurrency = settings.metadataFetchConcurrency ?? metadataFetchConcurrency
             allowUserRegistration = settings.allowUserRegistration ?? allowUserRegistration
+            if !isEditingName {
+                serverName = settings.serverName ?? session.serverName ?? "Inkami"
+                savedServerName = serverName
+            }
             loaded = true
             loadError = nil
         } catch {
@@ -334,6 +402,65 @@ struct ServerGeneralSettingsView: View {
         } catch {
             actionError = error.localizedDescription
             return false
+        }
+    }
+
+    private func saveServerName() {
+        guard !isSavingName else { return }
+        let name = serverName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, name != savedServerName else {
+            serverName = savedServerName
+            return
+        }
+        serverName = name
+        isSavingName = true
+        Task {
+            defer { isSavingName = false }
+            if await save("serverName", name) {
+                savedServerName = name
+                session.setServerName(name)
+            } else {
+                serverName = savedServerName
+            }
+        }
+    }
+
+    private struct LogoUploaded: Decodable {
+        let logoVersion: Int
+    }
+
+    private func uploadLogo(_ item: PhotosPickerItem) {
+        guard let client else { return }
+        isUpdatingLogo = true
+        Task {
+            defer { isUpdatingLogo = false }
+            do {
+                guard let data = try await item.loadTransferable(type: Data.self),
+                      let png = UIImage(data: data)?.logoPNG()
+                else { throw APIError.invalidResponse }
+                let response = try await client.upload(
+                    "logo", method: "PUT", field: "logo",
+                    fileName: "logo.png", mimeType: "image/png", data: png
+                )
+                let uploaded = try APIClient.decoder.decode(LogoUploaded.self, from: response)
+                session.setLogoVersion(uploaded.logoVersion)
+            } catch {
+                actionError = error.localizedDescription
+            }
+        }
+    }
+
+    private func resetLogo() {
+        guard let client else { return }
+        isUpdatingLogo = true
+        Task {
+            defer { isUpdatingLogo = false }
+            do {
+                try await client.request("DELETE", "logo")
+                session.setLogoVersion(nil)
+            } catch {
+                actionError = error.localizedDescription
+            }
         }
     }
 
@@ -388,4 +515,17 @@ private struct ActivityView: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+private extension UIImage {
+    func logoPNG() -> Data? {
+        let maxSide: CGFloat = 1024
+        let scale = min(1, maxSide / max(size.width, size.height))
+        let target = CGSize(width: size.width * scale, height: size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: target, format: format).pngData { _ in
+            draw(in: CGRect(origin: .zero, size: target))
+        }
+    }
 }

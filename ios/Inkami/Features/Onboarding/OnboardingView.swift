@@ -10,7 +10,7 @@ struct OnboardingView: View {
 
     struct ConnectedServer: Hashable {
         let url: URL
-        let version: String?
+        let info: ServerInfo
     }
 
     var body: some View {
@@ -79,7 +79,7 @@ struct OnboardingView: View {
             }
             .inkamiBackground()
             .navigationDestination(item: $server) { server in
-                LoginView(serverURL: server.url, serverVersion: server.version)
+                LoginView(serverURL: server.url, server: server.info)
             }
         }
         .onAppear {
@@ -98,7 +98,7 @@ struct OnboardingView: View {
             defer { isConnecting = false }
             do {
                 let (url, info) = try await APIClient.discoverServer(address)
-                server = ConnectedServer(url: url, version: info.version)
+                server = ConnectedServer(url: url, info: info)
             } catch {
                 self.error = error.localizedDescription
             }
