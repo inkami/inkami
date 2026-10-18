@@ -31,6 +31,7 @@ import { LoadingState } from '@/components/common/StateViews';
 import { ServerLogo } from '@/components/pages/auth/AuthCard';
 import { ShelvesSection } from '@/components/pages/dashboard/ShelvesSection';
 import { ActiveJob } from '@/components/pages/dashboard/ScansSection';
+import { MangaBakaNotice } from '@/components/pages/dashboard/MangaBakaNotice';
 
 const STEPS = ['welcome', 'shelves', 'scan', 'done'] as const;
 type Step = (typeof STEPS)[number];
@@ -131,7 +132,16 @@ function WelcomeStep() {
     );
 }
 
-function ScanStep({ job, seriesCount }: { job: Job | undefined; seriesCount: number }) {
+function ScanStep(props: { job: Job | undefined; seriesCount: number }) {
+    return (
+        <>
+            <MangaBakaNotice />
+            <ScanStepContent {...props} />
+        </>
+    );
+}
+
+function ScanStepContent({ job, seriesCount }: { job: Job | undefined; seriesCount: number }) {
     const { t } = useTranslation(['setup', 'common']);
     const queryClient = useQueryClient();
 

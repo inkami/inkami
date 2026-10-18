@@ -6,7 +6,7 @@ import i18next from 'i18next';
 import ICU from 'i18next-icu';
 import FsBackend from 'i18next-fs-backend';
 import Negotiator from 'negotiator';
-import { TRUST_PROXY } from './util/env.js';
+import { TRUST_PROXY, isProduction } from './util/env.js';
 import logger from './util/logging/logger.js';
 
 export type CreateAppOptions = {
@@ -44,10 +44,7 @@ export async function createApp(options: CreateAppOptions = {}) {
 
     app.use(
         '/locales',
-        express.static(localesPath, {
-            maxAge: '30d',
-            immutable: true,
-        }),
+        express.static(localesPath, isProduction ? { maxAge: '30d', immutable: true } : {}),
         (_req: Request, res: Response) => {
             res.status(404).send('File not found');
         }

@@ -2,13 +2,15 @@ import path from 'path';
 import fs from 'fs';
 import * as tar from 'tar';
 import { pipeline } from 'stream/promises';
-import { Readable } from 'stream';
+import { Readable, Transform } from 'stream';
+import type { MangaBakaPhase, MangaBakaStatus } from '@inkami/shared/interfaces/MangaBakaStatus';
 import logger from '../util/logging/logger.js';
 import crypto from 'crypto';
 import { CONFIG_PATH } from '../util/env.js';
 import cron, { type ScheduledTask } from 'node-cron';
 import { createActivity } from './activities.js';
 import { buildTitleLookupForFile } from './metadatafetcher/mangabakaTitleLookup.js';
+import { fetchServerSettings } from './settings.js';
 
 const MANGABAKA_SQLITE_PATH = path.join(CONFIG_PATH, 'mangabaka.sqlite');
 const MANGABAKA_DOWNLOAD_PATH = path.join(CONFIG_PATH, 'temp', 'mangabaka.sqlite.tar.gz');
@@ -20,45 +22,92 @@ interface DownloadReporter {
     onDownloadProgress?: (phase: string, progress?: number) => void;
 }
 
+const PHASE_LABELS: Record<MangaBakaPhase, string> = {
+    checking: 'Retrieving database information',
+    downloading: 'Downloading Mangabaka database',
+    verifying: 'Verifying database integrity',
+    extracting: 'Extracting database',
+    indexing: 'Indexing database',
+};
+
+const DOWNLOAD_PROGRESS_START = 0.05;
+const DOWNLOAD_PROGRESS_END = 0.7;
+
 export class MangaBakaDownloadService {
     private static task?: ScheduledTask;
     private static isDownloading = false;
     private static downloadPromise?: Promise<void>;
+    private static phase?: MangaBakaPhase;
+    private static progress = 0;
+    private static lastError?: string;
+
+    public static async getStatus(): Promise<MangaBakaStatus> {
+        const { metadataProviders } = await fetchServerSettings();
+        return {
+            enabled: metadataProviders.includes('mangabaka-local'),
+            available: this.isSqliteAvailable(),
+            downloading: this.isDownloading,
+            ...(this.isDownloading && { phase: this.phase, progress: this.progress }),
+            ...(this.lastError && { error: this.lastError }),
+        };
+    }
+
+    private static reporters = new Set<DownloadReporter>();
+
+    private static report(phase: MangaBakaPhase, progress: number) {
+        if (phase === this.phase && Math.abs(progress - this.progress) < 0.01) return;
+        this.phase = phase;
+        this.progress = progress;
+        for (const reporter of this.reporters) {
+            reporter.onDownloadProgress?.(PHASE_LABELS[phase], progress);
+        }
+    }
 
     /**
      * Download the Mangabaka SQLite database, verify its integrity, and extract it
      */
     public static async downloadMangabakaSqlite(reporter?: DownloadReporter): Promise<void> {
+        if (reporter) this.reporters.add(reporter);
+
         if (this.isDownloading) {
             logger.warn(
                 'Mangabaka SQLite download is already in progress. Waiting for completion...'
             );
-            if (this.downloadPromise) {
+            try {
                 await this.downloadPromise;
+            } finally {
+                if (reporter) this.reporters.delete(reporter);
             }
             return;
         }
 
         this.isDownloading = true;
+        this.lastError = undefined;
+        this.report('checking', 0);
 
-        this.downloadPromise = this._performDownload(reporter);
+        this.downloadPromise = this._performDownload();
 
         try {
             await this.downloadPromise;
-        } finally {
-            this.isDownloading = false;
-            this.downloadPromise = undefined;
-
             createActivity({
                 level: 'info',
                 type: 'MangabakaSQLiteDownloadCompleted',
                 name: 'Completed downloading Mangabaka SQLite database',
             });
+        } catch (error) {
+            this.lastError = error instanceof Error ? error.message : String(error);
+            throw error;
+        } finally {
+            this.isDownloading = false;
+            this.downloadPromise = undefined;
+            this.phase = undefined;
+            this.progress = 0;
+            this.reporters.clear();
         }
     }
 
-    private static async _performDownload(reporter?: DownloadReporter): Promise<void> {
-        reporter?.onDownloadProgress?.('Retrieving database information', 0.1);
+    private static async _performDownload(): Promise<void> {
+        this.report('checking', 0.01);
 
         const expectedHash = await this.getDumpSha1Hash();
         if (!expectedHash) {
@@ -74,7 +123,7 @@ export class MangaBakaDownloadService {
             });
 
             logger.info('Starting download of Mangabaka SQLite...');
-            reporter?.onDownloadProgress?.('Downloading Mangabaka database', 0.2);
+            this.report('downloading', DOWNLOAD_PROGRESS_START);
 
             const response = await fetch(MANGABAKA_SQLITE_URL);
             if (!response.ok) {
@@ -94,12 +143,28 @@ export class MangaBakaDownloadService {
 
             const fileStream = fs.createWriteStream(MANGABAKA_DOWNLOAD_PATH);
             const nodeReadable = Readable.fromWeb(response.body as any);
-            await pipeline(nodeReadable, fileStream);
+            const totalBytes = Number(response.headers.get('content-length')) || 0;
+            let receivedBytes = 0;
+            const progressCounter = new Transform({
+                transform: (chunk: Buffer, _, callback) => {
+                    receivedBytes += chunk.length;
+                    if (totalBytes) {
+                        const fraction = Math.min(receivedBytes / totalBytes, 1);
+                        this.report(
+                            'downloading',
+                            DOWNLOAD_PROGRESS_START +
+                                fraction * (DOWNLOAD_PROGRESS_END - DOWNLOAD_PROGRESS_START)
+                        );
+                    }
+                    callback(null, chunk);
+                },
+            });
+            await pipeline(nodeReadable, progressCounter, fileStream);
             fileStream.close();
 
             logger.info('Download completed.');
             logger.info('Verifying Mangabaka SQLite integrity...');
-            reporter?.onDownloadProgress?.('Verifying database integrity', 0.7);
+            this.report('verifying', DOWNLOAD_PROGRESS_END);
 
             const fileBuffer = fs.readFileSync(MANGABAKA_DOWNLOAD_PATH);
             const actualHash = crypto.createHash('sha1').update(fileBuffer).digest('hex');
@@ -116,7 +181,7 @@ export class MangaBakaDownloadService {
 
             logger.info('Mangabaka SQLite downloaded and verified successfully.');
             logger.info('Extracting Mangabaka SQLite...');
-            reporter?.onDownloadProgress?.('Extracting database', 0.8);
+            this.report('extracting', 0.8);
 
             await tar.x({
                 file: MANGABAKA_DOWNLOAD_PATH,
@@ -137,11 +202,10 @@ export class MangaBakaDownloadService {
                 throw new Error('Extraction failed: series.sqlite not found');
             }
 
-            reporter?.onDownloadProgress?.('Indexing database', 0.9);
+            this.report('indexing', 0.9);
             await buildTitleLookupForFile(extractedFilePath);
 
             fs.renameSync(extractedFilePath, MANGABAKA_SQLITE_PATH);
-            reporter?.onDownloadProgress?.('Database ready', 1.0);
 
             if (fs.existsSync(MANGABAKA_DOWNLOAD_PATH)) fs.rmSync(MANGABAKA_DOWNLOAD_PATH);
             if (fs.existsSync(MANGABAKA_EXTRACT_PATH))

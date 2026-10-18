@@ -21,6 +21,7 @@ import { Progress } from '@/components/ui/progress';
 import { Spinner } from '@/components/ui/spinner';
 import { toastManager } from '@/components/ui/toast';
 import { SettingsCard, SettingsHeader } from '@/components/pages/settings/SettingsCard';
+import { MangaBakaNotice } from './MangaBakaNotice';
 
 const KEY = ['scan-jobs'];
 const RUNNING: JobStatus[] = ['queued', 'running'];
@@ -163,6 +164,8 @@ export function ScansSection() {
                 title={t('dashboard:scan_management')}
                 description={t('dashboard:only_one_scan_short')}
             />
+
+            <MangaBakaNotice />
 
             <div className="grid gap-6 lg:grid-cols-2">
                 <SettingsCard

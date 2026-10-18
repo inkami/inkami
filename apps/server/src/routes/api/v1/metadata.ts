@@ -5,10 +5,69 @@ import { fetchServerSettings } from '../../../services/settings.js';
 import { isMetadataProvider } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
 import { MetadataService } from '../../../services/MetadataService.js';
 import logger from '../../../util/logging/logger.js';
+import { MangaBakaDownloadService } from '../../../services/MangaBakaDownloadService.js';
 
 const metadataRouter = express.Router();
 
 metadataRouter.use(authenticate());
+
+/**
+ * @openapi
+ * /metadata/mangabaka:
+ *   get:
+ *     summary: Status of the local MangaBaka database
+ *     description: Scans match manga against this database. While it's missing, scans wait for the download.
+ *     tags: [Metadata]
+ *     responses:
+ *       200:
+ *         description: Database status
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 enabled: { type: boolean }
+ *                 available: { type: boolean }
+ *                 downloading: { type: boolean }
+ *                 phase:
+ *                   type: string
+ *                   enum: [checking, downloading, verifying, extracting, indexing]
+ *                 progress: { type: number, minimum: 0, maximum: 1 }
+ *                 error: { type: string }
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ */
+metadataRouter.get('/mangabaka', requireRole('admin'), async (req: Request, res: Response) => {
+    res.json(await MangaBakaDownloadService.getStatus());
+});
+
+/**
+ * @openapi
+ * /metadata/mangabaka/download:
+ *   post:
+ *     summary: Download the local MangaBaka database again
+ *     description: Starts the download in the background, e.g. to retry after it failed.
+ *     tags: [Metadata]
+ *     responses:
+ *       202:
+ *         description: Download started, or already running
+ *       401:
+ *         $ref: '#/components/responses/401'
+ *       403:
+ *         $ref: '#/components/responses/403'
+ */
+metadataRouter.post(
+    '/mangabaka/download',
+    requireRole('admin'),
+    async (req: Request, res: Response) => {
+        MangaBakaDownloadService.downloadMangabakaSqlite().catch((err) =>
+            logger.error('Manual Mangabaka download failed:', err)
+        );
+        res.status(202).json(await MangaBakaDownloadService.getStatus());
+    }
+);
 
 /**
  * @openapi
