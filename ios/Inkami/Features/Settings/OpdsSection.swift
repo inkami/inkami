@@ -45,8 +45,6 @@ struct OpdsSection: View {
                 } message: {
                     Text("A new random password is generated. Reader apps using the old one need to be updated.")
                 }
-        } header: {
-            Text("OPDS")
         } footer: {
             Text("Use these to connect OPDS reader apps to your library. [Learn more](https://inkami.org/docs/opds)")
         }

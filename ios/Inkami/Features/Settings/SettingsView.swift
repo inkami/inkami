@@ -12,27 +12,19 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Account") {
-                    if let user = user {
-                        HStack(spacing: 10) {
-                            RemoteImage(path: "users/\(user.id)/profile-picture")
-                                .clipShape(Circle())
-                                .frame(width: 48, height: 48)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(user.username)
-                                    .font(.headline)
-                                Text("\(user.isAdmin ? "Admin" : "User") ⋅ \(session.serverName ?? "Inkami")")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    } else {
-                        Text("Not logged in")
-                    }
+                Section {
+                    accountHeader
                 }
                 .inkamiCardRows()
 
                 Section {
+                    if let url = session.client?.baseURL {
+                        NavigationLink {
+                            DownloadsView(serverURL: url)
+                        } label: {
+                            Label("Downloads", systemImage: "arrow.down.circle")
+                        }
+                    }
                     Toggle(isOn: Binding(
                         get: { settings.blurPornographicCovers },
                         set: { value in
@@ -42,36 +34,33 @@ struct SettingsView: View {
                     )) {
                         Label("Blur Pornographic Covers", systemImage: "eye.slash")
                     }
+                } header: {
+                    Text("Library")
                 } footer: {
                     Text("Blur the covers of mangas rated pornographic throughout the library.")
                 }
                 .inkamiCardRows()
 
-                if let user {
-                    OpdsSection(username: user.username)
-                }
-
-                if let url = session.client?.baseURL {
-                    Section {
+                Section("Account") {
+                    if let user {
                         NavigationLink {
-                            DownloadsView(serverURL: url)
+                            settingsPage("OPDS") { OpdsSection(username: user.username) }
                         } label: {
-                            Label("Downloads", systemImage: "arrow.down.circle")
+                            Label("OPDS", systemImage: "dot.radiowaves.up.forward")
                         }
                     }
-                    .inkamiCardRows()
-                }
-
-                Section {
                     NavigationLink {
                         ApiKeysView()
                     } label: {
                         Label("API Keys", systemImage: "key")
                     }
+                    NavigationLink {
+                        settingsPage("Sessions") { SessionsSection() }
+                    } label: {
+                        Label("Sessions", systemImage: "iphone.and.arrow.forward")
+                    }
                 }
                 .inkamiCardRows()
-
-                SessionsSection()
 
                 if user?.isAdmin == true {
                     Section("Server") {
@@ -101,6 +90,7 @@ struct SettingsView: View {
 
                 Section {
                     Button("Log Out", role: .destructive) { confirmLogout = true }
+                        .frame(maxWidth: .infinity)
                         .disabled(isLoggingOut)
                         .confirmationDialog(
                             "Log out of this server?",
@@ -133,5 +123,41 @@ struct SettingsView: View {
                 user = try? await client.get("users/me")
             }
         }
+    }
+
+    @ViewBuilder
+    private var accountHeader: some View {
+        if let user {
+            HStack(spacing: 14) {
+                RemoteImage(path: "users/\(user.id)/profile-picture", placeholder: "person.fill")
+                    .clipShape(Circle())
+                    .frame(width: 56, height: 56)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(user.username)
+                        .font(.title3.weight(.semibold))
+                    Text("\(user.isAdmin ? "Admin" : "User") ⋅ \(session.serverName ?? "Inkami")")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 4)
+        } else {
+            HStack {
+                Spacer()
+                ProgressView()
+                Spacer()
+            }
+            .frame(minHeight: 64)
+        }
+    }
+
+    private func settingsPage<Content: View>(
+        _ title: LocalizedStringKey,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        Form { content() }
+            .inkamiBackground()
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
     }
 }

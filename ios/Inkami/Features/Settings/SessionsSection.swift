@@ -46,8 +46,6 @@ struct SessionsSection: View {
             } else {
                 ProgressView().frame(maxWidth: .infinity)
             }
-        } header: {
-            Text("Sessions")
         } footer: {
             if sessions?.contains(where: { !$0.current }) == true {
                 Text("Swipe left on a session to sign that device out.")

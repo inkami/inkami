@@ -131,7 +131,7 @@ struct ServerUsersView: View {
 
     private func row(_ user: ManagedUser) -> some View {
         HStack(spacing: 12) {
-            RemoteImage(path: "users/\(user.id)/profile-picture?v=\(pictureVersions[user.id] ?? 0)")
+            RemoteImage(path: "users/\(user.id)/profile-picture?v=\(pictureVersions[user.id] ?? 0)", placeholder: "person.fill")
                 .clipShape(Circle())
                 .frame(width: 36, height: 36)
             VStack(alignment: .leading, spacing: 2) {

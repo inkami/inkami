@@ -13,6 +13,7 @@ struct RemoteImage: View {
     let path: String
     /// Hides the loaded image behind a heavy blur, see `blurredCover`.
     var blurred = false
+    var placeholder = "photo"
 
     @Environment(\.apiClient) private var client
     @State private var image: UIImage?
@@ -29,7 +30,7 @@ struct RemoteImage: View {
                     .blurredCover(blurred)
                     .transition(.opacity)
             } else if failed {
-                Image(systemName: "photo")
+                Image(systemName: placeholder)
                     .font(.title2)
                     .foregroundStyle(.secondary)
             }
