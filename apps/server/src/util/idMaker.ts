@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid';
 
-export function generateMangaId(): string {
+export function generateSeriesId(): string {
     return nanoid(12);
 }
 

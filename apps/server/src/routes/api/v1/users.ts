@@ -2,7 +2,7 @@ import express, { Request, Response } from 'express';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { sanitizeUser, UserRoles } from '@inkami/shared/interfaces/UserAttributes';
 import { body, validationResult } from 'express-validator';
-import { ContentRatings } from '@inkami/shared/interfaces/MangaAttributes';
+import { ContentRatings } from '@inkami/shared/interfaces/SeriesAttributes';
 import { setUserShelves } from '../../../services/shelves.js';
 import logger from '../../../util/logging/logger.js';
 import { requireRole } from '../../../middleware/requireRole.js';
@@ -688,7 +688,7 @@ userRouter.patch(
 
             if (shelf_ids) await setUserShelves(id, shelf_ids.map(Number));
 
-            cache.del('mangas_list_' + id);
+            cache.del('series_list_' + id);
 
             logger.info(
                 `${(req as any).user.username} (${(req as any).user.id}) updated user with ID ${id}`

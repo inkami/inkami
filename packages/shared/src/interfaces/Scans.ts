@@ -17,10 +17,10 @@ export const directlySupportedBookFormats: ScannedBookFormat[] = [
 export const SCANNABLE_BOOK_FORMATS_REGEX = /\.(cbz|cbr|cbt|zip|rar|tar)$/i;
 
 export interface ScannedLibrary {
-    mangas: ScannedManga[];
+    series: ScannedSeries[];
 }
 
-export interface ScannedManga {
+export interface ScannedSeries {
     path: string;
     name: string;
     coverPath: string | null;

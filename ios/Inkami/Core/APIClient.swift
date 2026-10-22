@@ -234,7 +234,7 @@ final class APIClient {
 
     // MARK: - Unauthenticated endpoints
 
-    /// Finds the Inkami server behind user input like `manga.example.com` or `192.168.1.5:3000`.
+    /// Finds the Inkami server behind user input like `series.example.com` or `192.168.1.5:3000`.
     /// Without a scheme, HTTPS is tried first, then HTTP.
     static func discoverServer(_ input: String) async throws -> (URL, ServerInfo) {
         var trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -311,7 +311,7 @@ final class APIClient {
     // MARK: - Helpers
 
     private static func url(_ baseURL: URL, _ path: String, query: [URLQueryItem] = []) throws -> URL {
-        // `path` may contain its own query string, e.g. "mangas/abc/cover?v=2"
+        // `path` may contain its own query string, e.g. "series/abc/cover?v=2"
         guard var components = URLComponents(
             url: baseURL.appending(path: "api/v1"),
             resolvingAgainstBaseURL: false

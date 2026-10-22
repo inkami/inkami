@@ -6,22 +6,22 @@ private struct ScanJob: Decodable, Identifiable {
     let status: String
     let phase: String
     let progress: Double?
-    let totalManga: Int?
-    let scannedManga: Int?
+    let totalSeries: Int?
+    let scannedSeries: Int?
     let totalBooks: Int?
     let scannedBooks: Int?
     let savedBooks: Int?
     let createdAt: Double
     let finishedAt: Double?
-    let mangaTitle: String?
+    let seriesTitle: String?
     let error: String?
 
     var isActive: Bool { status == "queued" || status == "running" }
 
     var title: String {
-        if kind == "mangaScan" {
-            if let mangaTitle { return String(localized: "Manga Scan: \(mangaTitle)") }
-            return String(localized: "Manga Scan")
+        if kind == "seriesScan" {
+            if let seriesTitle { return String(localized: "Series Scan: \(seriesTitle)") }
+            return String(localized: "Series Scan")
         }
         return String(localized: "Full Library Scan")
     }
@@ -64,8 +64,8 @@ private struct ScanJob: Decodable, Identifiable {
 
     var details: String? {
         var parts: [String] = []
-        if let scannedManga, let totalManga {
-            parts.append(String(localized: "\(scannedManga)/\(totalManga) manga"))
+        if let scannedSeries, let totalSeries {
+            parts.append(String(localized: "\(scannedSeries)/\(totalSeries) series"))
         }
         if let scannedBooks {
             parts.append(String(localized: "\(scannedBooks) books scanned"))
@@ -81,7 +81,7 @@ private struct ScanJob: Decodable, Identifiable {
     }
 }
 
-private struct MinimalManga: Decodable, Identifiable {
+private struct MinimalSeries: Decodable, Identifiable {
     let id: String
     let title: String
 }
@@ -93,7 +93,7 @@ struct ServerScansView: View {
     @State private var loadError: Error?
     @State private var actionError: String?
     @State private var isStarting = false
-    @State private var showsMangaPicker = false
+    @State private var showsSeriesPicker = false
 
     private var activeJobs: [ScanJob] { jobs?.filter(\.isActive) ?? [] }
     private var recentJobs: [ScanJob] { Array((jobs ?? []).filter { !$0.isActive }.prefix(5)) }
@@ -114,9 +114,9 @@ struct ServerScansView: View {
             } message: {
                 Text(actionError ?? "")
             }
-            .sheet(isPresented: $showsMangaPicker) {
-                MangaScanPicker { manga in
-                    start("scans/mangas/\(manga.id)")
+            .sheet(isPresented: $showsSeriesPicker) {
+                SeriesScanPicker { series in
+                    start("scans/series/\(series.id)")
                 }
             }
     }
@@ -155,11 +155,11 @@ struct ServerScansView: View {
                 start("scans/fullscan")
             }
             actionRow(
-                "Manga Scan",
+                "Series Scan",
                 nil,
                 systemImage: "book"
             ) {
-                showsMangaPicker = true
+                showsSeriesPicker = true
             }
         } header: {
             Text("Start a Scan")
@@ -303,28 +303,28 @@ struct ServerScansView: View {
     }
 }
 
-private struct MangaScanPicker: View {
-    let onSelect: (MinimalManga) -> Void
+private struct SeriesScanPicker: View {
+    let onSelect: (MinimalSeries) -> Void
 
     @Environment(\.apiClient) private var client
     @Environment(\.dismiss) private var dismiss
 
-    @State private var mangas: [MinimalManga]?
+    @State private var seriesList: [MinimalSeries]?
     @State private var loadError: Error?
     @State private var query = ""
 
-    private var filtered: [MinimalManga] {
-        guard let mangas else { return [] }
+    private var filtered: [MinimalSeries] {
+        guard let seriesList else { return [] }
         let trimmed = query.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return mangas }
-        return mangas.filter { $0.title.localizedStandardContains(trimmed) }
+        guard !trimmed.isEmpty else { return seriesList }
+        return seriesList.filter { $0.title.localizedStandardContains(trimmed) }
     }
 
     var body: some View {
         NavigationStack {
             content
                 .inkamiBackground()
-                .navigationTitle("Scan Manga")
+                .navigationTitle("Scan Series")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -337,13 +337,13 @@ private struct MangaScanPicker: View {
 
     @ViewBuilder
     private var content: some View {
-        if mangas != nil {
-            List(filtered) { manga in
+        if seriesList != nil {
+            List(filtered) { series in
                 Button {
-                    onSelect(manga)
+                    onSelect(series)
                     dismiss()
                 } label: {
-                    Text(manga.title)
+                    Text(series.title)
                         .foregroundStyle(Color.primary)
                 }
             }
@@ -356,7 +356,7 @@ private struct MangaScanPicker: View {
             }
         } else if let loadError {
             ContentUnavailableView {
-                Label("Couldn't load manga", systemImage: "exclamationmark.triangle")
+                Label("Couldn't load series", systemImage: "exclamationmark.triangle")
             } description: {
                 Text(loadError.localizedDescription)
             } actions: {
@@ -371,7 +371,7 @@ private struct MangaScanPicker: View {
     private func load() async {
         guard let client else { return }
         do {
-            mangas = try await client.get("mangas", query: [URLQueryItem(name: "minimal", value: "true")])
+            seriesList = try await client.get("series", query: [URLQueryItem(name: "minimal", value: "true")])
             loadError = nil
         } catch {
             if !Task.isCancelled { loadError = error }

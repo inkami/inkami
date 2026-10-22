@@ -12,7 +12,7 @@ import { countPagesInCbr } from './fastArchiveCounter.js';
 
 const HEALTH_TIMEOUT_MS = 10_000;
 
-/** Directory the Go scanner caches pre-rendered book covers in, keyed by manga/book name. */
+/** Directory the Go scanner caches pre-rendered book covers in, keyed by series/book name. */
 export const scannerCoversCachePath = path.join(coversPath, 'scanner');
 
 let scannerProcess: ChildProcess | null = null;
@@ -95,8 +95,8 @@ export function isGoScannerAvailable(): boolean {
  * Scans the library using the Go scanner.
  * Returns paths in the same format as the built-in scanner.
  *
- * @param libraryPath - The path to the manga library directory.
- * @param concurrencyLimit - The maximum number of mangas scanned concurrently.
+ * @param libraryPath - The path to the series library directory.
+ * @param concurrencyLimit - The maximum number of series scanned concurrently.
  * @param coversCacheKey - Subdirectory of the covers cache to pre-render book covers into,
  *   or null to not pre-render them. Must be unique per library path, since covers are keyed by name.
  */
@@ -123,10 +123,10 @@ export async function scanLibraryWithGoScanner(
         (event, data) => {
             switch (event) {
                 case 'enumerated':
-                    reporter?.onEnumerated?.(data.totalManga);
+                    reporter?.onEnumerated?.(data.totalSeries);
                     break;
                 case 'progress':
-                    reporter?.onScanStep?.(data.scannedManga, data.totalManga, data.scannedBooks);
+                    reporter?.onScanStep?.(data.scannedSeries, data.totalSeries, data.scannedBooks);
                     break;
                 case 'result':
                     library = data;
@@ -143,8 +143,8 @@ export async function scanLibraryWithGoScanner(
     const scannedLibrary: ScannedLibrary = library;
 
     // The Go scanner can't read RAR archives, so count their pages here.
-    for (const manga of scannedLibrary.mangas) {
-        for (const book of manga.books) {
+    for (const series of scannedLibrary.series) {
+        for (const book of series.books) {
             if (book.format !== ScannedBookFormat.CBR) continue;
             try {
                 book.totalPages = await countPagesInCbr(path.join(libraryPath, book.path));
@@ -154,11 +154,11 @@ export async function scanLibraryWithGoScanner(
         }
     }
 
-    const totalManga = scannedLibrary.mangas.length;
-    const totalBooks = scannedLibrary.mangas.reduce((acc, m) => acc + m.books.length, 0);
+    const totalSeries = scannedLibrary.series.length;
+    const totalBooks = scannedLibrary.series.reduce((acc, m) => acc + m.books.length, 0);
 
     logger.info(
-        `Completed Go library scan in ${(Date.now() - startTime) / 1000}s: ${totalManga} manga(s), ${totalBooks} book(s) found.`
+        `Completed Go library scan in ${(Date.now() - startTime) / 1000}s: ${totalSeries} series, ${totalBooks} book(s) found.`
     );
 
     return scannedLibrary;

@@ -8,8 +8,8 @@ import { CoverPathService } from './CoverPathService.js';
 import { fileTypeFromFile } from 'file-type';
 import sharp from 'sharp';
 import {
-    MANGA_COVER_HEIGHT,
-    MANGA_COVER_WIDTH,
+    SERIES_COVER_HEIGHT,
+    SERIES_COVER_WIDTH,
     SHARP_QUALITY,
 } from '../util/optimisedCoverConstants.js';
 import { db } from '../db/initDatabase.js';
@@ -19,15 +19,15 @@ function isNodeReadable(obj: unknown): obj is NodeJS.ReadableStream {
     return !!obj && typeof (obj as any).pipe === 'function';
 }
 
-export async function downloadMangaCover(
+export async function downloadSeriesCover(
     coverUrl: string,
-    mangaId: string | number
+    seriesId: string | number
 ): Promise<void> {
     let response;
     let distFilePath;
     try {
-        const manga = await db.Mangas.findByPk(mangaId);
-        if (!manga) throw new HttpError('Manga not found', 404);
+        const series = await db.Series.findByPk(seriesId);
+        if (!series) throw new HttpError('Series not found', 404);
 
         let url = null;
         try {
@@ -55,7 +55,7 @@ export async function downloadMangaCover(
             throw new HttpError('URL does not point to a valid image', 400);
         }
 
-        distFilePath = path.join(CONFIG_PATH, 'temp', `manga-cover-${Date.now().toString()}.tmp`);
+        distFilePath = path.join(CONFIG_PATH, 'temp', `series-cover-${Date.now().toString()}.tmp`);
 
         const fileStream = fs.createWriteStream(distFilePath, { flags: 'w' });
 
@@ -72,13 +72,13 @@ export async function downloadMangaCover(
             throw new HttpError('Downloaded file is not a valid image', 400);
         }
 
-        const outputPath = await CoverPathService.getMangaCoverPath(mangaId);
+        const outputPath = await CoverPathService.getSeriesCoverPath(seriesId);
         if (fs.existsSync(outputPath)) {
             await fsPromises.unlink(outputPath).catch(() => {});
         }
 
         await sharp(distFilePath)
-            .resize(MANGA_COVER_WIDTH, MANGA_COVER_HEIGHT, {
+            .resize(SERIES_COVER_WIDTH, SERIES_COVER_HEIGHT, {
                 fit: 'cover',
                 position: 'centre',
             })
@@ -87,8 +87,8 @@ export async function downloadMangaCover(
 
         await fsPromises.unlink(distFilePath).catch(() => {});
 
-        await manga.update({
-            cover_version: (manga.getDataValue('cover_version') || 0) + 1,
+        await series.update({
+            cover_version: (series.getDataValue('cover_version') || 0) + 1,
         });
     } catch (err: any) {
         logger.error('Error processing cover image from URL:', err);

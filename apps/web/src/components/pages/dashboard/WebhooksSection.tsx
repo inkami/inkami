@@ -52,7 +52,12 @@ const EVENT_GROUPS: { label: string; events: ActivityType[] }[] = [
     },
     {
         label: 'webhook_group_scans',
-        events: ['FullScanStarted', 'FullScanCompleted', 'MangaScanStarted', 'MangaScanCompleted'],
+        events: [
+            'FullScanStarted',
+            'FullScanCompleted',
+            'SeriesScanStarted',
+            'SeriesScanCompleted',
+        ],
     },
     {
         label: 'webhook_group_library',

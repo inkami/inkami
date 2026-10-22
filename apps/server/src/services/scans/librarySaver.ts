@@ -1,33 +1,33 @@
 import pLimit from 'p-limit';
-import { ContentRating } from '@inkami/shared/interfaces/MangaAttributes';
+import { ContentRating, defaultReadingDirection } from '@inkami/shared/interfaces/SeriesAttributes';
 import logger from '../../util/logging/logger.js';
 import { sequelize } from '../../db/sequelize.js';
 import { db } from '../../db/initDatabase.js';
-import { indexManga } from '../../services/meiliIndex.js';
-import { MangaSaveReporter, SaveReporter } from '@inkami/shared/interfaces/Jobs';
+import { indexSeries } from '../../services/meiliIndex.js';
+import { SeriesSaveReporter, SaveReporter } from '@inkami/shared/interfaces/Jobs';
 import { extractImagesFromCbz } from '../fileExtractors/cbzFileExtractor.js';
 import fs from 'fs';
 import path from 'path';
-import { ScannedBook, ScannedLibrary, ScannedManga } from '@inkami/shared/interfaces/Scans';
-import { associateTagsWithManga } from '../../util/tagManagement.js';
+import { ScannedBook, ScannedLibrary, ScannedSeries } from '@inkami/shared/interfaces/Scans';
+import { associateTagsWithSeries } from '../../util/tagManagement.js';
 import sharp from 'sharp';
 import { pipeline } from 'stream/promises';
 import os from 'os';
 import { isImageName } from '../../util/imageIdentifier.js';
 import { MetadataService } from '../MetadataService.js';
-import { MangaMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
+import { SeriesMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
 import {
     BOOK_COVER_HEIGHT,
     BOOK_COVER_WIDTH,
-    MANGA_COVER_HEIGHT,
-    MANGA_COVER_WIDTH,
+    SERIES_COVER_HEIGHT,
+    SERIES_COVER_WIDTH,
     SHARP_QUALITY,
 } from '../../util/optimisedCoverConstants.js';
 import { CoverPathService } from '../CoverPathService.js';
-import { downloadMangaCover } from '../downloadCover.js';
+import { downloadSeriesCover } from '../downloadCover.js';
 import { extractImagesFromCbt } from '../fileExtractors/cbtFileExtractor.js';
 import { meiliClient } from '../meilisearch.js';
-import { generateBookId, generateMangaId } from '../../util/idMaker.js';
+import { generateBookId, generateSeriesId } from '../../util/idMaker.js';
 import { computeSortKey } from '../bookOrder.js';
 import { ShelfFolder } from '../shelves.js';
 
@@ -35,13 +35,13 @@ sharp.concurrency(Math.max(1, Math.floor(os.cpus().length / 2)));
 sharp.cache({ memory: 100, files: 200, items: 200 });
 
 type FetchAllResult = {
-    manga: ScannedManga;
-    metadata: MangaMetadata | null;
+    series: ScannedSeries;
+    metadata: SeriesMetadata | null;
 }[];
 
 /**
  * Saves the scanned library of one shelf folder to the database.
- * @param scannedLibrary The scanned library object containing manga and books to save.
+ * @param scannedLibrary The scanned library object containing series and books to save.
  * @param folder The shelf folder that was scanned.
  * @param concurrency The number of concurrent operations to perform when fetching metadata.
  * @param reporter An optional reporter object to report progress.
@@ -53,14 +53,14 @@ export async function saveScannedLibrary(
     metadataService: MetadataService,
     concurrency: number = 5,
     saveBookCoversSeparately: boolean = false,
-    createOptimisedMangaCovers: boolean = false,
+    createOptimisedSeriesCovers: boolean = false,
     reporter?: SaveReporter
 ) {
-    const mangas = scannedLibrary.mangas;
+    const seriesList = scannedLibrary.series;
 
     const existingTitles = new Set(
         (
-            await db.Mangas.findAll({
+            await db.Series.findAll({
                 where: { folder_id: folder.id },
                 attributes: ['title'],
                 raw: true,
@@ -69,15 +69,15 @@ export async function saveScannedLibrary(
     );
 
     // Phase: metadata
-    const metaTotal = mangas.filter((m) => !existingTitles.has(m.name)).length;
+    const metaTotal = seriesList.filter((m) => !existingTitles.has(m.name)).length;
     let metaDone = 0;
 
     logger.info(
-        `Fetching metadata for ${metaTotal} new manga(s), skipping ${mangas.length - metaTotal} existing.`
+        `Fetching metadata for ${metaTotal} new series, skipping ${seriesList.length - metaTotal} existing.`
     );
 
-    const mangaMetadataResults = await fetchAllMetadata(
-        mangas,
+    const seriesMetadataResults = await fetchAllMetadata(
+        seriesList,
         existingTitles,
         concurrency,
         metadataService,
@@ -89,15 +89,15 @@ export async function saveScannedLibrary(
 
     // Phase: writing
     let totalBooks = 0;
-    for (const { manga } of mangaMetadataResults) totalBooks += manga.books.length;
+    for (const { series } of seriesMetadataResults) totalBooks += series.books.length;
 
     let saved = 0;
-    await saveMangasAndBooks(
-        mangaMetadataResults,
+    await saveSeriesAndBooks(
+        seriesMetadataResults,
         folder,
         concurrency,
         saveBookCoversSeparately,
-        createOptimisedMangaCovers,
+        createOptimisedSeriesCovers,
         () => {
             saved += 1;
             reporter?.onWriteStep?.(saved, totalBooks);
@@ -106,93 +106,98 @@ export async function saveScannedLibrary(
 }
 
 /**
- * Fetches metadata for all new mangas in the scanned library concurrently.
- * @param mangas Array of scanned mangas to fetch metadata for.
- * @param existingTitles Titles of mangas that already exist. These get no metadata.
+ * Fetches metadata for all new series in the scanned library concurrently.
+ * @param seriesList Array of scanned series to fetch metadata for.
+ * @param existingTitles Titles of series that already exist. These get no metadata.
  * @param concurrency The number of concurrent metadata fetch operations to perform.
- * @returns A promise that resolves to an array of objects containing manga and their metadata.
+ * @returns A promise that resolves to an array of objects containing series and their metadata.
  */
 async function fetchAllMetadata(
-    mangas: ScannedManga[],
+    seriesList: ScannedSeries[],
     existingTitles: Set<string>,
     concurrency: number,
     metadataService: MetadataService,
     onOne?: () => void
 ): Promise<FetchAllResult> {
     const limit = pLimit(concurrency);
-    const promises = mangas.map((manga) =>
+    const promises = seriesList.map((series) =>
         limit(async () => {
-            if (existingTitles.has(manga.name)) return { manga, metadata: null };
-            const metadata = await metadataService.fetchMetadata(manga.name).catch((e) => {
-                logger.warn('metadata fetch failed for %s: %s', manga.name, e?.message || e);
+            if (existingTitles.has(series.name)) return { series, metadata: null };
+            const metadata = await metadataService.fetchMetadata(series.name).catch((e) => {
+                logger.warn('metadata fetch failed for %s: %s', series.name, e?.message || e);
                 return null;
             });
             onOne?.();
-            return { manga, metadata };
+            return { series, metadata };
         })
     );
     return Promise.all(promises);
 }
 
 /**
- * Saves mangas and their books to the database.
- * @param mangaMetadataResults An array of objects containing manga and their metadata.
+ * Saves series and their books to the database.
+ * @param seriesMetadataResults An array of objects containing series and their metadata.
  */
-async function saveMangasAndBooks(
+async function saveSeriesAndBooks(
     results: FetchAllResult,
     folder: ShelfFolder,
     concurrencyLimit: number,
     saveBookCoversSeparately: boolean,
-    createOptimisedMangaCovers: boolean,
+    createOptimisedSeriesCovers: boolean,
     onBookSaved?: () => void
 ) {
     const transaction = await sequelize.transaction();
     const coverLimit = pLimit(concurrencyLimit);
-    // Covers are created after the commit, since downloading a cover needs the manga to be visible outside of the transaction.
+    // Covers are created after the commit, since downloading a cover needs the series to be visible outside of the transaction.
     const coverTasks: (() => Promise<void>)[] = [];
 
     try {
-        const indexedMangaIds: string[] = [];
-        const postCommitTagTasks: { mangaId: string; tags: string[] | undefined | null }[] = [];
+        const indexedSeriesIds: string[] = [];
+        const postCommitTagTasks: { seriesId: string; tags: string[] | undefined | null }[] = [];
 
-        for (const { manga, metadata } of results) {
-            const existingManga = await findOrCreateManga(manga, folder.id, metadata, transaction);
+        for (const { series, metadata } of results) {
+            const existingSeries = await findOrCreateSeries(
+                series,
+                folder.id,
+                metadata,
+                transaction
+            );
 
             // collect tags to apply after the main transaction commits
             if (metadata?.tags && metadata.tags.length > 0) {
                 postCommitTagTasks.push({
-                    mangaId: existingManga.getDataValue('id'),
+                    seriesId: existingSeries.getDataValue('id'),
                     tags: metadata.tags,
                 });
             }
 
-            if (createOptimisedMangaCovers && (manga.coverPath || metadata?.coverUrl)) {
+            if (createOptimisedSeriesCovers && (series.coverPath || metadata?.coverUrl)) {
                 coverTasks.push(async () => {
                     try {
-                        if (manga.coverPath) {
-                            await saveOptimisedMangaCover(
-                                existingManga.getDataValue('id'),
-                                path.join(folder.path, manga.coverPath)
+                        if (series.coverPath) {
+                            await saveOptimisedSeriesCover(
+                                existingSeries.getDataValue('id'),
+                                path.join(folder.path, series.coverPath)
                             );
                         } else if (metadata?.coverUrl) {
-                            await downloadMangaCover(
+                            await downloadSeriesCover(
                                 metadata.coverUrl,
-                                existingManga.getDataValue('id')
+                                existingSeries.getDataValue('id')
                             );
                         }
                     } catch (err) {
                         logger.error(
-                            `Error saving manga cover with id '${existingManga.getDataValue('id')}' and cover path '${manga.coverPath ?? metadata?.coverUrl}':`,
+                            `Error saving series cover with id '${existingSeries.getDataValue('id')}' and cover path '${series.coverPath ?? metadata?.coverUrl}':`,
                             err
                         );
                     }
                 });
             }
 
-            for (const book of manga.books) {
+            for (const book of series.books) {
                 const bookId = await saveBookIfNeeded(
                     book,
-                    existingManga.getDataValue('id'),
+                    existingSeries.getDataValue('id'),
                     transaction
                 );
                 onBookSaved?.();
@@ -208,7 +213,7 @@ async function saveMangasAndBooks(
                 }
             }
 
-            indexedMangaIds.push(existingManga.getDataValue('id'));
+            indexedSeriesIds.push(existingSeries.getDataValue('id'));
         }
 
         await transaction.commit();
@@ -218,13 +223,13 @@ async function saveMangasAndBooks(
         if (postCommitTagTasks.length > 0) {
             const tagConcurrency = Math.max(1, Math.min(concurrencyLimit, 5));
             const tagLimit = pLimit(tagConcurrency);
-            const tagTasks = postCommitTagTasks.map(({ mangaId, tags }) =>
+            const tagTasks = postCommitTagTasks.map(({ seriesId, tags }) =>
                 tagLimit(async () => {
                     try {
-                        await associateTagsWithManga(mangaId, tags);
+                        await associateTagsWithSeries(seriesId, tags);
                     } catch (err) {
                         logger.warn(
-                            `Post-commit tag association failed for ${mangaId}: ${(err as any)?.message || err}`
+                            `Post-commit tag association failed for ${seriesId}: ${(err as any)?.message || err}`
                         );
                     }
                 })
@@ -240,11 +245,11 @@ async function saveMangasAndBooks(
         if (meiliClient) {
             try {
                 const indexLimit = pLimit(5);
-                const indexTasks = indexedMangaIds.map((id) => indexLimit(() => indexManga(id)));
+                const indexTasks = indexedSeriesIds.map((id) => indexLimit(() => indexSeries(id)));
                 await Promise.all(indexTasks);
-                logger.info(`Indexed ${indexedMangaIds.length} mangas to Meili after scan.`);
+                logger.info(`Indexed ${indexedSeriesIds.length} series to Meili after scan.`);
             } catch (err) {
-                logger.error('Error indexing mangas after scan:', err);
+                logger.error('Error indexing series after scan:', err);
             }
         }
     } catch (error) {
@@ -255,15 +260,15 @@ async function saveMangasAndBooks(
 }
 
 /**
- * Save an optimised manga cover in webp format.
- * @param mangaId The ID of the manga.
+ * Save an optimised series cover in webp format.
+ * @param seriesId The ID of the series.
  * @param coverPath The absolute path to the original cover image.
  * @returns A promise that resolves when the cover has been saved.
  */
-async function saveOptimisedMangaCover(mangaId: string, coverPath: string | null) {
+async function saveOptimisedSeriesCover(seriesId: string, coverPath: string | null) {
     if (!coverPath) return;
 
-    const outPath = await CoverPathService.getMangaCoverPath(mangaId);
+    const outPath = await CoverPathService.getSeriesCoverPath(seriesId);
 
     try {
         await fs.promises.access(outPath, fs.constants.F_OK);
@@ -275,7 +280,7 @@ async function saveOptimisedMangaCover(mangaId: string, coverPath: string | null
     const readStream = fs.createReadStream(coverPath);
 
     const transformer = sharp()
-        .resize(MANGA_COVER_WIDTH, MANGA_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
+        .resize(SERIES_COVER_WIDTH, SERIES_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
         .webp({ quality: SHARP_QUALITY, effort: 4, smartSubsample: true });
 
     const writeStream = fs.createWriteStream(outPath, { flags: 'wx' }); // 'wx' fails if file exists
@@ -435,17 +440,17 @@ async function linkPrerenderedBookCover(sourcePath: string, bookId: string) {
  * Save a book if it doesn't already exist in the database. Existing books are left alone,
  * so manual edits to their numbers survive a rescan.
  * @param book The book to save.
- * @param mangaId The ID of the manga to which the book belongs.
+ * @param seriesId The ID of the series to which the book belongs.
  * @param transaction The database transaction to use for the operation.
  * @returns The ID of the saved or existing book.
  */
 async function saveBookIfNeeded(
     book: ScannedBook,
-    mangaId: string,
+    seriesId: string,
     transaction: any
 ): Promise<string> {
     const existingBook = await db.Books.findOne({
-        where: { manga_id: mangaId, file_path: book.path },
+        where: { series_id: seriesId, file_path: book.path },
         transaction,
     });
 
@@ -462,7 +467,7 @@ async function saveBookIfNeeded(
         await db.Books.create(
             {
                 id: generateBookId(),
-                manga_id: mangaId,
+                series_id: seriesId,
                 ...numbers,
                 sort_key: computeSortKey(numbers),
                 file_path: book.path,
@@ -475,35 +480,37 @@ async function saveBookIfNeeded(
 }
 
 /**
- * Find an existing manga by title in a shelf folder, or create it if it doesn't exist.
- * @param manga The scanned manga object
- * @param folderId The ID of the shelf folder the manga is in.
- * @param metadata The metadata for the manga, if available.
+ * Find an existing series by title in a shelf folder, or create it if it doesn't exist.
+ * @param series The scanned series object
+ * @param folderId The ID of the shelf folder the series is in.
+ * @param metadata The metadata for the series, if available.
  * @param transaction The database transaction to use for the operation.
  */
-async function findOrCreateManga(
-    manga: ScannedManga,
+async function findOrCreateSeries(
+    series: ScannedSeries,
     folderId: number,
-    metadata: MangaMetadata | null,
+    metadata: SeriesMetadata | null,
     transaction: any
 ) {
-    let existingManga = await db.Mangas.findOne({
-        where: { folder_id: folderId, title: manga.name },
+    let existingSeries = await db.Series.findOne({
+        where: { folder_id: folderId, title: series.name },
         transaction,
     });
 
-    if (!existingManga) {
-        existingManga = await db.Mangas.create(
+    if (!existingSeries) {
+        existingSeries = await db.Series.create(
             {
-                id: generateMangaId(),
+                id: generateSeriesId(),
                 folder_id: folderId,
-                title: manga.name,
+                title: series.name,
                 alt_title: metadata?.altTitle || null,
-                cover: manga.coverPath,
+                cover: series.coverPath,
                 author: metadata?.author || null,
                 artist: metadata?.artist || null,
                 description: metadata?.description || null,
                 status: metadata?.status || null,
+                type: metadata?.type ?? null,
+                reading_direction: defaultReadingDirection(metadata?.type),
                 content_rating: metadata?.contentRating || null,
                 nsfw: isContentRatingNSFW(metadata?.contentRating),
             },
@@ -511,23 +518,23 @@ async function findOrCreateManga(
         );
     }
 
-    return existingManga;
+    return existingSeries;
 }
 
 /**
- * Save scanned books for a manga. This is intended for use when a specific manga gets rescanned
- * @param mangaId The ID of the manga to which the books belong.
+ * Save scanned books for a series. This is intended for use when a specific series gets rescanned
+ * @param seriesId The ID of the series to which the books belong.
  * @param books The array of scanned books to save.
  * @param folderPath The path of the shelf folder the book paths are relative to.
  * @param reporter Optional reporter for progress updates.
  */
-export async function saveMangaBooks(
-    mangaId: string,
+export async function saveSeriesBooks(
+    seriesId: string,
     books: ScannedBook[],
     folderPath: string,
     concurrencyLimit: number = 5,
     saveBookCoversSeparately: boolean = false,
-    reporter?: MangaSaveReporter
+    reporter?: SeriesSaveReporter
 ) {
     const transaction = await sequelize.transaction();
     const coverTasks: { book: ScannedBook; bookId: string }[] = [];
@@ -537,7 +544,7 @@ export async function saveMangaBooks(
         const total = books.length;
 
         for (const book of books) {
-            const bookId = await saveBookIfNeeded(book, mangaId, transaction);
+            const bookId = await saveBookIfNeeded(book, seriesId, transaction);
             if (saveBookCoversSeparately) coverTasks.push({ book, bookId });
             saved += 1;
             reporter?.onWriteStep?.(saved, total);
@@ -546,7 +553,7 @@ export async function saveMangaBooks(
         await transaction.commit();
     } catch (error) {
         await transaction.rollback();
-        logger.error('Error saving manga books:', error);
+        logger.error('Error saving series books:', error);
         throw error;
     }
 

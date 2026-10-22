@@ -1,32 +1,33 @@
 import express, { Request, Response } from 'express';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
-import { findVisibleManga } from '../../../../services/access.js';
-import { deleteMangas, resolveMangaPath } from '../../../../services/shelves.js';
+import { findVisibleSeries } from '../../../../services/access.js';
+import { deleteSeries, resolveSeriesPath } from '../../../../services/shelves.js';
 import { db } from '../../../../db/initDatabase.js';
 import logger from '../../../../util/logging/logger.js';
 import { createActivity } from '../../../../services/activities.js';
-import { associateTagsWithManga } from '../../../../util/tagManagement.js';
+import { associateTagsWithSeries } from '../../../../util/tagManagement.js';
 import { requireRole } from '../../../../middleware/requireRole.js';
 import { body, validationResult } from 'express-validator';
 import { sequelize } from '../../../../db/sequelize.js';
 import fs from 'fs';
 import { getBookCounts } from '../../../../services/bookCounts.js';
-import { indexManga } from '../../../../services/meiliIndex.js';
+import { defaultReadingDirection, SeriesTypes } from '@inkami/shared/interfaces/SeriesAttributes';
+import { indexSeries } from '../../../../services/meiliIndex.js';
 
 const router = express.Router({ mergeParams: true });
 
 /**
  * @openapi
- * /mangas/{mangaId}:
+ * /series/{seriesId}:
  *   get:
- *     summary: Get manga by ID
- *     description: Retrieve a manga by its ID.
- *     tags: [Mangas]
+ *     summary: Get series by ID
+ *     description: Retrieve a series by its ID.
+ *     tags: [Series]
  *     parameters:
  *       - in: path
- *         name: mangaId
+ *         name: seriesId
  *         required: true
- *         description: The ID of the manga to retrieve.
+ *         description: The ID of the series to retrieve.
  *         schema:
  *           type: string
  *     responses:
@@ -35,7 +36,7 @@ const router = express.Router({ mergeParams: true });
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/MangaWithBookCounts'
+ *               $ref: '#/components/schemas/SeriesWithBookCounts'
  *       '401':
  *         $ref: '#/components/responses/401'
  *       '404':
@@ -44,14 +45,14 @@ const router = express.Router({ mergeParams: true });
  *         $ref: '#/components/responses/500'
  */
 router.get('/', authenticate(), async (req, res) => {
-    const mangaId = req.params.mangaId;
+    const seriesId = req.params.seriesId;
 
-    if (!mangaId) {
-        return res.status(400).json({ error: 'Manga ID is required' });
+    if (!seriesId) {
+        return res.status(400).json({ error: 'Series ID is required' });
     }
 
     try {
-        const manga = await findVisibleManga((req as any).user, String(mangaId), {
+        const series = await findVisibleSeries((req as any).user, String(seriesId), {
             include: [
                 {
                     model: db.Tags,
@@ -62,31 +63,31 @@ router.get('/', authenticate(), async (req, res) => {
             ],
         });
 
-        if (!manga) {
-            return res.status(404).json({ error: 'Manga not found' });
+        if (!series) {
+            return res.status(404).json({ error: 'Series not found' });
         }
 
-        const counts = (await getBookCounts([String(mangaId)])).get(String(mangaId));
-        const result = { ...manga.toJSON(), ...counts };
+        const counts = (await getBookCounts([String(seriesId)])).get(String(seriesId));
+        const result = { ...series.toJSON(), ...counts };
         return res.json(result);
     } catch (error: any) {
-        logger.error('Error fetching manga:', error);
+        logger.error('Error fetching series:', error);
         return res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
 /**
  * @openapi
- * /mangas/{mangaId}:
+ * /series/{seriesId}:
  *   patch:
- *     summary: Update manga by ID
- *     description: Update a manga by its ID.
- *     tags: [Mangas]
+ *     summary: Update series by ID
+ *     description: Update a series by its ID.
+ *     tags: [Series]
  *     parameters:
  *       - in: path
- *         name: mangaId
+ *         name: seriesId
  *         required: true
- *         description: The ID of the manga to update.
+ *         description: The ID of the series to update.
  *         schema:
  *           type: string
  *     requestBody:
@@ -116,7 +117,9 @@ router.get('/', authenticate(), async (req, res) => {
  *               nsfw:
  *                 type: boolean
  *               status:
- *                 $ref: '#/components/schemas/MangaStatus'
+ *                 $ref: '#/components/schemas/SeriesStatus'
+ *               type:
+ *                 $ref: '#/components/schemas/SeriesType'
  *               language:
  *                 type: string
  *               cover:
@@ -127,7 +130,7 @@ router.get('/', authenticate(), async (req, res) => {
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/Manga'
+ *               $ref: '#/components/schemas/Series'
  *       '400':
  *         $ref: '#/components/responses/400'
  *       '401':
@@ -152,6 +155,7 @@ router.patch(
         body('content_rating').optional().isIn(['safe', 'suggestive', 'erotica', 'pornographic']),
         body('nsfw').optional().isBoolean(),
         body('status').optional().isIn(['ongoing', 'completed', 'hiatus', 'cancelled']),
+        body('type').optional({ nullable: true }).isIn(SeriesTypes),
         body('language').optional().isString().trim(),
         body('cover').optional().isString().trim(),
     ],
@@ -167,10 +171,10 @@ router.patch(
                 });
             }
 
-            const mangaId = req.params.mangaId;
-            const manga = await db.Mangas.findByPk(mangaId, { transaction: t });
-            if (!manga) {
-                return res.status(404).json({ error: 'Manga not found' });
+            const seriesId = req.params.seriesId;
+            const series = await db.Series.findByPk(seriesId, { transaction: t });
+            if (!series) {
+                return res.status(404).json({ error: 'Series not found' });
             }
 
             const updatableFields = [
@@ -182,6 +186,7 @@ router.patch(
                 'content_rating',
                 'nsfw',
                 'status',
+                'type',
                 'language',
                 'cover',
             ];
@@ -201,38 +206,43 @@ router.patch(
                 }
             }
 
+            // A new type brings its usual reading direction with it.
+            if ('type' in updateData && updateData.type !== series.getDataValue('type')) {
+                updateData.reading_direction = defaultReadingDirection(updateData.type);
+            }
+
             // Handle tags separately
             const tags = req.body.tags;
             if (tags !== undefined) {
-                await associateTagsWithManga(mangaId, tags, t);
+                await associateTagsWithSeries(seriesId, tags, t);
             }
 
             if (Object.keys(updateData).length > 0) {
-                await manga.update(updateData, { transaction: t });
+                await series.update(updateData, { transaction: t });
             }
 
             logger.info(
                 `${(req as any).user.username} (${
                     (req as any).user.id
-                }) udpated manga metadata for ${mangaId} (${
-                    updateData.title || manga.getDataValue('title')
+                }) udpated series metadata for ${seriesId} (${
+                    updateData.title || series.getDataValue('title')
                 })`
             );
 
-            await indexManga(mangaId);
+            await indexSeries(seriesId);
 
             createActivity({
                 level: 'info',
-                name: `Updated metadata for manga ${mangaId}`,
+                name: `Updated metadata for series ${seriesId}`,
                 type: 'MetaDataUpdated',
                 userId: (req as any).user.id,
             });
 
             await t.commit();
-            return res.json(manga);
+            return res.json(series);
         } catch (error) {
             await t.rollback();
-            logger.error('Error updating manga:', error);
+            logger.error('Error updating series:', error);
             res.status(500).json({ error: 'Internal Server Error' });
         }
     }
@@ -240,16 +250,16 @@ router.patch(
 
 /**
  * @openapi
- * /mangas/{mangaId}:
+ * /series/{seriesId}:
  *   delete:
- *     summary: Delete manga by ID
- *     description: Delete a manga by its ID.
- *     tags: [Mangas]
+ *     summary: Delete series by ID
+ *     description: Delete a series by its ID.
+ *     tags: [Series]
  *     parameters:
  *       - in: path
- *         name: mangaId
+ *         name: seriesId
  *         required: true
- *         description: The ID of the manga to delete.
+ *         description: The ID of the series to delete.
  *         schema:
  *           type: string
  *     responses:
@@ -262,36 +272,36 @@ router.patch(
  */
 router.delete('/', authenticate(), requireRole('admin'), async (req, res) => {
     try {
-        const mangaId = req.params.mangaId;
-        const manga = await db.Mangas.findByPk(mangaId);
-        if (!manga) return res.status(404).json({ error: 'Manga not found' });
-        const mangaTitle = manga.getDataValue('title');
+        const seriesId = req.params.seriesId;
+        const series = await db.Series.findByPk(seriesId);
+        if (!series) return res.status(404).json({ error: 'Series not found' });
+        const seriesTitle = series.getDataValue('title');
 
         const removeFiles = req.query.removeFiles === 'true';
-        const mangaPath = await resolveMangaPath(manga.get({ plain: true }));
+        const seriesPath = await resolveSeriesPath(series.get({ plain: true }));
 
-        await deleteMangas([String(mangaId)]);
+        await deleteSeries([String(seriesId)]);
 
-        if (removeFiles && fs.existsSync(mangaPath)) {
-            fs.rmdirSync(mangaPath, { recursive: true });
+        if (removeFiles && fs.existsSync(seriesPath)) {
+            fs.rmdirSync(seriesPath, { recursive: true });
         }
 
         logger.info(
             `${(req as any).user.username} (${
                 (req as any).user.id
-            }) deleted manga with ID ${mangaId} (${mangaTitle})`
+            }) deleted series with ID ${seriesId} (${seriesTitle})`
         );
 
         createActivity({
             level: 'info',
-            name: `Delete manga ${mangaId}`,
+            name: `Delete series ${seriesId}`,
             type: 'MetaDataDeleted',
             userId: (req as any).user.id,
         });
 
         res.status(204).send();
     } catch (error) {
-        logger.error('Error deleting manga:', error);
+        logger.error('Error deleting series:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });

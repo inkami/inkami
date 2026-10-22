@@ -261,7 +261,7 @@ export default function SetupPage() {
     const queryClient = useQueryClient();
     const seriesCount =
         shelves.data?.reduce(
-            (sum, s) => sum + s.folders.reduce((n, f) => n + f.mangaCount, 0),
+            (sum, s) => sum + s.folders.reduce((n, f) => n + f.seriesCount, 0),
             0
         ) ?? 0;
     useEffect(() => {

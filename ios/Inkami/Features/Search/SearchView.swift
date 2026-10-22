@@ -14,7 +14,7 @@ struct SearchView: View {
                     guard let client else { return }
                     await model.search(using: client)
                 }
-                .navigationDestination(for: MangaRoute.self) { MangaDetailView(route: $0) }
+                .navigationDestination(for: SeriesRoute.self) { SeriesDetailView(route: $0) }
         }
         .searchable(text: $model.query, prompt: "Titles, authors, tags…")
     }
@@ -25,7 +25,7 @@ struct SearchView: View {
             ContentUnavailableView(
                 "Search your library",
                 systemImage: "magnifyingglass",
-                description: Text("Find manga by title, author, artist or tag.")
+                description: Text("Find series by title, author, artist or tag.")
             )
         } else if let error = model.error, model.results.isEmpty {
             ContentUnavailableView {
@@ -58,9 +58,9 @@ struct SearchView: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
 
-                MangaGrid(mangas: model.results) { manga in
+                SeriesGrid(seriesList: model.results) { series in
                     guard let client else { return }
-                    await model.loadMoreIfNeeded(after: manga, using: client)
+                    await model.loadMoreIfNeeded(after: series, using: client)
                 }
 
                 if model.isLoadingMore {

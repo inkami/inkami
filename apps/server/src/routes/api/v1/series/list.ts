@@ -1,9 +1,10 @@
 import express from 'express';
+import { isSeriesType } from '@inkami/shared/interfaces/SeriesAttributes';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
 import { db } from '../../../../db/initDatabase.js';
-import { SortableMangaAttributes } from '@inkami/shared/interfaces/MangaAttributes';
+import { SortableSeriesAttributes } from '@inkami/shared/interfaces/SeriesAttributes';
 import { col, fn, Op, Order, where } from 'sequelize';
-import { visibleMangaWhere } from '../../../../services/access.js';
+import { visibleSeriesWhere } from '../../../../services/access.js';
 import sequelize from 'sequelize/lib/sequelize';
 import logger from '../../../../util/logging/logger.js';
 import { withBookCounts } from '../../../../services/bookCounts.js';
@@ -12,16 +13,16 @@ const router = express.Router();
 
 /**
  * @openapi
- * /mangas:
+ * /series:
  *   get:
- *     summary: Get all mangas
- *     description: Retrieve a list of all mangas.
- *     tags: [Mangas]
+ *     summary: Get all series
+ *     description: Retrieve a list of all series.
+ *     tags: [Series]
  *     parameters:
  *       - in: query
  *         name: minimal
  *         required: false
- *         description: If true, only return manga IDs and names.
+ *         description: If true, only return series IDs and names.
  *         schema:
  *           type: boolean
  *       - in: query
@@ -39,10 +40,17 @@ const router = express.Router();
  *       - in: query
  *         name: status
  *         required: false
- *         description: Filter by manga status.
+ *         description: Filter by series status.
  *         schema:
  *           type: string
  *           enum: [ongoing, completed, hiatus, cancelled]
+ *       - in: query
+ *         name: type
+ *         required: false
+ *         description: Filter by series type.
+ *         schema:
+ *           type: string
+ *           enum: [manga, manhwa, manhua, novel, oel, other]
  *       - in: query
  *         name: content_rating
  *         required: false
@@ -96,12 +104,12 @@ const router = express.Router();
  *                 items:
  *                   type: array
  *                   items:
- *                     $ref: '#/components/schemas/MangaWithBookCounts'
+ *                     $ref: '#/components/schemas/SeriesWithBookCounts'
  *                 total:
  *                   type: integer
  *                 limit:
  *                   type: integer
- *                   description: The maximum number of mangas returned
+ *                   description: The maximum number of series returned
  *                   default: 50
  *                 offset:
  *                   type: integer
@@ -116,13 +124,13 @@ const router = express.Router();
  */
 router.get('/', authenticate(), async (req, res) => {
     try {
-        const minimal = req.query.minimal; // Only return manga ids and names
+        const minimal = req.query.minimal; // Only return series ids and names
         if (minimal) {
-            const mangas = await db.Mangas.findAll({
+            const seriesList = await db.Series.findAll({
                 attributes: ['id', 'title'],
                 order: [['title', 'ASC']],
             });
-            return res.json(mangas);
+            return res.json(seriesList);
         }
 
         const limit = req.query.limit ? parseInt(String(req.query.limit)) : 50;
@@ -135,8 +143,8 @@ router.get('/', authenticate(), async (req, res) => {
             return res.status(400).json({ error: 'Invalid offset parameter' });
         }
 
-        const sortBy = req.query.sortBy || SortableMangaAttributes[0];
-        if (!SortableMangaAttributes.includes(sortBy as any)) {
+        const sortBy = req.query.sortBy || SortableSeriesAttributes[0];
+        if (!SortableSeriesAttributes.includes(sortBy as any)) {
             return res.status(400).json({ error: 'Invalid sort parameter' });
         }
 
@@ -148,23 +156,23 @@ router.get('/', authenticate(), async (req, res) => {
         let order: Order;
         if (sortBy === 'last_updated') {
             order = [
-                [fn('COALESCE', col('Mangas.updated_at'), col('Mangas.created_at')), sortOrder],
+                [fn('COALESCE', col('Series.updated_at'), col('Series.created_at')), sortOrder],
             ];
         } else if (sortBy === 'title') {
-            order = [[fn('COALESCE', col('Mangas.display_title'), col('Mangas.title')), sortOrder]];
+            order = [[fn('COALESCE', col('Series.display_title'), col('Series.title')), sortOrder]];
         } else {
             order = [[sortBy as string, sortOrder]];
         }
-        order.push([col('Mangas.id'), 'ASC']);
+        order.push([col('Series.id'), 'ASC']);
 
         const whereConditions: any = {
-            [Op.and]: [await visibleMangaWhere((req as any).user)],
+            [Op.and]: [await visibleSeriesWhere((req as any).user)],
         };
 
         if (req.query.author) {
             const author = String(req.query.author).trim();
             if (author) {
-                whereConditions.author = where(fn('LOWER', col('Mangas.author')), {
+                whereConditions.author = where(fn('LOWER', col('Series.author')), {
                     [Op.like]: `%${author.toLowerCase()}%`,
                 });
             }
@@ -173,7 +181,7 @@ router.get('/', authenticate(), async (req, res) => {
         if (req.query.artist) {
             const artist = String(req.query.artist).trim();
             if (artist) {
-                whereConditions.artist = where(fn('LOWER', col('Mangas.artist')), {
+                whereConditions.artist = where(fn('LOWER', col('Series.artist')), {
                     [Op.like]: `%${artist.toLowerCase()}%`,
                 });
             }
@@ -185,6 +193,15 @@ router.get('/', authenticate(), async (req, res) => {
                 whereConditions.status = status;
             } else {
                 return res.status(400).json({ error: 'Invalid status parameter' });
+            }
+        }
+
+        if (req.query.type) {
+            const type = String(req.query.type).toLowerCase();
+            if (isSeriesType(type)) {
+                whereConditions.type = type;
+            } else {
+                return res.status(400).json({ error: 'Invalid type parameter' });
             }
         }
 
@@ -200,7 +217,7 @@ router.get('/', authenticate(), async (req, res) => {
         if (req.query.language) {
             const language = String(req.query.language).trim();
             if (language) {
-                whereConditions.language = where(fn('LOWER', col('Mangas.language')), {
+                whereConditions.language = where(fn('LOWER', col('Series.language')), {
                     [Op.like]: `%${language.toLowerCase()}%`,
                 });
             }
@@ -260,18 +277,18 @@ router.get('/', authenticate(), async (req, res) => {
             });
         }
 
-        const total = await db.Mangas.count({
+        const total = await db.Series.count({
             include: includeConditions,
             where: whereConditions,
             distinct: true,
         });
 
-        const mangas = await db.Mangas.findAll({
+        const seriesList = await db.Series.findAll({
             attributes: {
                 include: [
                     [
                         sequelize.literal(
-                            `(SELECT COUNT(1) FROM "Books" AS ch WHERE ch.manga_id = "Mangas".id)`
+                            `(SELECT COUNT(1) FROM "Books" AS ch WHERE ch.series_id = "Series".id)`
                         ),
                         'bookCount',
                     ],
@@ -280,20 +297,20 @@ router.get('/', authenticate(), async (req, res) => {
             include: includeConditions,
             where: whereConditions,
             order,
-            group: ['Mangas.id'],
+            group: ['Series.id'],
             limit,
             offset,
             subQuery: false,
         });
 
         res.json({
-            items: await withBookCounts(mangas as any[]),
+            items: await withBookCounts(seriesList as any[]),
             total,
             limit,
             offset,
         });
     } catch (error) {
-        logger.error('Error fetching mangas:', error);
+        logger.error('Error fetching series:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });

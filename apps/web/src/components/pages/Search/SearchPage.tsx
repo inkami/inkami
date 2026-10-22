@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Search, SearchX, Tag, X } from 'lucide-react';
-import type { MangaWithBookCounts } from '@inkami/shared/interfaces/MangaAttributes';
+import type { SeriesWithBookCounts } from '@inkami/shared/interfaces/SeriesAttributes';
 import { useApiQuery } from '@/hooks/rq';
 import useDebounce from '@/hooks/useDebounce';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { MangaGrid } from '@/components/common/MangaGrid';
+import { SeriesGrid } from '@/components/common/SeriesGrid';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateViews';
 import {
     FilterPopover,
@@ -32,9 +32,9 @@ export default function SearchPage() {
     const [sortBy, setSortBy] = useState('score');
     const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
 
-    const { data, isLoading, isFetching, error } = useApiQuery<{ items: MangaWithBookCounts[] }>(
-        ['searchMangas', { q: debouncedQuery, sortBy, sortOrder, tags: tag, ...filters }],
-        '/api/v1/mangas/search',
+    const { data, isLoading, isFetching, error } = useApiQuery<{ items: SeriesWithBookCounts[] }>(
+        ['searchSeries', { q: debouncedQuery, sortBy, sortOrder, tags: tag, ...filters }],
+        '/api/v1/series/search',
         { placeholderData: (previous) => previous }
     );
 
@@ -136,7 +136,7 @@ export default function SearchPage() {
                             count,
                         })}
                     </p>
-                    <MangaGrid mangas={data.items} />
+                    <SeriesGrid seriesList={data.items} />
                 </section>
             )}
         </div>

@@ -1,10 +1,21 @@
-import { MangaMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
+import { SeriesMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
 import { VERSION } from '@inkami/shared/version';
 import logger from '../../util/logging/logger.js';
 import { MetadataFetcher } from './MetadataFetcher.js';
+import type { SeriesType } from '@inkami/shared/interfaces/SeriesAttributes';
+
+/** MangaDex has no series type, but the original language gives it away. */
+function typeFromLanguage(language: string | undefined): SeriesType | null {
+    if (!language) return null;
+    if (language === 'ja') return 'manga';
+    if (language === 'ko') return 'manhwa';
+    if (language === 'zh' || language === 'zh-hk') return 'manhua';
+    if (language === 'en') return 'oel';
+    return 'other';
+}
 
 export class MangadexMetadataFetcher extends MetadataFetcher {
-    override async fetchMetadata(title: string): Promise<MangaMetadata | null> {
+    override async fetchMetadata(title: string): Promise<SeriesMetadata | null> {
         const contentRatings = ['safe', 'suggestive', 'erotica', 'pornographic'];
         const contentRatingParams = contentRatings.map((r) => `contentRating[]=${r}`).join('&');
 
@@ -72,11 +83,11 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
     }
 
     /**
-     * Parses a single MangaDex manga object into a MangaMetadata object.
+     * Parses a single MangaDex manga object into a SeriesMetadata object.
      * @param manga - A single manga object from the MangaDex API response
-     * @returns MangaMetadata or null if invalid
+     * @returns SeriesMetadata or null if invalid
      */
-    private parse(manga: any): MangaMetadata | null {
+    private parse(manga: any): SeriesMetadata | null {
         if (!manga || !manga.attributes) return null;
 
         const attrs = manga.attributes;
@@ -109,11 +120,12 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
             author: authorRel?.attributes?.name || null,
             artist: artistRel?.attributes?.name || null,
             status: attrs.status || null,
+            type: typeFromLanguage(attrs.originalLanguage),
             contentRating: attrs.contentRating || null,
-        } as MangaMetadata;
+        } as SeriesMetadata;
     }
 
-    override async searchMetadata(query: string): Promise<MangaMetadata[]> {
+    override async searchMetadata(query: string): Promise<SeriesMetadata[]> {
         const contentRatings = ['safe', 'suggestive', 'erotica', 'pornographic'];
         const contentRatingParams = contentRatings.map((r) => `contentRating[]=${r}`).join('&');
 
@@ -136,9 +148,9 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
             const data = await response.json();
             if (!data.data || data.data.length === 0) return [];
 
-            const results: MangaMetadata[] = data.data
+            const results: SeriesMetadata[] = data.data
                 .map((manga: any) => this.parse(manga))
-                .filter((meta: MangaMetadata | null) => meta !== null);
+                .filter((meta: SeriesMetadata | null) => meta !== null);
 
             return results;
         } catch (error) {

@@ -7,7 +7,7 @@ const LOOSE_CHAPTERS = 1e12;
 const UNNUMBERED = 2e12;
 
 /**
- * Position of a book within its manga. Books in a volume come first, ordered by volume and
+ * Position of a book within its series. Books in a volume come first, ordered by volume and
  * then chapter, with the volume file itself before chapters tagged with the same volume and
  * specials of that volume after them. Chapters without a volume follow, then oneshots and
  * specials without any numbers.
@@ -30,7 +30,7 @@ export function computeSortKey(book: {
     return UNNUMBERED;
 }
 
-/** Sequelize order for listing books of a manga. */
+/** Sequelize order for listing books of a series. */
 export const BOOK_ORDER: [string, 'ASC'][] = [
     ['sort_key', 'ASC'],
     ['file_path', 'ASC'],

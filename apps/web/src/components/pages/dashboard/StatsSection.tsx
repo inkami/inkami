@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Files, HardDrive, Layers, RefreshCw, Tags } from 'lucide-react';
 import type { StatsAttributes } from '@inkami/shared/interfaces/StatsAttributes';
-import { ContentRatings } from '@inkami/shared/interfaces/MangaAttributes';
+import { ContentRatings } from '@inkami/shared/interfaces/SeriesAttributes';
 import { BookKinds } from '@inkami/shared/interfaces/BookAttributes';
 import type { TagColor } from '@inkami/shared/interfaces/TagAttributes';
 import { api } from '@/lib/api';
@@ -234,8 +234,8 @@ export function StatsSection() {
                     <div className="grid gap-4 sm:grid-cols-3">
                         <StatTile
                             icon={<BookOpen />}
-                            label={t('dashboard:total_mangas')}
-                            value={number(stats.totalManga)}
+                            label={t('dashboard:total_series')}
+                            value={number(stats.totalSeries)}
                         />
                         <StatTile
                             icon={<Layers />}
@@ -264,14 +264,14 @@ export function StatsSection() {
 
                     <div className="grid items-start gap-6 xl:grid-cols-2">
                         <SettingsCard
-                            title={t('dashboard:manga_content_ratings')}
+                            title={t('dashboard:series_content_ratings')}
                             icon={<BookOpen />}
                         >
                             <BarList
                                 rows={ContentRatings.map((rating) => ({
                                     key: rating,
                                     label: t(`common:content_rating_${rating}`),
-                                    value: stats.mangasPerContentRating[rating] ?? 0,
+                                    value: stats.seriesPerContentRating[rating] ?? 0,
                                 }))}
                             />
                         </SettingsCard>
@@ -304,7 +304,7 @@ export function StatsSection() {
                                 </p>
                             ) : (
                                 <BarList
-                                    total={stats.totalManga}
+                                    total={stats.totalSeries}
                                     rows={stats.topTags.map((tag) => ({
                                         key: String(tag.id),
                                         label: (

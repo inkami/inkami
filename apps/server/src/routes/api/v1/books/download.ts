@@ -57,16 +57,16 @@ router.get('/', authenticate(true), async (req: Request, res: Response) => {
 
         const found = await findVisibleBook((req as any).user, String(bookId));
         if (!found) return res.status(404).json({ error: 'Book not found' });
-        const { book, manga } = found;
+        const { book, series } = found;
 
         const bookName = book.getDataValue('title') || formatBookLabel(book.get({ plain: true }));
         const bookPath = await resolveFolderPath(
-            manga.getDataValue('folder_id'),
+            series.getDataValue('folder_id'),
             book.getDataValue('file_path')
         );
 
         if (!fs.existsSync(bookPath)) {
-            recheckFolderOnError(manga.getDataValue('folder_id'));
+            recheckFolderOnError(series.getDataValue('folder_id'));
             return res.status(404).json({ error: 'Book file not found' });
         }
 

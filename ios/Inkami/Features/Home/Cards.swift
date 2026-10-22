@@ -1,20 +1,20 @@
 import SwiftUI
 
 /// Cover with title and book counts
-struct MangaCard: View {
-    let manga: Manga
+struct SeriesCard: View {
+    let series: Series
 
     @Environment(UserSettingsStore.self) private var settings
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Cover(path: manga.coverPath, blurred: settings.shouldBlur(manga.contentRating))
+            Cover(path: series.coverPath, blurred: settings.shouldBlur(series.contentRating))
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(manga.name)
+                Text(series.name)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
-                Text(manga.countText)
+                Text(series.countText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -25,21 +25,21 @@ struct MangaCard: View {
 
 }
 
-/// Adaptive grid of manga cards
-struct MangaGrid: View {
-    let mangas: [Manga]
-    var onAppear: (Manga) async -> Void = { _ in }
+/// Adaptive grid of series cards
+struct SeriesGrid: View {
+    let seriesList: [Series]
+    var onAppear: (Series) async -> Void = { _ in }
 
     private let columns = [GridItem(.adaptive(minimum: 104, maximum: 160), spacing: 14)]
 
     var body: some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: 18) {
-            ForEach(mangas) { manga in
-                NavigationLink(value: MangaRoute(manga)) {
-                    MangaCard(manga: manga)
+            ForEach(seriesList) { series in
+                NavigationLink(value: SeriesRoute(series)) {
+                    SeriesCard(series: series)
                 }
                 .buttonStyle(.plain)
-                .task { await onAppear(manga) }
+                .task { await onAppear(series) }
             }
         }
         .padding(.horizontal)
@@ -54,7 +54,7 @@ struct ContinueReadingCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Cover(path: item.coverPath, blurred: settings.shouldBlur(item.mangaContentRating)) {
+            Cover(path: item.coverPath, blurred: settings.shouldBlur(item.seriesContentRating)) {
                 GeometryReader { proxy in
                     Rectangle()
                         .fill(.tint)

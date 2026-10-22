@@ -1,6 +1,6 @@
 import express from 'express';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
-import { visibleMangaWhere } from '../../../../services/access.js';
+import { visibleSeriesWhere } from '../../../../services/access.js';
 import { db } from '../../../../db/initDatabase.js';
 import { col, fn } from 'sequelize';
 import ISO6391 from 'iso-639-1';
@@ -10,11 +10,11 @@ export const router = express.Router();
 
 /**
  * @openapi
- * /mangas/filters/languages:
+ * /series/filters/languages:
  *   get:
- *     summary: Get manga languages
- *     description: Retrieve a list of distinct languages used in mangas.
- *     tags: [Mangas]
+ *     summary: Get series languages
+ *     description: Retrieve a list of distinct languages used in series.
+ *     tags: [Series]
  *     responses:
  *       '200':
  *         description: Successful response
@@ -40,9 +40,9 @@ export const router = express.Router();
  */
 router.get('/languages', authenticate(), async (req, res) => {
     try {
-        const languages = await db.Mangas.findAll({
+        const languages = await db.Series.findAll({
             attributes: [[fn('DISTINCT', col('language')), 'language']],
-            where: await visibleMangaWhere((req as any).user),
+            where: await visibleSeriesWhere((req as any).user),
         });
         const isoLanguages = ISO6391.getAllCodes();
         const languageList = languages
@@ -63,11 +63,11 @@ router.get('/languages', authenticate(), async (req, res) => {
 
 /**
  * @openapi
- * /mangas/filters/authors:
+ * /series/filters/authors:
  *   get:
- *     summary: Get manga authors
- *     description: Retrieve a list of distinct authors of mangas.
- *     tags: [Mangas]
+ *     summary: Get series authors
+ *     description: Retrieve a list of distinct authors of series.
+ *     tags: [Series]
  *     responses:
  *       '200':
  *         description: Successful response
@@ -89,9 +89,9 @@ router.get('/languages', authenticate(), async (req, res) => {
  */
 router.get('/authors', authenticate(), async (req, res) => {
     try {
-        const authors = await db.Mangas.findAll({
+        const authors = await db.Series.findAll({
             attributes: [[fn('DISTINCT', col('author')), 'author']],
-            where: await visibleMangaWhere((req as any).user),
+            where: await visibleSeriesWhere((req as any).user),
         });
         const authorList = authors
             .map((author) => author.getDataValue('author'))
@@ -109,11 +109,11 @@ router.get('/authors', authenticate(), async (req, res) => {
 
 /**
  * @openapi
- * /mangas/filters/artists:
+ * /series/filters/artists:
  *   get:
- *     summary: Get manga artists
- *     description: Retrieve a list of distinct artists of mangas.
- *     tags: [Mangas]
+ *     summary: Get series artists
+ *     description: Retrieve a list of distinct artists of series.
+ *     tags: [Series]
  *     responses:
  *       '200':
  *         description: Successful response
@@ -135,9 +135,9 @@ router.get('/authors', authenticate(), async (req, res) => {
  */
 router.get('/artists', authenticate(), async (req, res) => {
     try {
-        const artists = await db.Mangas.findAll({
+        const artists = await db.Series.findAll({
             attributes: [[fn('DISTINCT', col('artist')), 'artist']],
-            where: await visibleMangaWhere((req as any).user),
+            where: await visibleSeriesWhere((req as any).user),
         });
         const artistList = artists
             .map((artist) => artist.getDataValue('artist'))

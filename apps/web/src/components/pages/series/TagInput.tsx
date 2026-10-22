@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/combobox';
 
 /**
- * Multi-select for manga tags. Suggests existing tags and offers to create
+ * Multi-select for series tags. Suggests existing tags and offers to create
  * the typed text as a new tag when it doesn't exist yet.
  */
 export function TagInput({

@@ -1,4 +1,4 @@
-import type { ContentRating, MangaStatus } from './MangaAttributes.js';
+import type { ContentRating, SeriesStatus, SeriesType } from './SeriesAttributes.js';
 
 export type MetadataProvider = 'mangabaka-local' | 'mangabaka-api' | 'mangadex';
 export const METADATA_PROVIDERS: MetadataProvider[] = [
@@ -10,7 +10,7 @@ export function isMetadataProvider(value: string): value is MetadataProvider {
     return METADATA_PROVIDERS.includes(value as MetadataProvider);
 }
 
-export interface MangaMetadata {
+export interface SeriesMetadata {
     mangadexId?: string;
     mangabakaId?: string;
     title: string;
@@ -20,6 +20,7 @@ export interface MangaMetadata {
     coverUrl: string | null;
     author: string | null;
     artist: string | null;
-    status: MangaStatus | null;
+    status: SeriesStatus | null;
+    type: SeriesType | null;
     contentRating: ContentRating | null;
 }

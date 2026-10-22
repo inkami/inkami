@@ -1,9 +1,10 @@
 import {
     ContentRating,
     ContentRatings,
-    MangaStatus,
-} from '@inkami/shared/interfaces/MangaAttributes';
-import { MangaMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
+    isSeriesType,
+    SeriesStatus,
+} from '@inkami/shared/interfaces/SeriesAttributes';
+import { SeriesMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
 import { VERSION } from '@inkami/shared/version';
 import logger from '../../util/logging/logger.js';
 import { MetadataFetcher } from './MetadataFetcher.js';
@@ -119,7 +120,7 @@ interface SourceEntry {
 }
 
 export class MangabakaApiMetadataFetcher extends MetadataFetcher {
-    override async fetchMetadata(title: string): Promise<MangaMetadata | null> {
+    override async fetchMetadata(title: string): Promise<SeriesMetadata | null> {
         let contentratingsOptions = '';
         for (const rating of ContentRatings) {
             contentratingsOptions += `&content_rating=${encodeURIComponent(rating)}`;
@@ -150,7 +151,7 @@ export class MangabakaApiMetadataFetcher extends MetadataFetcher {
 
         const normalizedInput = this.normalizeTitle(title);
 
-        const manga = data.data.find((manga) => {
+        const matches = data.data.filter((manga) => {
             const mainTitle = manga.title || '';
             const romanizedTitle = manga.romanized_title || '';
 
@@ -168,10 +169,12 @@ export class MangabakaApiMetadataFetcher extends MetadataFetcher {
             }
         });
 
-        return manga || null;
+        // A light novel and its manga adaptation often share a title. Only image based books can
+        // be read so far, so prefer anything that isn't a novel.
+        return matches.find((manga) => manga.type !== 'novel') ?? matches[0] ?? null;
     }
 
-    private mangabakaStatusToMangaStatus(status: string): MangaStatus | null {
+    private mangabakaStatusToSeriesStatus(status: string): SeriesStatus | null {
         switch (status) {
             case 'releasing':
                 return 'ongoing';
@@ -189,11 +192,11 @@ export class MangabakaApiMetadataFetcher extends MetadataFetcher {
         }
     }
 
-    private parseManga(manga: Manga): MangaMetadata {
+    private parseManga(manga: Manga): SeriesMetadata {
         const author = manga.authors && manga.authors.length > 0 ? manga.authors[0] : null;
         const artist = manga.artists && manga.artists.length > 0 ? manga.artists[0] : null;
 
-        const status = manga.status ? this.mangabakaStatusToMangaStatus(manga.status) : null;
+        const status = manga.status ? this.mangabakaStatusToSeriesStatus(manga.status) : null;
 
         const tags = manga.genres_v2?.map((tag) => tag.name.trim()) || [];
 
@@ -205,13 +208,14 @@ export class MangabakaApiMetadataFetcher extends MetadataFetcher {
             author,
             artist,
             coverUrl: manga?.cover?.x150?.x3 ? manga.cover.x150.x3 : null,
+            type: manga.type && isSeriesType(manga.type) ? manga.type : null,
             contentRating: manga.content_rating || null,
             status,
             tags,
         };
     }
 
-    override async searchMetadata(query: string): Promise<MangaMetadata[]> {
+    override async searchMetadata(query: string): Promise<SeriesMetadata[]> {
         let contentratingsOptions = '';
         for (const rating of ContentRatings) {
             contentratingsOptions += `&content_rating=${encodeURIComponent(rating)}`;

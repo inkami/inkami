@@ -316,9 +316,9 @@ function ServerSettingsForm({ initial }: { initial: ServerSettings }) {
                         <GuideLink />
                     )}
                     {toggle(
-                        'createOptimisedMangaCovers',
-                        t('dashboard:create_optimised_manga_covers'),
-                        t('dashboard:create_optimised_manga_covers_description'),
+                        'createOptimisedSeriesCovers',
+                        t('dashboard:create_optimised_series_covers'),
+                        t('dashboard:create_optimised_series_covers_description'),
                         <GuideLink />
                     )}
                     {toggle(
@@ -374,10 +374,10 @@ function ServerSettingsForm({ initial }: { initial: ServerSettings }) {
                         failedMessage={t('dashboard:failed_to_delete_chapter_covers')}
                     />
                     <CleanupRow
-                        label={t('dashboard:delete_optimised_manga_covers')}
-                        description={t('dashboard:delete_optimised_manga_covers_description')}
-                        url="/api/v1/scans/mangacovers"
-                        failedMessage={t('dashboard:failed_to_delete_manga_covers')}
+                        label={t('dashboard:delete_optimised_series_covers')}
+                        description={t('dashboard:delete_optimised_series_covers_description')}
+                        url="/api/v1/scans/seriescovers"
+                        failedMessage={t('dashboard:failed_to_delete_series_covers')}
                     />
                 </div>
             </SettingsCard>

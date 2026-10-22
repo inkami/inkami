@@ -9,7 +9,7 @@ export interface ServerSettings {
     skipImageValidationDuringScan?: boolean;
     metadataFetchConcurrency?: number;
     allowUserRegistration: boolean;
-    createOptimisedMangaCovers: boolean;
+    createOptimisedSeriesCovers: boolean;
     metadataProviders: MetadataProvider[];
     serverName: string;
     setupCompleted: boolean;

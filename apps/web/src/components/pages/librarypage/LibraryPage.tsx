@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Bookmark, BookOpenText, Library, LibraryBig, SearchX } from 'lucide-react';
-import type { ContentRating, MangaWithBookCounts } from '@inkami/shared/interfaces/MangaAttributes';
+import type {
+    ContentRating,
+    SeriesWithBookCounts,
+} from '@inkami/shared/interfaces/SeriesAttributes';
 import type { ContinueReadingData } from '@inkami/shared/interfaces/ContinueReadingData';
-import type { ReadingListMangaAttributes } from '@inkami/shared/interfaces/ReadingListAttributes';
+import type { ReadingListSeriesAttributes } from '@inkami/shared/interfaces/ReadingListAttributes';
 import { useApiInfiniteQuery, useApiQuery } from '@/hooks/rq';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -14,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Cover, CoverProgress } from '@/components/common/Cover';
 import { Backdrop } from '@/components/common/Backdrop';
-import { MangaGrid, mangaCoverUrl } from '@/components/common/MangaGrid';
+import { SeriesGrid, seriesCoverUrl } from '@/components/common/SeriesGrid';
 import { Section } from '@/components/common/Section';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateViews';
 import {
@@ -76,16 +79,16 @@ function ContinueReading({ items }: { items: ContinueReadingData[] }) {
                             <Cover
                                 src={pageUrl}
                                 alt={t('main:book_cover', { book: label })}
-                                blurred={shouldBlur(book.manga_content_rating)}
+                                blurred={shouldBlur(book.series_content_rating)}
                             >
                                 <CoverProgress value={percent} />
                             </Cover>
                             <div className="min-w-0 px-0.5">
                                 <p
                                     className="truncate text-sm font-semibold"
-                                    title={book.manga_title}
+                                    title={book.series_title}
                                 >
-                                    {book.manga_title}
+                                    {book.series_title}
                                 </p>
                                 <p className="truncate text-xs text-muted-foreground">
                                     {book.book_title || label}
@@ -157,16 +160,16 @@ export default function LibraryPage() {
     const [sortBy, setSortBy] = useState('title');
     const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
 
-    const library = useApiInfiniteQuery<MangaWithBookCounts>(
-        ['mangas', { sortBy, sortOrder, ...filters }],
-        '/api/v1/mangas'
+    const library = useApiInfiniteQuery<SeriesWithBookCounts>(
+        ['series', { sortBy, sortOrder, ...filters }],
+        '/api/v1/series'
     );
     const libraryItems = library.data?.pages.flatMap((page) => page.items) ?? [];
     const continueReading = useApiQuery<ContinueReadingData[]>(
         ['continueReading'],
         '/api/v1/reading/continueReading'
     );
-    const readingList = useApiQuery<ReadingListMangaAttributes[]>(
+    const readingList = useApiQuery<ReadingListSeriesAttributes[]>(
         ['readingList'],
         '/api/v1/readinglists'
     );
@@ -177,9 +180,9 @@ export default function LibraryPage() {
     const bgItem: BgItem | undefined =
         continueReadingItems.length > 0
             ? {
-                  id: continueReadingItems[0].manga_id,
-                  cover_version: continueReadingItems[0].manga_cover_version,
-                  content_rating: continueReadingItems[0].manga_content_rating,
+                  id: continueReadingItems[0].series_id,
+                  cover_version: continueReadingItems[0].series_cover_version,
+                  content_rating: continueReadingItems[0].series_content_rating,
               }
             : libraryItems[0];
 
@@ -187,7 +190,7 @@ export default function LibraryPage() {
         <div className="relative isolate flex flex-col gap-12 pt-2 md:pt-6">
             {bgItem && (
                 <Backdrop
-                    src={mangaCoverUrl({
+                    src={seriesCoverUrl({
                         id: bgItem.id,
                         cover_version: bgItem.cover_version,
                     })}
@@ -206,7 +209,7 @@ export default function LibraryPage() {
 
             {readingList.data && readingList.data.length > 0 && (
                 <Section title={t('main:reading_list_title')} icon={<Bookmark />}>
-                    <MangaGrid mangas={readingList.data} />
+                    <SeriesGrid seriesList={readingList.data} />
                 </Section>
             )}
 
@@ -226,12 +229,12 @@ export default function LibraryPage() {
                 }
             >
                 {library.isLoading ? (
-                    <LoadingState label={t('main:loading_mangas')} />
+                    <LoadingState label={t('main:loading_series')} />
                 ) : library.error && !libraryItems.length ? (
                     <ErrorState error={library.error} />
                 ) : !libraryItems.length ? (
                     hasFilters ? (
-                        <EmptyState title={t('main:library_no_mangas_filter')} icon={<SearchX />}>
+                        <EmptyState title={t('main:library_no_series_filter')} icon={<SearchX />}>
                             <Button variant="outline" size="sm" onClick={() => setFilters({})}>
                                 {t('main:clear_filters')}
                             </Button>
@@ -241,7 +244,7 @@ export default function LibraryPage() {
                     )
                 ) : (
                     <>
-                        <MangaGrid mangas={libraryItems} />
+                        <SeriesGrid seriesList={libraryItems} />
                         <LoadMore
                             hasNextPage={library.hasNextPage}
                             isFetching={library.isFetchingNextPage}

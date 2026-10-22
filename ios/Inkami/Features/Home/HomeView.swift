@@ -22,7 +22,7 @@ struct HomeView: View {
                     guard model.hasLoaded, let client else { return }
                     Task { await model.refreshShelves(using: client) }
                 }
-                .navigationDestination(for: MangaRoute.self) { MangaDetailView(route: $0) }
+                .navigationDestination(for: SeriesRoute.self) { SeriesDetailView(route: $0) }
         }
         .fullScreenCover(item: $readerLaunch, onDismiss: {
             guard let client else { return }
@@ -82,8 +82,8 @@ struct HomeView: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
-                            Button("Go to Manga", systemImage: "book") {
-                                path.append(MangaRoute(id: item.mangaId))
+                            Button("Go to Series", systemImage: "book") {
+                                path.append(SeriesRoute(id: item.seriesId))
                             }
                         }
                         .frame(width: 120)
@@ -99,9 +99,9 @@ struct HomeView: View {
             SectionHeader(title: "Reading List", systemImage: "bookmark")
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
-                    ForEach(model.readingList) { manga in
-                        NavigationLink(value: MangaRoute(manga)) {
-                            MangaCard(manga: manga)
+                    ForEach(model.readingList) { series in
+                        NavigationLink(value: SeriesRoute(series)) {
+                            SeriesCard(series: series)
                         }
                         .buttonStyle(.plain)
                         .frame(width: 120)
@@ -124,14 +124,14 @@ struct HomeView: View {
 
             if model.library.isEmpty {
                 ContentUnavailableView(
-                    "No manga yet",
+                    "No series yet",
                     systemImage: "books.vertical",
-                    description: Text("Add manga to your server's library folder and run a scan.")
+                    description: Text("Add series to your server's library folder and run a scan.")
                 )
             } else {
-                MangaGrid(mangas: model.library) { manga in
+                SeriesGrid(seriesList: model.library) { series in
                     guard let client else { return }
-                    await model.loadMoreIfNeeded(after: manga, using: client)
+                    await model.loadMoreIfNeeded(after: series, using: client)
                 }
 
                 if model.isLoadingMore {
@@ -150,7 +150,7 @@ struct HomeView: View {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
                 Picker("Sort by", selection: $model.sortField) {
-                    ForEach(MangaSortField.allCases) { field in
+                    ForEach(SeriesSortField.allCases) { field in
                         Text(field.label).tag(field)
                     }
                 }

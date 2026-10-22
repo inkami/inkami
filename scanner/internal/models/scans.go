@@ -14,7 +14,7 @@ type ScannedBook struct {
 	CoverPath    string   `json:"coverPath,omitempty"`
 }
 
-type ScannedManga struct {
+type ScannedSeries struct {
 	Path      string        `json:"path"`
 	Name      string        `json:"name"`
 	CoverPath *string       `json:"coverPath"`
@@ -22,17 +22,17 @@ type ScannedManga struct {
 }
 
 type ScannedLibrary struct {
-	Mangas []ScannedManga `json:"mangas"`
+	Series []ScannedSeries `json:"series"`
 }
 
 type ScanEnumeratedEvent struct {
-	TotalManga int `json:"totalManga"`
+	TotalSeries int `json:"totalSeries"`
 }
 
 type ScanProgressEvent struct {
-	ScannedManga int `json:"scannedManga"`
-	TotalManga   int `json:"totalManga"`
-	ScannedBooks int `json:"scannedBooks"`
+	ScannedSeries int `json:"scannedSeries"`
+	TotalSeries   int `json:"totalSeries"`
+	ScannedBooks  int `json:"scannedBooks"`
 }
 
 type StartScanRequest struct {

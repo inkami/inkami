@@ -5,6 +5,7 @@ import { VERSION } from '@inkami/shared/version';
 import { TagColors } from '@inkami/shared/interfaces/TagAttributes';
 import { ActivityLevels, ActivityTypes } from '@inkami/shared/interfaces/ActivityAttributes';
 import { BookFormats, BookKinds } from '@inkami/shared/interfaces/BookAttributes';
+import { SeriesTypes } from '@inkami/shared/interfaces/SeriesAttributes';
 
 export const openapiSpec = swaggerJSDoc({
     definition: {
@@ -26,7 +27,8 @@ export const openapiSpec = swaggerJSDoc({
                     type: 'string',
                     enum: ['safe', 'suggestive', 'erotica', 'pornographic'],
                 },
-                MangaStatus: {
+                SeriesType: { type: 'string', enum: SeriesTypes },
+                SeriesStatus: {
                     type: 'string',
                     enum: ['ongoing', 'completed', 'hiatus', 'cancelled'],
                 },
@@ -108,7 +110,7 @@ export const openapiSpec = swaggerJSDoc({
                                     path: { type: 'string' },
                                     online: { type: 'boolean' },
                                     last_checked_at: { type: 'string', format: 'date-time' },
-                                    mangaCount: { type: 'integer' },
+                                    seriesCount: { type: 'integer' },
                                 },
                             },
                         },
@@ -135,7 +137,7 @@ export const openapiSpec = swaggerJSDoc({
                     },
                 },
 
-                Manga: {
+                Series: {
                     type: 'object',
                     properties: {
                         id: { type: 'integer' },
@@ -143,7 +145,7 @@ export const openapiSpec = swaggerJSDoc({
                             type: 'string',
                             example: 'One Piece',
                             description:
-                                'Main title of the manga. This is the name of the folder on disk and will not be changed by metadata updates.',
+                                'Main title of the series. This is the name of the folder on disk and will not be changed by metadata updates.',
                         },
                         display_title: {
                             type: 'string',
@@ -161,7 +163,7 @@ export const openapiSpec = swaggerJSDoc({
                             type: 'string',
                             nullable: true,
                             example: 'A story about pirates...',
-                            description: 'Description or synopsis of the manga',
+                            description: 'Description or synopsis of the series',
                         },
                         tags: {
                             type: 'string',
@@ -183,21 +185,22 @@ export const openapiSpec = swaggerJSDoc({
                             nullable: true,
                             example: 'One Piece/cover.jpg',
                             description:
-                                'Path to the cover image file relative to the manga folder. Not actively used anymore',
+                                'Path to the cover image file relative to the series folder. Not actively used anymore',
                             deprecated: true,
                         },
                         author: { type: 'string', nullable: true, example: 'Eiichiro Oda' },
                         artist: { type: 'string', nullable: true, example: 'Eiichiro Oda' },
-                        status: { $ref: '#/components/schemas/MangaStatus' },
+                        status: { $ref: '#/components/schemas/SeriesStatus' },
+                        type: { $ref: '#/components/schemas/SeriesType', nullable: true },
                         language: { type: 'string', nullable: true },
                         reading_direction: { $ref: '#/components/schemas/ReadingDirection' },
                         created_at: { type: 'string', format: 'date-time' },
                         updated_at: { type: 'string', format: 'date-time' },
                     },
                 },
-                MangaWithBookCounts: {
+                SeriesWithBookCounts: {
                     allOf: [
-                        { $ref: '#/components/schemas/Manga' },
+                        { $ref: '#/components/schemas/Series' },
                         {
                             type: 'object',
                             properties: {
@@ -213,7 +216,7 @@ export const openapiSpec = swaggerJSDoc({
                     type: 'object',
                     properties: {
                         id: { type: 'string' },
-                        manga_id: { type: 'string' },
+                        series_id: { type: 'string' },
                         format: { $ref: '#/components/schemas/BookFormat' },
                         kind: { $ref: '#/components/schemas/BookKind' },
                         volume_number: { type: 'number', nullable: true },
@@ -294,10 +297,10 @@ export const openapiSpec = swaggerJSDoc({
                         total_pages: { type: 'integer' },
                         page: { type: 'integer' },
                         progression: { type: 'number', minimum: 0, maximum: 1 },
-                        manga_id: { type: 'string' },
-                        manga_title: { type: 'string' },
-                        manga_cover_version: { type: 'integer' },
-                        manga_content_rating: {
+                        series_id: { type: 'string' },
+                        series_title: { type: 'string' },
+                        series_cover_version: { type: 'integer' },
+                        series_content_rating: {
                             allOf: [{ $ref: '#/components/schemas/ContentRating' }],
                             nullable: true,
                         },
@@ -311,8 +314,8 @@ export const openapiSpec = swaggerJSDoc({
                         book: {
                             $ref: '#/components/schemas/Book',
                         },
-                        manga: {
-                            $ref: '#/components/schemas/Manga',
+                        series: {
+                            $ref: '#/components/schemas/Series',
                         },
                         nextBookId: { type: 'string', nullable: true },
                     },
@@ -353,7 +356,7 @@ export const openapiSpec = swaggerJSDoc({
                     type: 'object',
                     properties: {
                         success: { type: 'boolean', example: true },
-                        foundMangas: { type: 'integer', example: 5 },
+                        foundSeries: { type: 'integer', example: 5 },
                         foundBooks: { type: 'integer', example: 20 },
                         timeElapsed: { type: 'string', example: '1500ms' },
                     },
@@ -362,22 +365,22 @@ export const openapiSpec = swaggerJSDoc({
                     type: 'object',
                     properties: {
                         success: { type: 'boolean', example: true },
-                        foundMangas: { type: 'integer', example: 5 },
+                        foundSeries: { type: 'integer', example: 5 },
                         foundBooks: { type: 'integer', example: 20 },
                         timeElapsed: { type: 'string', example: '1500ms' },
-                        mangas: {
+                        series: {
                             type: 'array',
-                            items: { $ref: '#/components/schemas/Manga' },
+                            items: { $ref: '#/components/schemas/Series' },
                         },
                     },
                 },
-                MangaScanResult: {
+                SeriesScanResult: {
                     type: 'object',
                     properties: {
                         success: { type: 'boolean', example: true },
                         foundBooks: { type: 'integer', example: 5 },
                         timeElapsed: { type: 'string', example: '1500ms' },
-                        manga: { $ref: '#/components/schemas/Manga' },
+                        series: { $ref: '#/components/schemas/Series' },
                     },
                 },
 
@@ -385,7 +388,7 @@ export const openapiSpec = swaggerJSDoc({
                     type: 'object',
                     properties: {
                         id: { type: 'integer' },
-                        kind: { type: 'string', enum: ['fullscan', 'mangaScan'] },
+                        kind: { type: 'string', enum: ['fullscan', 'seriesScan'] },
                         status: {
                             type: 'string',
                             enum: ['queued', 'running', 'succeeded', 'failed'],
@@ -402,8 +405,8 @@ export const openapiSpec = swaggerJSDoc({
                             ],
                         },
                         progress: { type: 'number', format: 'float', minimum: 0, maximum: 1 },
-                        totalManga: { type: 'integer', nullable: true },
-                        scannedManga: { type: 'integer', nullable: true },
+                        totalSeries: { type: 'integer', nullable: true },
+                        scannedSeries: { type: 'integer', nullable: true },
                         scannedBooks: { type: 'integer', nullable: true },
                         totalBooks: { type: 'integer', nullable: true },
                         fetchedMetadata: { type: 'integer', nullable: true },
@@ -534,8 +537,8 @@ export const openapiSpec = swaggerJSDoc({
         security: [{ api_key: [] }, { bearer: [] }],
         tags: [
             {
-                name: 'Mangas',
-                description: 'Manga related endpoints',
+                name: 'Series',
+                description: 'Series related endpoints',
             },
             {
                 name: 'Books',

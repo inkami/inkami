@@ -182,7 +182,7 @@ struct ReaderView: View {
             .accessibilityLabel("Close")
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(model.data?.manga.name ?? "")
+                Text(model.data?.series.name ?? "")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

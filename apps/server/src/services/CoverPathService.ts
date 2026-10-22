@@ -16,15 +16,15 @@ export class CoverPathService {
     }
 
     /**
-     * Get the directory path for manga cover images.
-     * @returns The directory path for manga cover images.
+     * Get the directory path for series cover images.
+     * @returns The directory path for series cover images.
      */
-    public static async getMangaCoversDirectory(): Promise<string> {
-        const mangaCoversDir = path.join(coversPath, 'mangas');
-        if (!fs.existsSync(mangaCoversDir)) {
-            await fs.promises.mkdir(mangaCoversDir, { recursive: true });
+    public static async getSeriesCoversDirectory(): Promise<string> {
+        const seriesCoversDir = path.join(coversPath, 'series');
+        if (!fs.existsSync(seriesCoversDir)) {
+            await fs.promises.mkdir(seriesCoversDir, { recursive: true });
         }
-        return mangaCoversDir;
+        return seriesCoversDir;
     }
 
     /**
@@ -37,15 +37,15 @@ export class CoverPathService {
     }
 
     /**
-     * Get the file path for a manga cover image.
-     * @param mangaId The ID of the manga.
-     * @returns The file path for the manga cover image.
+     * Get the file path for a series cover image.
+     * @param seriesId The ID of the series.
+     * @returns The file path for the series cover image.
      */
-    public static async getMangaCoverPath(mangaId: string | number): Promise<string> {
-        const mangaCoversDir = path.join(coversPath, 'mangas');
-        if (!fs.existsSync(mangaCoversDir)) {
-            await fs.promises.mkdir(mangaCoversDir, { recursive: true });
+    public static async getSeriesCoverPath(seriesId: string | number): Promise<string> {
+        const seriesCoversDir = path.join(coversPath, 'series');
+        if (!fs.existsSync(seriesCoversDir)) {
+            await fs.promises.mkdir(seriesCoversDir, { recursive: true });
         }
-        return path.join(mangaCoversDir, `${mangaId}.webp`);
+        return path.join(seriesCoversDir, `${seriesId}.webp`);
     }
 }

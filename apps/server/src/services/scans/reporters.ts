@@ -2,24 +2,24 @@ import { updateJob, weightedProgress } from '../jobs.js';
 
 export function createFullScanReporter(id: number) {
     return {
-        onEnumerated: (totalManga: number) => {
+        onEnumerated: (totalSeries: number) => {
             updateJob(id, {
-                totalManga: totalManga,
-                scannedManga: 0,
+                totalSeries: totalSeries,
+                scannedSeries: 0,
                 phase: 'enumerating',
             });
             const p = weightedProgress({ enumerating: 1 });
             updateJob(id, { progress: p });
         },
-        onScanStep: (scannedManga: number, totalManga: number, scannedBooks: number) => {
+        onScanStep: (scannedSeries: number, totalSeries: number, scannedBooks: number) => {
             const p = weightedProgress({
                 enumerating: 1,
-                scanning: totalManga ? scannedManga / totalManga : 0,
+                scanning: totalSeries ? scannedSeries / totalSeries : 0,
             });
             updateJob(id, {
                 phase: 'scanning',
-                scannedManga,
-                totalManga,
+                scannedSeries,
+                totalSeries,
                 scannedBooks,
                 progress: p,
             });
@@ -96,7 +96,7 @@ export function createFullScanReporter(id: number) {
     };
 }
 
-export function createMangaScanReporter(id: number) {
+export function createSeriesScanReporter(id: number) {
     return {
         onConversionEnumerated: (total: number) => {
             updateJob(id, {

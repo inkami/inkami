@@ -1,5 +1,5 @@
 {
-  "loading_details": "Manga Details werden geladen …",
+  "loading_details": "Seriendetails werden geladen …",
   "group_volumes": "Nach Bänden gruppieren",
   "loading_chapters": "Lade Kapitel…",
   "no_chapters": "Keine Kapitel verfügbar.",
@@ -41,9 +41,9 @@
   "delete_chapter": "Kapitel löschen",
   "confirm_delete_chapter_description": "Möchten Sie dieses Kapitel wirklich löschen? Dadurch wird das Kapitel aus Inkami gelöscht. Das Kapitel wird beim Scannen erneut hinzugefügt, sofern die Dateien noch auf der Festplatte vorhanden sind. Sie können die Kapiteldateien auch von der Festplatte löschen. Dieser Vorgang kann nicht rückgängig gemacht werden.",
   "delete_local_files_when_deleting_chapter": "Lokale Dateien beim Löschen des Kapitels löschen",
-  "delete_manga": "Manga löschen",
-  "delete_manga_description": "Möchten Sie diesen Manga wirklich löschen? Dadurch werden der Manga und alle Kapitel aus Inkami gelöscht. Der Manga und die Kapitel werden beim Scannen erneut hinzugefügt, sofern die Dateien noch auf der Festplatte vorhanden sind. Sie können die Manga-Dateien auch von der Festplatte löschen. Diese Aktion kann nicht rückgängig gemacht werden.",
-  "delete_local_files_when_deleting_manga": "Lokale Dateien beim Löschen des Mangas löschen",
+  "delete_series": "Serie löschen",
+  "delete_series_description": "Möchten Sie diese Serie wirklich löschen? Dadurch werden die Serie und alle Kapitel und Bände aus Inkami gelöscht. Sie werden beim Scannen erneut hinzugefügt, sofern die Dateien noch auf der Festplatte vorhanden sind. Sie können die Dateien auch von der Festplatte löschen. Diese Aktion kann nicht rückgängig gemacht werden.",
+  "delete_local_files_when_deleting_series": "Lokale Dateien beim Löschen der Serie löschen",
   "add_to_reading_list": "Zur Leseliste hinzufügen",
   "remove_from_reading_list": "Aus der Leseliste entfernen",
   "edit_metadata_rediscover": "Metadaten neu entdecken",
@@ -81,5 +81,6 @@
   "edit_book_kind": "Typ",
   "edit_chapter_start": "Erstes Kapitel",
   "edit_chapter_end": "Letztes Kapitel",
-  "edit_chapter_end_placeholder": "Wie erstes Kapitel"
+  "edit_chapter_end_placeholder": "Wie erstes Kapitel",
+  "edit_metadata_type": "Typ"
 }

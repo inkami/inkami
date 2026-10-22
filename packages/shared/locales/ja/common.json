@@ -58,5 +58,12 @@
     "book_kind_chapter": "チャプター",
     "book_kind_volume": "巻",
     "book_kind_oneshot": "読み切り",
-    "book_kind_special": "特別編"
+    "book_kind_special": "特別編",
+    "series_type_manga": "マンガ",
+    "series_type_manhwa": "マンファ",
+    "series_type_manhua": "マンフア",
+    "series_type_novel": "ライトノベル",
+    "series_type_oel": "OELマンガ",
+    "series_type_other": "その他",
+    "series_type_none": "未設定"
 }

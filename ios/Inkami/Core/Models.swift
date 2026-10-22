@@ -24,7 +24,7 @@ struct CurrentUser: Decodable, Identifiable {
     var isAdmin: Bool { role == "admin" }
 }
 
-struct Manga: Decodable, Identifiable, Hashable {
+struct Series: Decodable, Identifiable, Hashable {
     let id: String
     let title: String
     let displayTitle: String?
@@ -44,20 +44,20 @@ struct Manga: Decodable, Identifiable, Hashable {
     }
 
     var coverPath: String {
-        "mangas/\(id)/cover?v=\(coverVersion ?? 0)"
+        "series/\(id)/cover?v=\(coverVersion ?? 0)"
     }
 }
 
-struct MangaPage: Decodable {
-    let items: [Manga]
+struct SeriesPage: Decodable {
+    let items: [Series]
     let total: Int
     let limit: Int
     let offset: Int
 }
 
 struct ContinueReadingItem: Decodable, Identifiable, BookLabelled {
-    let mangaId: String
-    let mangaContentRating: String?
+    let seriesId: String
+    let seriesContentRating: String?
     let bookId: String
     let bookTitle: String?
     let kind: BookKind
@@ -75,14 +75,14 @@ struct ContinueReadingItem: Decodable, Identifiable, BookLabelled {
     var progress: Double { progression ?? 0 }
 }
 
-/// Navigation value for the manga detail page. `preview` fills the header while loading.
-struct MangaRoute: Hashable {
+/// Navigation value for the series detail page. `preview` fills the header while loading.
+struct SeriesRoute: Hashable {
     let id: String
-    var preview: Manga?
+    var preview: Series?
 
-    init(_ manga: Manga) {
-        id = manga.id
-        preview = manga
+    init(_ series: Series) {
+        id = series.id
+        preview = series
     }
 
     init(id: String) {
@@ -96,7 +96,7 @@ nonisolated struct Tag: Decodable, Identifiable, Hashable {
     let color: String?
 }
 
-nonisolated struct MangaDetail: Decodable, Identifiable {
+nonisolated struct SeriesDetail: Decodable, Identifiable {
     let id: String
     let title: String
     let displayTitle: String?
@@ -105,6 +105,7 @@ nonisolated struct MangaDetail: Decodable, Identifiable {
     let author: String?
     let artist: String?
     let status: String?
+    let type: SeriesType?
     let contentRating: String?
     let language: String?
     let coverVersion: Int?
@@ -114,7 +115,7 @@ nonisolated struct MangaDetail: Decodable, Identifiable {
     let tags: [Tag]?
 
     enum CodingKeys: String, CodingKey {
-        case id, title, displayTitle, altTitle, description, author, artist, status
+        case id, title, displayTitle, altTitle, description, author, artist, status, type
         case contentRating, language, coverVersion, bookCount, volumeCount, chapterCount
         case tags = "Tags"
     }
@@ -129,7 +130,28 @@ nonisolated struct MangaDetail: Decodable, Identifiable {
     }
 
     var coverPath: String {
-        "mangas/\(id)/cover?v=\(coverVersion ?? 0)"
+        "series/\(id)/cover?v=\(coverVersion ?? 0)"
+    }
+}
+
+/// What kind of work a series is. Matches `SeriesType` in packages/shared.
+nonisolated enum SeriesType: String, Decodable, Hashable {
+    case manga, manhwa, manhua, novel, oel, other
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = SeriesType(rawValue: raw) ?? .other
+    }
+
+    var label: String {
+        switch self {
+        case .manga: String(localized: "Manga")
+        case .manhwa: String(localized: "Manhwa")
+        case .manhua: String(localized: "Manhua")
+        case .novel: String(localized: "Light Novel")
+        case .oel: String(localized: "OEL Manga")
+        case .other: String(localized: "Other")
+        }
     }
 }
 
@@ -258,7 +280,7 @@ enum ReadingDirection: String, CaseIterable, Identifiable {
 struct ReaderData: Decodable {
     struct ReaderBook: Decodable, BookLabelled {
         let id: String
-        let mangaId: String
+        let seriesId: String
         let kind: BookKind
         let volumeNumber: Double?
         let chapterStart: Double?
@@ -267,7 +289,7 @@ struct ReaderData: Decodable {
         @FlexibleInt var totalPages: Int
     }
 
-    struct ReaderManga: Decodable {
+    struct ReaderSeries: Decodable {
         let id: String
         let title: String
         let displayTitle: String?
@@ -280,7 +302,7 @@ struct ReaderData: Decodable {
     }
 
     let book: ReaderBook
-    let manga: ReaderManga
+    let series: ReaderSeries
     let nextBookId: String?
 }
 
@@ -307,7 +329,7 @@ struct BookPage: Decodable {
     let total: Int
 }
 
-enum MangaSortField: String, CaseIterable, Identifiable {
+enum SeriesSortField: String, CaseIterable, Identifiable {
     case title
     case lastUpdated = "last_updated"
     case bookCount

@@ -16,7 +16,7 @@ import i18n from './i18n';
 import './index.css';
 
 // Pages other than the library load on demand.
-const MangaPage = lazy(() => import('./components/pages/manga/MangaPage.tsx'));
+const SeriesPage = lazy(() => import('./components/pages/series/SeriesPage.tsx'));
 const SearchPage = lazy(() => import('./components/pages/search/SearchPage.tsx'));
 const LoginPage = lazy(() => import('./components/pages/auth/LoginPage.tsx'));
 const RegisterPage = lazy(() => import('./components/pages/auth/RegisterPage.tsx'));
@@ -85,7 +85,7 @@ createRoot(document.getElementById('root')!).render(
                                 >
                                     <Route index element={<LibraryPage />} />
                                     <Route path="/search" element={<SearchPage />} />
-                                    <Route path="/manga/:mangaid" element={<MangaPage />} />
+                                    <Route path="/series/:seriesid" element={<SeriesPage />} />
                                     <Route path="/settings" element={<SettingsPage />} />
                                     <Route path="/settings/:section" element={<SettingsPage />} />
                                     <Route path="/dashboard" element={<DashboardPage />} />

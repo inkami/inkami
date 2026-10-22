@@ -70,7 +70,7 @@ export function BookCard({
     upNext?: boolean;
     blurred?: boolean;
 }) {
-    const { t } = useTranslation(['manga', 'common']);
+    const { t } = useTranslation(['series', 'common']);
     const queryClient = useQueryClient();
     const { data: user } = useCurrentUser();
     const isAdmin = user?.role === 'admin';
@@ -80,7 +80,7 @@ export function BookCard({
     const [deleteOpen, setDeleteOpen] = useState(false);
 
     const refresh = () =>
-        queryClient.invalidateQueries({ queryKey: ['mangaBooks', book.manga_id] });
+        queryClient.invalidateQueries({ queryKey: ['seriesBooks', book.series_id] });
     const onError = (err: Error) =>
         toastManager.add({
             type: 'error',
@@ -97,7 +97,7 @@ export function BookCard({
             }),
         onSuccess: () => {
             void refresh();
-            void queryClient.invalidateQueries({ queryKey: ['nextBook', book.manga_id] });
+            void queryClient.invalidateQueries({ queryKey: ['nextBook', book.series_id] });
             void queryClient.invalidateQueries({ queryKey: ['continueReading'] });
         },
         onError,
@@ -118,36 +118,36 @@ export function BookCard({
     const isRead = book.completed;
     const label = bookLabel(t, book);
     const title = book.title || label;
-    const readerUrl = `/reader/${book.id}?startPage=${book.page || 0}&from=manga`;
+    const readerUrl = `/reader/${book.id}?startPage=${book.page || 0}&from=series`;
 
     const renderActions = ({ Item, LinkItem, Separator }: ItemComponents) => (
         <>
             <LinkItem href={`/api/v1/books/${book.id}/download`} download>
                 <Download />
-                {t('manga:download_chapter')}
+                {t('series:download_chapter')}
             </LinkItem>
             <Item onClick={() => setProgress.mutate(true)}>
                 <BookCheck />
-                {t('manga:mark_as_read')}
+                {t('series:mark_as_read')}
             </Item>
             <Item onClick={() => setProgress.mutate(false)}>
                 <BookX />
-                {t('manga:mark_as_unread')}
+                {t('series:mark_as_unread')}
             </Item>
             {isAdmin && (
                 <>
                     <Separator />
                     <Item onClick={() => setEditOpen(true)}>
                         <Pen />
-                        {t('manga:edit_metadata')}
+                        {t('series:edit_metadata')}
                     </Item>
                     <Item onClick={() => setDeleteImageOpen(true)}>
                         <FileMinus2 />
-                        {t('manga:delete_first_image')}
+                        {t('series:delete_first_image')}
                     </Item>
                     <Item variant="destructive" onClick={() => setDeleteOpen(true)}>
                         <Trash2 />
-                        {t('manga:delete_chapter')}
+                        {t('series:delete_chapter')}
                     </Item>
                 </>
             )}
@@ -173,14 +173,14 @@ export function BookCard({
                         {isRead ? (
                             <span
                                 className="absolute top-1.5 inset-e-1.5 flex size-5 items-center justify-center rounded-full bg-background/85 text-foreground shadow-sm backdrop-blur-sm"
-                                title={t('manga:read')}
+                                title={t('series:read')}
                             >
                                 <Check className="size-3.5" strokeWidth={3} />
                             </span>
                         ) : (
                             upNext && (
                                 <span className="absolute top-1.5 inset-s-1.5 rounded-full bg-primary px-2 py-0.5 font-semibold text-[0.625rem] text-primary-foreground uppercase tracking-wide shadow-sm">
-                                    {t('manga:up_next')}
+                                    {t('series:up_next')}
                                 </span>
                             )
                         )}
@@ -203,7 +203,7 @@ export function BookCard({
                                 variant="ghost"
                                 size="icon-sm"
                                 className="absolute inset-e-0 bottom-0.5 text-muted-foreground"
-                                aria-label={t('manga:chapter_options')}
+                                aria-label={t('series:chapter_options')}
                             />
                         }
                     >
@@ -222,16 +222,16 @@ export function BookCard({
                     <ConfirmDeleteDialog
                         open={deleteImageOpen}
                         onOpenChange={setDeleteImageOpen}
-                        title={t('manga:confirm_delete_first_image')}
-                        description={t('manga:confirm_delete_first_image_description')}
+                        title={t('series:confirm_delete_first_image')}
+                        description={t('series:confirm_delete_first_image_description')}
                         onConfirm={() => deleteFirstImage.mutate()}
                     />
                     <ConfirmDeleteDialog
                         open={deleteOpen}
                         onOpenChange={setDeleteOpen}
-                        title={t('manga:delete_chapter')}
-                        description={t('manga:confirm_delete_chapter_description')}
-                        fileOptionLabel={t('manga:delete_local_files_when_deleting_chapter')}
+                        title={t('series:delete_chapter')}
+                        description={t('series:confirm_delete_chapter_description')}
+                        fileOptionLabel={t('series:delete_local_files_when_deleting_chapter')}
                         onConfirm={(removeFiles) => deleteBook.mutate(removeFiles)}
                     />
                 </>

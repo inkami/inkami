@@ -1,4 +1,4 @@
-import type { ContentRating } from '@inkami/shared/interfaces/MangaAttributes';
+import type { ContentRating } from '@inkami/shared/interfaces/SeriesAttributes';
 import type { UserSettings } from '@inkami/shared/interfaces/UserSettingsAttributes';
 import { useApiQuery } from '@/hooks/rq';
 

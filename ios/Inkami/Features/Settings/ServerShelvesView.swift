@@ -10,7 +10,7 @@ struct Shelf: Decodable, Identifiable {
         let id: Int
         let path: String
         let online: Bool
-        let mangaCount: Int
+        let seriesCount: Int
     }
 }
 
@@ -81,7 +81,7 @@ struct ServerShelvesView: View {
                 isPresented: Binding(get: { folderTarget != nil }, set: { if !$0 { folderTarget = nil } }),
                 presenting: folderTarget
             ) { shelf in
-                TextField("/library/manga", text: $newFolderPath)
+                TextField("/library/series", text: $newFolderPath)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Button("Cancel", role: .cancel) {}
@@ -97,7 +97,7 @@ struct ServerShelvesView: View {
             ) { pending in
                 Button("Delete", role: .destructive) { delete(pending) }
             } message: { _ in
-                Text("All mangas in it are removed from Inkami, including everyone's reading progress. The files on disk are not touched.")
+                Text("All series in it are removed from Inkami, including everyone's reading progress. The files on disk are not touched.")
             }
             .alert(
                 "Something went wrong",
@@ -116,7 +116,7 @@ struct ServerShelvesView: View {
                 ContentUnavailableView {
                     Label("No Shelves", systemImage: "books.vertical")
                 } description: {
-                    Text("Shelves group folders of your library. Users only see mangas from the shelves assigned to them.")
+                    Text("Shelves group folders of your library. Users only see series from the shelves assigned to them.")
                 } actions: {
                     Button("Add Shelf") {
                         newShelfName = ""
@@ -130,7 +130,7 @@ struct ServerShelvesView: View {
                     }
                     Section {
                     } footer: {
-                        Text("Users only see mangas from the shelves assigned to them, admins see everything. Run a scan after adding folders.")
+                        Text("Users only see series from the shelves assigned to them, admins see everything. Run a scan after adding folders.")
                     }
                 }
             }
@@ -195,15 +195,15 @@ struct ServerShelvesView: View {
                     .font(.callout.monospaced())
                     .lineLimit(1)
                     .truncationMode(.head)
-                Text(folder.online ? mangaCount(folder) : String(localized: "Offline · \(mangaCount(folder))"))
+                Text(folder.online ? seriesCount(folder) : String(localized: "Offline · \(seriesCount(folder))"))
                     .font(.caption)
                     .foregroundStyle(folder.online ? Color.secondary : Color.red)
             }
         }
     }
 
-    private func mangaCount(_ folder: Shelf.Folder) -> String {
-        folder.mangaCount == 1 ? String(localized: "1 manga") : String(localized: "\(folder.mangaCount) mangas")
+    private func seriesCount(_ folder: Shelf.Folder) -> String {
+        folder.seriesCount == 1 ? String(localized: "1 series") : String(localized: "\(folder.seriesCount) series")
     }
 
     // MARK: - Actions

@@ -33,7 +33,7 @@ function sendValidationErrors(req: Request, res: Response): boolean {
  * /shelves:
  *   get:
  *     summary: Get all shelves
- *     description: Retrieve all shelves with their folders and the number of mangas in each folder.
+ *     description: Retrieve all shelves with their folders and the number of series in each folder.
  *     tags: [Shelves]
  *     responses:
  *       200:
@@ -61,7 +61,7 @@ shelvesRouter.get('/', async (req, res) => {
             ],
         });
 
-        const counts = await db.Mangas.findAll({
+        const counts = await db.Series.findAll({
             attributes: ['folder_id', [fn('COUNT', col('id')), 'count']],
             group: ['folder_id'],
             raw: true,
@@ -73,7 +73,7 @@ shelvesRouter.get('/', async (req, res) => {
                 const data: any = shelf.toJSON();
                 data.folders = data.folders.map((f: any) => ({
                     ...f,
-                    mangaCount: countByFolder.get(f.id) ?? 0,
+                    seriesCount: countByFolder.get(f.id) ?? 0,
                 }));
                 return data;
             })
@@ -215,7 +215,7 @@ shelvesRouter.patch(
  * /shelves/{shelfId}:
  *   delete:
  *     summary: Delete a shelf
- *     description: Deletes the shelf and all its mangas, chapters and reading progress from the database. Files are not touched.
+ *     description: Deletes the shelf and all its series, chapters and reading progress from the database. Files are not touched.
  *     tags: [Shelves]
  *     parameters:
  *       - in: path
@@ -285,7 +285,7 @@ shelvesRouter.delete('/:shelfId', async (req, res) => {
  *             properties:
  *               path:
  *                 type: string
- *                 example: /library/manga
+ *                 example: /library/series
  *     responses:
  *       201:
  *         description: Folder added
@@ -335,7 +335,7 @@ shelvesRouter.post(
  * /shelves/{shelfId}/folders/{folderId}:
  *   delete:
  *     summary: Remove a folder from a shelf
- *     description: Removes the folder and deletes all its mangas, chapters and reading progress from the database. Files are not touched.
+ *     description: Removes the folder and deletes all its series, chapters and reading progress from the database. Files are not touched.
  *     tags: [Shelves]
  *     parameters:
  *       - in: path

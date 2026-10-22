@@ -12,7 +12,7 @@ if (!i18next.isInitialized) {
         .init({
             fallbackLng: 'en',
             supportedLngs: ['en', 'de', 'ja'],
-            ns: ['common', 'main', 'manga', 'dashboard', 'reader', 'misc', 'search', 'setup'],
+            ns: ['common', 'main', 'series', 'dashboard', 'reader', 'misc', 'search', 'setup'],
             defaultNS: 'common',
             backend: { loadPath: `/locales/{{lng}}/{{ns}}.json?v=${VERSION}` },
             interpolation: { escapeValue: false },

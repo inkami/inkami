@@ -12,9 +12,9 @@ func TestParseBookFileName(t *testing.T) {
 	}{
 		{"SSS-Class Revival Hunter 133 (2025) (Digital) (1r0n).cbz", BookInfo{Kind: "chapter", ChapterStart: num(133), ChapterEnd: num(133)}},
 		{"Series Vol.2 Ch.5.cbz", BookInfo{Kind: "chapter", VolumeNumber: num(2), ChapterStart: num(5), ChapterEnd: num(5)}},
-		{"Some Manga chapter 12.5.rar", BookInfo{Kind: "chapter", ChapterStart: num(12.5), ChapterEnd: num(12.5)}},
+		{"Some Series chapter 12.5.rar", BookInfo{Kind: "chapter", ChapterStart: num(12.5), ChapterEnd: num(12.5)}},
 		{"Title Vol 10.cbz", BookInfo{Kind: "volume", VolumeNumber: num(10)}},
-		{"My Manga - 005.cbz", BookInfo{Kind: "chapter", ChapterStart: num(5), ChapterEnd: num(5)}},
+		{"My Series - 005.cbz", BookInfo{Kind: "chapter", ChapterStart: num(5), ChapterEnd: num(5)}},
 		{"NoNumbersHere.cbz", BookInfo{Kind: "special"}},
 		{"Chainsaw Man - Ch012 - Bloody Good Chainsaw.cbz", BookInfo{Kind: "chapter", ChapterStart: num(12), ChapterEnd: num(12)}},
 		{"Solo Leveling - Vol03 Ch21.cbz", BookInfo{Kind: "chapter", VolumeNumber: num(3), ChapterStart: num(21), ChapterEnd: num(21)}},

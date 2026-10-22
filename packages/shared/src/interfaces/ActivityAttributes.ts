@@ -8,8 +8,8 @@ export type ActivityType =
     | 'AuthenticationFail'
     | 'FullScanStarted'
     | 'FullScanCompleted'
-    | 'MangaScanStarted'
-    | 'MangaScanCompleted'
+    | 'SeriesScanStarted'
+    | 'SeriesScanCompleted'
     | 'SettingsUpdated'
     | 'ApiKeyCreated'
     | 'MetaDataUpdated'
@@ -38,8 +38,8 @@ export const ActivityTypes: ActivityType[] = [
     'AuthenticationFail',
     'FullScanStarted',
     'FullScanCompleted',
-    'MangaScanStarted',
-    'MangaScanCompleted',
+    'SeriesScanStarted',
+    'SeriesScanCompleted',
     'SettingsUpdated',
     'ApiKeyCreated',
     'MetaDataUpdated',

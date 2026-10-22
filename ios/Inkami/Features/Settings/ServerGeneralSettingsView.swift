@@ -11,7 +11,7 @@ private struct GeneralServerSettings: Decodable {
     var renameZipToCbz: Bool?
     var skipImageValidationDuringScan: Bool?
     var allowUserRegistration: Bool?
-    var createOptimisedMangaCovers: Bool?
+    var createOptimisedSeriesCovers: Bool?
     var serverName: String?
 }
 
@@ -29,7 +29,7 @@ struct ServerGeneralSettingsView: View {
     @State private var deleteOriginalAfterConversion = false
     @State private var renameZipToCbz = false
     @State private var saveBookCoversSeparately = true
-    @State private var createOptimisedMangaCovers = true
+    @State private var createOptimisedSeriesCovers = true
     @State private var skipImageValidationDuringScan = true
     @State private var concurrencyLimit = 12
     @State private var metadataFetchConcurrency = 5
@@ -53,14 +53,14 @@ struct ServerGeneralSettingsView: View {
 
     private enum Cleanup: String, Identifiable {
         case bookCovers = "bookcovers"
-        case mangaCovers = "mangacovers"
+        case seriesCovers = "seriescovers"
 
         var id: String { rawValue }
 
         var title: LocalizedStringKey {
             switch self {
             case .bookCovers: "Delete Separate Book Covers"
-            case .mangaCovers: "Delete Optimised Manga Covers"
+            case .seriesCovers: "Delete Optimised Series Covers"
             }
         }
 
@@ -68,8 +68,8 @@ struct ServerGeneralSettingsView: View {
             switch self {
             case .bookCovers:
                 "Delete all separately saved book cover images. This will not delete any embedded covers inside book archives."
-            case .mangaCovers:
-                "Delete all optimised manga cover images. This will not delete any original cover images."
+            case .seriesCovers:
+                "Delete all optimised series cover images. This will not delete any original cover images."
             }
         }
     }
@@ -206,10 +206,10 @@ struct ServerGeneralSettingsView: View {
                 value: $saveBookCoversSeparately
             )
             toggle(
-                "Create Optimised Manga Covers",
-                "Creates optimised manga covers during scans. Speeds up manga lists, but uses more disk space (~20-50KB per manga).",
-                key: "createOptimisedMangaCovers",
-                value: $createOptimisedMangaCovers
+                "Create Optimised Series Covers",
+                "Creates optimised series covers during scans. Speeds up series lists, but uses more disk space (~20-50KB per series).",
+                key: "createOptimisedSeriesCovers",
+                value: $createOptimisedSeriesCovers
             )
             toggle(
                 "Skip Image Validation During Scan",
@@ -240,7 +240,7 @@ struct ServerGeneralSettingsView: View {
     private var cleanupSection: some View {
         Section("Cleanup") {
             cleanupButton(.bookCovers)
-            cleanupButton(.mangaCovers)
+            cleanupButton(.seriesCovers)
         }
         .inkamiCardRows()
         .confirmationDialog(
@@ -378,7 +378,7 @@ struct ServerGeneralSettingsView: View {
             deleteOriginalAfterConversion = settings.deleteOriginalAfterConversion ?? deleteOriginalAfterConversion
             renameZipToCbz = settings.renameZipToCbz ?? renameZipToCbz
             saveBookCoversSeparately = settings.saveBookCoversSeparately ?? saveBookCoversSeparately
-            createOptimisedMangaCovers = settings.createOptimisedMangaCovers ?? createOptimisedMangaCovers
+            createOptimisedSeriesCovers = settings.createOptimisedSeriesCovers ?? createOptimisedSeriesCovers
             skipImageValidationDuringScan = settings.skipImageValidationDuringScan ?? skipImageValidationDuringScan
             concurrencyLimit = settings.concurrencyLimit ?? concurrencyLimit
             metadataFetchConcurrency = settings.metadataFetchConcurrency ?? metadataFetchConcurrency

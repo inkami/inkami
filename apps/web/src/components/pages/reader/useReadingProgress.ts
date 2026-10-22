@@ -11,7 +11,7 @@ const SAVE_INTERVAL = 5_000;
  */
 export function useReadingProgress(
     bookId: string,
-    mangaId: string,
+    seriesId: string,
     page: number,
     totalPages: number
 ) {
@@ -48,10 +48,10 @@ export function useReadingProgress(
             window.removeEventListener('pagehide', onUnload);
             save();
             void queryClient.invalidateQueries({ queryKey: ['continueReading'] });
-            void queryClient.invalidateQueries({ queryKey: ['mangaBooks', mangaId] });
-            void queryClient.invalidateQueries({ queryKey: ['nextBook', mangaId] });
+            void queryClient.invalidateQueries({ queryKey: ['seriesBooks', seriesId] });
+            void queryClient.invalidateQueries({ queryKey: ['nextBook', seriesId] });
         };
-    }, [bookId, mangaId, queryClient]);
+    }, [bookId, seriesId, queryClient]);
 
     // Finishing a book is worth saving immediately.
     useEffect(() => {

@@ -13,39 +13,39 @@ import (
 
 // Reporter receives progress updates during a scan. Callbacks are never called concurrently, and nil callbacks are skipped.
 type Reporter struct {
-	OnEnumerated   func(totalManga int)
-	OnMangaScanned func(scannedManga, totalManga, scannedBooks int)
+	OnEnumerated    func(totalSeries int)
+	OnSeriesScanned func(scannedSeries, totalSeries, scannedBooks int)
 }
 
-// Scan scans all manga directories in the library. It stops early and returns ctx.Err() if ctx is cancelled.
-func Scan(ctx context.Context, libraryPath, coversPath string, concurrencyLimit int, reporter Reporter) ([]models.ScannedManga, error) {
+// Scan scans all series directories in the library. It stops early and returns ctx.Err() if ctx is cancelled.
+func Scan(ctx context.Context, libraryPath, coversPath string, concurrencyLimit int, reporter Reporter) ([]models.ScannedSeries, error) {
 	entries, err := os.ReadDir(libraryPath)
 	if err != nil {
 		return nil, fmt.Errorf("error reading library directory: %w", err)
 	}
 
-	var mangaDirs []os.DirEntry
+	var seriesDirs []os.DirEntry
 	for _, e := range entries {
 		if e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
-			mangaDirs = append(mangaDirs, e)
+			seriesDirs = append(seriesDirs, e)
 		}
 	}
 
-	totalManga := len(mangaDirs)
+	totalSeries := len(seriesDirs)
 	if reporter.OnEnumerated != nil {
-		reporter.OnEnumerated(totalManga)
+		reporter.OnEnumerated(totalSeries)
 	}
 
 	var (
-		mu            sync.Mutex
-		wg            sync.WaitGroup
-		scannedMangas = []models.ScannedManga{}
-		scannedCount  int
-		scannedBooks  int
-		sem           = make(chan struct{}, concurrencyLimit)
+		mu                sync.Mutex
+		wg                sync.WaitGroup
+		scannedSeriesList = []models.ScannedSeries{}
+		scannedCount      int
+		scannedBooks      int
+		sem               = make(chan struct{}, concurrencyLimit)
 	)
 
-	for _, e := range mangaDirs {
+	for _, e := range seriesDirs {
 		wg.Add(1)
 		go func(entry os.DirEntry) {
 			defer wg.Done()
@@ -57,31 +57,31 @@ func Scan(ctx context.Context, libraryPath, coversPath string, concurrencyLimit 
 			}
 			defer func() { <-sem }() // release sem
 
-			mangaPath := filepath.Join(libraryPath, entry.Name())
-			var scannedManga *models.ScannedManga
+			seriesPath := filepath.Join(libraryPath, entry.Name())
+			var scannedSeries *models.ScannedSeries
 
-			mangaCoversPath := ""
+			seriesCoversPath := ""
 			if coversPath != "" {
-				mangaCoversPath = filepath.Join(coversPath, entry.Name())
-				if err := os.MkdirAll(mangaCoversPath, 0755); err != nil {
-					fmt.Printf("Error creating covers directory for %s: %v\n", mangaPath, err)
-					mangaCoversPath = ""
+				seriesCoversPath = filepath.Join(coversPath, entry.Name())
+				if err := os.MkdirAll(seriesCoversPath, 0755); err != nil {
+					fmt.Printf("Error creating covers directory for %s: %v\n", seriesPath, err)
+					seriesCoversPath = ""
 				}
 			}
 			if ctx.Err() == nil {
-				scannedManga = scanManga(ctx, mangaPath, mangaCoversPath)
+				scannedSeries = scanSeries(ctx, seriesPath, seriesCoversPath)
 			}
 
 			// Reporting under the lock keeps the counters ordered and the callbacks serialized.
 			mu.Lock()
 			defer mu.Unlock()
 			scannedCount++
-			if scannedManga != nil {
-				scannedMangas = append(scannedMangas, *scannedManga)
-				scannedBooks += len(scannedManga.Books)
+			if scannedSeries != nil {
+				scannedSeriesList = append(scannedSeriesList, *scannedSeries)
+				scannedBooks += len(scannedSeries.Books)
 			}
-			if reporter.OnMangaScanned != nil {
-				reporter.OnMangaScanned(scannedCount, totalManga, scannedBooks)
+			if reporter.OnSeriesScanned != nil {
+				reporter.OnSeriesScanned(scannedCount, totalSeries, scannedBooks)
 			}
 		}(e)
 	}
@@ -90,7 +90,7 @@ func Scan(ctx context.Context, libraryPath, coversPath string, concurrencyLimit 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	return scannedMangas, nil
+	return scannedSeriesList, nil
 }
 
 func fileExists(path string) bool {
@@ -105,18 +105,18 @@ func isRarLike(name string) bool {
 	return ext == ".cbr" || ext == ".rar"
 }
 
-// scanManga scans a single manga directory. Paths in the result are relative to the library,
-// matching what the backend stores in the database. Covers are only created if mangaCoversPath is set.
-func scanManga(ctx context.Context, mangaPath, mangaCoversPath string) *models.ScannedManga {
+// scanSeries scans a single series directory. Paths in the result are relative to the library,
+// matching what the backend stores in the database. Covers are only created if seriesCoversPath is set.
+func scanSeries(ctx context.Context, seriesPath, seriesCoversPath string) *models.ScannedSeries {
 	var (
-		scannedBooks   []models.ScannedBook
-		mangaCoverPath *string
+		scannedBooks    []models.ScannedBook
+		seriesCoverPath *string
 	)
-	mangaName := filepath.Base(mangaPath)
+	seriesName := filepath.Base(seriesPath)
 
-	entries, err := os.ReadDir(mangaPath)
+	entries, err := os.ReadDir(seriesPath)
 	if err != nil {
-		fmt.Printf("Error reading manga directory %s: %v\n", mangaPath, err)
+		fmt.Printf("Error reading series directory %s: %v\n", seriesPath, err)
 		return nil
 	}
 
@@ -128,13 +128,13 @@ func scanManga(ctx context.Context, mangaPath, mangaCoversPath string) *models.S
 			continue
 		}
 
-		bookPath := filepath.Join(mangaPath, e.Name())
-		relBookPath := "/" + filepath.ToSlash(filepath.Join(mangaName, e.Name()))
+		bookPath := filepath.Join(seriesPath, e.Name())
+		relBookPath := "/" + filepath.ToSlash(filepath.Join(seriesName, e.Name()))
 
 		if !e.IsDir() && isImage(e.Name()) {
-			if mangaCoverPath == nil {
-				coverPath := filepath.ToSlash(filepath.Join(mangaName, e.Name()))
-				mangaCoverPath = &coverPath
+			if seriesCoverPath == nil {
+				coverPath := filepath.ToSlash(filepath.Join(seriesName, e.Name()))
+				seriesCoverPath = &coverPath
 			}
 			continue
 		}
@@ -169,8 +169,8 @@ func scanManga(ctx context.Context, mangaPath, mangaCoversPath string) *models.S
 		}
 
 		bookCoverPath := ""
-		if mangaCoversPath != "" {
-			bookCoverPath = filepath.Join(mangaCoversPath, fmt.Sprintf("%s.webp", e.Name()))
+		if seriesCoversPath != "" {
+			bookCoverPath = filepath.Join(seriesCoversPath, fmt.Sprintf("%s.webp", e.Name()))
 			if !fileExists(bookCoverPath) {
 				if err := archive.ExtractCover(bookCoverPath); err != nil {
 					// A missing cover shouldn't drop the book, the backend can still create one.
@@ -197,10 +197,10 @@ func scanManga(ctx context.Context, mangaPath, mangaCoversPath string) *models.S
 		return nil
 	}
 
-	return &models.ScannedManga{
-		Path:      "/" + mangaName,
-		Name:      mangaName,
-		CoverPath: mangaCoverPath,
+	return &models.ScannedSeries{
+		Path:      "/" + seriesName,
+		Name:      seriesName,
+		CoverPath: seriesCoverPath,
 		Books:     scannedBooks,
 	}
 }

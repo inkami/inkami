@@ -5,7 +5,7 @@ import { Op } from 'sequelize';
 import { db } from '../db/initDatabase.js';
 import logger from '../util/logging/logger.js';
 import cache from '../util/cache.js';
-import { deleteMangaFromIndex } from './meiliIndex.js';
+import { deleteSeriesFromIndex } from './meiliIndex.js';
 
 export interface ShelfFolder {
     id: number;
@@ -29,11 +29,11 @@ async function loadFolders(): Promise<Map<number, ShelfFolder>> {
     return folderCache;
 }
 
-/** Drops the folder cache and every cached response that depends on which mangas are visible. */
+/** Drops the folder cache and every cached response that depends on which series are visible. */
 export function invalidateShelfCaches() {
     folderCache = null;
-    cache.del('mangas_list');
-    cache.del(cache.keys().filter((k) => k.startsWith('manga:') || k.startsWith('chapter:')));
+    cache.del('series_list');
+    cache.del(cache.keys().filter((k) => k.startsWith('series:') || k.startsWith('chapter:')));
 }
 
 export async function getFolders(): Promise<ShelfFolder[]> {
@@ -50,15 +50,15 @@ async function requireFolder(folderId: number): Promise<ShelfFolder> {
     return folder;
 }
 
-/** Absolute path of a manga's directory. */
-export async function resolveMangaPath(manga: { folder_id: number; title: string }) {
-    const folder = await requireFolder(manga.folder_id);
-    return path.join(folder.path, manga.title);
+/** Absolute path of a series' directory. */
+export async function resolveSeriesPath(series: { folder_id: number; title: string }) {
+    const folder = await requireFolder(series.folder_id);
+    return path.join(folder.path, series.title);
 }
 
 /**
- * Absolute path of a file stored relative to a manga's shelf folder,
- * such as a book's file_path or a manga's cover.
+ * Absolute path of a file stored relative to a series' shelf folder,
+ * such as a book's file_path or a series' cover.
  */
 export async function resolveFolderPath(folderId: number, relativePath: string) {
     const folder = await requireFolder(folderId);
@@ -66,18 +66,18 @@ export async function resolveFolderPath(folderId: number, relativePath: string) 
 }
 
 /** Absolute path of a book file or folder. */
-export async function resolveBookPath(book: { manga_id: string; file_path: string }) {
-    const manga = await db.Mangas.findByPk(book.manga_id, {
+export async function resolveBookPath(book: { series_id: string; file_path: string }) {
+    const series = await db.Series.findByPk(book.series_id, {
         attributes: ['folder_id'],
         raw: true,
     });
-    if (!manga) throw new Error(`Manga ${book.manga_id} does not exist`);
-    return resolveFolderPath((manga as any).folder_id, book.file_path);
+    if (!series) throw new Error(`Series ${book.series_id} does not exist`);
+    return resolveFolderPath((series as any).folder_id, book.file_path);
 }
 
 /**
  * Checks whether a folder is reachable and stores the result.
- * An empty folder that has mangas in the database counts as offline, since that is
+ * An empty folder that has series in the database counts as offline, since that is
  * what an unmounted network drive usually looks like.
  */
 export async function checkFolder(folderId: number): Promise<boolean> {
@@ -90,7 +90,7 @@ export async function checkFolder(folderId: number): Promise<boolean> {
             const entries = await fs.readdir(folder.path);
             online =
                 entries.length > 0 ||
-                (await db.Mangas.count({ where: { folder_id: folderId } })) === 0;
+                (await db.Series.count({ where: { folder_id: folderId } })) === 0;
         }
     } catch {
         online = false;
@@ -215,40 +215,40 @@ export async function validateFolderPath(folderPath: string): Promise<string | n
 }
 
 /**
- * Deletes mangas with their books, reading progress, reading list entries and tags.
+ * Deletes series with their books, reading progress, reading list entries and tags.
  * Does not touch any files in the library.
  */
-export async function deleteMangas(mangaIds: string[]) {
-    if (mangaIds.length === 0) return;
+export async function deleteSeries(seriesIds: string[]) {
+    if (seriesIds.length === 0) return;
 
     const bookIds = (
         await db.Books.findAll({
-            where: { manga_id: { [Op.in]: mangaIds } },
+            where: { series_id: { [Op.in]: seriesIds } },
             attributes: ['id'],
             raw: true,
         })
     ).map((c: any) => c.id);
 
     await db.ReadProgress.destroy({ where: { book_id: { [Op.in]: bookIds } } });
-    await db.ReadingLists.destroy({ where: { manga_id: { [Op.in]: mangaIds } } });
-    await db.MangaTags.destroy({ where: { manga_id: { [Op.in]: mangaIds } } });
-    await db.Books.destroy({ where: { manga_id: { [Op.in]: mangaIds } } });
-    await db.Mangas.destroy({ where: { id: { [Op.in]: mangaIds } } });
+    await db.ReadingLists.destroy({ where: { series_id: { [Op.in]: seriesIds } } });
+    await db.SeriesTags.destroy({ where: { series_id: { [Op.in]: seriesIds } } });
+    await db.Books.destroy({ where: { series_id: { [Op.in]: seriesIds } } });
+    await db.Series.destroy({ where: { id: { [Op.in]: seriesIds } } });
 
-    for (const id of mangaIds) await deleteMangaFromIndex(id);
+    for (const id of seriesIds) await deleteSeriesFromIndex(id);
 }
 
-/** Deletes shelf folders and every manga in them from the database. */
+/** Deletes shelf folders and every series in them from the database. */
 export async function deleteFolders(folderIds: number[]) {
-    const mangaIds = (
-        await db.Mangas.findAll({
+    const seriesIds = (
+        await db.Series.findAll({
             where: { folder_id: { [Op.in]: folderIds } },
             attributes: ['id'],
             raw: true,
         })
     ).map((m: any) => m.id);
 
-    await deleteMangas(mangaIds);
+    await deleteSeries(seriesIds);
     await db.ShelfFolders.destroy({ where: { id: { [Op.in]: folderIds } } });
     invalidateShelfCaches();
 }

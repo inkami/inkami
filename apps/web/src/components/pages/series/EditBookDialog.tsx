@@ -41,7 +41,7 @@ function toDateInput(date: string | Date | null | undefined) {
 const toNumber = (value: string) => (value === '' ? null : Number(value));
 
 function EditBookForm({ book, onDone }: { book: BookAttributesWithProgress; onDone: () => void }) {
-    const { t } = useTranslation(['manga', 'common']);
+    const { t } = useTranslation(['series', 'common']);
     const queryClient = useQueryClient();
     const [title, setTitle] = useState(book.title || '');
     const [kind, setKind] = useState<BookKind>(book.kind);
@@ -69,8 +69,8 @@ function EditBookForm({ book, onDone }: { book: BookAttributesWithProgress; onDo
                 release_date: releaseDate || null,
             }),
         onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['mangaBooks', book.manga_id] });
-            void queryClient.invalidateQueries({ queryKey: ['nextBook', book.manga_id] });
+            void queryClient.invalidateQueries({ queryKey: ['seriesBooks', book.series_id] });
+            void queryClient.invalidateQueries({ queryKey: ['nextBook', book.series_id] });
             toastManager.add({ type: 'success', title: t('common:saved') });
             onDone();
         },
@@ -93,7 +93,7 @@ function EditBookForm({ book, onDone }: { book: BookAttributesWithProgress; onDo
                 )}
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field>
-                        <FieldLabel>{t('manga:edit_chapter_title')}</FieldLabel>
+                        <FieldLabel>{t('series:edit_chapter_title')}</FieldLabel>
                         <Input
                             value={title}
                             placeholder={bookLabel(t, book)}
@@ -101,7 +101,7 @@ function EditBookForm({ book, onDone }: { book: BookAttributesWithProgress; onDo
                         />
                     </Field>
                     <Field>
-                        <FieldLabel>{t('manga:edit_chapter_release_date')}</FieldLabel>
+                        <FieldLabel>{t('series:edit_chapter_release_date')}</FieldLabel>
                         <Input
                             type="date"
                             value={releaseDate}
@@ -109,7 +109,7 @@ function EditBookForm({ book, onDone }: { book: BookAttributesWithProgress; onDo
                         />
                     </Field>
                     <Field>
-                        <FieldLabel>{t('manga:edit_book_kind')}</FieldLabel>
+                        <FieldLabel>{t('series:edit_book_kind')}</FieldLabel>
                         <Select
                             items={kindItems}
                             value={kind}
@@ -128,18 +128,18 @@ function EditBookForm({ book, onDone }: { book: BookAttributesWithProgress; onDo
                         </Select>
                     </Field>
                     <Field>
-                        <FieldLabel>{t('manga:edit_chapter_volume_number')}</FieldLabel>
+                        <FieldLabel>{t('series:edit_chapter_volume_number')}</FieldLabel>
                         <Input
                             type="number"
                             inputMode="decimal"
                             step="any"
                             value={volume}
-                            placeholder={t('manga:edit_chapter_volume_number_placeholder')}
+                            placeholder={t('series:edit_chapter_volume_number_placeholder')}
                             onChange={(e) => setVolume(e.target.value)}
                         />
                     </Field>
                     <Field>
-                        <FieldLabel>{t('manga:edit_chapter_start')}</FieldLabel>
+                        <FieldLabel>{t('series:edit_chapter_start')}</FieldLabel>
                         <Input
                             type="number"
                             inputMode="decimal"
@@ -149,13 +149,13 @@ function EditBookForm({ book, onDone }: { book: BookAttributesWithProgress; onDo
                         />
                     </Field>
                     <Field>
-                        <FieldLabel>{t('manga:edit_chapter_end')}</FieldLabel>
+                        <FieldLabel>{t('series:edit_chapter_end')}</FieldLabel>
                         <Input
                             type="number"
                             inputMode="decimal"
                             step="any"
                             value={chapterEnd}
-                            placeholder={t('manga:edit_chapter_end_placeholder')}
+                            placeholder={t('series:edit_chapter_end_placeholder')}
                             onChange={(e) => setChapterEnd(e.target.value)}
                         />
                     </Field>
@@ -180,12 +180,12 @@ export function EditBookDialog({
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
-    const { t } = useTranslation(['manga']);
+    const { t } = useTranslation(['series']);
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogPopup className="sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle>{t('manga:edit_chapter_data')}</DialogTitle>
+                    <DialogTitle>{t('series:edit_chapter_data')}</DialogTitle>
                 </DialogHeader>
                 <EditBookForm book={book} onDone={() => onOpenChange(false)} />
             </DialogPopup>

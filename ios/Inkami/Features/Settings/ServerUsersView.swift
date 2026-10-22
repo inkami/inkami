@@ -389,7 +389,7 @@ private struct UserEditorSheet: View {
                 } else if isAdmin {
                     Text("Admins have access to all shelves.")
                 } else {
-                    Text("The user only sees mangas from these shelves.")
+                    Text("The user only sees series from these shelves.")
                 }
             }
             .inkamiCardRows()

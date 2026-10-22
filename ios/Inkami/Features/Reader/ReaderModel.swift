@@ -12,8 +12,8 @@ final class ReaderModel {
     var isZoomed = false
     var direction: ReadingDirection = .rtl {
         didSet {
-            guard let mangaId = data?.manga.id else { return }
-            UserDefaults.standard.set(direction.rawValue, forKey: "readingDirection.\(mangaId)")
+            guard let seriesId = data?.series.id else { return }
+            UserDefaults.standard.set(direction.rawValue, forKey: "readingDirection.\(seriesId)")
         }
     }
 
@@ -39,10 +39,10 @@ final class ReaderModel {
     func load(using client: APIClient?) async {
         do {
             let data = try await fetchReaderData(using: client)
-            let stored = UserDefaults.standard.string(forKey: "readingDirection.\(data.manga.id)")
-            direction = ReadingDirection(rawValue: stored ?? data.manga.readingDirection ?? "") ?? .rtl
-            if let readingDirection = data.manga.readingDirection {
-                downloads.setReadingDirection(readingDirection, mangaId: data.manga.id)
+            let stored = UserDefaults.standard.string(forKey: "readingDirection.\(data.series.id)")
+            direction = ReadingDirection(rawValue: stored ?? data.series.readingDirection ?? "") ?? .rtl
+            if let readingDirection = data.series.readingDirection {
+                downloads.setReadingDirection(readingDirection, seriesId: data.series.id)
             }
             startPage = min(startPage, max(data.book.totalPages - 1, 0))
             lastSavedPage = nil
@@ -69,11 +69,11 @@ final class ReaderModel {
     }
 
     private func offlineData(_ book: DownloadedBook) -> ReaderData {
-        let manga = downloads.mangas[book.mangaId]
+        let series = downloads.seriesList[book.seriesId]
         return ReaderData(
             book: .init(
                 id: book.id,
-                mangaId: book.mangaId,
+                seriesId: book.seriesId,
                 kind: book.kind,
                 volumeNumber: book.volumeNumber,
                 chapterStart: book.chapterStart,
@@ -81,11 +81,11 @@ final class ReaderModel {
                 title: book.title,
                 totalPages: book.pages.count
             ),
-            manga: .init(
-                id: book.mangaId,
-                title: manga?.title ?? "",
+            series: .init(
+                id: book.seriesId,
+                title: series?.title ?? "",
                 displayTitle: nil,
-                readingDirection: manga?.readingDirection
+                readingDirection: series?.readingDirection
             ),
             nextBookId: downloads.nextDownloadedBook(after: book.id)?.id
         )

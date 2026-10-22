@@ -23,13 +23,13 @@ import logger from '../util/logging/logger.js';
 // }
 
 /**
- * Associate tags with a manga through the MangaTags junction table.
- * @param mangaId The ID of the manga to associate tags with.
- * @param tags Array of tag names to associate with the manga.
+ * Associate tags with a series through the SeriesTags junction table.
+ * @param seriesId The ID of the series to associate tags with.
+ * @param tags Array of tag names to associate with the series.
  * @param transaction The database transaction to use for the operation.
  */
-export async function associateTagsWithManga(
-    mangaId: string,
+export async function associateTagsWithSeries(
+    seriesId: string,
     tags: string[] | undefined | null,
     transaction?: any
 ): Promise<void> {
@@ -37,7 +37,7 @@ export async function associateTagsWithManga(
     const tx = transaction || (await sequelize.transaction());
 
     try {
-        await db.MangaTags.destroy({ where: { manga_id: mangaId }, transaction: tx });
+        await db.SeriesTags.destroy({ where: { series_id: seriesId }, transaction: tx });
 
         if (!tags || tags.length === 0) {
             if (!externalTransaction) await tx.commit();
@@ -69,13 +69,13 @@ export async function associateTagsWithManga(
             }
 
             try {
-                await db.MangaTags.create(
-                    { manga_id: mangaId, tag_id: tagRecord.getDataValue('id') },
+                await db.SeriesTags.create(
+                    { series_id: seriesId, tag_id: tagRecord.getDataValue('id') },
                     { transaction: tx }
                 );
             } catch (err: any) {
                 logger.warn(
-                    `Failed to associate tag "${tagName}" (slug: '${slug}') with manga ${mangaId}: ${err?.message || err}`
+                    `Failed to associate tag "${tagName}" (slug: '${slug}') with series ${seriesId}: ${err?.message || err}`
                 );
                 continue;
             }

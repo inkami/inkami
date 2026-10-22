@@ -37,7 +37,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Library")
                 } footer: {
-                    Text("Blur the covers of mangas rated pornographic throughout the library.")
+                    Text("Blur the covers of series rated pornographic throughout the library.")
                 }
                 .inkamiCardRows()
 

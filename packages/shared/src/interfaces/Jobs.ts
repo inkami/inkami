@@ -11,7 +11,7 @@ export type JobPhase =
     | 'finalizing'
     | 'idle';
 
-export type JobKind = 'fullscan' | 'mangaScan';
+export type JobKind = 'fullscan' | 'seriesScan';
 
 export interface Job {
     id: number;
@@ -19,8 +19,8 @@ export interface Job {
     status: JobStatus;
     phase: JobPhase;
     progress: number;
-    totalManga?: number;
-    scannedManga?: number;
+    totalSeries?: number;
+    scannedSeries?: number;
     totalBooks?: number;
     scannedBooks?: number;
     fetchedMetadata?: number;
@@ -33,14 +33,14 @@ export interface Job {
     finishedAt?: number;
     userId?: number;
     error?: string;
-    /** Set on manga scans. */
-    mangaId?: string | number;
-    mangaTitle?: string;
+    /** Set on series scans. */
+    seriesId?: string | number;
+    seriesTitle?: string;
 }
 
 export interface ScanReporter {
-    onEnumerated?(totalManga: number): void;
-    onScanStep?(scannedManga: number, totalManga: number, scannedBooks: number): void;
+    onEnumerated?(totalSeries: number): void;
+    onScanStep?(scannedSeries: number, totalSeries: number, scannedBooks: number): void;
 }
 
 export interface SaveReporter {
@@ -48,7 +48,7 @@ export interface SaveReporter {
     onWriteStep?(saved: number, total: number): void;
 }
 
-export interface MangaSaveReporter {
+export interface SeriesSaveReporter {
     onWriteStep?(saved: number, total: number): void;
 }
 

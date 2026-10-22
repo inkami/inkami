@@ -1,5 +1,5 @@
 import { describeBook, type LabelledBook } from '@inkami/shared/bookLabel';
-import type { BookCounts } from '@inkami/shared/interfaces/MangaAttributes';
+import type { BookCounts } from '@inkami/shared/interfaces/SeriesAttributes';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -37,7 +37,7 @@ export function bookLabel(t: Translate, book: LabelledBook): string {
 }
 
 /** "2 Volumes · 30 Chapters", using the count keys of the given namespace. */
-export function bookCountLabel(t: Translate, counts: BookCounts, ns: 'main' | 'manga'): string {
+export function bookCountLabel(t: Translate, counts: BookCounts, ns: 'main' | 'series'): string {
     const count = (key: 'volume_count' | 'chapter_count', n: number) =>
         t(`${ns}:${key}${n === 1 ? '' : '_plural'}`, { count: n });
 

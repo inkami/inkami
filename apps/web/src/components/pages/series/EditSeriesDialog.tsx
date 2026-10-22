@@ -3,13 +3,15 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import ISO6391 from 'iso-639-1';
 import { CircleAlert, Search } from 'lucide-react';
+import {
+    SeriesTypes,
+    type ContentRating,
+    type SeriesStatus,
+    type SeriesType,
+    type SeriesWithBookCounts,
+} from '@inkami/shared/interfaces/SeriesAttributes';
 import type {
-    ContentRating,
-    MangaStatus,
-    MangaWithBookCounts,
-} from '@inkami/shared/interfaces/MangaAttributes';
-import type {
-    MangaMetadata,
+    SeriesMetadata,
     MetadataProvider,
 } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
 import { api } from '@/lib/api';
@@ -55,7 +57,7 @@ import { toastManager } from '@/components/ui/toast';
 import { LoadingState } from '@/components/common/StateViews';
 import { TagInput } from './TagInput';
 
-interface MangaUpdate {
+interface SeriesUpdate {
     title: string;
     alt_title: string;
     description: string;
@@ -64,7 +66,9 @@ interface MangaUpdate {
     tags: string[];
     content_rating: ContentRating;
     nsfw: boolean;
-    status: MangaStatus;
+    status: SeriesStatus;
+    /** Empty when not set. */
+    type: SeriesType | '';
     language: string;
 }
 
@@ -109,14 +113,14 @@ function RediscoverPanel({
     onPick,
 }: {
     initialQuery: string;
-    onPick: (metadata: MangaMetadata) => void;
+    onPick: (metadata: SeriesMetadata) => void;
 }) {
-    const { t } = useTranslation(['manga']);
+    const { t } = useTranslation(['series']);
     const [query, setQuery] = useState(initialQuery);
     const [provider, setProvider] = useState<MetadataProvider>('mangabaka-local');
     const debounced = useDebounce(query.trim(), 300);
 
-    const { data, isLoading, error } = useApiQuery<{ items: MangaMetadata[] }>(
+    const { data, isLoading, error } = useApiQuery<{ items: SeriesMetadata[] }>(
         ['metadataSearch', { query: debounced, provider }],
         '/api/v1/metadata/search',
         { enabled: debounced.length > 0 }
@@ -129,7 +133,7 @@ function RediscoverPanel({
                     <InputGroupInput
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        aria-label={t('manga:edit_metadata_title')}
+                        aria-label={t('series:edit_metadata_title')}
                     />
                     <InputGroupAddon>
                         <Search />
@@ -154,12 +158,12 @@ function RediscoverPanel({
             </div>
 
             {isLoading ? (
-                <LoadingState label={t('manga:edit_metadata_searching')} className="py-8" />
+                <LoadingState label={t('series:edit_metadata_searching')} className="py-8" />
             ) : error ? (
                 <p className="text-destructive-foreground text-sm">{error.message}</p>
             ) : !data?.items.length ? (
                 <p className="py-8 text-center text-muted-foreground text-sm">
-                    {t('manga:edit_metadata_no_results')}
+                    {t('series:edit_metadata_no_results')}
                 </p>
             ) : (
                 <ul className="flex flex-col gap-2">
@@ -205,27 +209,28 @@ function RediscoverPanel({
     );
 }
 
-function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: () => void }) {
-    const { t } = useTranslation(['manga', 'common', 'main']);
+function EditSeriesForm({ series, onDone }: { series: SeriesWithBookCounts; onDone: () => void }) {
+    const { t } = useTranslation(['series', 'common', 'main']);
     const queryClient = useQueryClient();
 
     const [tab, setTab] = useState('general');
-    const [form, setForm] = useState<MangaUpdate>({
-        title: manga.display_title || '',
-        alt_title: manga.alt_title || '',
-        description: manga.description || '',
-        author: manga.author || '',
-        artist: manga.artist || '',
-        tags: manga.Tags.map((tag) => tag.name),
-        content_rating: manga.content_rating || 'safe',
-        nsfw: manga.nsfw || false,
-        status: manga.status || 'ongoing',
-        language: manga.language || '',
+    const [form, setForm] = useState<SeriesUpdate>({
+        title: series.display_title || '',
+        alt_title: series.alt_title || '',
+        description: series.description || '',
+        author: series.author || '',
+        artist: series.artist || '',
+        tags: series.Tags.map((tag) => tag.name),
+        content_rating: series.content_rating || 'safe',
+        nsfw: series.nsfw || false,
+        status: series.status || 'ongoing',
+        type: series.type || '',
+        language: series.language || '',
     });
     const [coverFile, setCoverFile] = useState<File | null>(null);
     const [coverUrl, setCoverUrl] = useState('');
     const [coverSource, setCoverSource] = useState<'upload' | 'url'>('upload');
-    const set = (patch: Partial<MangaUpdate>) => setForm((f) => ({ ...f, ...patch }));
+    const set = (patch: Partial<SeriesUpdate>) => setForm((f) => ({ ...f, ...patch }));
 
     const coverPreview = useMemo(
         () => (coverFile ? URL.createObjectURL(coverFile) : coverUrl || null),
@@ -234,20 +239,20 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
 
     const save = useMutation({
         mutationFn: async () => {
-            await api.patch(`/api/v1/mangas/${manga.id}`, form);
+            await api.patch(`/api/v1/series/${series.id}`, { ...form, type: form.type || null });
             if (coverSource === 'upload' && coverFile) {
                 const data = new FormData();
                 data.append('cover', coverFile);
-                await api.upload(`/api/v1/mangas/${manga.id}/cover`, 'PATCH', data);
+                await api.upload(`/api/v1/series/${series.id}/cover`, 'PATCH', data);
             } else if (coverSource === 'url' && coverUrl.trim()) {
-                await api.patch(`/api/v1/mangas/${manga.id}/cover`, {
+                await api.patch(`/api/v1/series/${series.id}/cover`, {
                     cover_url: coverUrl.trim(),
                 });
             }
         },
         onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['manga', manga.id] });
-            void queryClient.invalidateQueries({ queryKey: ['mangas'] });
+            void queryClient.invalidateQueries({ queryKey: ['series', series.id] });
+            void queryClient.invalidateQueries({ queryKey: ['series'] });
             toastManager.add({ type: 'success', title: t('common:saved') });
             onDone();
         },
@@ -259,7 +264,11 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
         { value: 'erotica', label: t('common:content_rating_erotica') },
         { value: 'pornographic', label: t('common:content_rating_pornographic') },
     ];
-    const statusItems: { value: MangaStatus; label: string }[] = [
+    const typeItems: { value: SeriesType | ''; label: string }[] = [
+        { value: '', label: t('common:series_type_none') },
+        ...SeriesTypes.map((type) => ({ value: type, label: t(`common:series_type_${type}`) })),
+    ];
+    const statusItems: { value: SeriesStatus; label: string }[] = [
         { value: 'ongoing', label: t('common:status_ongoing') },
         { value: 'completed', label: t('common:status_completed') },
         { value: 'hiatus', label: t('common:status_hiatus') },
@@ -280,10 +289,10 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
                         variant="underline"
                         className="mb-5 w-full justify-start overflow-x-auto overflow-y-hidden"
                     >
-                        <TabsTab value="general">{t('manga:edit_metadata_general')}</TabsTab>
-                        <TabsTab value="content">{t('manga:edit_metadata_tags_content')}</TabsTab>
-                        <TabsTab value="cover">{t('manga:edit_metadata_cover')}</TabsTab>
-                        <TabsTab value="rediscover">{t('manga:edit_metadata_rediscover')}</TabsTab>
+                        <TabsTab value="general">{t('series:edit_metadata_general')}</TabsTab>
+                        <TabsTab value="content">{t('series:edit_metadata_tags_content')}</TabsTab>
+                        <TabsTab value="cover">{t('series:edit_metadata_cover')}</TabsTab>
+                        <TabsTab value="rediscover">{t('series:edit_metadata_rediscover')}</TabsTab>
                     </TabsList>
 
                     {save.error && (
@@ -296,24 +305,24 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
                     <TabsPanel value="general" className="grid gap-4">
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Field>
-                                <FieldLabel>{t('manga:edit_metadata_title')}</FieldLabel>
+                                <FieldLabel>{t('series:edit_metadata_title')}</FieldLabel>
                                 <Input
                                     value={form.title}
-                                    placeholder={manga.title}
+                                    placeholder={series.title}
                                     onChange={(e) => set({ title: e.target.value })}
                                 />
                             </Field>
                             <Field>
-                                <FieldLabel>{t('manga:edit_metadata_alt_title')}</FieldLabel>
+                                <FieldLabel>{t('series:edit_metadata_alt_title')}</FieldLabel>
                                 <Input
                                     value={form.alt_title}
-                                    placeholder={t('manga:edit_metadata_alt_title_example')}
+                                    placeholder={t('series:edit_metadata_alt_title_example')}
                                     onChange={(e) => set({ alt_title: e.target.value })}
                                 />
                             </Field>
                         </div>
                         <Field>
-                            <FieldLabel>{t('manga:edit_metadata_description')}</FieldLabel>
+                            <FieldLabel>{t('series:edit_metadata_description')}</FieldLabel>
                             <Textarea
                                 value={form.description}
                                 rows={5}
@@ -322,18 +331,18 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
                         </Field>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <Field>
-                                <FieldLabel>{t('manga:edit_metadata_author')}</FieldLabel>
+                                <FieldLabel>{t('series:edit_metadata_author')}</FieldLabel>
                                 <Input
                                     value={form.author}
-                                    placeholder={t('manga:edit_metadata_author_example')}
+                                    placeholder={t('series:edit_metadata_author_example')}
                                     onChange={(e) => set({ author: e.target.value })}
                                 />
                             </Field>
                             <Field>
-                                <FieldLabel>{t('manga:edit_metadata_artist')}</FieldLabel>
+                                <FieldLabel>{t('series:edit_metadata_artist')}</FieldLabel>
                                 <Input
                                     value={form.artist}
-                                    placeholder={t('manga:edit_metadata_artist_example')}
+                                    placeholder={t('series:edit_metadata_artist_example')}
                                     onChange={(e) => set({ artist: e.target.value })}
                                 />
                             </Field>
@@ -342,25 +351,31 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
 
                     <TabsPanel value="content" className="grid gap-4">
                         <Field>
-                            <FieldLabel>{t('manga:edit_metadata_tags')}</FieldLabel>
+                            <FieldLabel>{t('series:edit_metadata_tags')}</FieldLabel>
                             <TagInput value={form.tags} onChange={(tags) => set({ tags })} />
                             <FieldDescription>{t('common:tag_selector_help')}</FieldDescription>
                         </Field>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <SimpleSelect
-                                label={t('manga:edit_metadata_content_rating')}
+                                label={t('series:edit_metadata_content_rating')}
                                 value={form.content_rating}
                                 onChange={(content_rating) => set({ content_rating })}
                                 items={contentRatingItems}
                             />
                             <SimpleSelect
-                                label={t('manga:edit_metadata_status')}
+                                label={t('series:edit_metadata_type')}
+                                value={form.type}
+                                onChange={(type) => set({ type })}
+                                items={typeItems}
+                            />
+                            <SimpleSelect
+                                label={t('series:edit_metadata_status')}
                                 value={form.status}
                                 onChange={(status) => set({ status })}
                                 items={statusItems}
                             />
                             <Field>
-                                <FieldLabel>{t('manga:edit_metadata_language')}</FieldLabel>
+                                <FieldLabel>{t('series:edit_metadata_language')}</FieldLabel>
                                 <Combobox
                                     items={LANGUAGE_ITEMS}
                                     value={
@@ -376,12 +391,12 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
                                 >
                                     <ComboboxInput
                                         className="w-full"
-                                        placeholder={t('manga:edit_metadata_select_language')}
+                                        placeholder={t('series:edit_metadata_select_language')}
                                         showClear
                                     />
                                     <ComboboxPopup>
                                         <ComboboxEmpty>
-                                            {t('manga:edit_metadata_no_results')}
+                                            {t('series:edit_metadata_no_results')}
                                         </ComboboxEmpty>
                                         <ComboboxList>
                                             {(item: { value: string; label: string }) => (
@@ -399,7 +414,7 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
                                         checked={form.nsfw}
                                         onCheckedChange={(nsfw) => set({ nsfw })}
                                     />
-                                    {t('manga:edit_metadata_nsfw')}
+                                    {t('series:edit_metadata_nsfw')}
                                 </Label>
                             </Field>
                         </div>
@@ -412,9 +427,9 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
                         >
                             <TabsList>
                                 <TabsTab value="upload">
-                                    {t('manga:edit_metadata_upload_cover')}
+                                    {t('series:edit_metadata_upload_cover')}
                                 </TabsTab>
-                                <TabsTab value="url">{t('manga:edit_metadata_cover_url')}</TabsTab>
+                                <TabsTab value="url">{t('series:edit_metadata_cover_url')}</TabsTab>
                             </TabsList>
                         </Tabs>
                         <div className="flex flex-col gap-4 sm:flex-row">
@@ -422,7 +437,7 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
                                 <img
                                     src={
                                         coverPreview ??
-                                        `/api/v1/mangas/${manga.id}/cover?v=${manga.cover_version}`
+                                        `/api/v1/series/${series.id}/cover?v=${series.cover_version}`
                                     }
                                     alt=""
                                     className="aspect-2/3 w-full rounded-lg bg-muted object-cover"
@@ -432,7 +447,7 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
                                 {coverSource === 'upload' ? (
                                     <Field>
                                         <FieldLabel>
-                                            {t('manga:edit_metadata_upload_cover')}
+                                            {t('series:edit_metadata_upload_cover')}
                                         </FieldLabel>
                                         <Input
                                             type="file"
@@ -445,7 +460,7 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
                                 ) : (
                                     <Field>
                                         <FieldLabel>
-                                            {t('manga:edit_metadata_cover_url')}
+                                            {t('series:edit_metadata_cover_url')}
                                         </FieldLabel>
                                         <Input
                                             type="url"
@@ -461,7 +476,7 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
 
                     <TabsPanel value="rediscover">
                         <RediscoverPanel
-                            initialQuery={manga.title}
+                            initialQuery={series.title}
                             onPick={(result) => {
                                 set({
                                     title: result.title,
@@ -472,6 +487,7 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
                                     tags: result.tags || [],
                                     content_rating: result.contentRating || 'safe',
                                     status: result.status || 'ongoing',
+                                    ...(result.type ? { type: result.type } : {}),
                                 });
                                 if (result.coverUrl) {
                                     setCoverSource('url');
@@ -493,24 +509,24 @@ function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: 
     );
 }
 
-export function EditMangaDialog({
-    manga,
+export function EditSeriesDialog({
+    series,
     open,
     onOpenChange,
 }: {
-    manga: MangaWithBookCounts;
+    series: SeriesWithBookCounts;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
-    const { t } = useTranslation(['manga']);
+    const { t } = useTranslation(['series']);
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogPopup className="sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>{t('manga:edit_metadata')}</DialogTitle>
-                    <DialogDescription>{manga.display_title || manga.title}</DialogDescription>
+                    <DialogTitle>{t('series:edit_metadata')}</DialogTitle>
+                    <DialogDescription>{series.display_title || series.title}</DialogDescription>
                 </DialogHeader>
-                <EditMangaForm manga={manga} onDone={() => onOpenChange(false)} />
+                <EditSeriesForm series={series} onDone={() => onOpenChange(false)} />
             </DialogPopup>
         </Dialog>
     );

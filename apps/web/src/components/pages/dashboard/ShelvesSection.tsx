@@ -89,7 +89,7 @@ function CreateShelfDialog({
                             <Input
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                placeholder="Manga"
+                                placeholder="Series"
                                 autoFocus
                                 required
                             />
@@ -191,8 +191,8 @@ function ShelfCard({
                                             ? t('dashboard:folder_online')
                                             : t('dashboard:folder_offline')}
                                     </Badge>
-                                    {t('dashboard:folder_manga_count', {
-                                        count: folder.mangaCount,
+                                    {t('dashboard:folder_series_count', {
+                                        count: folder.seriesCount,
                                     })}
                                 </span>
                             </div>

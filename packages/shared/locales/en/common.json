@@ -59,5 +59,12 @@
     "book_kind_chapter": "Chapter",
     "book_kind_volume": "Volume",
     "book_kind_oneshot": "Oneshot",
-    "book_kind_special": "Special"
+    "book_kind_special": "Special",
+    "series_type_manga": "Manga",
+    "series_type_manhwa": "Manhwa",
+    "series_type_manhua": "Manhua",
+    "series_type_novel": "Light Novel",
+    "series_type_oel": "OEL Manga",
+    "series_type_other": "Other",
+    "series_type_none": "Not set"
 }

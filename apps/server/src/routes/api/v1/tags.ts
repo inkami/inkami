@@ -1,7 +1,7 @@
 import express from 'express';
 import { db } from '../../../db/initDatabase.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
-import { visibleMangaWhere } from '../../../services/access.js';
+import { visibleSeriesWhere } from '../../../services/access.js';
 import logger from '../../../util/logging/logger.js';
 
 const tagsRouter = express.Router();
@@ -32,7 +32,7 @@ tagsRouter.use(authenticate());
 tagsRouter.get('/', async (req, res) => {
     try {
         const user = (req as any).user;
-        // Admins get every tag for editing metadata, users only tags of mangas they can see.
+        // Admins get every tag for editing metadata, users only tags of series they can see.
         const tags = await db.Tags.findAll({
             attributes: ['id', 'name', 'slug', 'color'],
             ...(user.role === 'admin'
@@ -40,10 +40,10 @@ tagsRouter.get('/', async (req, res) => {
                 : {
                       include: [
                           {
-                              model: db.Mangas,
+                              model: db.Series,
                               attributes: [],
                               through: { attributes: [] },
-                              where: await visibleMangaWhere(user),
+                              where: await visibleSeriesWhere(user),
                               required: true,
                           },
                       ],

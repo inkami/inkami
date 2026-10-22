@@ -1,13 +1,14 @@
 import { DataTypes, Sequelize } from 'sequelize';
 import {
     ContentRatings,
-    MangaStatuses,
+    SeriesStatuses,
+    SeriesTypes,
     ReadingDirections,
-} from '@inkami/shared/interfaces/MangaAttributes';
+} from '@inkami/shared/interfaces/SeriesAttributes';
 
-export function defineManga(sequelize: Sequelize) {
+export function defineSeries(sequelize: Sequelize) {
     return sequelize.define(
-        'Mangas',
+        'Series',
         {
             id: { type: DataTypes.STRING(12), primaryKey: true, unique: true },
             folder_id: {
@@ -15,7 +16,7 @@ export function defineManga(sequelize: Sequelize) {
                 allowNull: false,
                 references: { model: 'ShelfFolders', key: 'id' },
             },
-            /** Name of the manga's directory inside its shelf folder. */
+            /** Name of the series' directory inside its shelf folder. */
             title: { type: DataTypes.STRING, allowNull: false },
             display_title: { type: DataTypes.STRING, allowNull: true },
             alt_title: { type: DataTypes.STRING, allowNull: true },
@@ -27,7 +28,9 @@ export function defineManga(sequelize: Sequelize) {
             cover_version: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
             author: { type: DataTypes.STRING, allowNull: true },
             artist: { type: DataTypes.STRING, allowNull: true },
-            status: { type: DataTypes.ENUM, allowNull: true, values: MangaStatuses },
+            status: { type: DataTypes.ENUM, allowNull: true, values: SeriesStatuses },
+            /** Manga, manhwa, novel, ... Only metadata: books decide how they're read. */
+            type: { type: DataTypes.ENUM, allowNull: true, values: SeriesTypes },
             language: { type: DataTypes.STRING, allowNull: true },
             reading_direction: {
                 type: DataTypes.ENUM,

@@ -7,15 +7,15 @@ struct DownloadsView: View {
     @State private var confirmRemoveAll = false
 
     var body: some View {
-        let mangas = downloads.downloadedMangas(on: serverURL)
+        let seriesList = downloads.downloadedSeries(on: serverURL)
         let queue = downloads.queue.filter { $0.serverURL == serverURL.absoluteString }
 
         Group {
-            if mangas.isEmpty && queue.isEmpty {
+            if seriesList.isEmpty && queue.isEmpty {
                 ContentUnavailableView {
                     Label("No Downloads", systemImage: "arrow.down.circle")
                 } description: {
-                    Text("Download chapters or volumes from a manga's page to read them without a connection.")
+                    Text("Download chapters or volumes from a series' page to read them without a connection.")
                 }
             } else {
                 List {
@@ -28,17 +28,17 @@ struct DownloadsView: View {
                         .inkamiCardRows()
                     }
 
-                    if !mangas.isEmpty {
+                    if !seriesList.isEmpty {
                         Section {
-                            ForEach(mangas) { manga in
+                            ForEach(seriesList) { series in
                                 NavigationLink {
-                                    DownloadedMangaView(manga: manga)
+                                    DownloadedSeriesView(series: series)
                                 } label: {
-                                    DownloadedMangaRow(manga: manga)
+                                    DownloadedSeriesRow(series: series)
                                 }
                             }
                             .onDelete { offsets in
-                                offsets.map { mangas[$0].id }.forEach(downloads.removeManga)
+                                offsets.map { seriesList[$0].id }.forEach(downloads.removeSeries)
                             }
                         } footer: {
                             Text("\(downloads.totalBytes.formatted(.byteCount(style: .file))) used on this device")
@@ -51,7 +51,7 @@ struct DownloadsView: View {
         .inkamiBackground()
         .navigationTitle("Downloads")
         .toolbar {
-            if !mangas.isEmpty || !queue.isEmpty {
+            if !seriesList.isEmpty || !queue.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("Remove All Downloads", systemImage: "trash", role: .destructive) {
@@ -73,21 +73,21 @@ struct DownloadsView: View {
     }
 }
 
-private struct DownloadedMangaRow: View {
-    let manga: DownloadedManga
+private struct DownloadedSeriesRow: View {
+    let series: DownloadedSeries
 
     @Environment(DownloadStore.self) private var downloads
     @Environment(UserSettingsStore.self) private var settings
 
     var body: some View {
-        let books = downloads.downloadedBooks(of: manga.id)
+        let books = downloads.downloadedBooks(of: series.id)
         let bytes = books.reduce(Int64(0)) { $0 + $1.bytes }
 
         HStack(spacing: 12) {
-            LocalCover(mangaId: manga.id, blurred: settings.shouldBlur(manga.contentRating))
+            LocalCover(seriesId: series.id, blurred: settings.shouldBlur(series.contentRating))
                 .frame(width: 44, height: 66)
             VStack(alignment: .leading, spacing: 3) {
-                Text(manga.title)
+                Text(series.title)
                     .font(.body.weight(.medium))
                     .lineLimit(2)
                 Text("\(books.count) downloaded · \(bytes.formatted(.byteCount(style: .file)))")
@@ -110,7 +110,7 @@ private struct QueueRow: View {
                 Text(book.displayTitle)
                     .font(.body.weight(.medium))
                     .lineLimit(1)
-                Text(downloads.mangas[book.mangaId]?.title ?? "")
+                Text(downloads.seriesList[book.seriesId]?.title ?? "")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -135,16 +135,16 @@ private struct QueueRow: View {
     }
 }
 
-/// Books of one downloaded manga, readable without the server.
-struct DownloadedMangaView: View {
-    let manga: DownloadedManga
+/// Books of one downloaded series, readable without the server.
+struct DownloadedSeriesView: View {
+    let series: DownloadedSeries
 
     @Environment(\.apiClient) private var client
     @Environment(DownloadStore.self) private var downloads
     @State private var readerLaunch: ReaderLaunch?
 
     var body: some View {
-        let books = downloads.downloadedBooks(of: manga.id)
+        let books = downloads.downloadedBooks(of: series.id)
 
         List {
             Section {
@@ -167,7 +167,7 @@ struct DownloadedMangaView: View {
             .inkamiCardRows()
         }
         .inkamiBackground()
-        .navigationTitle(manga.title)
+        .navigationTitle(series.title)
         .navigationBarTitleDisplayMode(.inline)
         .overlay {
             if books.isEmpty {
@@ -256,9 +256,9 @@ struct DownloadStateIcon: View {
     }
 }
 
-/// A downloaded manga's cover, read from disk.
+/// A downloaded series' cover, read from disk.
 struct LocalCover: View {
-    let mangaId: String
+    let seriesId: String
     var blurred = false
 
     @Environment(DownloadStore.self) private var downloads
@@ -278,8 +278,8 @@ struct LocalCover: View {
             }
         }
         .clipShape(.rect(cornerRadius: 6))
-        .task(id: mangaId) {
-            let url = downloads.coverURL(mangaId: mangaId)
+        .task(id: seriesId) {
+            let url = downloads.coverURL(seriesId: seriesId)
             image = await Task.detached {
                 (try? Data(contentsOf: url)).flatMap(UIImage.init(data:))?.preparingForDisplay()
             }.value

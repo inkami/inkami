@@ -11,8 +11,8 @@ const router = express.Router();
 router.use('/', listRouter);
 router.use('/filters', filtersRouter);
 router.use('/search', searchRouter);
-router.use('/:mangaId/cover', coversRouter);
-router.use('/:mangaId/books', booksRouter);
-router.use('/:mangaId', singleRouter);
+router.use('/:seriesId/cover', coversRouter);
+router.use('/:seriesId/books', booksRouter);
+router.use('/:seriesId', singleRouter);
 
 export default router;

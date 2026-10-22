@@ -13,7 +13,7 @@ export const defaultSettings: ServerSettings = {
     skipImageValidationDuringScan: true,
     metadataFetchConcurrency: 5,
     allowUserRegistration: false,
-    createOptimisedMangaCovers: true,
+    createOptimisedSeriesCovers: true,
     metadataProviders: ['mangabaka-local', 'mangabaka-api', 'mangadex'],
     serverName: 'Inkami',
     setupCompleted: false,

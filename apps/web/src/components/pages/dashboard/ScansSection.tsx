@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { BookOpen, Info, LibraryBig, Play, Radar } from 'lucide-react';
 import type { Job, JobStatus } from '@inkami/shared/interfaces/Jobs';
-import type { MinimalMangaAttributes } from '@inkami/shared/interfaces/MangaAttributes';
+import type { MinimalSeriesAttributes } from '@inkami/shared/interfaces/SeriesAttributes';
 import { api } from '@/lib/api';
 import { useApiQuery } from '@/hooks/rq';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
@@ -36,19 +36,19 @@ const STATUS_VARIANT: Record<JobStatus, BadgeProps['variant']> = {
 };
 
 function jobTitle(job: Job, t: TFunction<['dashboard']>) {
-    if (job.kind !== 'mangaScan') return t('dashboard:full_scan_library');
-    return job.mangaTitle
-        ? `${t('dashboard:manga_scan')} · ${job.mangaTitle}`
-        : t('dashboard:manga_scan');
+    if (job.kind !== 'seriesScan') return t('dashboard:full_scan_library');
+    return job.seriesTitle
+        ? `${t('dashboard:series_scan')} · ${job.seriesTitle}`
+        : t('dashboard:series_scan');
 }
 
 function jobCounters(job: Job, t: TFunction<['dashboard']>) {
     return [
-        job.scannedManga != null &&
-            job.totalManga != null &&
-            t('dashboard:scanned_mangas_status', {
-                scanned: job.scannedManga,
-                total: job.totalManga,
+        job.scannedSeries != null &&
+            job.totalSeries != null &&
+            t('dashboard:scanned_series_status', {
+                scanned: job.scannedSeries,
+                total: job.totalSeries,
             }),
         job.scannedBooks != null &&
             t('dashboard:scanned_books_status', { scanned: job.scannedBooks }),
@@ -119,11 +119,11 @@ function RecentJob({ job }: { job: Job }) {
 export function ScansSection() {
     const { t } = useTranslation(['dashboard', 'common']);
     const queryClient = useQueryClient();
-    const [manga, setManga] = useState<MinimalMangaAttributes | null>(null);
+    const [series, setSeries] = useState<MinimalSeriesAttributes | null>(null);
 
-    const mangas = useApiQuery<MinimalMangaAttributes[]>(
-        ['mangas', 'minimal'],
-        '/api/v1/mangas?minimal=true'
+    const seriesList = useApiQuery<MinimalSeriesAttributes[]>(
+        ['series', 'minimal'],
+        '/api/v1/series?minimal=true'
     );
 
     const { data: jobs, error: jobsError } = useApiQuery<Job[]>(KEY, '/api/v1/scans/jobs', {
@@ -152,8 +152,8 @@ export function ScansSection() {
         onSuccess: onStarted,
         onError: onStartError,
     });
-    const mangaScan = useMutation({
-        mutationFn: (id: string) => api.post(`/api/v1/scans/mangas/${id}`),
+    const seriesScan = useMutation({
+        mutationFn: (id: string) => api.post(`/api/v1/scans/series/${id}`),
         onSuccess: onStarted,
         onError: onStartError,
     });
@@ -186,33 +186,33 @@ export function ScansSection() {
 
                 <SettingsCard
                     icon={<BookOpen />}
-                    title={t('dashboard:manga_scan')}
-                    description={t('dashboard:manga_scan_description')}
+                    title={t('dashboard:series_scan')}
+                    description={t('dashboard:series_scan_description')}
                 >
                     <div className="mt-auto flex flex-col gap-2 sm:flex-row">
                         <Combobox
-                            items={mangas.data ?? []}
-                            value={manga}
-                            onValueChange={(v) => setManga(v as MinimalMangaAttributes | null)}
-                            itemToStringLabel={(m: MinimalMangaAttributes) => m.title}
-                            isItemEqualToValue={(a: MinimalMangaAttributes, b) => a.id === b.id}
+                            items={seriesList.data ?? []}
+                            value={series}
+                            onValueChange={(v) => setSeries(v as MinimalSeriesAttributes | null)}
+                            itemToStringLabel={(m: MinimalSeriesAttributes) => m.title}
+                            isItemEqualToValue={(a: MinimalSeriesAttributes, b) => a.id === b.id}
                         >
                             <ComboboxInput
                                 className="min-w-0 flex-1"
                                 placeholder={
-                                    mangas.isLoading
-                                        ? t('dashboard:loading_mangas')
-                                        : mangas.error
-                                          ? t('dashboard:error_loading_mangas')
-                                          : t('dashboard:select_manga')
+                                    seriesList.isLoading
+                                        ? t('dashboard:loading_series')
+                                        : seriesList.error
+                                          ? t('dashboard:error_loading_series')
+                                          : t('dashboard:select_series')
                                 }
-                                disabled={!mangas.data}
+                                disabled={!seriesList.data}
                                 showClear
                             />
                             <ComboboxPopup>
-                                <ComboboxEmpty>{t('dashboard:no_mangas_found')}</ComboboxEmpty>
+                                <ComboboxEmpty>{t('dashboard:no_series_found')}</ComboboxEmpty>
                                 <ComboboxList>
-                                    {(item: MinimalMangaAttributes) => (
+                                    {(item: MinimalSeriesAttributes) => (
                                         <ComboboxItem key={item.id} value={item}>
                                             {item.title}
                                         </ComboboxItem>
@@ -222,12 +222,12 @@ export function ScansSection() {
                         </Combobox>
                         <Button
                             className="rounded-full"
-                            disabled={running || !manga}
-                            loading={mangaScan.isPending}
-                            onClick={() => manga && mangaScan.mutate(manga.id)}
+                            disabled={running || !series}
+                            loading={seriesScan.isPending}
+                            onClick={() => series && seriesScan.mutate(series.id)}
                         >
                             <Play />
-                            {t('dashboard:scan_manga')}
+                            {t('dashboard:scan_series')}
                         </Button>
                     </div>
                 </SettingsCard>

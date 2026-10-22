@@ -1,8 +1,8 @@
 {
     "results_for_title": "Results for \"{{query}}\"",
-    "default_title": "Search Manga",
+    "default_title": "Search Series",
     "search_placeholder": "Search...",
-    "no_results": "No mangas found.",
+    "no_results": "No series found.",
     "searching": "Searching...",
     "error_loading": "Error loading search results.",
     "search_placeholder_long": "Search titles, authors and artists",

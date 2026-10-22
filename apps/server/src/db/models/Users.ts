@@ -1,6 +1,6 @@
 import { DataTypes, Sequelize } from 'sequelize';
 import { UserRoles } from '@inkami/shared/interfaces/UserAttributes';
-import { ContentRatings } from '@inkami/shared/interfaces/MangaAttributes';
+import { ContentRatings } from '@inkami/shared/interfaces/SeriesAttributes';
 
 export function defineUser(sequelize: Sequelize) {
     return sequelize.define(

@@ -61,15 +61,15 @@ func streamScan(w *bufio.Writer, req models.StartScanRequest) {
 	go func() {
 		defer close(events)
 
-		scannedMangas, err := scanner.Scan(ctx, req.LibraryPath, req.CoversPath, req.ConcurrencyLimit, scanner.Reporter{
-			OnEnumerated: func(totalManga int) {
-				send("enumerated", models.ScanEnumeratedEvent{TotalManga: totalManga})
+		scannedSeriesList, err := scanner.Scan(ctx, req.LibraryPath, req.CoversPath, req.ConcurrencyLimit, scanner.Reporter{
+			OnEnumerated: func(totalSeries int) {
+				send("enumerated", models.ScanEnumeratedEvent{TotalSeries: totalSeries})
 			},
-			OnMangaScanned: func(scannedManga, totalManga, scannedBooks int) {
+			OnSeriesScanned: func(scannedSeries, totalSeries, scannedBooks int) {
 				send("progress", models.ScanProgressEvent{
-					ScannedManga: scannedManga,
-					TotalManga:   totalManga,
-					ScannedBooks: scannedBooks,
+					ScannedSeries: scannedSeries,
+					TotalSeries:   totalSeries,
+					ScannedBooks:  scannedBooks,
 				})
 			},
 		})
@@ -82,7 +82,7 @@ func streamScan(w *bufio.Writer, req models.StartScanRequest) {
 			return
 		}
 
-		send("result", models.ScannedLibrary{Mangas: scannedMangas})
+		send("result", models.ScannedLibrary{Series: scannedSeriesList})
 	}()
 
 	heartbeat := time.NewTicker(heartbeatInterval)

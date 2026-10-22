@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { CircleAlert, Pencil, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
-import { ContentRatings, type ContentRating } from '@inkami/shared/interfaces/MangaAttributes';
+import { ContentRatings, type ContentRating } from '@inkami/shared/interfaces/SeriesAttributes';
 import type { ShelfAttributes } from '@inkami/shared/interfaces/ShelfAttributes';
 import type { SanitizedUserAttributes, UserRole } from '@inkami/shared/interfaces/UserAttributes';
 import { api } from '@/lib/api';

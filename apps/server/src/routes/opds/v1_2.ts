@@ -1,7 +1,7 @@
 import express from 'express';
 import { db } from '../../db/initDatabase.js';
 import { Entry, Feed } from 'opds-ts/v1.2';
-import { findVisibleManga, visibleMangaWhere } from '../../services/access.js';
+import { findVisibleSeries, visibleSeriesWhere } from '../../services/access.js';
 import { fetchServerSettings } from '../../services/settings.js';
 import { BOOK_ORDER } from '../../services/bookOrder.js';
 import { formatBookLabel } from '@inkami/shared/bookLabel';
@@ -13,15 +13,15 @@ const getFullImageUrl = (baseUrl: string, bookId: string, pageNumber: string = '
 };
 
 router.get('/', async (req, res) => {
-    const mangas = await db.Mangas.findAll({
+    const seriesList = await db.Series.findAll({
         order: [['title', 'ASC']],
-        where: await visibleMangaWhere((req as any).user),
+        where: await visibleSeriesWhere((req as any).user),
     });
 
     const opdsBaseUrl = `${req.protocol}://${req.get('host')}/opds/v1.2`;
     const inkamiBaseUrl = `${req.protocol}://${req.get('host')}`;
 
-    const feed = new Feed('mangas', 'Manga Catalog')
+    const feed = new Feed('series', 'Series Catalog')
         .setUpdated(new Date().toISOString())
         .setAuthor((await fetchServerSettings()).serverName)
         .setKind('navigation')
@@ -29,19 +29,19 @@ router.get('/', async (req, res) => {
         .addSelfLink('/')
         .addNavigationLink('start', '/');
 
-    const entries = mangas.map((manga) => {
-        const id = manga.getDataValue('id');
-        const coverUrl = `${inkamiBaseUrl}/api/v1/mangas/${id}/cover?format=jpeg`;
+    const entries = seriesList.map((series) => {
+        const id = series.getDataValue('id');
+        const coverUrl = `${inkamiBaseUrl}/api/v1/series/${id}/cover?format=jpeg`;
         return new Entry(
-            `manga:${id}`,
-            manga.getDataValue('display_title') || manga.getDataValue('title')
+            `series:${id}`,
+            series.getDataValue('display_title') || series.getDataValue('title')
         )
-            .setUpdated(new Date(manga.getDataValue('updated_at')).toISOString())
-            .setAuthor(manga.getDataValue('author') || 'Unknown Author')
-            .setSummary(manga.getDataValue('description') || '')
+            .setUpdated(new Date(series.getDataValue('updated_at')).toISOString())
+            .setAuthor(series.getDataValue('author') || 'Unknown Author')
+            .setSummary(series.getDataValue('description') || '')
             .addImage(coverUrl, 'image/jpeg')
             .addThumbnail(coverUrl, 'image/jpeg')
-            .addSubsection(`${opdsBaseUrl}/manga/${id}`, 'acquisition');
+            .addSubsection(`${opdsBaseUrl}/series/${id}`, 'acquisition');
     });
 
     feed.addEntries(entries);
@@ -51,14 +51,14 @@ router.get('/', async (req, res) => {
     );
 });
 
-router.get('/manga/:id', async (req, res) => {
-    const mangaId = req.params.id;
-    if (!mangaId) return res.status(400).send('Manga ID is required');
-    const manga = await findVisibleManga((req as any).user, String(mangaId));
-    if (!manga) return res.status(404).send('Manga not found');
+router.get('/series/:id', async (req, res) => {
+    const seriesId = req.params.id;
+    if (!seriesId) return res.status(400).send('Series ID is required');
+    const series = await findVisibleSeries((req as any).user, String(seriesId));
+    if (!series) return res.status(404).send('Series not found');
 
     const books = await db.Books.findAll({
-        where: { manga_id: manga.getDataValue('id') },
+        where: { series_id: series.getDataValue('id') },
         order: BOOK_ORDER,
     });
 
@@ -70,18 +70,18 @@ router.get('/manga/:id', async (req, res) => {
     const opdsBaseUrl = `${req.protocol}://${req.get('host')}/opds/v1.2`;
     const inkamiBaseUrl = `${req.protocol}://${req.get('host')}`;
 
-    const id = manga.getDataValue('id');
+    const id = series.getDataValue('id');
 
     const feed = new Feed(
-        `manga:${id}`,
-        manga.getDataValue('display_title') || manga.getDataValue('title')
+        `series:${id}`,
+        series.getDataValue('display_title') || series.getDataValue('title')
     )
         .setUpdated(new Date().toISOString())
         .setAuthor((await fetchServerSettings()).serverName)
         .setKind('acquisition')
         .setLang('en')
-        .addSelfLink(`/manga/${id}`)
-        .addNavigationLink('start', `/manga/${id}`);
+        .addSelfLink(`/series/${id}`)
+        .addNavigationLink('start', `/series/${id}`);
 
     const entries = books.map((book) => {
         const fileType = book.getDataValue('format');

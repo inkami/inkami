@@ -4,10 +4,10 @@ export function defineReadingList(sequelize: Sequelize) {
     return sequelize.define(
         'ReadingLists',
         {
-            manga_id: {
+            series_id: {
                 type: DataTypes.STRING(12),
                 allowNull: false,
-                references: { model: 'Mangas', key: 'id' },
+                references: { model: 'Series', key: 'id' },
                 onDelete: 'CASCADE',
             },
             user_id: {

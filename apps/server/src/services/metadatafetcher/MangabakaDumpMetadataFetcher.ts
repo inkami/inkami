@@ -1,11 +1,11 @@
 import fs from 'fs';
-import { MangaMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
+import { SeriesMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
 import { MetadataFetcher } from './MetadataFetcher.js';
 import logger from '../../util/logging/logger.js';
 import { QueryTypes, Sequelize } from 'sequelize';
 import { MangaBakaDownloadService } from '../MangaBakaDownloadService.js';
 import { updateJob, getActiveJob } from '../jobs.js';
-import { MangaStatus } from '@inkami/shared/interfaces/MangaAttributes';
+import { isSeriesType, SeriesStatus } from '@inkami/shared/interfaces/SeriesAttributes';
 import {
     buildTitleLookup,
     hasTitleLookup,
@@ -36,17 +36,19 @@ function ensureTitleLookup(): Promise<void> {
 }
 
 export class MangabakaDumpMetadataFetcher extends MetadataFetcher {
-    override async fetchMetadata(title: string): Promise<MangaMetadata | null> {
+    override async fetchMetadata(title: string): Promise<SeriesMetadata | null> {
         await this.downloadDbIfNeeded();
         await ensureTitleLookup();
 
-        // Ordering by id returns the same series a scan of the series table would find first
+        // A light novel and its manga adaptation often share a title. Only image based books can
+        // be read so far, so novels rank last. Otherwise the lowest id wins, which is the series
+        // a scan of the series table would find first.
         const query = `
     SELECT s.*
     FROM ${TITLE_LOOKUP_TABLE} l
     JOIN series s ON s.id = l.series_id
     WHERE l.norm_title = :normTitle
-    ORDER BY l.series_id
+    ORDER BY s.type = 'novel', l.series_id
     LIMIT 1;
 `;
 
@@ -89,7 +91,7 @@ export class MangabakaDumpMetadataFetcher extends MetadataFetcher {
         }
     }
 
-    private mangabakaStatusToMangaStatus(status?: string | null): MangaStatus | null {
+    private mangabakaStatusToSeriesStatus(status?: string | null): SeriesStatus | null {
         if (!status) return null;
         switch (status) {
             case 'releasing':
@@ -108,7 +110,7 @@ export class MangabakaDumpMetadataFetcher extends MetadataFetcher {
         }
     }
 
-    private parseMangaData(row: any): MangaMetadata | null {
+    private parseMangaData(row: any): SeriesMetadata | null {
         if (!row) return null;
 
         return {
@@ -120,12 +122,13 @@ export class MangabakaDumpMetadataFetcher extends MetadataFetcher {
             coverUrl: (row as any).cover_x150_x3 || null,
             artist: JSON.parse((row as any).artists || '[]')[0] || null,
             author: JSON.parse((row as any).authors || '[]')[0] || null,
-            status: this.mangabakaStatusToMangaStatus((row as any).status),
+            status: this.mangabakaStatusToSeriesStatus((row as any).status),
+            type: isSeriesType((row as any).type ?? '') ? (row as any).type : null,
             contentRating: (row as any).content_rating || null,
         };
     }
 
-    override async searchMetadata(query: string): Promise<MangaMetadata[]> {
+    override async searchMetadata(query: string): Promise<SeriesMetadata[]> {
         await this.downloadDbIfNeeded();
         await ensureTitleLookup();
 
@@ -157,6 +160,6 @@ export class MangabakaDumpMetadataFetcher extends MetadataFetcher {
 
         return results
             .map((row) => this.parseMangaData(row))
-            .filter((data) => data !== null) as MangaMetadata[];
+            .filter((data) => data !== null) as SeriesMetadata[];
     }
 }

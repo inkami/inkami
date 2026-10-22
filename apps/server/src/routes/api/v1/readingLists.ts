@@ -1,10 +1,10 @@
 import express from 'express';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { db } from '../../../db/initDatabase.js';
-import { findVisibleManga, visibleMangaWhere } from '../../../services/access.js';
+import { findVisibleSeries, visibleSeriesWhere } from '../../../services/access.js';
 import logger from '../../../util/logging/logger.js';
 import { withBookCounts } from '../../../services/bookCounts.js';
-import { ReadingListMangaAttributes } from '@inkami/shared/interfaces/ReadingListAttributes';
+import { ReadingListSeriesAttributes } from '@inkami/shared/interfaces/ReadingListAttributes';
 
 const readingListsRouter = express.Router();
 
@@ -15,24 +15,24 @@ readingListsRouter.use(authenticate());
  * /readinglists:
  *   get:
  *     summary: Get the authenticated user's reading list
- *     description: Retrieve the list of mangas in the authenticated user's reading list, sorted by the date they were added (most recent first).
+ *     description: Retrieve the list of series in the authenticated user's reading list, sorted by the date they were added (most recent first).
  *     tags: [ReadingLists]
  *     responses:
  *       200:
- *         description: A list of mangas in the user's reading list
+ *         description: A list of series in the user's reading list
  *         content:
  *           application/json:
  *             schema:
  *               type: array
  *               items:
  *                 allOf:
- *                   - $ref: '#/components/schemas/MangaWithBookCounts'
+ *                   - $ref: '#/components/schemas/SeriesWithBookCounts'
  *                   - type: object
  *                     properties:
  *                       addedAt:
  *                         type: string
  *                         format: date-time
- *                         description: The date and time when the manga was added to the reading list
+ *                         description: The date and time when the series was added to the reading list
  *       401:
  *         $ref: '#/components/responses/401'
  *       500:
@@ -45,9 +45,9 @@ readingListsRouter.get('/', async (req, res) => {
         const user = await db.Users.findByPk(userId, {
             include: [
                 {
-                    model: db.Mangas,
+                    model: db.Series,
                     through: { attributes: ['addedAt'] },
-                    where: await visibleMangaWhere((req as any).user),
+                    where: await visibleSeriesWhere((req as any).user),
                     required: false,
                     include: [
                         {
@@ -61,18 +61,18 @@ readingListsRouter.get('/', async (req, res) => {
             ],
         });
 
-        const mangas = ((user as any)?.Mangas || [])
-            .map((manga: any) => ({
-                ...manga.toJSON(),
-                addedAt: manga.ReadingLists?.addedAt,
+        const seriesList = ((user as any)?.Series || [])
+            .map((series: any) => ({
+                ...series.toJSON(),
+                addedAt: series.ReadingLists?.addedAt,
                 ReadingLists: undefined,
             }))
             .sort(
-                (a: ReadingListMangaAttributes, b: ReadingListMangaAttributes) =>
+                (a: ReadingListSeriesAttributes, b: ReadingListSeriesAttributes) =>
                     new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()
             );
 
-        res.json(await withBookCounts(mangas));
+        res.json(await withBookCounts(seriesList));
     } catch (error) {
         logger.error('Error fetching reading list:', error);
         res.status(500).json({ error: 'Internal server error' });
@@ -81,27 +81,27 @@ readingListsRouter.get('/', async (req, res) => {
 
 /**
  * @openapi
- * /readinglists/{mangaId}:
+ * /readinglists/{seriesId}:
  *   post:
- *     summary: Add a manga to the user's reading list
- *     description: Add a specific manga to the authenticated user's reading list.
+ *     summary: Add a series to the user's reading list
+ *     description: Add a specific series to the authenticated user's reading list.
  *     tags: [ReadingLists]
  *     parameters:
  *       - in: path
- *         name: mangaId
+ *         name: seriesId
  *         required: true
  *         schema:
  *           type: integer
- *         description: The ID of the manga to add to the reading list
+ *         description: The ID of the series to add to the reading list
  *     responses:
  *       201:
- *         description: Manga successfully added to reading list
+ *         description: Series successfully added to reading list
  *         content:
  *           application/json:
  *             schema:
  *               type: object
  *               properties:
- *                 manga_id:
+ *                 series_id:
  *                   type: string
  *                 user_id:
  *                   type: integer
@@ -109,7 +109,7 @@ readingListsRouter.get('/', async (req, res) => {
  *                   type: string
  *                   format: date-time
  *       400:
- *         description: Invalid manga ID
+ *         description: Invalid series ID
  *         content:
  *           application/json:
  *             schema:
@@ -117,11 +117,11 @@ readingListsRouter.get('/', async (req, res) => {
  *               properties:
  *                 error:
  *                   type: string
- *                   example: "Invalid manga ID"
+ *                   example: "Invalid series ID"
  *       401:
  *         $ref: '#/components/responses/401'
  *       409:
- *         description: Manga already in reading list
+ *         description: Series already in reading list
  *         content:
  *           application/json:
  *             schema:
@@ -129,29 +129,29 @@ readingListsRouter.get('/', async (req, res) => {
  *               properties:
  *                 error:
  *                   type: string
- *                   example: "Manga already in reading list"
+ *                   example: "Series already in reading list"
  *       500:
  *         $ref: '#/components/responses/500'
  */
-readingListsRouter.post('/:mangaId', async (req, res) => {
+readingListsRouter.post('/:seriesId', async (req, res) => {
     try {
         const userId = (req as any).user.id;
-        const mangaId = req.params.mangaId;
+        const seriesId = req.params.seriesId;
 
-        if (!mangaId) {
-            return res.status(400).json({ error: 'Invalid manga ID' });
+        if (!seriesId) {
+            return res.status(400).json({ error: 'Invalid series ID' });
         }
 
-        if (!(await findVisibleManga((req as any).user, String(mangaId)))) {
-            return res.status(404).json({ error: 'Manga not found' });
+        if (!(await findVisibleSeries((req as any).user, String(seriesId)))) {
+            return res.status(404).json({ error: 'Series not found' });
         }
 
         const [entry, created] = await db.ReadingLists.findOrCreate({
-            where: { user_id: userId, manga_id: mangaId },
+            where: { user_id: userId, series_id: seriesId },
         });
 
         if (!created) {
-            return res.status(409).json({ error: 'Manga already in reading list' });
+            return res.status(409).json({ error: 'Series already in reading list' });
         }
 
         res.status(201).json(entry);
@@ -163,23 +163,23 @@ readingListsRouter.post('/:mangaId', async (req, res) => {
 
 /**
  * @openapi
- * /readinglists/{mangaId}:
+ * /readinglists/{seriesId}:
  *   delete:
- *     summary: Remove a manga from the user's reading list
- *     description: Remove a specific manga from the authenticated user's reading list.
+ *     summary: Remove a series from the user's reading list
+ *     description: Remove a specific series from the authenticated user's reading list.
  *     tags: [ReadingLists]
  *     parameters:
  *       - in: path
- *         name: mangaId
+ *         name: seriesId
  *         required: true
  *         schema:
  *           type: integer
- *         description: The ID of the manga to remove from the reading list
+ *         description: The ID of the series to remove from the reading list
  *     responses:
  *       204:
- *         description: Manga successfully removed from reading list
+ *         description: Series successfully removed from reading list
  *       400:
- *         description: Invalid manga ID
+ *         description: Invalid series ID
  *         content:
  *           application/json:
  *             schema:
@@ -187,11 +187,11 @@ readingListsRouter.post('/:mangaId', async (req, res) => {
  *               properties:
  *                 error:
  *                   type: string
- *                   example: "Invalid manga ID"
+ *                   example: "Invalid series ID"
  *       401:
  *         $ref: '#/components/responses/401'
  *       404:
- *         description: Manga not found in reading list
+ *         description: Series not found in reading list
  *         content:
  *           application/json:
  *             schema:
@@ -199,26 +199,26 @@ readingListsRouter.post('/:mangaId', async (req, res) => {
  *               properties:
  *                 error:
  *                   type: string
- *                   example: "Manga not found in reading list"
+ *                   example: "Series not found in reading list"
  *       500:
  *         $ref: '#/components/responses/500'
  */
-readingListsRouter.delete('/:mangaId', async (req, res) => {
+readingListsRouter.delete('/:seriesId', async (req, res) => {
     try {
         const userId = (req as any).user.id;
-        const mangaId = req.params.mangaId;
+        const seriesId = req.params.seriesId;
 
-        if (!mangaId) {
-            return res.status(400).json({ error: 'Invalid manga ID' });
+        if (!seriesId) {
+            return res.status(400).json({ error: 'Invalid series ID' });
         }
 
         try {
             const deleted = await db.ReadingLists.destroy({
-                where: { user_id: userId, manga_id: mangaId },
+                where: { user_id: userId, series_id: seriesId },
             });
 
             if (deleted === 0) {
-                return res.status(404).json({ error: 'Manga not found in reading list' });
+                return res.status(404).json({ error: 'Series not found in reading list' });
             }
 
             res.status(204).send();

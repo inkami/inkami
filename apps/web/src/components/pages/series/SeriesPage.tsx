@@ -20,15 +20,15 @@ import {
 } from 'lucide-react';
 import type {
     ContentRating,
-    MangaDetails,
-    MangaStatus,
-} from '@inkami/shared/interfaces/MangaAttributes';
+    SeriesDetails,
+    SeriesStatus,
+} from '@inkami/shared/interfaces/SeriesAttributes';
 import type {
     BookAttributesWithProgress,
     BookPage,
 } from '@inkami/shared/interfaces/BookAttributes';
 import type { NextBookToRead } from '@inkami/shared/interfaces/NextBook';
-import type { ReadingListMangaAttributes } from '@inkami/shared/interfaces/ReadingListAttributes';
+import type { ReadingListSeriesAttributes } from '@inkami/shared/interfaces/ReadingListAttributes';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { bookCountLabel, bookLabel } from '@/lib/bookLabel';
@@ -42,12 +42,12 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import { toastManager } from '@/components/ui/toast';
 import { Backdrop } from '@/components/common/Backdrop';
 import { Cover } from '@/components/common/Cover';
-import { mangaCoverUrl } from '@/components/common/MangaGrid';
+import { seriesCoverUrl } from '@/components/common/SeriesGrid';
 import { Section } from '@/components/common/Section';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateViews';
 import { BookCard } from './BookCard';
 import { ConfirmDeleteDialog } from './ConfirmDialog';
-import { EditMangaDialog } from './EditMangaDialog';
+import { EditSeriesDialog } from './EditSeriesDialog';
 
 const PAGE_SIZE = 50;
 const TAG_ORDER = { red: 0, yellow: 1, normal: 2 } as const;
@@ -58,7 +58,7 @@ const RATING_CLASS: Record<ContentRating, string> = {
     erotica: 'bg-rating-erotica',
     pornographic: 'bg-rating-pornographic',
 };
-const STATUS_CLASS: Record<Exclude<MangaStatus, 'unknown'>, string> = {
+const STATUS_CLASS: Record<Exclude<SeriesStatus, 'unknown'>, string> = {
     ongoing: 'bg-success',
     completed: 'bg-info',
     hiatus: 'bg-warning',
@@ -76,7 +76,7 @@ function DotPill({ dot, children }: { dot: string; children: ReactNode }) {
 }
 
 function Description({ text }: { text: string }) {
-    const { t } = useTranslation(['manga']);
+    const { t } = useTranslation(['series']);
     const ref = useRef<HTMLParagraphElement>(null);
     const [expanded, setExpanded] = useState(false);
     const [overflows, setOverflows] = useState(false);
@@ -109,7 +109,7 @@ function Description({ text }: { text: string }) {
                     onClick={() => setExpanded((e) => !e)}
                     className="inline-flex items-center gap-1 rounded-md font-medium text-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                    {expanded ? t('manga:show_less') : t('manga:show_more')}
+                    {expanded ? t('series:show_less') : t('series:show_more')}
                     <ChevronDown
                         className={cn('size-4 transition-transform', expanded && 'rotate-180')}
                     />
@@ -119,20 +119,20 @@ function Description({ text }: { text: string }) {
     );
 }
 
-function MetaLine({ manga }: { manga: MangaDetails }) {
-    const { t, i18n } = useTranslation(['manga', 'reader']);
+function MetaLine({ series }: { series: SeriesDetails }) {
+    const { t, i18n } = useTranslation(['series', 'reader']);
 
     const items: string[] = [];
-    if (manga.language) items.push(ISO6391.getName(manga.language) || manga.language);
-    items.push(bookCountLabel(t, manga, 'manga'));
-    if (manga.reading_direction) items.push(t(`reader:${manga.reading_direction}_long`));
-    if (manga.created_at)
+    if (series.language) items.push(ISO6391.getName(series.language) || series.language);
+    items.push(bookCountLabel(t, series, 'series'));
+    if (series.reading_direction) items.push(t(`reader:${series.reading_direction}_long`));
+    if (series.created_at)
         items.push(
-            t('manga:added_on', {
+            t('series:added_on', {
                 date: new Intl.DateTimeFormat(i18n.language, {
                     month: 'short',
                     year: 'numeric',
-                }).format(new Date(manga.created_at)),
+                }).format(new Date(series.created_at)),
             })
         );
 
@@ -158,7 +158,7 @@ function ReadProgress({
     /** Count in volumes instead of chapters. */
     countVolumes: boolean;
 }) {
-    const { t } = useTranslation(['manga']);
+    const { t } = useTranslation(['series']);
     if (total <= 0 || read <= 0) return null;
 
     return (
@@ -170,56 +170,56 @@ function ReadProgress({
                 />
             </div>
             <span className="text-muted-foreground text-xs tabular-nums">
-                {t(countVolumes ? 'manga:volumes_read' : 'manga:chapters_read', { read, total })}
+                {t(countVolumes ? 'series:volumes_read' : 'series:chapters_read', { read, total })}
             </span>
         </div>
     );
 }
 
-function MangaHeader({ manga }: { manga: MangaDetails }) {
-    const { t } = useTranslation(['manga', 'common']);
+function SeriesHeader({ series }: { series: SeriesDetails }) {
+    const { t } = useTranslation(['series', 'common']);
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const { data: user } = useCurrentUser();
     const [editOpen, setEditOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [coverRevealed, setCoverRevealed] = useState(false);
-    const coverBlurred = useCoverBlur()(manga.content_rating) && !coverRevealed;
+    const coverBlurred = useCoverBlur()(series.content_rating) && !coverRevealed;
 
     const { data: next } = useApiQuery<NextBookToRead>(
-        ['nextBook', manga.id],
-        `/api/v1/reading/next/${manga.id}`,
+        ['nextBook', series.id],
+        `/api/v1/reading/next/${series.id}`,
         { retry: false }
     );
-    const { data: readingList } = useApiQuery<ReadingListMangaAttributes[]>(
+    const { data: readingList } = useApiQuery<ReadingListSeriesAttributes[]>(
         ['readingList'],
         '/api/v1/readinglists'
     );
-    const onList = readingList?.some((m) => m.id === manga.id) ?? false;
+    const onList = readingList?.some((m) => m.id === series.id) ?? false;
 
     const toggleList = useMutation({
         mutationFn: () =>
             onList
-                ? api.delete(`/api/v1/readinglists/${manga.id}`)
-                : api.post(`/api/v1/readinglists/${manga.id}`),
+                ? api.delete(`/api/v1/readinglists/${series.id}`)
+                : api.post(`/api/v1/readinglists/${series.id}`),
         onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['readingList'] }),
     });
-    const deleteManga = useMutation({
+    const deleteSeries = useMutation({
         mutationFn: (removeFiles: boolean) =>
-            api.delete(`/api/v1/mangas/${manga.id}?removeFiles=${removeFiles}`),
+            api.delete(`/api/v1/series/${series.id}?removeFiles=${removeFiles}`),
         onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['mangas'] });
+            void queryClient.invalidateQueries({ queryKey: ['series'] });
             navigate('/', { replace: true });
         },
         onError: (err: Error) =>
             toastManager.add({ type: 'error', title: t('common:error'), description: err.message }),
     });
 
-    const tags = [...manga.Tags].sort((a, b) => TAG_ORDER[a.color] - TAG_ORDER[b.color]);
-    const title = manga.display_title || manga.title;
+    const tags = [...series.Tags].sort((a, b) => TAG_ORDER[a.color] - TAG_ORDER[b.color]);
+    const title = series.display_title || series.title;
     const started = next && (next.readBooks > 0 || next.page > 0);
-    const coverUrl = mangaCoverUrl(manga);
-    const byline = [...new Set([manga.author, manga.artist].filter(Boolean))].join(' · ');
+    const coverUrl = seriesCoverUrl(series);
+    const byline = [...new Set([series.author, series.artist].filter(Boolean))].join(' · ');
 
     return (
         <div className="flex flex-col gap-10">
@@ -231,8 +231,8 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
                         type="button"
                         onClick={() => setCoverRevealed(true)}
                         className="w-44 shrink-0 cursor-pointer rounded-[0.5rem] outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-52 md:w-60"
-                        aria-label={t('manga:reveal_cover')}
-                        title={t('manga:reveal_cover')}
+                        aria-label={t('series:reveal_cover')}
+                        title={t('series:reveal_cover')}
                     >
                         <Cover src={coverUrl} alt={title} blurred />
                     </button>
@@ -242,25 +242,30 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
 
                 <div className="flex min-w-0 flex-1 flex-col items-center gap-5 text-center md:items-start md:text-start">
                     <div className="flex flex-col items-center gap-3 md:items-start">
-                        {(manga.status || manga.content_rating || manga.nsfw) && (
+                        {(series.type || series.status || series.content_rating || series.nsfw) && (
                             <div className="flex flex-wrap justify-center gap-1.5 md:justify-start">
-                                {manga.status && manga.status !== 'unknown' && (
-                                    <DotPill dot={STATUS_CLASS[manga.status]}>
-                                        {t(`common:status_${manga.status}`)}
+                                {series.type && (
+                                    <Badge variant="secondary" className="h-6 rounded-full px-2.5">
+                                        {t(`common:series_type_${series.type}`)}
+                                    </Badge>
+                                )}
+                                {series.status && series.status !== 'unknown' && (
+                                    <DotPill dot={STATUS_CLASS[series.status]}>
+                                        {t(`common:status_${series.status}`)}
                                     </DotPill>
                                 )}
-                                {manga.content_rating && (
-                                    <DotPill dot={RATING_CLASS[manga.content_rating]}>
-                                        {t(`common:content_rating_${manga.content_rating}`)}
+                                {series.content_rating && (
+                                    <DotPill dot={RATING_CLASS[series.content_rating]}>
+                                        {t(`common:content_rating_${series.content_rating}`)}
                                     </DotPill>
                                 )}
-                                {manga.nsfw && (
+                                {series.nsfw && (
                                     <Badge
                                         variant="destructive"
                                         className="h-6 rounded-full px-2.5"
                                     >
                                         <TriangleAlert />
-                                        {t('manga:nsfw')}
+                                        {t('series:nsfw')}
                                     </Badge>
                                 )}
                             </div>
@@ -268,20 +273,20 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
                         <h1 className="text-balance font-bold text-3xl tracking-tight sm:text-4xl lg:text-5xl">
                             {title}
                         </h1>
-                        {manga.alt_title && (
+                        {series.alt_title && (
                             <p className="text-balance text-lg text-muted-foreground">
-                                {manga.alt_title}
+                                {series.alt_title}
                             </p>
                         )}
                         {byline && <p className="font-medium text-sm">{byline}</p>}
-                        <MetaLine manga={manga} />
+                        <MetaLine series={series} />
                     </div>
 
                     {next && (
                         <ReadProgress
                             read={next.readBooks}
                             total={next.totalBooks}
-                            countVolumes={manga.chapterCount === 0 && manga.volumeCount > 0}
+                            countVolumes={series.chapterCount === 0 && series.volumeCount > 0}
                         />
                     )}
 
@@ -292,7 +297,7 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
                                 className="h-auto min-h-11 rounded-full ps-4 pe-6 max-sm:flex-1"
                                 render={
                                     <Link
-                                        to={`/reader/${next.nextBookId}?startPage=${next.page || 0}&from=manga`}
+                                        to={`/reader/${next.nextBookId}?startPage=${next.page || 0}&from=series`}
                                     />
                                 }
                             >
@@ -300,12 +305,12 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
                                 <span className="flex flex-col items-start py-1 leading-tight">
                                     <span>
                                         {started
-                                            ? t('manga:continue_reading')
-                                            : t('manga:start_reading')}
+                                            ? t('series:continue_reading')
+                                            : t('series:start_reading')}
                                     </span>
                                     {started && (
                                         <span className="font-normal text-xs opacity-80">
-                                            {t('manga:resume_position', {
+                                            {t('series:resume_position', {
                                                 book:
                                                     next.title || bookLabel(t, nextLabelBook(next)),
                                                 page: Math.max(next.page, 1),
@@ -325,8 +330,8 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
                         >
                             {onList ? <BookmarkCheck className="text-primary" /> : <Bookmark />}
                             {onList
-                                ? t('manga:remove_from_reading_list')
-                                : t('manga:add_to_reading_list')}
+                                ? t('series:remove_from_reading_list')
+                                : t('series:add_to_reading_list')}
                         </Button>
                         {user?.role === 'admin' && (
                             <Menu>
@@ -336,7 +341,7 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
                                             variant="outline"
                                             size="icon-lg"
                                             className="size-11 rounded-full bg-background/60 backdrop-blur-sm"
-                                            aria-label={t('manga:edit_metadata')}
+                                            aria-label={t('series:edit_metadata')}
                                         />
                                     }
                                 >
@@ -345,14 +350,14 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
                                 <MenuPopup align="end">
                                     <MenuItem onClick={() => setEditOpen(true)}>
                                         <Pen />
-                                        {t('manga:edit_metadata')}
+                                        {t('series:edit_metadata')}
                                     </MenuItem>
                                     <MenuItem
                                         variant="destructive"
                                         onClick={() => setDeleteOpen(true)}
                                     >
                                         <Trash2 />
-                                        {t('manga:delete_manga')}
+                                        {t('series:delete_series')}
                                     </MenuItem>
                                 </MenuPopup>
                             </Menu>
@@ -361,9 +366,9 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
                 </div>
             </section>
 
-            {manga.description || tags.length > 0 ? (
+            {series.description || tags.length > 0 ? (
                 <div className="flex max-w-4xl flex-col gap-5">
-                    {manga.description && <Description text={manga.description} />}
+                    {series.description && <Description text={series.description} />}
                     {tags.length > 0 && (
                         <ul className="flex flex-wrap gap-1.5">
                             {tags.map((tag) => (
@@ -390,14 +395,14 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
                 user?.role === 'admin' && (
                     <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed p-5 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex flex-col gap-0.5">
-                            <p className="font-medium text-sm">{t('manga:no_metadata_title')}</p>
+                            <p className="font-medium text-sm">{t('series:no_metadata_title')}</p>
                             <p className="text-muted-foreground text-sm">
-                                {t('manga:no_metadata_description')}
+                                {t('series:no_metadata_description')}
                             </p>
                         </div>
                         <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
                             <Plus />
-                            {t('manga:edit_metadata')}
+                            {t('series:edit_metadata')}
                         </Button>
                     </div>
                 )
@@ -405,14 +410,14 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
 
             {user?.role === 'admin' && (
                 <>
-                    <EditMangaDialog manga={manga} open={editOpen} onOpenChange={setEditOpen} />
+                    <EditSeriesDialog series={series} open={editOpen} onOpenChange={setEditOpen} />
                     <ConfirmDeleteDialog
                         open={deleteOpen}
                         onOpenChange={setDeleteOpen}
-                        title={t('manga:delete_manga')}
-                        description={t('manga:delete_manga_description')}
-                        fileOptionLabel={t('manga:delete_local_files_when_deleting_manga')}
-                        onConfirm={(removeFiles) => deleteManga.mutate(removeFiles)}
+                        title={t('series:delete_series')}
+                        description={t('series:delete_series_description')}
+                        fileOptionLabel={t('series:delete_local_files_when_deleting_series')}
+                        onConfirm={(removeFiles) => deleteSeries.mutate(removeFiles)}
                     />
                 </>
             )}
@@ -421,15 +426,15 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
 }
 
 /** Splits books, already in reading order, into a group per volume and one for loose chapters. */
-function groupBooks(t: TFunction<['manga', 'common']>, books: BookAttributesWithProgress[]) {
+function groupBooks(t: TFunction<['series', 'common']>, books: BookAttributesWithProgress[]) {
     const groups: { label: string; items: BookAttributesWithProgress[] }[] = [];
     for (const book of books) {
         const label =
             book.volume_number != null
-                ? t('manga:volume', { volume: book.volume_number })
+                ? t('series:volume', { volume: book.volume_number })
                 : book.kind === 'chapter'
-                  ? t('manga:standalone_chapters')
-                  : t('manga:specials');
+                  ? t('series:standalone_chapters')
+                  : t('series:specials');
         const last = groups.at(-1);
         if (last?.label === label) last.items.push(book);
         else groups.push({ label, items: [book] });
@@ -449,21 +454,21 @@ function nextLabelBook(next: NextBookToRead) {
     };
 }
 
-function Books({ manga, blurCovers }: { manga: MangaDetails; blurCovers: boolean }) {
-    const { t } = useTranslation(['manga', 'common']);
+function Books({ series, blurCovers }: { series: SeriesDetails; blurCovers: boolean }) {
+    const { t } = useTranslation(['series', 'common']);
     const [page, setPage] = useState(0);
-    const mangaId = manga.id;
+    const seriesId = series.id;
 
     const pageParams = { offset: page * PAGE_SIZE, limit: PAGE_SIZE };
     const { data, isLoading, error, isFetching } = useApiQuery<BookPage>(
-        ['mangaBooks', mangaId, pageParams],
-        `/api/v1/mangas/${mangaId}/books`,
+        ['seriesBooks', seriesId, pageParams],
+        `/api/v1/series/${seriesId}/books`,
         { params: pageParams, placeholderData: (previous) => previous }
     );
 
     const { data: next } = useApiQuery<NextBookToRead>(
-        ['nextBook', mangaId],
-        `/api/v1/reading/next/${mangaId}`,
+        ['nextBook', seriesId],
+        `/api/v1/reading/next/${seriesId}`,
         { retry: false }
     );
 
@@ -501,13 +506,17 @@ function Books({ manga, blurCovers }: { manga: MangaDetails; blurCovers: boolean
     );
 
     return (
-        <Section title={bookCountLabel(t, manga, 'manga')} icon={<BookOpenText />} actions={pager}>
+        <Section
+            title={bookCountLabel(t, series, 'series')}
+            icon={<BookOpenText />}
+            actions={pager}
+        >
             {isLoading ? (
-                <LoadingState label={t('manga:loading_chapters')} />
+                <LoadingState label={t('series:loading_chapters')} />
             ) : error ? (
                 <ErrorState error={error} />
             ) : books.length === 0 ? (
-                <EmptyState title={t('manga:no_chapters')} icon={<BookOpenText />} />
+                <EmptyState title={t('series:no_chapters')} icon={<BookOpenText />} />
             ) : (
                 <div
                     className={cn(
@@ -544,24 +553,24 @@ function Books({ manga, blurCovers }: { manga: MangaDetails; blurCovers: boolean
     );
 }
 
-export default function MangaPage() {
-    const { t } = useTranslation(['manga']);
-    const { mangaid = '' } = useParams<{ mangaid: string }>();
+export default function SeriesPage() {
+    const { t } = useTranslation(['series']);
+    const { seriesid = '' } = useParams<{ seriesid: string }>();
     const {
-        data: manga,
+        data: series,
         isLoading,
         error,
-    } = useApiQuery<MangaDetails>(['manga', mangaid], `/api/v1/mangas/${mangaid}`);
+    } = useApiQuery<SeriesDetails>(['series', seriesid], `/api/v1/series/${seriesid}`);
     const shouldBlur = useCoverBlur();
-    useDocumentTitle(manga ? manga.display_title || manga.title : undefined);
+    useDocumentTitle(series ? series.display_title || series.title : undefined);
 
-    if (isLoading) return <LoadingState label={t('manga:loading_details')} />;
-    if (error || !manga) return <ErrorState error={error ?? 'Not found'} />;
+    if (isLoading) return <LoadingState label={t('series:loading_details')} />;
+    if (error || !series) return <ErrorState error={error ?? 'Not found'} />;
 
     return (
         <div className="flex flex-col gap-12">
-            <MangaHeader manga={manga} />
-            <Books manga={manga} blurCovers={shouldBlur(manga.content_rating)} />
+            <SeriesHeader series={series} />
+            <Books series={series} blurCovers={shouldBlur(series.content_rating)} />
         </div>
     );
 }

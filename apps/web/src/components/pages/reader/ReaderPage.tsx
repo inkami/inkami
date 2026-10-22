@@ -13,7 +13,7 @@ import {
     SkipForward,
 } from 'lucide-react';
 import type { ReaderData } from '@inkami/shared/interfaces/ReaderData';
-import type { ReadingDirection } from '@inkami/shared/interfaces/MangaAttributes';
+import type { ReadingDirection } from '@inkami/shared/interfaces/SeriesAttributes';
 import type { UserSettings } from '@inkami/shared/interfaces/UserSettingsAttributes';
 import { ensureFreshToken } from '@/auth/refresh';
 import { useApiQuery } from '@/hooks/rq';
@@ -43,16 +43,16 @@ import { VerticalReader } from './VerticalReader';
 import { useReadingProgress } from './useReadingProgress';
 
 function useStoredDirection(
-    mangaId: string | undefined,
+    seriesId: string | undefined,
     fallback: ReadingDirection | null | undefined
 ) {
-    const key = `readingDirection.${mangaId}`;
+    const key = `readingDirection.${seriesId}`;
     const [direction, setDirection] = useState<ReadingDirection | null>(null);
-    const stored = mangaId ? (localStorage.getItem(key) as ReadingDirection | null) : null;
+    const stored = seriesId ? (localStorage.getItem(key) as ReadingDirection | null) : null;
     const value = direction ?? stored ?? fallback ?? 'rtl';
     const set = (next: ReadingDirection) => {
         setDirection(next);
-        if (mangaId) localStorage.setItem(key, next);
+        if (seriesId) localStorage.setItem(key, next);
     };
     return [value, set] as const;
 }
@@ -64,19 +64,19 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
     const rootRef = useRef<HTMLDivElement>(null);
     const lastEscRef = useRef(0);
 
-    const { book, manga } = data;
+    const { book, series } = data;
     const total = book.total_pages;
     const [page, setPage] = useState(Math.min(initialPage, Math.max(total - 1, 0)));
     const [controls, setControls] = useState(true);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
     const [fullscreen, setFullscreen] = useState(false);
     const [jumpTo, setJumpTo] = useState<{ page: number } | null>(null);
-    const [direction, setDirection] = useStoredDirection(manga.id, manga.reading_direction);
+    const [direction, setDirection] = useStoredDirection(series.id, series.reading_direction);
 
     const label = bookLabel(t, book);
-    const title = t('reader:title', { title: manga.display_title || manga.title, book: label });
+    const title = t('reader:title', { title: series.display_title || series.title, book: label });
     useDocumentTitle(title);
-    useReadingProgress(book.id, manga.id, page, total);
+    useReadingProgress(book.id, series.id, page, total);
 
     const { data: settings } = useApiQuery<UserSettings>(['usersettings'], '/api/v1/usersettings');
     const imageFilter = settings
@@ -107,8 +107,8 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
     }, []);
 
     const close = useCallback(() => {
-        navigate(searchParams.get('from') === 'manga' ? `/manga/${manga.id}` : '/');
-    }, [navigate, searchParams, manga.id]);
+        navigate(searchParams.get('from') === 'series' ? `/series/${series.id}` : '/');
+    }, [navigate, searchParams, series.id]);
 
     const goTo = useCallback(
         (target: number) => {
@@ -276,7 +276,7 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
                     </Button>
                     <div className="flex min-w-0 flex-1 flex-col px-1 leading-tight" title={title}>
                         <h1 className="truncate font-semibold text-sm">
-                            {manga.display_title || manga.title}
+                            {series.display_title || series.title}
                         </h1>
                         <p className="truncate text-muted-foreground text-xs">
                             {book.title ? `${label} · ${book.title}` : label}
@@ -336,7 +336,7 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
                         className="pointer-events-auto rounded-full ps-4 pe-5 shadow-lg"
                         render={
                             <Link
-                                to={`/reader/${data.nextBookId}?${searchParams.get('from') === 'manga' ? 'from=manga' : ''}`}
+                                to={`/reader/${data.nextBookId}?${searchParams.get('from') === 'series' ? 'from=series' : ''}`}
                                 replace
                             />
                         }

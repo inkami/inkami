@@ -7,9 +7,9 @@ import { ScannedBook, ScannedLibrary } from '@inkami/shared/interfaces/Scans';
 
 /**
  * Renames all .zip files in the scanned library to .cbz.
- * @param scannedLibrary - The scanned library containing manga and books.
+ * @param scannedLibrary - The scanned library containing series and books.
  * @param concurrencyLimit - The maximum number of concurrent rename operations.
- * @param basePath - The base path where the manga library is located.
+ * @param basePath - The base path where the series library is located.
  * @param reporter - An optional reporter for progress updates.
  * @returns The updated scanned library with renamed books.
  */
@@ -22,7 +22,7 @@ export async function renameZipToCbz(
     const limit = pLimit(concurrencyLimit);
 
     type Work = {
-        mangaPath: string;
+        seriesPath: string;
         book: ScannedBook;
         oldAbs: string;
         newAbs: string;
@@ -30,12 +30,12 @@ export async function renameZipToCbz(
     };
     const work: Work[] = [];
 
-    for (const manga of scannedLibrary.mangas) {
-        for (const book of manga.books) {
+    for (const series of scannedLibrary.series) {
+        for (const book of series.books) {
             if (/\.zip$/i.test(book.path)) {
                 const newPath = book.path.replace(/\.zip$/i, '.cbz');
                 work.push({
-                    mangaPath: manga.path,
+                    seriesPath: series.path,
                     book,
                     oldAbs: path.join(basePath, book.path),
                     newAbs: path.join(basePath, newPath),

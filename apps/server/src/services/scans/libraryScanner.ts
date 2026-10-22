@@ -10,17 +10,17 @@ import {
     ScannedBook,
     ScannedBookFormat,
     ScannedLibrary,
-    ScannedManga,
+    ScannedSeries,
 } from '@inkami/shared/interfaces/Scans';
 import { IMAGE_RE } from '../../util/imageIdentifier.js';
 import { parseBookFileName } from './bookNameParser.js';
 
 /**
- * Scans the entire manga library directory for mangas and their books.
- * Returns a ScannedLibrary object containing all found mangas.
+ * Scans the entire series library directory for series and their books.
+ * Returns a ScannedLibrary object containing all found series.
  *
- * @param libraryPath - The path to the manga library directory.
- * @param concurrencyLimit - The maximum number of concurrent scans for mangas.
+ * @param libraryPath - The path to the series library directory.
+ * @param concurrencyLimit - The maximum number of concurrent scans for series.
  */
 export async function scanLibrary(
     libraryPath: string,
@@ -30,26 +30,28 @@ export async function scanLibrary(
     const startTime = Date.now();
 
     const dirents = await fs.readdir(libraryPath, { withFileTypes: true });
-    const mangaDirs = dirents.filter((d) => d.isDirectory()).filter((d) => !d.name.startsWith('.'));
-    const totalManga = mangaDirs.length;
-    reporter?.onEnumerated?.(totalManga);
+    const seriesDirs = dirents
+        .filter((d) => d.isDirectory())
+        .filter((d) => !d.name.startsWith('.'));
+    const totalSeries = seriesDirs.length;
+    reporter?.onEnumerated?.(totalSeries);
 
     const limit = plimit(concurrencyLimit);
-    let scannedManga = 0;
+    let scannedSeries = 0;
     let scannedBooks = 0;
 
-    const mangaResults = await Promise.all(
-        mangaDirs.map((dir) =>
+    const seriesResults = await Promise.all(
+        seriesDirs.map((dir) =>
             limit(async () => {
-                const m = await scanManga(
+                const m = await scanSeries(
                     path.join(libraryPath, dir.name),
                     dir.name,
                     libraryPath,
                     concurrencyLimit
                 );
-                scannedManga += 1;
+                scannedSeries += 1;
                 if (m) scannedBooks += m.books.length;
-                reporter?.onScanStep?.(scannedManga, totalManga, scannedBooks);
+                reporter?.onScanStep?.(scannedSeries, totalSeries, scannedBooks);
                 return m;
             })
         )
@@ -57,57 +59,57 @@ export async function scanLibrary(
 
     const endTime = Date.now();
     logger.info(
-        `Completed library scan in ${(endTime - startTime) / 1000}s: ${scannedManga} manga(s), ${scannedBooks} book(s) found.`
+        `Completed library scan in ${(endTime - startTime) / 1000}s: ${scannedSeries} series, ${scannedBooks} book(s) found.`
     );
 
-    const mangas = mangaResults.filter((m): m is ScannedManga => m !== null);
-    return { mangas };
+    const seriesList = seriesResults.filter((m): m is ScannedSeries => m !== null);
+    return { series: seriesList };
 }
 
 /**
- * Scans a single manga directory for cover and books.
+ * Scans a single series directory for cover and books.
  *
- * @param mangaPath - The path to the manga directory.
- * @param mangaName - The name of the manga.
- * @param libraryPath - The path to the manga library.
+ * @param seriesPath - The path to the series directory.
+ * @param seriesName - The name of the series.
+ * @param libraryPath - The path to the series library.
  * @param concurrencyLimit - The maximum number of concurrent scans for books.
  */
-export async function scanManga(
-    mangaPath: string,
-    mangaName: string,
+export async function scanSeries(
+    seriesPath: string,
+    seriesName: string,
     libraryPath: string,
     concurrencyLimit: number
-): Promise<ScannedManga | null> {
-    let entries = await fs.readdir(mangaPath, { withFileTypes: true });
+): Promise<ScannedSeries | null> {
+    let entries = await fs.readdir(seriesPath, { withFileTypes: true });
 
     entries = entries.filter((e) => !e.name.startsWith('.'));
 
-    const coverPath = findCover(entries, mangaName);
-    const books = await scanBooks(entries, mangaName, libraryPath, concurrencyLimit);
+    const coverPath = findCover(entries, seriesName);
+    const books = await scanBooks(entries, seriesName, libraryPath, concurrencyLimit);
 
     if (books.length === 0) {
-        logger.warn(`No books found in ${mangaName}`);
+        logger.warn(`No books found in ${seriesName}`);
         return null;
     }
 
     return {
-        path: path.join('/', mangaName),
-        name: mangaName,
+        path: path.join('/', seriesName),
+        name: seriesName,
         coverPath,
         books,
     };
 }
 
-function findCover(entries: Dirent[], mangaName: string): string | null {
+function findCover(entries: Dirent[], seriesName: string): string | null {
     const coverEntry = entries.find(
         (e) => e.isFile() && !e.name.startsWith('.') && IMAGE_RE.test(e.name)
     );
-    return coverEntry ? path.join(mangaName, coverEntry.name) : null;
+    return coverEntry ? path.join(seriesName, coverEntry.name) : null;
 }
 
 async function scanBooks(
     entries: Dirent[],
-    mangaName: string,
+    seriesName: string,
     libraryPath: string,
     concurrencyLimit: number
 ): Promise<ScannedBook[]> {
@@ -121,7 +123,7 @@ async function scanBooks(
             )
             .map((e) => ({
                 name: e.name,
-                path: path.join('/', mangaName, e.name),
+                path: path.join('/', seriesName, e.name),
                 format: detectBookFormat(e.name),
                 ...parseBookFileName(e.name),
                 totalPages: 0,
@@ -134,7 +136,7 @@ async function scanBooks(
                         return await countPages(book, libraryPath);
                     } catch (error) {
                         logger.error(
-                            `Failed to count pages for book ${book.name} in ${mangaName}:`,
+                            `Failed to count pages for book ${book.name} in ${seriesName}:`,
                             error
                         );
                         return 0;
@@ -149,7 +151,7 @@ async function scanBooks(
 
         return books;
     } catch (error) {
-        logger.error(`Error scanning books in ${mangaName}:`, error);
+        logger.error(`Error scanning books in ${seriesName}:`, error);
         return [];
     }
 }

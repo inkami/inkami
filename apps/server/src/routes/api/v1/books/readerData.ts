@@ -13,7 +13,7 @@ const router = express.Router({ mergeParams: true });
  * /books/{bookId}/readerdata:
  *   get:
  *     summary: Get book reader data
- *     description: Get all the data about a book that the a manga reader might need.
+ *     description: Get all the data about a book that the a series reader might need.
  *     tags: [Books]
  *     parameters:
  *       - in: path
@@ -45,11 +45,11 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
         if (!found) {
             return res.status(404).json({ error: 'Book not found' });
         }
-        const { book, manga } = found;
+        const { book, series } = found;
 
         const nextBook = await db.Books.findOne({
             where: {
-                manga_id: book.getDataValue('manga_id'),
+                series_id: book.getDataValue('series_id'),
                 [Op.or]: [
                     { sort_key: { [Op.gt]: book.getDataValue('sort_key') } },
                     {
@@ -63,7 +63,7 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
 
         res.json({
             book: book.toJSON(),
-            manga,
+            series,
             nextBookId: nextBook ? nextBook.getDataValue('id') : null,
         });
     } catch (error) {

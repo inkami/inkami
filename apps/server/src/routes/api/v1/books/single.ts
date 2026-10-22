@@ -10,7 +10,7 @@ import { BookFormat, BookKinds } from '@inkami/shared/interfaces/BookAttributes'
 import { computeSortKey } from '../../../../services/bookOrder.js';
 import fs from 'fs';
 import { createActivity } from '../../../../services/activities.js';
-import { indexManga } from '../../../../services/meiliIndex.js';
+import { indexSeries } from '../../../../services/meiliIndex.js';
 import { body, validationResult } from 'express-validator';
 
 const router = express.Router({ mergeParams: true });
@@ -277,7 +277,7 @@ router.delete('/', authenticate(), requireRole('admin'), async (req: Request, re
             return res.status(404).json({ error: 'Book not found' });
         }
 
-        const mangaId = book.getDataValue('manga_id');
+        const seriesId = book.getDataValue('series_id');
 
         const removeFiles = req.query.removeFiles === 'true';
         const bookPath = await resolveBookPath(book.get({ plain: true }));
@@ -297,7 +297,7 @@ router.delete('/', authenticate(), requireRole('admin'), async (req: Request, re
             `Book ${bookId} deleted by user ${(req as any).user.username} (${(req as any).user.id}). Files removed: ${removeFiles}`
         );
 
-        await indexManga(mangaId);
+        await indexSeries(seriesId);
 
         createActivity({
             level: 'warning',

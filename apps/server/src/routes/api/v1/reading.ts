@@ -3,8 +3,8 @@ import { body, validationResult } from 'express-validator';
 import {
     AccessUser,
     findVisibleBook,
-    findVisibleManga,
-    visibleMangaSql,
+    findVisibleSeries,
+    visibleSeriesSql,
 } from '../../../services/access.js';
 import logger from '../../../util/logging/logger.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
@@ -19,16 +19,16 @@ readingRouter.use(authenticate());
 
 /**
  * @openapi
- * /reading/next/{mangaId}:
+ * /reading/next/{seriesId}:
  *   get:
  *     summary: Get next book to read
- *     description: The first book of a manga, in reading order, that the user hasn't finished.
+ *     description: The first book of a series, in reading order, that the user hasn't finished.
  *     tags: [Reading]
  *     parameters:
  *       - in: path
- *         name: mangaId
+ *         name: seriesId
  *         required: true
- *         description: The ID of the manga to get the next book for
+ *         description: The ID of the series to get the next book for
  *         schema:
  *           type: string
  *     responses:
@@ -47,13 +47,13 @@ readingRouter.use(authenticate());
  *       500:
  *         $ref: '#/components/responses/500'
  */
-readingRouter.get('/next/:mangaId', async (req: Request, res: Response) => {
+readingRouter.get('/next/:seriesId', async (req: Request, res: Response) => {
     try {
-        const mangaId = req.params.mangaId;
+        const seriesId = req.params.seriesId;
         const userId = (req as any).user.id;
 
-        if (!(await findVisibleManga((req as any).user, String(mangaId)))) {
-            return res.status(404).json({ error: 'Manga not found' });
+        if (!(await findVisibleSeries((req as any).user, String(seriesId)))) {
+            return res.status(404).json({ error: 'Series not found' });
         }
 
         const [result] = (await sequelize.query(
@@ -63,18 +63,18 @@ readingRouter.get('/next/:mangaId', async (req: Request, res: Response) => {
             FROM Books b
             LEFT JOIN ReadProgress p
             ON b.id = p.book_id AND p.user_id = :userId
-            WHERE b.manga_id = :mangaId
+            WHERE b.series_id = :seriesId
             ORDER BY COALESCE(p.completed, 0), b.sort_key, b.file_path
             LIMIT 1;
             `,
             {
-                replacements: { mangaId, userId },
+                replacements: { seriesId, userId },
                 type: QueryTypes.SELECT,
             }
         )) as any[];
 
         if (!result) {
-            return res.status(404).json({ error: 'No books found for this manga' });
+            return res.status(404).json({ error: 'No books found for this series' });
         }
 
         const [counts] = (await sequelize.query(
@@ -85,10 +85,10 @@ readingRouter.get('/next/:mangaId', async (req: Request, res: Response) => {
             FROM Books b
             LEFT JOIN ReadProgress p
             ON b.id = p.book_id AND p.user_id = :userId
-            WHERE b.manga_id = :mangaId;
+            WHERE b.series_id = :seriesId;
             `,
             {
-                replacements: { mangaId, userId },
+                replacements: { seriesId, userId },
                 type: QueryTypes.SELECT,
             }
         )) as any[];
@@ -301,10 +301,10 @@ async function getContinueReading(user: AccessUser): Promise<ContinueReadingData
     const [rows] = await sequelize.query(
         `WITH book_candidates AS (
     SELECT
-        b.manga_id,
-        COALESCE(m.display_title, m.title) AS manga_title,
-        m.cover_version AS manga_cover_version,
-        m.content_rating AS manga_content_rating,
+        b.series_id,
+        COALESCE(m.display_title, m.title) AS series_title,
+        m.cover_version AS series_cover_version,
+        m.content_rating AS series_content_rating,
         b.id AS book_id,
         b.title AS book_title,
         b.kind,
@@ -316,29 +316,29 @@ async function getContinueReading(user: AccessUser): Promise<ContinueReadingData
         p.progression,
         p.updated_at,
         ROW_NUMBER() OVER (
-            PARTITION BY b.manga_id
+            PARTITION BY b.series_id
             ORDER BY
                 -- unread or partially read books rank first (0), finished ones last (1)
                 COALESCE(p.completed, 0),
                 b.sort_key ASC,
                 b.file_path ASC
         ) AS rn,
-        -- last time the user read any book in this manga (per-manga)
-        MAX(p.updated_at) OVER (PARTITION BY b.manga_id) AS last_read_time,
-        -- whether the manga has at least one unfinished book for this user
-        MAX(1 - COALESCE(p.completed, 0)) OVER (PARTITION BY b.manga_id) AS has_unfinished
+        -- last time the user read any book in this series (per-series)
+        MAX(p.updated_at) OVER (PARTITION BY b.series_id) AS last_read_time,
+        -- whether the series has at least one unfinished book for this user
+        MAX(1 - COALESCE(p.completed, 0)) OVER (PARTITION BY b.series_id) AS has_unfinished
     FROM Books b
-    JOIN Mangas m ON m.id = b.manga_id
+    JOIN Series m ON m.id = b.series_id
     LEFT JOIN ReadProgress p
         ON b.id = p.book_id
         AND p.user_id = :userId
-    WHERE ${await visibleMangaSql(user, 'm')}
+    WHERE ${await visibleSeriesSql(user, 'm')}
 )
 SELECT
-    manga_id,
-    manga_title,
-    manga_cover_version,
-    manga_content_rating,
+    series_id,
+    series_title,
+    series_cover_version,
+    series_content_rating,
     book_id,
     book_title,
     kind,
@@ -350,17 +350,17 @@ SELECT
     COALESCE(progression, 0) AS progression,
     last_read_time
 FROM book_candidates bc
--- exactly one candidate per manga
+-- exactly one candidate per series
 WHERE rn = 1
--- only include mangas that the user has at least once started reading
+-- only include seriesList that the user has at least once started reading
 AND EXISTS (
     SELECT 1
     FROM ReadProgress p2
     JOIN Books b2 ON b2.id = p2.book_id
     WHERE p2.user_id = :userId
-      AND b2.manga_id = bc.manga_id
+      AND b2.series_id = bc.series_id
 )
--- exclude mangas fully read
+-- exclude seriesList fully read
 AND has_unfinished = 1
 ORDER BY last_read_time DESC NULLS LAST
 LIMIT :limit;`,

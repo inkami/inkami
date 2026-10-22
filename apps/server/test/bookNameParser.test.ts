@@ -8,9 +8,9 @@ const cases: [string, ReturnType<typeof parseBookFileName>][] = [
         { kind: 'chapter', chapterStart: 133, chapterEnd: 133 },
     ],
     ['Series Vol.2 Ch.5.cbz', { kind: 'chapter', volumeNumber: 2, chapterStart: 5, chapterEnd: 5 }],
-    ['Some Manga chapter 12.5.rar', { kind: 'chapter', chapterStart: 12.5, chapterEnd: 12.5 }],
+    ['Some Series chapter 12.5.rar', { kind: 'chapter', chapterStart: 12.5, chapterEnd: 12.5 }],
     ['Title Vol 10.cbz', { kind: 'volume', volumeNumber: 10 }],
-    ['My Manga - 005.cbz', { kind: 'chapter', chapterStart: 5, chapterEnd: 5 }],
+    ['My Series - 005.cbz', { kind: 'chapter', chapterStart: 5, chapterEnd: 5 }],
     ['NoNumbersHere.cbz', { kind: 'special' }],
     [
         'Chainsaw Man - Ch012 - Bloody Good Chainsaw.cbz',

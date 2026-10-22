@@ -62,7 +62,7 @@ const dirSize = async (directory: string): Promise<number> => {
  * @openapi
  * /stats:
  *   get:
- *     summary: Get statistics about the manga and chapters
+ *     summary: Get statistics about the series and chapters
  *     tags: [Misc]
  *     parameters:
  *       - in: query
@@ -72,13 +72,13 @@ const dirSize = async (directory: string): Promise<number> => {
  *         schema: { type: boolean }
  *     responses:
  *       200:
- *         description: A summary of manga and book statistics
+ *         description: A summary of series and book statistics
  *         content:
  *           application/json:
  *             schema:
  *               type: object
  *               properties:
- *                 totalManga:
+ *                 totalSeries:
  *                   type: integer
  *                   example: 100
  *                 totalBooks:
@@ -87,7 +87,7 @@ const dirSize = async (directory: string): Promise<number> => {
  *                 totalPages:
  *                   type: integer
  *                   example: 10000
- *                 mangasPerContentRating:
+ *                 seriesPerContentRating:
  *                   type: object
  *                   properties:
  *                     safe:
@@ -215,7 +215,7 @@ statsRouter.get('/', async (req, res) => {
             },
             async (t) => {
                 const [
-                    totalManga,
+                    totalSeries,
                     totalBooks,
                     totalPagesRaw,
                     safe,
@@ -231,13 +231,13 @@ statsRouter.get('/', async (req, res) => {
                     yellowTags,
                     redTags,
                 ] = await Promise.all([
-                    db.Mangas.count({ transaction: t }),
+                    db.Series.count({ transaction: t }),
                     db.Books.count({ transaction: t }),
                     db.Books.sum('total_pages', { transaction: t }),
-                    db.Mangas.count({ where: { content_rating: 'safe' }, transaction: t }),
-                    db.Mangas.count({ where: { content_rating: 'suggestive' }, transaction: t }),
-                    db.Mangas.count({ where: { content_rating: 'erotica' }, transaction: t }),
-                    db.Mangas.count({ where: { content_rating: 'pornographic' }, transaction: t }),
+                    db.Series.count({ where: { content_rating: 'safe' }, transaction: t }),
+                    db.Series.count({ where: { content_rating: 'suggestive' }, transaction: t }),
+                    db.Series.count({ where: { content_rating: 'erotica' }, transaction: t }),
+                    db.Series.count({ where: { content_rating: 'pornographic' }, transaction: t }),
                     db.Books.count({ where: { format: 'cbz' }, transaction: t }),
                     db.Books.count({ where: { format: 'folder' }, transaction: t }),
                     db.Books.count({ where: { format: 'cbt' }, transaction: t }),
@@ -246,7 +246,7 @@ statsRouter.get('/', async (req, res) => {
                         `
                         SELECT t.id, t.name, t.slug, t.color, COUNT(mt.tag_id) as usage_count
                         FROM "Tags" t
-                        LEFT JOIN "MangaTags" mt ON t.id = mt.tag_id
+                        LEFT JOIN "SeriesTags" mt ON t.id = mt.tag_id
                         GROUP BY t.id, t.name, t.slug, t.color
                         ORDER BY usage_count DESC
                         LIMIT 10
@@ -270,10 +270,10 @@ statsRouter.get('/', async (req, res) => {
                 }));
 
                 const stats: Partial<StatsAttributes> = {
-                    totalManga: totalManga ?? 0,
+                    totalSeries: totalSeries ?? 0,
                     totalBooks: totalBooks ?? 0,
                     totalPages: totalPagesRaw ?? 0,
-                    mangasPerContentRating: { safe, suggestive, erotica, pornographic },
+                    seriesPerContentRating: { safe, suggestive, erotica, pornographic },
                     booksPerFormat: { cbz, folder, cbt },
                     booksPerKind: countsPerKind(kindRows as unknown as KindCount[]),
                     topTags,

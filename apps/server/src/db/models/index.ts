@@ -1,6 +1,6 @@
 import type { Sequelize, ModelStatic, Model } from 'sequelize';
 
-import { defineManga } from './Mangas.js';
+import { defineSeries } from './Series.js';
 import { defineBook } from './Books.js';
 import { defineUser } from './Users.js';
 import { defineRefreshToken } from './RefreshTokens.js';
@@ -8,14 +8,14 @@ import { defineReadProgress } from './ReadProgress.js';
 import { defineActivity } from './Activities.js';
 import { defineServerSettings } from './ServerSettings.js';
 import { defineApiKeys } from './ApiKeys.js';
-import { defineMangaTag, defineTag } from './Tags.js';
+import { defineSeriesTag, defineTag } from './Tags.js';
 import { defineReadingList } from './ReadingList.js';
 import { defineUserSettings } from './UserSettings.js';
 import { defineWebhook, defineWebhookEvents } from './Webhooks.js';
 import { defineShelf, defineShelfFolder, defineUserShelf } from './Shelves.js';
 
 export type DbModels = {
-    Mangas: ModelStatic<Model>;
+    Series: ModelStatic<Model>;
     Books: ModelStatic<Model>;
     Users: ModelStatic<Model>;
     RefreshTokens: ModelStatic<Model>;
@@ -24,7 +24,7 @@ export type DbModels = {
     ServerSettings: ModelStatic<Model>;
     ApiKeys: ModelStatic<Model>;
     Tags: ModelStatic<Model>;
-    MangaTags: ModelStatic<Model>;
+    SeriesTags: ModelStatic<Model>;
     ReadingLists: ModelStatic<Model>;
     UserSettings: ModelStatic<Model>;
     Webhooks: ModelStatic<Model>;
@@ -38,7 +38,7 @@ export function initModels(sequelize: Sequelize): DbModels {
     const Shelves = defineShelf(sequelize);
     const ShelfFolders = defineShelfFolder(sequelize);
     const UserShelves = defineUserShelf(sequelize);
-    const Mangas = defineManga(sequelize);
+    const Series = defineSeries(sequelize);
     const Books = defineBook(sequelize);
     const Users = defineUser(sequelize);
     const RefreshTokens = defineRefreshToken(sequelize);
@@ -47,15 +47,15 @@ export function initModels(sequelize: Sequelize): DbModels {
     const ServerSettings = defineServerSettings(sequelize);
     const ApiKeys = defineApiKeys(sequelize);
     const Tags = defineTag(sequelize);
-    const MangaTags = defineMangaTag(sequelize);
+    const SeriesTags = defineSeriesTag(sequelize);
     const ReadingLists = defineReadingList(sequelize);
     const UserSettings = defineUserSettings(sequelize);
     const Webhooks = defineWebhook(sequelize);
     const WebhookEvents = defineWebhookEvents(sequelize);
 
-    Mangas.hasMany(Books, { foreignKey: 'manga_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
-    Books.belongsTo(Mangas, {
-        foreignKey: 'manga_id',
+    Series.hasMany(Books, { foreignKey: 'series_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Books.belongsTo(Series, {
+        foreignKey: 'series_id',
         onDelete: 'CASCADE',
         onUpdate: 'CASCADE',
     });
@@ -115,23 +115,31 @@ export function initModels(sequelize: Sequelize): DbModels {
         onUpdate: 'CASCADE',
     });
 
-    Mangas.belongsToMany(Tags, { through: MangaTags, foreignKey: 'manga_id', otherKey: 'tag_id' });
-    Tags.belongsToMany(Mangas, { through: MangaTags, foreignKey: 'tag_id', otherKey: 'manga_id' });
+    Series.belongsToMany(Tags, {
+        through: SeriesTags,
+        foreignKey: 'series_id',
+        otherKey: 'tag_id',
+    });
+    Tags.belongsToMany(Series, {
+        through: SeriesTags,
+        foreignKey: 'tag_id',
+        otherKey: 'series_id',
+    });
 
-    Mangas.belongsToMany(Users, {
+    Series.belongsToMany(Users, {
         through: ReadingLists,
-        foreignKey: 'manga_id',
+        foreignKey: 'series_id',
         otherKey: 'user_id',
     });
-    Users.belongsToMany(Mangas, {
+    Users.belongsToMany(Series, {
         through: ReadingLists,
         foreignKey: 'user_id',
-        otherKey: 'manga_id',
+        otherKey: 'series_id',
     });
 
-    ReadingLists.belongsTo(Mangas, { foreignKey: 'manga_id' });
+    ReadingLists.belongsTo(Series, { foreignKey: 'series_id' });
     ReadingLists.belongsTo(Users, { foreignKey: 'user_id' });
-    Mangas.hasMany(ReadingLists, { foreignKey: 'manga_id' });
+    Series.hasMany(ReadingLists, { foreignKey: 'series_id' });
     Users.hasMany(ReadingLists, { foreignKey: 'user_id' });
 
     UserSettings.belongsTo(Users, { foreignKey: 'user_id' });
@@ -151,8 +159,8 @@ export function initModels(sequelize: Sequelize): DbModels {
     Shelves.hasMany(ShelfFolders, { foreignKey: 'shelf_id', as: 'folders', onDelete: 'CASCADE' });
     ShelfFolders.belongsTo(Shelves, { foreignKey: 'shelf_id', as: 'shelf' });
 
-    ShelfFolders.hasMany(Mangas, { foreignKey: 'folder_id', onDelete: 'CASCADE' });
-    Mangas.belongsTo(ShelfFolders, { foreignKey: 'folder_id', as: 'folder' });
+    ShelfFolders.hasMany(Series, { foreignKey: 'folder_id', onDelete: 'CASCADE' });
+    Series.belongsTo(ShelfFolders, { foreignKey: 'folder_id', as: 'folder' });
 
     Users.belongsToMany(Shelves, {
         through: UserShelves,
@@ -171,14 +179,14 @@ export function initModels(sequelize: Sequelize): DbModels {
         Shelves,
         ShelfFolders,
         UserShelves,
-        Mangas,
+        Series,
         Books,
         Users,
         RefreshTokens,
         ReadProgress,
         Activities,
         Tags,
-        MangaTags,
+        SeriesTags,
         ServerSettings,
         ApiKeys,
         ReadingLists,

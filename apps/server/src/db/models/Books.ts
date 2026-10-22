@@ -6,10 +6,10 @@ export function defineBook(sequelize: Sequelize) {
         'Books',
         {
             id: { type: DataTypes.STRING(12), primaryKey: true, unique: true },
-            manga_id: {
+            series_id: {
                 type: DataTypes.STRING(12),
                 allowNull: false,
-                references: { model: 'Mangas', key: 'id' },
+                references: { model: 'Series', key: 'id' },
             },
             file_path: { type: DataTypes.STRING, allowNull: false },
             format: { type: DataTypes.ENUM, allowNull: false, values: BookFormats },
@@ -29,8 +29,8 @@ export function defineBook(sequelize: Sequelize) {
             createdAt: 'created_at',
             updatedAt: 'updated_at',
             indexes: [
-                { fields: ['manga_id', 'sort_key'] },
-                { unique: true, fields: ['manga_id', 'file_path'] },
+                { fields: ['series_id', 'sort_key'] },
+                { unique: true, fields: ['series_id', 'file_path'] },
             ],
         }
     );

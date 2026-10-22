@@ -4,7 +4,7 @@ export interface ShelfFolderAttributes {
     path: string;
     online: boolean;
     last_checked_at: string | null;
-    mangaCount: number;
+    seriesCount: number;
 }
 
 export interface ShelfAttributes {

@@ -1,11 +1,11 @@
 import type { BookKind } from './BookAttributes.js';
-import type { ContentRating } from './MangaAttributes.js';
+import type { ContentRating } from './SeriesAttributes.js';
 
 export interface ContinueReadingData {
-    manga_id: string;
-    manga_title: string;
-    manga_cover_version: number;
-    manga_content_rating: ContentRating | null;
+    series_id: string;
+    series_title: string;
+    series_cover_version: number;
+    series_content_rating: ContentRating | null;
     book_id: string;
     book_title: string | null;
     kind: BookKind;

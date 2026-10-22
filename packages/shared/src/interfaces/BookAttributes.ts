@@ -8,7 +8,7 @@ export const BookKinds: BookKind[] = ['chapter', 'volume', 'oneshot', 'special']
 
 export interface BookAttributes {
     id: string;
-    manga_id: string;
+    series_id: string;
     file_path?: string;
     format: BookFormat;
     kind: BookKind;

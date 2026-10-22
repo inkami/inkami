@@ -5,7 +5,7 @@ import { MangadexMetadataFetcher } from './metadatafetcher/MangadexMetadataFetch
 import logger from '../util/logging/logger.js';
 
 /**
- * Service to manage and fetch manga metadata from various providers.
+ * Service to manage and fetch series metadata from various providers.
  */
 export class MetadataService {
     protected providers: MetadataProvider[] = [];
@@ -37,7 +37,7 @@ export class MetadataService {
 
     /**
      * Fetch metadata from the configured providers in order.
-     * @param title The title of the manga to fetch metadata for.
+     * @param title The title of the series to fetch metadata for.
      * @returns The fetched metadata or null if not found.
      */
     public async fetchMetadata(title: string): Promise<any> {
@@ -55,7 +55,7 @@ export class MetadataService {
 
     /**
      * Search metadata from a specific provider.
-     * @param title The title of the manga to search metadata for.
+     * @param title The title of the series to search metadata for.
      * @param provider The metadata provider to use for the search.
      * @returns An array of search results.
      */

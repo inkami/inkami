@@ -1,4 +1,4 @@
-import { ContentRating, ContentRatings } from '@inkami/shared/interfaces/MangaAttributes';
+import { ContentRating, ContentRatings } from '@inkami/shared/interfaces/SeriesAttributes';
 
 /**
  * Get the allowed content ratings based on the user's maximum allowed rating.

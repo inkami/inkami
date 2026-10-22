@@ -1,9 +1,9 @@
-import { MangaMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
+import { SeriesMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
 
 export abstract class MetadataFetcher {
-    abstract fetchMetadata(title: string): Promise<MangaMetadata | null>;
+    abstract fetchMetadata(title: string): Promise<SeriesMetadata | null>;
 
-    abstract searchMetadata(query: string): Promise<MangaMetadata[]>;
+    abstract searchMetadata(query: string): Promise<SeriesMetadata[]>;
 
     protected normalizeTitle(title: string): string {
         return title.trim().toLowerCase().replace(/\s+/g, '');

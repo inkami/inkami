@@ -6,8 +6,8 @@ import { requireRole } from '../../../../middleware/requireRole.js';
 import { db } from '../../../../db/initDatabase.js';
 import path from 'path';
 import { CONFIG_PATH } from '../../../../util/env.js';
-import { findVisibleManga } from '../../../../services/access.js';
-import { resolveMangaPath } from '../../../../services/shelves.js';
+import { findVisibleSeries } from '../../../../services/access.js';
+import { resolveSeriesPath } from '../../../../services/shelves.js';
 import fs from 'fs';
 import sharp from 'sharp';
 import { guessMimeType } from '../../../../util/guessMimeType.js';
@@ -15,29 +15,29 @@ import { COVER_MAX_AGE, handleConditionalGet } from '../../../../util/httpCache.
 import multer from 'multer';
 import fsPromises from 'fs/promises';
 import {
-    MANGA_COVER_HEIGHT,
-    MANGA_COVER_WIDTH,
+    SERIES_COVER_HEIGHT,
+    SERIES_COVER_WIDTH,
     SHARP_QUALITY,
 } from '../../../../util/optimisedCoverConstants.js';
 import { IMAGE_RE } from '../../../../util/imageIdentifier.js';
 import { CoverPathService } from '../../../../services/CoverPathService.js';
-import { downloadMangaCover } from '../../../../services/downloadCover.js';
+import { downloadSeriesCover } from '../../../../services/downloadCover.js';
 import { HttpError } from '../../../../util/HttpError.js';
 
 const router = express.Router({ mergeParams: true });
 
 /**
  * @openapi
- * /mangas/{mangaId}/cover:
+ * /series/{seriesId}/cover:
  *   get:
- *     summary: Get manga cover image
- *     description: Retrieve the cover image for a specific manga. Can convert to JPEG using ?format=jpeg
- *     tags: [Mangas]
+ *     summary: Get series cover image
+ *     description: Retrieve the cover image for a specific series. Can convert to JPEG using ?format=jpeg
+ *     tags: [Series]
  *     parameters:
  *       - in: path
- *         name: mangaId
+ *         name: seriesId
  *         required: true
- *         description: The ID of the manga to retrieve the cover for.
+ *         description: The ID of the series to retrieve the cover for.
  *         schema:
  *           type: string
  *       - in: query
@@ -63,33 +63,33 @@ const router = express.Router({ mergeParams: true });
  *         $ref: '#/components/responses/500'
  */
 router.get('/', authenticate(true), async (req, res) => {
-    const mangaId = req.params.mangaId;
+    const seriesId = req.params.seriesId;
     const format = req.query.format as string | undefined;
 
-    if (mangaId === undefined) {
-        return res.status(400).json({ error: 'Manga ID is required' });
+    if (seriesId === undefined) {
+        return res.status(400).json({ error: 'Series ID is required' });
     }
-    if (typeof mangaId !== 'string') {
-        return res.status(400).json({ error: 'Manga ID must be a string' });
+    if (typeof seriesId !== 'string') {
+        return res.status(400).json({ error: 'Series ID must be a string' });
     }
 
     try {
-        const manga = await findVisibleManga((req as any).user, mangaId);
-        if (!manga) return res.status(404).json({ error: 'Manga not found' });
-        const mangaDir = await resolveMangaPath(manga.get({ plain: true }));
+        const series = await findVisibleSeries((req as any).user, seriesId);
+        if (!series) return res.status(404).json({ error: 'Series not found' });
+        const seriesDir = await resolveSeriesPath(series.get({ plain: true }));
 
         let coverFilePath = null;
 
-        let entries = await fsPromises.readdir(mangaDir, {
+        let entries = await fsPromises.readdir(seriesDir, {
             withFileTypes: true,
         });
         entries = entries.filter((e) => !e.name.startsWith('.'));
         const coverEntry = entries.find(
             (e) => e.isFile() && !e.name.startsWith('.') && IMAGE_RE.test(e.name)
         );
-        if (coverEntry) coverFilePath = path.join(mangaDir, coverEntry.name);
+        if (coverEntry) coverFilePath = path.join(seriesDir, coverEntry.name);
 
-        const overrideCoverPath = await CoverPathService.getMangaCoverPath(mangaId);
+        const overrideCoverPath = await CoverPathService.getSeriesCoverPath(seriesId);
         if (fs.existsSync(overrideCoverPath) && fs.statSync(overrideCoverPath).isFile()) {
             coverFilePath = overrideCoverPath;
         }
@@ -126,12 +126,12 @@ router.get('/', authenticate(true), async (req, res) => {
             }
         });
     } catch (error) {
-        logger.error('Error fetching manga cover:', error);
+        logger.error('Error fetching series cover:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
-const mangaCoverStorage = multer.diskStorage({
+const seriesCoverStorage = multer.diskStorage({
     destination: (_, __, cb) => cb(null, path.join(CONFIG_PATH, 'temp')),
     filename: (_, file, cb) => {
         const currentTimeName = Date.now().toString();
@@ -141,8 +141,8 @@ const mangaCoverStorage = multer.diskStorage({
     },
 });
 
-const mangaCoverUpload = multer({
-    storage: mangaCoverStorage,
+const seriesCoverUpload = multer({
+    storage: seriesCoverStorage,
     fileFilter: (_, file, cb) => {
         const ok =
             /^(image\/jpeg|image\/png|image\/webp|image\/gif|image\/bmp|image\/svg\+xml)$/.test(
@@ -158,16 +158,16 @@ const mangaCoverUpload = multer({
 
 /**
  * @openapi
- * /mangas/{mangaId}/cover:
+ * /series/{seriesId}/cover:
  *   patch:
- *     summary: Update manga cover image
- *     description: Update the cover image for a specific manga.
- *     tags: [Mangas]
+ *     summary: Update series cover image
+ *     description: Update the cover image for a specific series.
+ *     tags: [Series]
  *     parameters:
  *       - in: path
- *         name: mangaId
+ *         name: seriesId
  *         required: true
- *         description: The ID of the manga to update the cover for.
+ *         description: The ID of the series to update the cover for.
  *         schema:
  *           type: string
  *     requestBody:
@@ -201,7 +201,7 @@ router.patch(
         const contentType = req.get('content-type') || '';
         logger.warn('Content-Type for cover upload:', contentType);
         if (contentType.includes('multipart/form-data')) {
-            mangaCoverUpload.single('cover')(req, res, next);
+            seriesCoverUpload.single('cover')(req, res, next);
         } else {
             next();
         }
@@ -209,15 +209,15 @@ router.patch(
     [body('cover_url').optional().isString().trim()],
     async (req: Request, res: Response) => {
         try {
-            const mangaId = req.params.mangaId;
+            const seriesId = req.params.seriesId;
             const fileName = req.file ? req.file.filename : null;
             const coverUrl = req.body.cover_url;
 
-            if (mangaId === undefined) {
-                return res.status(400).json({ error: 'Manga ID is required' });
+            if (seriesId === undefined) {
+                return res.status(400).json({ error: 'Series ID is required' });
             }
-            if (typeof mangaId !== 'string') {
-                return res.status(400).json({ error: 'Manga ID must be a string' });
+            if (typeof seriesId !== 'string') {
+                return res.status(400).json({ error: 'Series ID must be a string' });
             }
 
             if (!fileName && !coverUrl) {
@@ -230,17 +230,17 @@ router.patch(
                 });
             }
 
-            logger.debug('Updating cover for manga ID: ' + mangaId);
+            logger.debug('Updating cover for series ID: ' + seriesId);
 
-            const manga = await db.Mangas.findByPk(mangaId);
-            if (!manga) return res.status(404).json({ error: 'Manga not found' });
+            const series = await db.Series.findByPk(seriesId);
+            if (!series) return res.status(404).json({ error: 'Series not found' });
 
             if (fileName) {
-                const overrideCoverPath = await CoverPathService.getMangaCoverPath(mangaId);
+                const overrideCoverPath = await CoverPathService.getSeriesCoverPath(seriesId);
                 if (fs.existsSync(overrideCoverPath)) await fsPromises.unlink(overrideCoverPath);
 
                 await sharp(path.join(CONFIG_PATH, 'temp', fileName))
-                    .resize(MANGA_COVER_WIDTH, MANGA_COVER_HEIGHT, {
+                    .resize(SERIES_COVER_WIDTH, SERIES_COVER_HEIGHT, {
                         fit: 'cover',
                         position: 'centre',
                     })
@@ -249,8 +249,8 @@ router.patch(
 
                 await fsPromises.unlink(path.join(CONFIG_PATH, 'temp', fileName));
 
-                await manga.update({
-                    cover_version: (manga.getDataValue('cover_version') || 0) + 1,
+                await series.update({
+                    cover_version: (series.getDataValue('cover_version') || 0) + 1,
                 });
 
                 res.status(204).send();
@@ -259,10 +259,10 @@ router.patch(
 
             if (coverUrl) {
                 try {
-                    await downloadMangaCover(coverUrl, mangaId);
+                    await downloadSeriesCover(coverUrl, seriesId);
 
-                    await manga.update({
-                        cover_version: (manga.getDataValue('cover_version') || 0) + 1,
+                    await series.update({
+                        cover_version: (series.getDataValue('cover_version') || 0) + 1,
                     });
 
                     res.status(204).send();
@@ -270,16 +270,16 @@ router.patch(
                 } catch (error) {
                     if (error instanceof HttpError) {
                         if (error.statusCode !== 400)
-                            logger.error('Error downloading manga cover:', error);
+                            logger.error('Error downloading series cover:', error);
                         return res.status(error.statusCode).json({ error: error.message });
                     } else {
-                        logger.error('Error downloading manga cover:', error);
+                        logger.error('Error downloading series cover:', error);
                         return res.status(500).json({ error: 'Internal Server Error' });
                     }
                 }
             }
         } catch (error) {
-            logger.error('Error updating manga cover:', error);
+            logger.error('Error updating series cover:', error);
             res.status(500).json({ error: 'Internal Server Error' });
         }
     }

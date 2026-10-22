@@ -17,7 +17,7 @@ export async function convertIncompatibleBooks(
     basePath: string,
     reporter?: ConversionReporter
 ): Promise<ScannedLibrary> {
-    const allBooks = scannedLibrary.mangas.flatMap((m) => m.books);
+    const allBooks = scannedLibrary.series.flatMap((m) => m.books);
     const incompatibleBooks = allBooks.filter(
         (book) => !directlySupportedBookFormats.includes(book.format)
     );

@@ -1,5 +1,6 @@
 import { ArrowDownUp, ListFilter } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { SeriesTypes } from '@inkami/shared/interfaces/SeriesAttributes';
 import { useApiQuery } from '@/hooks/rq';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -33,6 +34,7 @@ import {
 
 export interface LibraryFilters {
     status?: string;
+    type?: string;
     content_rating?: string;
     nsfw?: boolean;
     language?: string;
@@ -129,15 +131,15 @@ export function FilterPopover({
 
     const { data: languages = [] } = useApiQuery<{ code: string; name: string }[]>(
         ['filter_languages'],
-        '/api/v1/mangas/filters/languages'
+        '/api/v1/series/filters/languages'
     );
     const { data: authors = [] } = useApiQuery<{ name: string }[]>(
         ['filter_authors'],
-        '/api/v1/mangas/filters/authors'
+        '/api/v1/series/filters/authors'
     );
     const { data: artists = [] } = useApiQuery<{ name: string }[]>(
         ['filter_artists'],
-        '/api/v1/mangas/filters/artists'
+        '/api/v1/series/filters/artists'
     );
 
     const activeCount = Object.values(filters).filter((v) => v !== undefined).length;
@@ -178,6 +180,18 @@ export function FilterPopover({
                             { label: t('main:filter_status_completed'), value: 'completed' },
                             { label: t('main:filter_status_hiatus'), value: 'hiatus' },
                             { label: t('main:filter_status_cancelled'), value: 'cancelled' },
+                        ]}
+                    />
+                    <FilterSelect
+                        label={t('main:filter_type')}
+                        value={filters.type}
+                        onChange={(type) => set({ type })}
+                        items={[
+                            { label: t('main:filter_status_all'), value: ALL },
+                            ...SeriesTypes.map((type) => ({
+                                label: t(`common:series_type_${type}`),
+                                value: type,
+                            })),
                         ]}
                     />
                     <FilterSelect

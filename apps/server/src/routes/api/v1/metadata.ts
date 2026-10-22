@@ -16,7 +16,7 @@ metadataRouter.use(authenticate());
  * /metadata/mangabaka:
  *   get:
  *     summary: Status of the local MangaBaka database
- *     description: Scans match manga against this database. While it's missing, scans wait for the download.
+ *     description: Scans match series against this database. While it's missing, scans wait for the download.
  *     tags: [Metadata]
  *     responses:
  *       200:

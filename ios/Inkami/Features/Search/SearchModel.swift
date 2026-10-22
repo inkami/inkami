@@ -4,7 +4,7 @@ import Observation
 @Observable
 final class SearchModel {
     var query = ""
-    private(set) var results: [Manga] = []
+    private(set) var results: [Series] = []
     private(set) var total = 0
     private(set) var searchedQuery = ""
     private(set) var isSearching = false
@@ -44,8 +44,8 @@ final class SearchModel {
         }
     }
 
-    func loadMoreIfNeeded(after manga: Manga, using client: APIClient) async {
-        guard manga.id == results.last?.id, canLoadMore, !isLoadingMore, !isSearching else { return }
+    func loadMoreIfNeeded(after series: Series, using client: APIClient) async {
+        guard series.id == results.last?.id, canLoadMore, !isLoadingMore, !isSearching else { return }
         isLoadingMore = true
         defer { isLoadingMore = false }
 
@@ -59,8 +59,8 @@ final class SearchModel {
         total = page.total
     }
 
-    private func fetchPage(client: APIClient, query: String, offset: Int) async throws -> MangaPage {
-        try await client.get("mangas/search", query: [
+    private func fetchPage(client: APIClient, query: String, offset: Int) async throws -> SeriesPage {
+        try await client.get("series/search", query: [
             URLQueryItem(name: "q", value: query),
             URLQueryItem(name: "limit", value: String(Self.pageSize)),
             URLQueryItem(name: "offset", value: String(offset)),

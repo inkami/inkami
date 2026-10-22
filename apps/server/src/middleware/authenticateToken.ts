@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import logger from '../util/logging/logger.js';
 import { db } from '../db/initDatabase.js';
 import { constantTimeEqualHex, hashApiKey } from '../services/apiKeyHelpers.js';
-import { ContentRating } from '@inkami/shared/interfaces/MangaAttributes';
+import { ContentRating } from '@inkami/shared/interfaces/SeriesAttributes';
 
 const TOKEN_ISSUER = 'Inkami';
 const TOKEN_AUDIENCE = 'inkami-api';

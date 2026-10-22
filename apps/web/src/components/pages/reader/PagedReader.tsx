@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ReadingDirection } from '@inkami/shared/interfaces/MangaAttributes';
+import type { ReadingDirection } from '@inkami/shared/interfaces/SeriesAttributes';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import './reader.css';

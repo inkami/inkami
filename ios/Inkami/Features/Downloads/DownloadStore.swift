@@ -4,13 +4,13 @@ import UIKit
 
 nonisolated struct DownloadedBook: Codable, Identifiable, Hashable, BookLabelled {
     let id: String
-    let mangaId: String
+    let seriesId: String
     let serverURL: String
     let kind: BookKind
     let volumeNumber: Double?
     let chapterStart: Double?
     let chapterEnd: Double?
-    /// The server's position of the book within its manga.
+    /// The server's position of the book within its series.
     let sortKey: Double?
     let title: String?
     /// Page file names in reading order, empty until the download finished.
@@ -35,7 +35,7 @@ nonisolated struct DownloadedBook: Codable, Identifiable, Hashable, BookLabelled
     }
 }
 
-nonisolated struct DownloadedManga: Codable, Identifiable, Hashable {
+nonisolated struct DownloadedSeries: Codable, Identifiable, Hashable {
     let id: String
     let serverURL: String
     var title: String
@@ -58,7 +58,7 @@ enum BookDownloadState: Equatable {
 final class DownloadStore {
     static let shared = DownloadStore()
 
-    private(set) var mangas: [String: DownloadedManga] = [:]
+    private(set) var seriesList: [String: DownloadedSeries] = [:]
     /// Finished downloads by book id
     private(set) var books: [String: DownloadedBook] = [:]
     private(set) var queue: [DownloadedBook] = []
@@ -122,20 +122,20 @@ final class DownloadStore {
         return .queued
     }
 
-    func downloadedMangas(on serverURL: URL) -> [DownloadedManga] {
+    func downloadedSeries(on serverURL: URL) -> [DownloadedSeries] {
         let server = serverURL.absoluteString
-        let ids = Set(books.values.filter { $0.serverURL == server }.map(\.mangaId))
-        return ids.compactMap { mangas[$0] }
+        let ids = Set(books.values.filter { $0.serverURL == server }.map(\.seriesId))
+        return ids.compactMap { seriesList[$0] }
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
-    func downloadedBooks(of mangaId: String) -> [DownloadedBook] {
-        books.values.filter { $0.mangaId == mangaId }.sorted(by: DownloadedBook.readingOrder)
+    func downloadedBooks(of seriesId: String) -> [DownloadedBook] {
+        books.values.filter { $0.seriesId == seriesId }.sorted(by: DownloadedBook.readingOrder)
     }
 
     func nextDownloadedBook(after bookId: String) -> DownloadedBook? {
         guard let book = books[bookId] else { return nil }
-        let siblings = downloadedBooks(of: book.mangaId)
+        let siblings = downloadedBooks(of: book.seriesId)
         guard let index = siblings.firstIndex(where: { $0.id == bookId }) else { return nil }
         return siblings.dropFirst(index + 1).first
     }
@@ -145,8 +145,8 @@ final class DownloadStore {
         return Self.root.appending(path: bookId).appending(path: book.pages[index])
     }
 
-    func coverURL(mangaId: String) -> URL {
-        Self.root.appending(path: "covers").appending(path: mangaId)
+    func coverURL(seriesId: String) -> URL {
+        Self.root.appending(path: "covers").appending(path: seriesId)
     }
 
     var totalBytes: Int64 { books.values.reduce(0) { $0 + $1.bytes } }
@@ -161,22 +161,22 @@ final class DownloadStore {
         Task { await syncProgress(using: client) }
     }
 
-    func download(_ books: [Book], of manga: MangaDetail, using client: APIClient) {
+    func download(_ books: [Book], of series: SeriesDetail, using client: APIClient) {
         let server = client.baseURL.absoluteString
         let new = books.filter { state(of: $0.id) == .none }
         guard !new.isEmpty else { return }
 
-        mangas[manga.id] = DownloadedManga(
-            id: manga.id,
+        seriesList[series.id] = DownloadedSeries(
+            id: series.id,
             serverURL: server,
-            title: manga.name,
-            readingDirection: mangas[manga.id]?.readingDirection,
-            contentRating: manga.contentRating
+            title: series.name,
+            readingDirection: seriesList[series.id]?.readingDirection,
+            contentRating: series.contentRating
         )
         queue += new.map { book in
             DownloadedBook(
                 id: book.id,
-                mangaId: manga.id,
+                seriesId: series.id,
                 serverURL: server,
                 kind: book.kind,
                 volumeNumber: book.volumeNumber,
@@ -191,7 +191,7 @@ final class DownloadStore {
 
         self.client = client
         startNext()
-        Task { await saveCover(manga, using: client) }
+        Task { await saveCover(series, using: client) }
     }
 
     func retry(_ bookId: String) {
@@ -215,14 +215,14 @@ final class DownloadStore {
             try? FileManager.default.removeItem(at: Self.root.appending(path: book.id))
         }
         pendingProgress[bookId] = nil
-        removeOrphanedMangas()
+        removeOrphanedSeries()
         save()
         startNext()
     }
 
-    func removeManga(_ mangaId: String) {
-        let ids = queue.filter { $0.mangaId == mangaId }.map(\.id)
-            + books.values.filter { $0.mangaId == mangaId }.map(\.id)
+    func removeSeries(_ seriesId: String) {
+        let ids = queue.filter { $0.seriesId == seriesId }.map(\.id)
+            + books.values.filter { $0.seriesId == seriesId }.map(\.id)
         ids.forEach(remove)
     }
 
@@ -335,18 +335,18 @@ final class DownloadStore {
         }
     }
 
-    private func saveCover(_ manga: MangaDetail, using client: APIClient) async {
-        guard let data = try? await client.data(manga.coverPath) else { return }
-        let url = coverURL(mangaId: manga.id)
+    private func saveCover(_ series: SeriesDetail, using client: APIClient) async {
+        guard let data = try? await client.data(series.coverPath) else { return }
+        let url = coverURL(seriesId: series.id)
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url)
     }
 
-    private func removeOrphanedMangas() {
-        let used = Set(queue.map(\.mangaId) + books.values.map(\.mangaId))
-        for id in mangas.keys where !used.contains(id) {
-            mangas[id] = nil
-            try? FileManager.default.removeItem(at: coverURL(mangaId: id))
+    private func removeOrphanedSeries() {
+        let used = Set(queue.map(\.seriesId) + books.values.map(\.seriesId))
+        for id in seriesList.keys where !used.contains(id) {
+            seriesList[id] = nil
+            try? FileManager.default.removeItem(at: coverURL(seriesId: id))
         }
     }
 
@@ -359,9 +359,9 @@ final class DownloadStore {
         save()
     }
 
-    func setReadingDirection(_ direction: String, mangaId: String) {
-        guard mangas[mangaId] != nil, mangas[mangaId]?.readingDirection != direction else { return }
-        mangas[mangaId]?.readingDirection = direction
+    func setReadingDirection(_ direction: String, seriesId: String) {
+        guard seriesList[seriesId] != nil, seriesList[seriesId]?.readingDirection != direction else { return }
+        seriesList[seriesId]?.readingDirection = direction
         save()
     }
 
@@ -384,7 +384,7 @@ final class DownloadStore {
     // MARK: - Persistence
 
     private struct Index: Codable {
-        var mangas: [String: DownloadedManga] = [:]
+        var series: [String: DownloadedSeries] = [:]
         var books: [String: DownloadedBook] = [:]
         var queue: [DownloadedBook] = []
         var pendingProgress: [String: Int] = [:]
@@ -398,14 +398,14 @@ final class DownloadStore {
             files?.forEach { try? FileManager.default.removeItem(at: $0) }
             return
         }
-        mangas = index.mangas
+        seriesList = index.series
         books = index.books
         queue = index.queue
         pendingProgress = index.pendingProgress
     }
 
     private func save() {
-        let index = Index(mangas: mangas, books: books, queue: queue, pendingProgress: pendingProgress)
+        let index = Index(series: seriesList, books: books, queue: queue, pendingProgress: pendingProgress)
         guard let data = try? JSONEncoder().encode(index) else { return }
         try? data.write(to: Self.indexURL, options: .atomic)
     }

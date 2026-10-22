@@ -11,7 +11,7 @@ export interface TagAttributes {
     updated_at?: Date;
 }
 
-export interface MangaTagAttributes {
-    manga_id: string;
+export interface SeriesTagAttributes {
+    series_id: string;
     tag_id: number;
 }

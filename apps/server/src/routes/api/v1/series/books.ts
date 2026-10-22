@@ -1,6 +1,6 @@
 import express, { Request, Response } from 'express';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
-import { findVisibleManga } from '../../../../services/access.js';
+import { findVisibleSeries } from '../../../../services/access.js';
 import { db } from '../../../../db/initDatabase.js';
 import logger from '../../../../util/logging/logger.js';
 import { BOOK_ORDER } from '../../../../services/bookOrder.js';
@@ -9,16 +9,16 @@ const router = express.Router({ mergeParams: true });
 
 /**
  * @openapi
- * /mangas/{mangaId}/books:
+ * /series/{seriesId}/books:
  *   get:
- *     summary: Get books for a manga
- *     description: Retrieve the books of a manga in reading order.
- *     tags: [Mangas, Books]
+ *     summary: Get books for a series
+ *     description: Retrieve the books of a series in reading order.
+ *     tags: [Series, Books]
  *     parameters:
  *       - in: path
- *         name: mangaId
+ *         name: seriesId
  *         required: true
- *         description: The ID of the manga to retrieve books for.
+ *         description: The ID of the series to retrieve books for.
  *         schema:
  *           type: string
  *       - in: query
@@ -37,7 +37,7 @@ const router = express.Router({ mergeParams: true });
  *           default: 50
  *     responses:
  *       '200':
- *         description: A list of books for the specified manga.
+ *         description: A list of books for the specified series.
  *         content:
  *           application/json:
  *             schema:
@@ -60,7 +60,7 @@ const router = express.Router({ mergeParams: true });
  */
 router.get('/', authenticate(), async (req: Request, res: Response) => {
     try {
-        const mangaId = req.params.mangaId;
+        const seriesId = req.params.seriesId;
         const userId = (req as any).user.id;
 
         const offset = Number(req.query.offset) || 0;
@@ -69,14 +69,14 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
             return res.status(400).json({ error: 'Invalid pagination parameters' });
         if (limit > 100) return res.status(400).json({ error: 'Limit exceeds maximum allowed' });
 
-        if (!(await findVisibleManga((req as any).user, String(mangaId)))) {
-            return res.status(404).json({ error: 'Manga not found' });
+        if (!(await findVisibleSeries((req as any).user, String(seriesId)))) {
+            return res.status(404).json({ error: 'Series not found' });
         }
 
-        const total = await db.Books.count({ where: { manga_id: mangaId } });
+        const total = await db.Books.count({ where: { series_id: seriesId } });
 
         const books = await db.Books.findAll({
-            where: { manga_id: mangaId },
+            where: { series_id: seriesId },
             order: BOOK_ORDER,
             offset,
             limit,
@@ -103,7 +103,7 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
 
         res.json({ items: result, total });
     } catch (error) {
-        logger.error('Error fetching manga books:', error);
+        logger.error('Error fetching series books:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });

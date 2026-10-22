@@ -1,12 +1,12 @@
 import SwiftUI
 
-struct MangaDetailView: View {
-    let route: MangaRoute
+struct SeriesDetailView: View {
+    let route: SeriesRoute
 
     @Environment(\.apiClient) private var client
     @Environment(DownloadStore.self) private var downloads
     @Environment(UserSettingsStore.self) private var settings
-    @State private var model: MangaDetailModel
+    @State private var model: SeriesDetailModel
     @State private var coverRevealed = false
     @State private var descriptionExpanded = false
     @State private var showsNavigationTitle = false
@@ -14,18 +14,18 @@ struct MangaDetailView: View {
 
     private let heroHeight: CGFloat = 520
 
-    init(route: MangaRoute) {
+    init(route: SeriesRoute) {
         self.route = route
-        _model = State(initialValue: MangaDetailModel(mangaId: route.id))
+        _model = State(initialValue: SeriesDetailModel(seriesId: route.id))
     }
 
     var body: some View {
         content
             .inkamiBackground()
-            .navigationTitle(showsNavigationTitle ? (model.manga?.name ?? "") : "")
+            .navigationTitle(showsNavigationTitle ? (model.series?.name ?? "") : "")
             .navigationBarTitleDisplayMode(.inline)
             .task {
-                guard let client, model.manga == nil else { return }
+                guard let client, model.series == nil else { return }
                 await model.load(using: client)
             }
             .refreshable {
@@ -44,7 +44,7 @@ struct MangaDetailView: View {
                 Text(model.actionError ?? "")
             }
             .toolbar {
-                if model.manga != nil, !model.books.isEmpty {
+                if model.series != nil, !model.books.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) { downloadMenu }
                 }
             }
@@ -59,20 +59,20 @@ struct MangaDetailView: View {
 
     @ViewBuilder
     private var content: some View {
-        if let manga = model.manga {
+        if let series = model.series {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    header(manga)
+                    header(series)
                     HStack(spacing: 10) {
                         readButton
                         readingListButton
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal)
-                    if let tags = manga.tags, !tags.isEmpty {
+                    if let tags = series.tags, !tags.isEmpty {
                         tagList(tags)
                     }
-                    if let description = manga.description, !description.isEmpty {
+                    if let description = series.description, !description.isEmpty {
                         descriptionView(description)
                     }
                     bookList
@@ -87,7 +87,7 @@ struct MangaDetailView: View {
             }
         } else if let error = model.error {
             ContentUnavailableView {
-                Label("Couldn't load manga", systemImage: "exclamationmark.triangle")
+                Label("Couldn't load series", systemImage: "exclamationmark.triangle")
             } description: {
                 Text(error.localizedDescription)
             } actions: {
@@ -105,18 +105,18 @@ struct MangaDetailView: View {
 
     // MARK: - Header
 
-    private func header(_ manga: MangaDetail) -> some View {
+    private func header(_ series: SeriesDetail) -> some View {
         VStack(spacing: 0) {
             Color.clear
                 .frame(maxWidth: .infinity)
                 .frame(height: heroHeight)
                 .overlay {
-                    RemoteImage(path: manga.coverPath)
-                        .blur(radius: coverBlurred(manga) ? 40 : 0, opaque: true)
+                    RemoteImage(path: series.coverPath)
+                        .blur(radius: coverBlurred(series) ? 40 : 0, opaque: true)
                 }
                 .clipped()
                 .overlay {
-                    if coverBlurred(manga) {
+                    if coverBlurred(series) {
                         Button("Show Cover", systemImage: "eye.slash") {
                             withAnimation { coverRevealed = true }
                         }
@@ -136,23 +136,23 @@ struct MangaDetailView: View {
                     )
                 }
 
-            info(manga)
+            info(series)
                 .padding(.top, -110)
         }
     }
 
-    private func coverBlurred(_ manga: MangaDetail) -> Bool {
-        settings.shouldBlur(manga.contentRating) && !coverRevealed
+    private func coverBlurred(_ series: SeriesDetail) -> Bool {
+        settings.shouldBlur(series.contentRating) && !coverRevealed
     }
 
-    private func info(_ manga: MangaDetail) -> some View {
+    private func info(_ series: SeriesDetail) -> some View {
         VStack(spacing: 6) {
-            Text(manga.name)
+            Text(series.name)
                 .font(.title.bold())
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if let alt = manga.altTitle, !alt.isEmpty {
+            if let alt = series.altTitle, !alt.isEmpty {
                 Text(alt)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -160,20 +160,23 @@ struct MangaDetailView: View {
                     .lineLimit(2)
             }
 
-            if let byline = byline(manga) {
+            if let byline = byline(series) {
                 Text(byline)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
             }
 
             HStack(spacing: 6) {
-                if let status = manga.status, status != "unknown" {
+                if let type = series.type {
+                    Badge(text: type.label)
+                }
+                if let status = series.status, status != "unknown" {
                     Badge(text: status.capitalized)
                 }
-                if let rating = manga.contentRating {
+                if let rating = series.contentRating {
                     Badge(text: rating.capitalized, systemImage: ratingIcon(rating), tint: ratingColor(rating))
                 }
-                Badge(text: manga.countText)
+                Badge(text: series.countText)
             }
             .padding(.top, 6)
         }
@@ -183,8 +186,8 @@ struct MangaDetailView: View {
         .shadow(color: Color.appBackground, radius: 12)
     }
 
-    private func byline(_ manga: MangaDetail) -> String? {
-        let names = [manga.author, manga.artist]
+    private func byline(_ series: SeriesDetail) -> String? {
+        let names = [series.author, series.artist]
             .compactMap { $0?.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
         let unique = names.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
@@ -384,10 +387,10 @@ struct MangaDetailView: View {
             Button("Download All", systemImage: "arrow.down.circle.dotted") {
                 downloadAll(unreadOnly: false)
             }
-            if !downloads.downloadedBooks(of: model.mangaId).isEmpty
-                || downloads.queue.contains(where: { $0.mangaId == model.mangaId }) {
+            if !downloads.downloadedBooks(of: model.seriesId).isEmpty
+                || downloads.queue.contains(where: { $0.seriesId == model.seriesId }) {
                 Button("Remove Downloads", systemImage: "trash", role: .destructive) {
-                    downloads.removeManga(model.mangaId)
+                    downloads.removeSeries(model.seriesId)
                 }
             }
         } label: {
@@ -396,8 +399,8 @@ struct MangaDetailView: View {
     }
 
     private func download(_ books: [Book]) {
-        guard let client, let manga = model.manga else { return }
-        downloads.download(books, of: manga, using: client)
+        guard let client, let series = model.series else { return }
+        downloads.download(books, of: series, using: client)
     }
 
     private func downloadAll(unreadOnly: Bool) {

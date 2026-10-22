@@ -2,7 +2,7 @@ import logger from '../util/logging/logger.js';
 import { meiliClient } from './meilisearch.js';
 import { db } from '../db/initDatabase.js';
 
-export const MANGA_INDEX_NAME = 'inkami_mangas';
+export const SERIES_INDEX_NAME = 'inkami_series';
 
 export async function setupMeiliIndex() {
     if (!meiliClient) {
@@ -13,10 +13,10 @@ export async function setupMeiliIndex() {
     try {
         let index;
         try {
-            index = await meiliClient.getIndex(MANGA_INDEX_NAME);
+            index = await meiliClient.getIndex(SERIES_INDEX_NAME);
         } catch {
-            index = await meiliClient.createIndex(MANGA_INDEX_NAME, { primaryKey: 'id' });
-            logger.info('Created Meili index: ' + MANGA_INDEX_NAME);
+            index = await meiliClient.createIndex(SERIES_INDEX_NAME, { primaryKey: 'id' });
+            logger.info('Created Meili index: ' + SERIES_INDEX_NAME);
         }
 
         await (index as any).updateSettings({
@@ -33,6 +33,7 @@ export async function setupMeiliIndex() {
                 'folder_id',
                 'content_rating',
                 'status',
+                'type',
                 'language',
                 'nsfw',
                 'tags',
@@ -42,15 +43,15 @@ export async function setupMeiliIndex() {
             sortableAttributes: ['bookCount', 'updated_at', 'created_at', 'display_title'],
         });
 
-        logger.info('Applied Meili index settings for mangas.');
+        logger.info('Applied Meili index settings for series.');
 
         // If the index is empty at start, we guess that meilisearch is new and run a full reindex
         try {
             const stats = await (index as any).getStats();
             const numDocs = stats?.numberOfDocuments ?? stats?.number_of_documents ?? 0;
             if (typeof numDocs === 'number' && numDocs === 0) {
-                logger.info('Meili mangas index is empty — running full reindex.');
-                await reindexAllMangas();
+                logger.info('Meili series index is empty — running full reindex.');
+                await reindexAllSeries();
             }
         } catch (statErr) {
             logger.error('Could not read Meili index stats or reindex:', statErr);
@@ -61,93 +62,94 @@ export async function setupMeiliIndex() {
 }
 
 /**
- * Build a document object suitable for Meili from a Manga model instance.
+ * Build a document object suitable for Meili from a Series model instance.
  */
-function buildMangaDocument(manga: any) {
-    const tags = (manga.Tags || []).map((t: any) => {
+function buildSeriesDocument(series: any) {
+    const tags = (series.Tags || []).map((t: any) => {
         if (t.name) return String(t.name).toLowerCase();
         return String(t.slug || '').toLowerCase();
     });
 
-    const bookCount = Array.isArray(manga.Books) ? manga.Books.length : (manga.bookCount ?? 0);
+    const bookCount = Array.isArray(series.Books) ? series.Books.length : (series.bookCount ?? 0);
 
     return {
-        id: manga.id,
-        folder_id: manga.folder_id,
-        title: manga.title,
-        display_title: manga.display_title,
-        alt_title: manga.alt_title,
-        description: manga.description,
-        author: manga.author,
-        artist: manga.artist,
+        id: series.id,
+        folder_id: series.folder_id,
+        title: series.title,
+        display_title: series.display_title,
+        alt_title: series.alt_title,
+        description: series.description,
+        author: series.author,
+        artist: series.artist,
         tags,
-        content_rating: manga.content_rating,
-        status: manga.status,
-        language: manga.language,
-        nsfw: !!manga.nsfw,
+        content_rating: series.content_rating,
+        status: series.status,
+        type: series.type,
+        language: series.language,
+        nsfw: !!series.nsfw,
         bookCount,
-        updated_at: manga.updated_at || manga.updatedAt || null,
-        created_at: manga.created_at || manga.createdAt || null,
+        updated_at: series.updated_at || series.updatedAt || null,
+        created_at: series.created_at || series.createdAt || null,
     };
 }
 
 /**
- * Index or update a single manga by id.
+ * Index or update a single series by id.
  */
-export async function indexManga(mangaId: number | string) {
+export async function indexSeries(seriesId: number | string) {
     if (!meiliClient) return;
 
     try {
-        const manga = await db.Mangas.findByPk(mangaId, {
+        const series = await db.Series.findByPk(seriesId, {
             include: [
                 { model: db.Tags, through: { attributes: [] } },
                 { model: db.Books, attributes: ['id'] },
             ],
         });
 
-        if (!manga) {
-            const index = meiliClient.index(MANGA_INDEX_NAME);
-            await index.deleteDocument(String(mangaId));
-            logger.info(`Deleted missing manga ${mangaId} from Meili index`);
+        if (!series) {
+            const index = meiliClient.index(SERIES_INDEX_NAME);
+            await index.deleteDocument(String(seriesId));
+            logger.info(`Deleted missing series ${seriesId} from Meili index`);
             return;
         }
 
-        const doc = buildMangaDocument(manga);
-        const index = meiliClient.index(MANGA_INDEX_NAME);
+        const doc = buildSeriesDocument(series);
+        const index = meiliClient.index(SERIES_INDEX_NAME);
         await index.addDocuments([doc]);
-        logger.info(`Indexed manga ${mangaId} in Meili`);
+        logger.info(`Indexed series ${seriesId} in Meili`);
     } catch (error) {
-        logger.error('Error indexing manga in Meili:', error);
+        logger.error('Error indexing series in Meili:', error);
     }
 }
 
 /**
- * Remove a manga document from the index.
+ * Remove a series document from the index.
  */
-export async function deleteMangaFromIndex(mangaId: number | string) {
+export async function deleteSeriesFromIndex(seriesId: number | string) {
     if (!meiliClient) return;
     try {
-        const index = meiliClient.index(MANGA_INDEX_NAME);
-        await index.deleteDocument(String(mangaId));
-        logger.info(`Deleted manga ${mangaId} from Meili index`);
+        const index = meiliClient.index(SERIES_INDEX_NAME);
+        await index.deleteDocument(String(seriesId));
+        logger.info(`Deleted series ${seriesId} from Meili index`);
     } catch (error) {
-        logger.error('Error deleting manga from Meili index:', error);
+        logger.error('Error deleting series from Meili index:', error);
     }
 }
 
 /**
- * Reindex all mangas.
+ * Reindex all series.
  */
-export async function reindexAllMangas(batchSize = 500) {
+export async function reindexAllSeries(batchSize = 500) {
     if (!meiliClient) return;
 
     try {
-        logger.info('Starting full reindex of all mangas to Meili...');
-        const index = meiliClient.index(MANGA_INDEX_NAME);
+        logger.info('Starting full reindex of all series to Meili...');
+        const index = meiliClient.index(SERIES_INDEX_NAME);
 
         let offset = 0;
         while (true) {
-            const mangas = await db.Mangas.findAll({
+            const seriesList = await db.Series.findAll({
                 include: [
                     { model: db.Tags, through: { attributes: [] } },
                     { model: db.Books, attributes: ['id'] },
@@ -156,14 +158,14 @@ export async function reindexAllMangas(batchSize = 500) {
                 offset,
             });
 
-            if (!mangas || mangas.length === 0) break;
+            if (!seriesList || seriesList.length === 0) break;
 
-            const docs = mangas.map((m: any) => buildMangaDocument(m));
+            const docs = seriesList.map((m: any) => buildSeriesDocument(m));
             await index.addDocuments(docs);
-            logger.info(`Indexed batch of ${docs.length} mangas to Meili (offset ${offset})`);
+            logger.info(`Indexed batch of ${docs.length} series to Meili (offset ${offset})`);
 
-            offset += mangas.length;
-            if (mangas.length < batchSize) break;
+            offset += seriesList.length;
+            if (seriesList.length < batchSize) break;
         }
 
         logger.info('Reindexing complete.');
@@ -174,7 +176,7 @@ export async function reindexAllMangas(batchSize = 500) {
 
 export default {
     setupMeiliIndex,
-    indexManga,
-    deleteMangaFromIndex,
-    reindexAllMangas,
+    indexSeries,
+    deleteSeriesFromIndex,
+    reindexAllSeries,
 };

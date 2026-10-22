@@ -1,8 +1,8 @@
 {
     "results_for_title": "「{{query}}」の検索結果",
-    "default_title": "マンガを検索",
+    "default_title": "シリーズを検索",
     "search_placeholder": "検索...",
-    "no_results": "マンガが見つかりませんでした。",
+    "no_results": "シリーズが見つかりませんでした。",
     "searching": "検索中...",
     "error_loading": "検索結果の読み込みエラー。",
     "search_placeholder_long": "タイトル・作者・作画で検索",

@@ -2,10 +2,10 @@ import Foundation
 import Observation
 
 @Observable
-final class MangaDetailModel {
-    let mangaId: String
+final class SeriesDetailModel {
+    let seriesId: String
 
-    private(set) var manga: MangaDetail?
+    private(set) var series: SeriesDetail?
     private(set) var books: [Book] = []
     private(set) var bookTotal = 0
     private(set) var isInReadingList = false
@@ -38,17 +38,17 @@ final class MangaDetailModel {
         return groups
     }
 
-    init(mangaId: String) {
-        self.mangaId = mangaId
+    init(seriesId: String) {
+        self.seriesId = seriesId
     }
 
     func load(using client: APIClient) async {
-        async let mangaTask: MangaDetail = client.get("mangas/\(mangaId)")
+        async let seriesTask: SeriesDetail = client.get("series/\(seriesId)")
         async let booksTask = fetchBooks(client: client, offset: 0)
-        async let readingListTask: [Manga] = client.get("readinglists")
+        async let readingListTask: [Series] = client.get("readinglists")
 
         do {
-            manga = try await mangaTask
+            series = try await seriesTask
             error = nil
         } catch {
             if !Task.isCancelled { self.error = error }
@@ -58,14 +58,14 @@ final class MangaDetailModel {
             bookTotal = page.total
         }
         if let readingList = try? await readingListTask {
-            isInReadingList = readingList.contains { $0.id == mangaId }
+            isInReadingList = readingList.contains { $0.id == seriesId }
         }
         await loadNextBook(using: client)
     }
 
-    /// The server answers 404 when the manga has no books.
+    /// The server answers 404 when the series has no books.
     func loadNextBook(using client: APIClient) async {
-        nextBook = try? await client.get("reading/next/\(mangaId)")
+        nextBook = try? await client.get("reading/next/\(seriesId)")
     }
 
     func loadMoreBooksIfNeeded(after book: Book, using client: APIClient) async {
@@ -96,7 +96,7 @@ final class MangaDetailModel {
 
         let adding = !isInReadingList
         do {
-            try await client.request(adding ? "POST" : "DELETE", "readinglists/\(mangaId)")
+            try await client.request(adding ? "POST" : "DELETE", "readinglists/\(seriesId)")
             isInReadingList = adding
         } catch {
             actionError = error.localizedDescription
@@ -128,7 +128,7 @@ final class MangaDetailModel {
     }
 
     private func fetchBooks(client: APIClient, offset: Int) async throws -> BookPage {
-        try await client.get("mangas/\(mangaId)/books", query: [
+        try await client.get("series/\(seriesId)/books", query: [
             URLQueryItem(name: "limit", value: String(Self.bookPageSize)),
             URLQueryItem(name: "offset", value: String(offset)),
         ])

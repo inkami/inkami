@@ -1,6 +1,6 @@
 import express from 'express';
-import { scanLibrary, scanManga } from '../../../services/scans/libraryScanner.js';
-import { saveMangaBooks, saveScannedLibrary } from '../../../services/scans/librarySaver.js';
+import { scanLibrary, scanSeries } from '../../../services/scans/libraryScanner.js';
+import { saveSeriesBooks, saveScannedLibrary } from '../../../services/scans/librarySaver.js';
 import logger from '../../../util/logging/logger.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
@@ -23,7 +23,7 @@ import { fetchServerSettings } from '../../../services/settings.js';
 import { renameZipToCbz } from '../../../services/scans/renameZips.js';
 import {
     createFullScanReporter,
-    createMangaScanReporter,
+    createSeriesScanReporter,
 } from '../../../services/scans/reporters.js';
 import { directlySupportedBookFormats } from '@inkami/shared/interfaces/Scans';
 import { convertIncompatibleBooks } from '../../../services/scans/convertIncompatible.js';
@@ -122,11 +122,11 @@ router.post('/fullscan', async (req, res) => {
                 }
 
                 const metadataService = new MetadataService(serverSettings.metadataProviders);
-                let foundMangas = 0;
+                let foundSeries = 0;
                 let foundBooks = 0;
 
                 for (const folder of folders) {
-                    // Offline folders are skipped so their mangas are kept until the folder is back.
+                    // Offline folders are skipped so their series are kept until the folder is back.
                     if (!(await checkFolder(folder.id))) {
                         logger.warn(`Skipping offline shelf folder ${folder.path} (job ${id}).`);
                         continue;
@@ -146,18 +146,18 @@ router.post('/fullscan', async (req, res) => {
                         metadataService,
                         serverSettings.metadataFetchConcurrency || serverSettings.concurrencyLimit,
                         serverSettings.saveBookCoversSeparately,
-                        serverSettings.createOptimisedMangaCovers,
+                        serverSettings.createOptimisedSeriesCovers,
                         reporter
                     );
 
-                    foundMangas += scannedLibrary.mangas.length;
-                    foundBooks += scannedLibrary.mangas.reduce((acc, m) => acc + m.books.length, 0);
+                    foundSeries += scannedLibrary.series.length;
+                    foundBooks += scannedLibrary.series.reduce((acc, m) => acc + m.books.length, 0);
                 }
 
                 const timeElapsed = Date.now() - start.getTime();
 
                 logger.info(
-                    `Full scan completed (job ${id}). Found ${foundMangas} mangas, ${foundBooks} books in ${timeElapsed}ms.`
+                    `Full scan completed (job ${id}). Found ${foundSeries} series, ${foundBooks} books in ${timeElapsed}ms.`
                 );
 
                 invalidateShelfCaches();
@@ -188,13 +188,13 @@ router.post('/fullscan', async (req, res) => {
 
 /**
  * @openapi
- * /scans/mangas/{mangaid}:
+ * /scans/series/{seriesid}:
  *   post:
- *     summary: Start a background scan for a specific manga
+ *     summary: Start a background scan for a specific series
  *     tags: [Scan]
  *     parameters:
  *       - in: path
- *         name: mangaid
+ *         name: seriesid
  *         required: true
  *         schema: { type: integer }
  *     responses:
@@ -213,46 +213,46 @@ router.post('/fullscan', async (req, res) => {
  *       500:
  *         $ref: '#/components/responses/500'
  */
-router.post('/mangas/:mangaid', async (req, res) => {
+router.post('/series/:seriesid', async (req, res) => {
     try {
         const active = getActiveJob();
         if (active && ['queued', 'running'].includes(active.status)) {
             return res.status(303).set('Location', `/api/v1/scans/jobs/${active.id}`).end();
         }
 
-        const mangaId = req.params.mangaid;
-        if (!mangaId) {
-            return res.status(400).json({ error: 'Invalid manga id.' });
+        const seriesId = req.params.seriesid;
+        if (!seriesId) {
+            return res.status(400).json({ error: 'Invalid series id.' });
         }
 
-        const manga = await db.Mangas.findOne({ where: { id: mangaId } });
-        if (!manga) return res.status(404).json({ error: 'Manga not found.' });
+        const series = await db.Series.findOne({ where: { id: seriesId } });
+        if (!series) return res.status(404).json({ error: 'Series not found.' });
 
-        const title: string = manga.getDataValue('title');
-        const folder = await getFolder(manga.getDataValue('folder_id'));
-        if (!folder) return res.status(404).json({ error: 'Manga not found.' });
+        const title: string = series.getDataValue('title');
+        const folder = await getFolder(series.getDataValue('folder_id'));
+        if (!folder) return res.status(404).json({ error: 'Series not found.' });
 
         const id = generateJobId();
         const job = {
             id,
-            kind: 'mangaScan' as const,
+            kind: 'seriesScan' as const,
             status: 'queued' as const,
             phase: 'scanning' as const,
             progress: 0,
             createdAt: Date.now(),
             updatedAt: Date.now(),
             userId: (req as any).user?.id,
-            mangaId,
-            mangaTitle: title,
+            seriesId,
+            seriesTitle: title,
         };
         setJob(job);
         setActiveJob(id);
 
-        logger.info(`Starting manga scan (job ${id}) for manga #${mangaId} (${title})`);
+        logger.info(`Starting series scan (job ${id}) for series #${seriesId} (${title})`);
         createActivity({
             level: 'info',
-            name: `Manga scan started: ${title}`,
-            type: 'MangaScanStarted',
+            name: `Series scan started: ${title}`,
+            type: 'SeriesScanStarted',
             userId: job.userId,
         });
 
@@ -268,7 +268,7 @@ router.post('/mangas/:mangaid', async (req, res) => {
 
                 updateJob(id, { phase: 'scanning' });
 
-                let scanResult = await scanManga(
+                let scanResult = await scanSeries(
                     path.join(folder.path, title),
                     title,
                     folder.path,
@@ -279,9 +279,9 @@ router.post('/mangas/:mangaid', async (req, res) => {
                     throw new Error('No books found during scan.');
                 }
 
-                let scannedLibrary = { mangas: [scanResult] };
+                let scannedLibrary = { series: [scanResult] };
 
-                const reporter = createMangaScanReporter(id);
+                const reporter = createSeriesScanReporter(id);
 
                 if (settings.convertUnsupportedToCbz) {
                     await convertIncompatibleBooks(
@@ -292,10 +292,10 @@ router.post('/mangas/:mangaid', async (req, res) => {
                         reporter
                     );
                 } else {
-                    scannedLibrary.mangas[0].books = scannedLibrary.mangas[0].books.filter((book) =>
+                    scannedLibrary.series[0].books = scannedLibrary.series[0].books.filter((book) =>
                         directlySupportedBookFormats.includes(book.format)
                     );
-                    if (scannedLibrary.mangas[0].books.length === 0) {
+                    if (scannedLibrary.series[0].books.length === 0) {
                         throw new Error('No supported books found after filtering.');
                     }
                 }
@@ -309,11 +309,11 @@ router.post('/mangas/:mangaid', async (req, res) => {
                     );
                 }
 
-                scanResult = scannedLibrary.mangas[0];
+                scanResult = scannedLibrary.series[0];
 
                 updateJob(id, {
-                    totalManga: 1,
-                    scannedManga: 1,
+                    totalSeries: 1,
+                    scannedSeries: 1,
                     scannedBooks: scanResult.books.length,
                     progress: weightedProgress({
                         enumerating: 1,
@@ -323,8 +323,8 @@ router.post('/mangas/:mangaid', async (req, res) => {
                     }),
                 });
 
-                await saveMangaBooks(
-                    mangaId,
+                await saveSeriesBooks(
+                    seriesId,
                     scanResult.books,
                     folder.path,
                     settings.concurrencyLimit,
@@ -332,23 +332,23 @@ router.post('/mangas/:mangaid', async (req, res) => {
                     reporter
                 );
 
-                cache.del('manga:' + mangaId);
+                cache.del('series:' + seriesId);
 
                 updateJob(id, { progress: 1, phase: 'finalizing' });
                 completeJob(id, 'succeeded');
 
                 logger.info(
-                    `Manga scan completed (job ${id}) for manga #${mangaId} (${title}). Books: ${scanResult.books.length}`
+                    `Series scan completed (job ${id}) for series #${seriesId} (${title}). Books: ${scanResult.books.length}`
                 );
 
                 createActivity({
                     level: 'info',
-                    name: `Manga scan completed: ${title}`,
-                    type: 'MangaScanCompleted',
+                    name: `Series scan completed: ${title}`,
+                    type: 'SeriesScanCompleted',
                     userId: job.userId,
                 });
             } catch (e: any) {
-                logger.error(`Error during manga scan (job ${id}): ${e?.stack || e}`);
+                logger.error(`Error during series scan (job ${id}): ${e?.stack || e}`);
                 completeJob(id, 'failed', e?.message || 'Unknown error');
             }
         });
@@ -358,8 +358,8 @@ router.post('/mangas/:mangaid', async (req, res) => {
             .set({ Location: `/api/v1/scans/jobs/${id}`, 'Retry-After': '2' })
             .json({ id, status: 'queued' });
     } catch (error) {
-        logger.error('Failed to start manga scan:', error);
-        res.status(500).json({ error: 'Failed to start manga scan.' });
+        logger.error('Failed to start series scan:', error);
+        res.status(500).json({ error: 'Failed to start series scan.' });
     }
 });
 
@@ -441,7 +441,7 @@ router.get('/jobs/:id', (req, res) => {
  * /scans/bookcovers:
  *   delete:
  *     summary: Delete all saved book covers
- *     description: Deletes all book covers saved separately from books in the library. Does not delete manga covers or covers embedded in book folders or CBZ files.
+ *     description: Deletes all book covers saved separately from books in the library. Does not delete series covers or covers embedded in book folders or CBZ files.
  *     tags: [Scan]
  *     responses:
  *       204:
@@ -492,12 +492,12 @@ async function scanFolder(
         );
     } else {
         // Filter out unsupported books (if conversion is disabled)
-        for (const manga of scannedLibrary.mangas) {
-            manga.books = manga.books.filter((book) =>
+        for (const series of scannedLibrary.series) {
+            series.books = series.books.filter((book) =>
                 directlySupportedBookFormats.includes(book.format)
             );
         }
-        scannedLibrary.mangas = scannedLibrary.mangas.filter((m) => m.books.length > 0);
+        scannedLibrary.series = scannedLibrary.series.filter((m) => m.books.length > 0);
     }
 
     if (serverSettings.renameZipToCbz) {
@@ -534,14 +534,14 @@ async function deleteBookCovers() {
 
 /**
  * @openapi
- * /scans/mangacovers:
+ * /scans/seriescovers:
  *   delete:
- *     summary: Delete all saved manga covers
- *     description: Deletes all manga covers saved separately from chapters in the library. Does not delete book covers or chapter covers embedded in chapter folders or CBZ files.
+ *     summary: Delete all saved series covers
+ *     description: Deletes all series covers saved separately from chapters in the library. Does not delete book covers or chapter covers embedded in chapter folders or CBZ files.
  *     tags: [Scan]
  *     responses:
  *       204:
- *         description: Manga covers deleted successfully
+ *         description: Series covers deleted successfully
  *       401:
  *         $ref: '#/components/responses/401'
  *       403:
@@ -549,19 +549,19 @@ async function deleteBookCovers() {
  *       500:
  *         $ref: '#/components/responses/500'
  */
-router.delete('/mangacovers', async (req, res) => {
+router.delete('/seriescovers', async (req, res) => {
     try {
-        await deleteMangaCovers();
+        await deleteSeriesCovers();
 
         res.status(204).send();
     } catch (error) {
-        logger.error('Failed to delete manga covers:', error);
-        res.status(500).json({ error: 'Failed to delete manga covers.' });
+        logger.error('Failed to delete series covers:', error);
+        res.status(500).json({ error: 'Failed to delete series covers.' });
     }
 });
 
-async function deleteMangaCovers() {
-    const dir = await CoverPathService.getMangaCoversDirectory();
+async function deleteSeriesCovers() {
+    const dir = await CoverPathService.getSeriesCoversDirectory();
     const entries = await fs.readdir(dir, { withFileTypes: true });
 
     for (const entry of entries) {

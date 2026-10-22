@@ -1,4 +1,4 @@
-import type { ContentRating } from './MangaAttributes.js';
+import type { ContentRating } from './SeriesAttributes.js';
 
 export type UserRole = 'admin' | 'user';
 

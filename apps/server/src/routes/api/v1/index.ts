@@ -4,7 +4,7 @@ import { CONFIG_PATH } from '../../../util/env.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
 import scanRouter from './scan.js';
-import mangaRouter from './mangas/index.js';
+import seriesRouter from './series/index.js';
 import booksRouter from './books/index.js';
 import userRouter from './users.js';
 import readingRouter from './reading.js';
@@ -66,7 +66,7 @@ router.get('/about', async (req, res) => {
 router.use('/auth', authRouter);
 router.use('/logo', logoRouter);
 router.use('/scans', scanRouter);
-router.use('/mangas', mangaRouter);
+router.use('/series', seriesRouter);
 router.use('/books', booksRouter);
 router.use('/users', userRouter);
 router.use('/users/me/totp', totpRouter);

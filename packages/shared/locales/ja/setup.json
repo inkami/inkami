@@ -8,7 +8,7 @@
     "welcome_title": "Inkamiへようこそ、{{name}}さん！",
     "welcome_description": "サーバーの準備をしましょう。すぐに終わります。",
     "welcome_shelves_title": "本棚を作成",
-    "welcome_shelves_text": "マンガが入ったフォルダーをまとめます。例：マンガ用とマンファ用の本棚。",
+    "welcome_shelves_text": "シリーズが入ったフォルダーをまとめます。例：マンガ用とマンファ用の本棚。",
     "welcome_scan_title": "初回スキャンを実行",
     "welcome_scan_text": "Inkamiがフォルダーを読み込み、すべての作品を取り込んでメタデータを取得します。",
     "welcome_read_title": "読み始める",

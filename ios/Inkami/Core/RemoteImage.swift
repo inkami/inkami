@@ -8,7 +8,7 @@ private let imageCache: NSCache<NSString, UIImage> = {
     return cache
 }()
 
-/// Loads an image from an authenticated API path, e.g. `mangas/abc/cover?v=1`.
+/// Loads an image from an authenticated API path, e.g. `series/abc/cover?v=1`.
 struct RemoteImage: View {
     let path: String
     /// Hides the loaded image behind a heavy blur, see `blurredCover`.

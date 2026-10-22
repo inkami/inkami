@@ -1,11 +1,11 @@
-import type { MangaWithBookCounts } from './MangaAttributes.js';
+import type { SeriesWithBookCounts } from './SeriesAttributes.js';
 
 export interface ReadingListDBAttributes {
-    manga_id: string;
+    series_id: string;
     user_id: number;
     addedAt: Date;
 }
 
-export interface ReadingListMangaAttributes extends MangaWithBookCounts {
+export interface ReadingListSeriesAttributes extends SeriesWithBookCounts {
     addedAt: Date;
 }

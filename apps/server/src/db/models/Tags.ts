@@ -19,14 +19,14 @@ export function defineTag(sequelize: Sequelize) {
     );
 }
 
-export function defineMangaTag(sequelize: Sequelize) {
+export function defineSeriesTag(sequelize: Sequelize) {
     return sequelize.define(
-        'MangaTags',
+        'SeriesTags',
         {
-            manga_id: {
+            series_id: {
                 type: DataTypes.STRING(12),
                 allowNull: false,
-                references: { model: 'Mangas', key: 'id' },
+                references: { model: 'Series', key: 'id' },
                 onDelete: 'CASCADE',
             },
             tag_id: {
