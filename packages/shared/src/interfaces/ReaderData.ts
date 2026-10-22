@@ -1,8 +1,8 @@
-import type { ChapterAttributes } from './ChapterAttributes.js';
+import type { BookAttributes } from './BookAttributes.js';
 import type { MangaAttributes } from './MangaAttributes.js';
 
 export interface ReaderData {
-    chapter: ChapterAttributes;
+    book: BookAttributes;
     manga: MangaAttributes;
-    nextChapterId: string | null;
+    nextBookId: string | null;
 }

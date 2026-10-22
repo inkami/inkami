@@ -47,5 +47,17 @@
     "uploading": "Uploading…",
     "copy": "Copy",
     "copied": "Copied",
-    "back": "Back"
+    "back": "Back",
+    "book_volume": "Volume {{volume}}",
+    "book_chapter": "Chapter {{chapter}}",
+    "book_chapter_range": "Chapters {{start}}–{{end}}",
+    "book_volume_chapter": "Vol. {{volume}} · Ch. {{chapter}}",
+    "book_volume_chapter_range": "Vol. {{volume}} · Ch. {{start}}–{{end}}",
+    "book_oneshot": "Oneshot",
+    "book_special": "Special",
+    "book_volume_special": "Volume {{volume}} Special",
+    "book_kind_chapter": "Chapter",
+    "book_kind_volume": "Volume",
+    "book_kind_oneshot": "Oneshot",
+    "book_kind_special": "Special"
 }

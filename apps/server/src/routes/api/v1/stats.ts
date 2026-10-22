@@ -1,5 +1,6 @@
 import express from 'express';
 import { StatsAttributes } from '@inkami/shared/interfaces/StatsAttributes';
+import { BookKind, BookKinds } from '@inkami/shared/interfaces/BookAttributes';
 import { db } from '../../../db/initDatabase.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
@@ -14,6 +15,17 @@ import { readdir, stat } from 'fs/promises';
 import path from 'path';
 
 const statsRouter = express.Router();
+
+type KindCount = { kind: BookKind; count: number };
+
+function countsPerKind(rows: KindCount[]): Record<BookKind, number> {
+    const counts = Object.fromEntries(BookKinds.map((kind) => [kind, 0])) as Record<
+        BookKind,
+        number
+    >;
+    for (const { kind, count } of rows) counts[kind] = Number(count);
+    return counts;
+}
 
 statsRouter.use(authenticate());
 statsRouter.use(requireRole('admin'));
@@ -60,7 +72,7 @@ const dirSize = async (directory: string): Promise<number> => {
  *         schema: { type: boolean }
  *     responses:
  *       200:
- *         description: A summary of manga and chapter statistics
+ *         description: A summary of manga and book statistics
  *         content:
  *           application/json:
  *             schema:
@@ -69,7 +81,7 @@ const dirSize = async (directory: string): Promise<number> => {
  *                 totalManga:
  *                   type: integer
  *                   example: 100
- *                 totalChapters:
+ *                 totalBooks:
  *                   type: integer
  *                   example: 1000
  *                 totalPages:
@@ -90,18 +102,33 @@ const dirSize = async (directory: string): Promise<number> => {
  *                     pornographic:
  *                       type: integer
  *                       example: 5
- *                 chaptersPerChapterType:
+ *                 booksPerFormat:
  *                   type: object
  *                   properties:
  *                     cbz:
  *                       type: integer
  *                       example: 600
- *                     cbr:
+ *                     cbt:
  *                       type: integer
  *                       example: 300
  *                     folder:
  *                       type: integer
  *                       example: 100
+ *                 booksPerKind:
+ *                   type: object
+ *                   properties:
+ *                     chapter:
+ *                       type: integer
+ *                       example: 900
+ *                     volume:
+ *                       type: integer
+ *                       example: 90
+ *                     oneshot:
+ *                       type: integer
+ *                       example: 5
+ *                     special:
+ *                       type: integer
+ *                       example: 5
  *                 topTags:
  *                   type: array
  *                   description: Top 10 most used tags
@@ -189,7 +216,7 @@ statsRouter.get('/', async (req, res) => {
             async (t) => {
                 const [
                     totalManga,
-                    totalChapters,
+                    totalBooks,
                     totalPagesRaw,
                     safe,
                     suggestive,
@@ -198,21 +225,23 @@ statsRouter.get('/', async (req, res) => {
                     cbz,
                     folder,
                     cbt,
+                    kindRows,
                     topTagsRaw,
                     normalTags,
                     yellowTags,
                     redTags,
                 ] = await Promise.all([
                     db.Mangas.count({ transaction: t }),
-                    db.Chapters.count({ transaction: t }),
-                    db.Chapters.sum('total_pages', { transaction: t }),
+                    db.Books.count({ transaction: t }),
+                    db.Books.sum('total_pages', { transaction: t }),
                     db.Mangas.count({ where: { content_rating: 'safe' }, transaction: t }),
                     db.Mangas.count({ where: { content_rating: 'suggestive' }, transaction: t }),
                     db.Mangas.count({ where: { content_rating: 'erotica' }, transaction: t }),
                     db.Mangas.count({ where: { content_rating: 'pornographic' }, transaction: t }),
-                    db.Chapters.count({ where: { type: 'cbz' }, transaction: t }),
-                    db.Chapters.count({ where: { type: 'folder' }, transaction: t }),
-                    db.Chapters.count({ where: { type: 'cbt' }, transaction: t }),
+                    db.Books.count({ where: { format: 'cbz' }, transaction: t }),
+                    db.Books.count({ where: { format: 'folder' }, transaction: t }),
+                    db.Books.count({ where: { format: 'cbt' }, transaction: t }),
+                    db.Books.count({ group: ['kind'], transaction: t }),
                     sequelize.query(
                         `
                         SELECT t.id, t.name, t.slug, t.color, COUNT(mt.tag_id) as usage_count
@@ -242,10 +271,11 @@ statsRouter.get('/', async (req, res) => {
 
                 const stats: Partial<StatsAttributes> = {
                     totalManga: totalManga ?? 0,
-                    totalChapters: totalChapters ?? 0,
+                    totalBooks: totalBooks ?? 0,
                     totalPages: totalPagesRaw ?? 0,
                     mangasPerContentRating: { safe, suggestive, erotica, pornographic },
-                    chaptersPerChapterType: { cbz, folder, cbt },
+                    booksPerFormat: { cbz, folder, cbt },
+                    booksPerKind: countsPerKind(kindRows as unknown as KindCount[]),
                     topTags,
                     tagsPerColor: { normal: normalTags, yellow: yellowTags, red: redTags },
                 };

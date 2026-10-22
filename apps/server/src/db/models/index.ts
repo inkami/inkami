@@ -1,10 +1,10 @@
 import type { Sequelize, ModelStatic, Model } from 'sequelize';
 
 import { defineManga } from './Mangas.js';
-import { defineChapter } from './Chapters.js';
+import { defineBook } from './Books.js';
 import { defineUser } from './Users.js';
 import { defineRefreshToken } from './RefreshTokens.js';
-import { defineChapterProgress } from './ChapterProgress.js';
+import { defineReadProgress } from './ReadProgress.js';
 import { defineActivity } from './Activities.js';
 import { defineServerSettings } from './ServerSettings.js';
 import { defineApiKeys } from './ApiKeys.js';
@@ -16,10 +16,10 @@ import { defineShelf, defineShelfFolder, defineUserShelf } from './Shelves.js';
 
 export type DbModels = {
     Mangas: ModelStatic<Model>;
-    Chapters: ModelStatic<Model>;
+    Books: ModelStatic<Model>;
     Users: ModelStatic<Model>;
     RefreshTokens: ModelStatic<Model>;
-    ChapterProgress: ModelStatic<Model>;
+    ReadProgress: ModelStatic<Model>;
     Activities: ModelStatic<Model>;
     ServerSettings: ModelStatic<Model>;
     ApiKeys: ModelStatic<Model>;
@@ -39,10 +39,10 @@ export function initModels(sequelize: Sequelize): DbModels {
     const ShelfFolders = defineShelfFolder(sequelize);
     const UserShelves = defineUserShelf(sequelize);
     const Mangas = defineManga(sequelize);
-    const Chapters = defineChapter(sequelize);
+    const Books = defineBook(sequelize);
     const Users = defineUser(sequelize);
     const RefreshTokens = defineRefreshToken(sequelize);
-    const ChapterProgress = defineChapterProgress(sequelize);
+    const ReadProgress = defineReadProgress(sequelize);
     const Activities = defineActivity(sequelize);
     const ServerSettings = defineServerSettings(sequelize);
     const ApiKeys = defineApiKeys(sequelize);
@@ -53,31 +53,31 @@ export function initModels(sequelize: Sequelize): DbModels {
     const Webhooks = defineWebhook(sequelize);
     const WebhookEvents = defineWebhookEvents(sequelize);
 
-    Mangas.hasMany(Chapters, { foreignKey: 'manga_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
-    Chapters.belongsTo(Mangas, {
+    Mangas.hasMany(Books, { foreignKey: 'manga_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Books.belongsTo(Mangas, {
         foreignKey: 'manga_id',
         onDelete: 'CASCADE',
         onUpdate: 'CASCADE',
     });
 
-    Users.hasMany(ChapterProgress, {
+    Users.hasMany(ReadProgress, {
         foreignKey: 'user_id',
         onDelete: 'CASCADE',
         onUpdate: 'CASCADE',
     });
-    ChapterProgress.belongsTo(Users, {
+    ReadProgress.belongsTo(Users, {
         foreignKey: 'user_id',
         onDelete: 'CASCADE',
         onUpdate: 'CASCADE',
     });
 
-    Chapters.hasMany(ChapterProgress, {
-        foreignKey: 'chapter_id',
+    Books.hasMany(ReadProgress, {
+        foreignKey: 'book_id',
         onDelete: 'CASCADE',
         onUpdate: 'CASCADE',
     });
-    ChapterProgress.belongsTo(Chapters, {
-        foreignKey: 'chapter_id',
+    ReadProgress.belongsTo(Books, {
+        foreignKey: 'book_id',
         onDelete: 'CASCADE',
         onUpdate: 'CASCADE',
     });
@@ -172,10 +172,10 @@ export function initModels(sequelize: Sequelize): DbModels {
         ShelfFolders,
         UserShelves,
         Mangas,
-        Chapters,
+        Books,
         Users,
         RefreshTokens,
-        ChapterProgress,
+        ReadProgress,
         Activities,
         Tags,
         MangaTags,

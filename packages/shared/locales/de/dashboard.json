@@ -35,9 +35,7 @@
   "loading_stats": "Lade Statistiken...",
   "error_loading_stats": "Fehler beim Laden der Statistiken.",
   "total_mangas": "Mangas insgesamt",
-  "total_chapters": "Kapitel insgesamt",
   "total_pages": "Seiten insgesamt",
-  "chapters_by_type": "Kapitel nach Typ",
   "manga_content_ratings": "Mangas nach Inhaltsfreigabe",
   "error_loading_activities": "Fehler beim Laden der Aktivitäten.",
   "user": "Benutzer",
@@ -85,7 +83,6 @@
   "jobstatus_canceled": "Abgebrochen",
   "job_id": "Job-Nr. {{id}}",
   "scanned_mangas_status": "• {{scanned}}/{{total}} Mangas",
-  "scanned_chapters_status": "• {{scanned}} Kapitel gescannt",
   "saved_status": "• {{saved}}/{{total}} gespeichert",
   "recent_scans": "Vergangene Scans",
   "no_recent_scans": "Keine vergangenen Scans.",
@@ -314,7 +311,6 @@
   "event_MangaScanCompleted": "Manga-Scan abgeschlossen",
   "event_MetaDataUpdated": "Metadaten geändert",
   "event_MetaDataDeleted": "Metadaten gelöscht",
-  "event_DeletedChapter": "Kapitel gelöscht",
   "event_DeletedFirstPage": "Erste Seite gelöscht",
   "event_ShelfCreated": "Regal erstellt",
   "event_ShelfUpdated": "Regal geändert",
@@ -342,5 +338,10 @@
   "storage_free_of": "{{free}} von {{total}} frei",
   "no_tags_yet": "Noch keine Tags.",
   "blur_pornographic_covers": "Pornografische Cover unscharf machen",
-  "blur_pornographic_covers_description": "Macht die Cover von als pornografisch eingestuften Mangas in der gesamten Bibliothek unscharf."
+  "blur_pornographic_covers_description": "Macht die Cover von als pornografisch eingestuften Mangas in der gesamten Bibliothek unscharf.",
+  "total_books": "Bücher insgesamt",
+  "books_by_format": "Bücher nach Format",
+  "books_by_kind": "Bücher nach Art",
+  "scanned_books_status": "• {{scanned}} Bücher gescannt",
+  "event_DeletedBook": "Buch gelöscht"
 }

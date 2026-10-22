@@ -53,15 +53,17 @@ export interface MangaAttributes {
     updated_at?: Date;
 }
 
-export interface MangaWithChapterCount extends MangaAttributes {
+export interface BookCounts {
+    bookCount: number;
+    /** Books that are whole volumes. */
+    volumeCount: number;
+    /** Books that are single chapters (or chapter ranges). */
     chapterCount: number;
-    /** Every file is a whole volume, so the UI counts volumes instead of chapters. */
-    volumesOnly: boolean;
 }
 
-export interface MangaDetails extends MangaWithChapterCount {
-    volumeCount: number;
-}
+export interface MangaWithBookCounts extends MangaAttributes, BookCounts {}
+
+export type MangaDetails = MangaWithBookCounts;
 
 export interface MinimalMangaAttributes {
     id: string;
@@ -79,6 +81,6 @@ export const FilterableMangaAttributes = [
 
 export type FilterableMangaAttribute = (typeof FilterableMangaAttributes)[number];
 
-export const SortableMangaAttributes = ['title', 'last_updated', 'chapterCount'] as const;
+export const SortableMangaAttributes = ['title', 'last_updated', 'bookCount'] as const;
 
 export type SortableMangaAttribute = (typeof SortableMangaAttributes)[number];

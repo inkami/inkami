@@ -33,9 +33,7 @@
     "loading_stats": "統計を読み込み中...",
     "error_loading_stats": "統計の読み込みエラー。",
     "total_mangas": "マンガ総数",
-    "total_chapters": "チャプター総数",
     "total_pages": "ページ総数",
-    "chapters_by_type": "種類別チャプター",
     "manga_content_ratings": "マンガコンテンツ評価",
     "error_loading_activities": "アクティビティの読み込みエラー。",
     "user": "ユーザー",
@@ -58,7 +56,6 @@
     "no_active_scans": "アクティブなスキャンはありません。",
     "phase": "フェーズ",
     "scanned_mangas_status": "• {{scanned}}/{{total}} マンガ",
-    "scanned_chapters_status": "• {{scanned}} チャプターをスキャン済み",
     "saved_status": "• 保存済み {{saved}}/{{total}}",
     "recent_scans": "最近のスキャン",
     "no_recent_scans": "最近のスキャンはありません。",
@@ -213,7 +210,6 @@
     "event_MangaScanCompleted": "マンガスキャン完了",
     "event_MetaDataUpdated": "メタデータの更新",
     "event_MetaDataDeleted": "メタデータの削除",
-    "event_DeletedChapter": "チャプターの削除",
     "event_DeletedFirstPage": "最初のページの削除",
     "event_ShelfCreated": "シェルフの作成",
     "event_ShelfUpdated": "シェルフの更新",
@@ -253,5 +249,10 @@
     "storage_free_of": "{{total}} 中 {{free}} 空き",
     "no_tags_yet": "タグはまだありません。",
     "blur_pornographic_covers": "成人向けの表紙をぼかす",
-    "blur_pornographic_covers_description": "ライブラリ全体で、成人向けに分類されたマンガの表紙をぼかします。"
+    "blur_pornographic_covers_description": "ライブラリ全体で、成人向けに分類されたマンガの表紙をぼかします。",
+    "total_books": "ブック総数",
+    "books_by_format": "形式別ブック",
+    "books_by_kind": "種類別ブック",
+    "scanned_books_status": "• {{scanned}} ブックをスキャン済み",
+    "event_DeletedBook": "ブックの削除"
 }

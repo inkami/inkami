@@ -5,7 +5,7 @@ import UIKit
 private struct GeneralServerSettings: Decodable {
     var concurrencyLimit: Int?
     var metadataFetchConcurrency: Int?
-    var saveChapterCoversSeparately: Bool?
+    var saveBookCoversSeparately: Bool?
     var convertUnsupportedToCbz: Bool?
     var deleteOriginalAfterConversion: Bool?
     var renameZipToCbz: Bool?
@@ -28,7 +28,7 @@ struct ServerGeneralSettingsView: View {
     @State private var convertUnsupportedToCbz = false
     @State private var deleteOriginalAfterConversion = false
     @State private var renameZipToCbz = false
-    @State private var saveChapterCoversSeparately = true
+    @State private var saveBookCoversSeparately = true
     @State private var createOptimisedMangaCovers = true
     @State private var skipImageValidationDuringScan = true
     @State private var concurrencyLimit = 12
@@ -52,22 +52,22 @@ struct ServerGeneralSettingsView: View {
     @State private var logFile: LogFile?
 
     private enum Cleanup: String, Identifiable {
-        case chapterCovers = "chaptercovers"
+        case bookCovers = "bookcovers"
         case mangaCovers = "mangacovers"
 
         var id: String { rawValue }
 
         var title: LocalizedStringKey {
             switch self {
-            case .chapterCovers: "Delete Separate Chapter Covers"
+            case .bookCovers: "Delete Separate Book Covers"
             case .mangaCovers: "Delete Optimised Manga Covers"
             }
         }
 
         var description: LocalizedStringKey {
             switch self {
-            case .chapterCovers:
-                "Delete all separately saved chapter cover images. This will not delete any embedded covers inside chapter archives."
+            case .bookCovers:
+                "Delete all separately saved book cover images. This will not delete any embedded covers inside book archives."
             case .mangaCovers:
                 "Delete all optimised manga cover images. This will not delete any original cover images."
             }
@@ -202,8 +202,8 @@ struct ServerGeneralSettingsView: View {
             toggle(
                 "Create Optimised Chapter Covers",
                 "Saves optimised chapter covers as separate files instead of reading them from the chapter archives. Faster, but uses more disk space (~20-50KB per chapter).",
-                key: "saveChapterCoversSeparately",
-                value: $saveChapterCoversSeparately
+                key: "saveBookCoversSeparately",
+                value: $saveBookCoversSeparately
             )
             toggle(
                 "Create Optimised Manga Covers",
@@ -239,7 +239,7 @@ struct ServerGeneralSettingsView: View {
 
     private var cleanupSection: some View {
         Section("Cleanup") {
-            cleanupButton(.chapterCovers)
+            cleanupButton(.bookCovers)
             cleanupButton(.mangaCovers)
         }
         .inkamiCardRows()
@@ -377,7 +377,7 @@ struct ServerGeneralSettingsView: View {
             convertUnsupportedToCbz = settings.convertUnsupportedToCbz ?? convertUnsupportedToCbz
             deleteOriginalAfterConversion = settings.deleteOriginalAfterConversion ?? deleteOriginalAfterConversion
             renameZipToCbz = settings.renameZipToCbz ?? renameZipToCbz
-            saveChapterCoversSeparately = settings.saveChapterCoversSeparately ?? saveChapterCoversSeparately
+            saveBookCoversSeparately = settings.saveBookCoversSeparately ?? saveBookCoversSeparately
             createOptimisedMangaCovers = settings.createOptimisedMangaCovers ?? createOptimisedMangaCovers
             skipImageValidationDuringScan = settings.skipImageValidationDuringScan ?? skipImageValidationDuringScan
             concurrencyLimit = settings.concurrencyLimit ?? concurrencyLimit

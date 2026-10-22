@@ -28,7 +28,6 @@
   "sort_by": "Sortieren nach",
   "sort_score": "Relevanz",
   "sort_title": "Titel",
-  "sort_chapter_count": "Kapitelanzahl",
   "sort_last_updated": "Zuletzt aktualisiert",
   "sort_order": "Sortierreihenfolge",
   "sort_ascending": "Aufsteigend",
@@ -40,10 +39,6 @@
   "volume_count": "{{count}} Band",
   "volume_count_plural": "{{count}} Bände",
   "manga_cover": "{{manga}} Cover",
-  "chapter_cover": "Cover für Kapitel {{chapter}}",
-  "untitled_chapter": "Unbenanntes Kapitel",
-  "chapter_num": "Kapitel {{count}}",
-  "no_chapter_num": "Keine Kapitelnummer",
   "library_no_mangas": "Keine Mangas in Ihrer Bibliothek. Starten Sie einen Scan, um welche hinzuzufügen!",
   "library_no_mangas_filter": "Mit den aktuellen Filtern wurden keine Mangas gefunden.",
   "library_search_button": "Suchen",
@@ -56,5 +51,7 @@
   "library_empty_admin": "Füge einem Regal einen Ordner hinzu und starte einen Scan, um deine Mangas zu importieren.",
   "library_empty_user": "Hier ist noch nichts. Bitte einen Admin, Mangas hinzuzufügen oder dir Zugriff auf ein Regal zu geben.",
   "manage_shelves": "Regale verwalten",
-  "open_scans": "Scan starten"
+  "open_scans": "Scan starten",
+  "book_cover": "Cover für {{book}}",
+  "sort_book_count": "Länge"
 }

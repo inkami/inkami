@@ -1,12 +1,11 @@
 {
-    "title": "{{title}} - Vol. {{volume}} Ch. {{chapter}}",
+    "title": "{{title}} - {{book}}",
     "go_to_end": "Go to End",
     "go_to_start": "Go to Beginning",
     "go_to_next": "Next",
     "go_to_previous": "Previous",
     "page": "Page {{current}} of {{total}}",
     "page_alt": "Page {{pagenum}}",
-    "loading_chapter": "Loading chapter...",
     "reading_direction": "Reading direction",
     "rtl_long": "L ← R",
     "ltr_long": "L → R",
@@ -19,8 +18,7 @@
     "toggle_menu_esc": "Toggle Menu (Double-press to Exit Reader)",
     "previous_page": "Previous Page",
     "next_page": "Next Page",
-    "next_chapter": "Next Chapter",
-    "chapter_label": "Vol. {{volume}} · Ch. {{chapter}}",
-    "chapter_label_no_volume": "Chapter {{chapter}}",
-    "back": "Back"
+    "back": "Back",
+    "next_book": "Next",
+    "loading_book": "Loading..."
 }

@@ -28,7 +28,6 @@
     "sort_by": "Sort By",
     "sort_score": "Score",
     "sort_title": "Title",
-    "sort_chapter_count": "Chapter Count",
     "sort_last_updated": "Last Updated",
     "sort_order": "Sort Order",
     "sort_ascending": "Ascending",
@@ -40,10 +39,6 @@
     "volume_count": "{{count}} volume",
     "volume_count_plural": "{{count}} volumes",
     "manga_cover": "{{manga}} cover",
-    "chapter_cover": "Cover for chapter {{chapter}}",
-    "untitled_chapter": "Untitled Chapter",
-    "chapter_num": "Chapter {{count}}",
-    "no_chapter_num": "No chapter number",
     "library_no_mangas": "No mangas in your library. Start a scan to add some!",
     "library_no_mangas_filter": "No mangas found with the current filters.",
     "library_search_button": "Search",
@@ -56,5 +51,7 @@
     "library_empty_admin": "Add a folder to a shelf and run a scan to import your manga.",
     "library_empty_user": "Nothing here yet. Ask an admin to add manga or give you access to a shelf.",
     "manage_shelves": "Manage shelves",
-    "open_scans": "Run a scan"
+    "open_scans": "Run a scan",
+    "book_cover": "Cover for {{book}}",
+    "sort_book_count": "Length"
 }

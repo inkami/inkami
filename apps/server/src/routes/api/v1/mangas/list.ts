@@ -6,7 +6,7 @@ import { col, fn, Op, Order, where } from 'sequelize';
 import { visibleMangaWhere } from '../../../../services/access.js';
 import sequelize from 'sequelize/lib/sequelize';
 import logger from '../../../../util/logging/logger.js';
-import { withVolumesOnly } from '../../../../services/volumesOnly.js';
+import { withBookCounts } from '../../../../services/bookCounts.js';
 
 const router = express.Router();
 
@@ -96,7 +96,7 @@ const router = express.Router();
  *                 items:
  *                   type: array
  *                   items:
- *                     $ref: '#/components/schemas/MangaWithChapterCount'
+ *                     $ref: '#/components/schemas/MangaWithBookCounts'
  *                 total:
  *                   type: integer
  *                 limit:
@@ -219,7 +219,7 @@ router.get('/', authenticate(), async (req, res) => {
 
         const includeConditions: any[] = [
             {
-                model: db.Chapters,
+                model: db.Books,
                 attributes: ['id'],
                 required: false,
             },
@@ -271,9 +271,9 @@ router.get('/', authenticate(), async (req, res) => {
                 include: [
                     [
                         sequelize.literal(
-                            `(SELECT COUNT(1) FROM "Chapters" AS ch WHERE ch.manga_id = "Mangas".id)`
+                            `(SELECT COUNT(1) FROM "Books" AS ch WHERE ch.manga_id = "Mangas".id)`
                         ),
-                        'chapterCount',
+                        'bookCount',
                     ],
                 ],
             },
@@ -287,7 +287,7 @@ router.get('/', authenticate(), async (req, res) => {
         });
 
         res.json({
-            items: await withVolumesOnly(mangas as any[]),
+            items: await withBookCounts(mangas as any[]),
             total,
             limit,
             offset,

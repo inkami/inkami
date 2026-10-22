@@ -58,21 +58,21 @@ export async function resolveMangaPath(manga: { folder_id: number; title: string
 
 /**
  * Absolute path of a file stored relative to a manga's shelf folder,
- * such as a chapter's file_path or a manga's cover.
+ * such as a book's file_path or a manga's cover.
  */
 export async function resolveFolderPath(folderId: number, relativePath: string) {
     const folder = await requireFolder(folderId);
     return path.join(folder.path, relativePath);
 }
 
-/** Absolute path of a chapter file or folder. */
-export async function resolveChapterPath(chapter: { manga_id: string; file_path: string }) {
-    const manga = await db.Mangas.findByPk(chapter.manga_id, {
+/** Absolute path of a book file or folder. */
+export async function resolveBookPath(book: { manga_id: string; file_path: string }) {
+    const manga = await db.Mangas.findByPk(book.manga_id, {
         attributes: ['folder_id'],
         raw: true,
     });
-    if (!manga) throw new Error(`Manga ${chapter.manga_id} does not exist`);
-    return resolveFolderPath((manga as any).folder_id, chapter.file_path);
+    if (!manga) throw new Error(`Manga ${book.manga_id} does not exist`);
+    return resolveFolderPath((manga as any).folder_id, book.file_path);
 }
 
 /**
@@ -215,24 +215,24 @@ export async function validateFolderPath(folderPath: string): Promise<string | n
 }
 
 /**
- * Deletes mangas with their chapters, reading progress, reading list entries and tags.
+ * Deletes mangas with their books, reading progress, reading list entries and tags.
  * Does not touch any files in the library.
  */
 export async function deleteMangas(mangaIds: string[]) {
     if (mangaIds.length === 0) return;
 
-    const chapterIds = (
-        await db.Chapters.findAll({
+    const bookIds = (
+        await db.Books.findAll({
             where: { manga_id: { [Op.in]: mangaIds } },
             attributes: ['id'],
             raw: true,
         })
     ).map((c: any) => c.id);
 
-    await db.ChapterProgress.destroy({ where: { chapter_id: { [Op.in]: chapterIds } } });
+    await db.ReadProgress.destroy({ where: { book_id: { [Op.in]: bookIds } } });
     await db.ReadingLists.destroy({ where: { manga_id: { [Op.in]: mangaIds } } });
     await db.MangaTags.destroy({ where: { manga_id: { [Op.in]: mangaIds } } });
-    await db.Chapters.destroy({ where: { manga_id: { [Op.in]: mangaIds } } });
+    await db.Books.destroy({ where: { manga_id: { [Op.in]: mangaIds } } });
     await db.Mangas.destroy({ where: { id: { [Op.in]: mangaIds } } });
 
     for (const id of mangaIds) await deleteMangaFromIndex(id);

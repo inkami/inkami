@@ -21,12 +21,12 @@ export interface Job {
     progress: number;
     totalManga?: number;
     scannedManga?: number;
-    totalChapters?: number;
-    scannedChapters?: number;
+    totalBooks?: number;
+    scannedBooks?: number;
     fetchedMetadata?: number;
-    savedChapters?: number;
-    totalChaptersToRename?: number;
-    renamedChapters?: number;
+    savedBooks?: number;
+    totalBooksToRename?: number;
+    renamedBooks?: number;
     createdAt: number;
     startedAt?: number;
     updatedAt: number;
@@ -40,7 +40,7 @@ export interface Job {
 
 export interface ScanReporter {
     onEnumerated?(totalManga: number): void;
-    onScanStep?(scannedManga: number, totalManga: number, scannedChapters: number): void;
+    onScanStep?(scannedManga: number, totalManga: number, scannedBooks: number): void;
 }
 
 export interface SaveReporter {

@@ -30,7 +30,13 @@ struct Manga: Decodable, Identifiable, Hashable {
     let displayTitle: String?
     let coverVersion: Int?
     var contentRating: String?
+    @FlexibleInt var bookCount: Int
+    @FlexibleInt var volumeCount: Int
     @FlexibleInt var chapterCount: Int
+
+    var countText: String {
+        bookCountText(books: bookCount, volumes: volumeCount, chapters: chapterCount)
+    }
 
     var name: String {
         if let displayTitle, !displayTitle.isEmpty { return displayTitle }
@@ -49,23 +55,24 @@ struct MangaPage: Decodable {
     let offset: Int
 }
 
-struct ContinueReadingItem: Decodable, Identifiable {
+struct ContinueReadingItem: Decodable, Identifiable, BookLabelled {
     let mangaId: String
     let mangaContentRating: String?
-    let chapterId: String
-    let chapterTitle: String?
-    let chapterNumber: Double?
+    let bookId: String
+    let bookTitle: String?
+    let kind: BookKind
+    let volumeNumber: Double?
+    let chapterStart: Double?
+    let chapterEnd: Double?
     let totalPages: Int?
-    let currentPage: Int?
+    let page: Int?
+    let progression: Double?
 
-    var id: String { chapterId }
+    var id: String { bookId }
 
-    var coverPath: String { "chapters/\(chapterId)/cover" }
+    var coverPath: String { "books/\(bookId)/cover" }
 
-    var progress: Double {
-        guard let totalPages, totalPages > 0, let currentPage else { return 0 }
-        return min(1, Double(currentPage) / Double(totalPages))
-    }
+    var progress: Double { progression ?? 0 }
 }
 
 /// Navigation value for the manga detail page. `preview` fills the header while loading.
@@ -101,13 +108,19 @@ nonisolated struct MangaDetail: Decodable, Identifiable {
     let contentRating: String?
     let language: String?
     let coverVersion: Int?
+    let bookCount: Int
+    let volumeCount: Int
     let chapterCount: Int
     let tags: [Tag]?
 
     enum CodingKeys: String, CodingKey {
         case id, title, displayTitle, altTitle, description, author, artist, status
-        case contentRating, language, coverVersion, chapterCount
+        case contentRating, language, coverVersion, bookCount, volumeCount, chapterCount
         case tags = "Tags"
+    }
+
+    var countText: String {
+        bookCountText(books: bookCount, volumes: volumeCount, chapters: chapterCount)
     }
 
     var name: String {
@@ -120,31 +133,103 @@ nonisolated struct MangaDetail: Decodable, Identifiable {
     }
 }
 
-struct Chapter: Decodable, Identifiable {
-    let id: String
-    let volumeNumber: Double?
-    let chapterNumber: Double?
-    let title: String?
-    @FlexibleInt var totalPages: Int
-    @FlexibleInt var currentPage: Int
+/// What part of the story a book covers. A book is always one file or folder on the server.
+nonisolated enum BookKind: String, Codable, Hashable {
+    case chapter, volume, oneshot, special
 
-    var isRead: Bool { totalPages > 0 && currentPage >= totalPages }
-
-    var progress: Double {
-        guard totalPages > 0 else { return 0 }
-        return min(1, Double(currentPage) / Double(totalPages))
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = BookKind(rawValue: raw) ?? .special
     }
 }
 
-struct NextChapter: Decodable {
-    let nextChapterId: String
-    let currentPage: Int?
+/// Anything that can be labelled like a book: "Volume 3", "Chapter 12", "Vol. 3 · Ch. 10–18".
+nonisolated protocol BookLabelled {
+    var kind: BookKind { get }
+    var volumeNumber: Double? { get }
+    var chapterStart: Double? { get }
+    var chapterEnd: Double? { get }
+}
+
+nonisolated extension BookLabelled {
+    /// Mirrors `describeBook` in packages/shared/src/bookLabel.ts.
+    var label: String {
+        let range = chapterEnd.flatMap { $0 != chapterStart ? $0 : nil }
+        switch kind {
+        case .oneshot:
+            return String(localized: "Oneshot")
+        case .special:
+            if let volumeNumber { return String(localized: "Volume \(volumeNumber.formatted()) Special") }
+            return String(localized: "Special")
+        case .volume, .chapter:
+            guard let chapterStart, kind == .chapter || volumeNumber == nil else {
+                if let volumeNumber { return String(localized: "Volume \(volumeNumber.formatted())") }
+                return String(localized: "Special")
+            }
+            let chapters = range.map { String(localized: "Ch. \(chapterStart.formatted())–\($0.formatted())") }
+            if let volumeNumber {
+                return String(localized: "Vol. \(volumeNumber.formatted())") + " · "
+                    + (chapters ?? String(localized: "Ch. \(chapterStart.formatted())"))
+            }
+            if let range { return String(localized: "Chapters \(chapterStart.formatted())–\(range.formatted())") }
+            return String(localized: "Chapter \(chapterStart.formatted())")
+        }
+    }
+}
+
+/// "2 volumes · 30 chapters"
+nonisolated func bookCountText(books: Int, volumes: Int, chapters: Int) -> String {
+    var parts: [String] = []
+    if volumes > 0 {
+        parts.append(volumes == 1 ? String(localized: "1 volume") : String(localized: "\(volumes) volumes"))
+    }
+    // Oneshots and specials only count as chapters when there's nothing else to count.
+    let chapterCount = chapters > 0 ? chapters : (parts.isEmpty ? books : 0)
+    if chapterCount > 0 {
+        parts.append(chapterCount == 1 ? String(localized: "1 chapter") : String(localized: "\(chapterCount) chapters"))
+    }
+    return parts.isEmpty ? String(localized: "No chapters") : parts.joined(separator: " · ")
+}
+
+struct Book: Decodable, Identifiable, BookLabelled {
+    let id: String
+    let kind: BookKind
+    let volumeNumber: Double?
+    let chapterStart: Double?
+    let chapterEnd: Double?
+    let sortKey: Double?
+    let title: String?
+    @FlexibleInt var totalPages: Int
+    /// Last page read, 1-based.
+    @FlexibleInt var page: Int
+    var progression: Double
+    var completed: Bool
+
+    var isRead: Bool { completed }
+
+    var progress: Double { progression }
+
+    var displayTitle: String {
+        if let title, !title.isEmpty { return title }
+        return label
+    }
+}
+
+struct NextBook: Decodable, BookLabelled {
+    let nextBookId: String
+    let page: Int?
     let totalPages: Int?
-    let chapterNumber: Double?
+    let kind: BookKind
+    let volumeNumber: Double?
+    let chapterStart: Double?
+    let chapterEnd: Double?
+    let title: String?
+    let readBooks: Int
+    let totalBooks: Int
 
     /// Matches the web: anything past the very beginning counts as continuing.
     var isContinuing: Bool {
-        (chapterNumber ?? 0) > 1 || (currentPage ?? 0) > 0
+        readBooks > 0 || (page ?? 0) > 0
     }
 }
 
@@ -171,11 +256,13 @@ enum ReadingDirection: String, CaseIterable, Identifiable {
 }
 
 struct ReaderData: Decodable {
-    struct ReaderChapter: Decodable {
+    struct ReaderBook: Decodable, BookLabelled {
         let id: String
         let mangaId: String
+        let kind: BookKind
         let volumeNumber: Double?
-        let chapterNumber: Double?
+        let chapterStart: Double?
+        let chapterEnd: Double?
         let title: String?
         @FlexibleInt var totalPages: Int
     }
@@ -192,20 +279,20 @@ struct ReaderData: Decodable {
         }
     }
 
-    let chapter: ReaderChapter
+    let book: ReaderBook
     let manga: ReaderManga
-    let nextChapterId: String?
+    let nextBookId: String?
 }
 
-/// Opens the reader at a chapter. `startPage` is a 0-based page index.
+/// Opens the reader at a book. `startPage` is a 0-based page index.
 struct ReaderLaunch: Identifiable {
     let id = UUID()
-    let chapterId: String
+    let bookId: String
     var startPage: Int = 0
 
-    /// The server stores progress as a 1-based page number; a finished chapter starts over.
-    init(chapterId: String, savedPage: Int?, totalPages: Int?) {
-        self.chapterId = chapterId
+    /// The server stores progress as a 1-based page number; a finished book starts over.
+    init(bookId: String, savedPage: Int?, totalPages: Int?) {
+        self.bookId = bookId
         let page = savedPage ?? 0
         if let totalPages, totalPages > 0, page >= totalPages {
             startPage = 0
@@ -215,15 +302,15 @@ struct ReaderLaunch: Identifiable {
     }
 }
 
-struct ChapterPage: Decodable {
-    let items: [Chapter]
+struct BookPage: Decodable {
+    let items: [Book]
     let total: Int
 }
 
 enum MangaSortField: String, CaseIterable, Identifiable {
     case title
     case lastUpdated = "last_updated"
-    case chapterCount
+    case bookCount
 
     var id: String { rawValue }
 
@@ -231,7 +318,7 @@ enum MangaSortField: String, CaseIterable, Identifiable {
         switch self {
         case .title: String(localized: "Title")
         case .lastUpdated: String(localized: "Last updated")
-        case .chapterCount: String(localized: "Chapter count")
+        case .bookCount: String(localized: "Length")
         }
     }
 }

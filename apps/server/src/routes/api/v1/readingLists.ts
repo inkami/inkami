@@ -3,7 +3,7 @@ import { authenticate } from '../../../middleware/authenticateToken.js';
 import { db } from '../../../db/initDatabase.js';
 import { findVisibleManga, visibleMangaWhere } from '../../../services/access.js';
 import logger from '../../../util/logging/logger.js';
-import { withVolumesOnly } from '../../../services/volumesOnly.js';
+import { withBookCounts } from '../../../services/bookCounts.js';
 import { ReadingListMangaAttributes } from '@inkami/shared/interfaces/ReadingListAttributes';
 
 const readingListsRouter = express.Router();
@@ -26,7 +26,7 @@ readingListsRouter.use(authenticate());
  *               type: array
  *               items:
  *                 allOf:
- *                   - $ref: '#/components/schemas/MangaWithChapterCount'
+ *                   - $ref: '#/components/schemas/MangaWithBookCounts'
  *                   - type: object
  *                     properties:
  *                       addedAt:
@@ -51,11 +51,6 @@ readingListsRouter.get('/', async (req, res) => {
                     required: false,
                     include: [
                         {
-                            model: db.Chapters,
-                            attributes: [],
-                            required: false,
-                        },
-                        {
                             model: db.Tags,
                             attributes: ['id', 'slug', 'name', 'color'],
                             required: false,
@@ -66,29 +61,18 @@ readingListsRouter.get('/', async (req, res) => {
             ],
         });
 
-        const mangasWithCounts = await Promise.all(
-            ((user as any)?.Mangas || []).map(async (manga: any) => {
-                const mangaData = manga.toJSON();
+        const mangas = ((user as any)?.Mangas || [])
+            .map((manga: any) => ({
+                ...manga.toJSON(),
+                addedAt: manga.ReadingLists?.addedAt,
+                ReadingLists: undefined,
+            }))
+            .sort(
+                (a: ReadingListMangaAttributes, b: ReadingListMangaAttributes) =>
+                    new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()
+            );
 
-                const chapterCount = await db.Chapters.count({
-                    where: { manga_id: manga.id },
-                });
-
-                return {
-                    ...mangaData,
-                    chapterCount,
-                    addedAt: manga.ReadingLists?.addedAt,
-                    ReadingLists: undefined,
-                };
-            })
-        );
-
-        const mangas = mangasWithCounts.sort(
-            (a: ReadingListMangaAttributes, b: ReadingListMangaAttributes) =>
-                new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()
-        );
-
-        res.json(await withVolumesOnly(mangas));
+        res.json(await withBookCounts(mangas));
     } catch (error) {
         logger.error('Error fetching reading list:', error);
         res.status(500).json({ error: 'Internal server error' });

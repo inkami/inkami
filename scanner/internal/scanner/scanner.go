@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
 	"os"
 	"path/filepath"
 	"scanner/internal/models"
@@ -15,7 +14,7 @@ import (
 // Reporter receives progress updates during a scan. Callbacks are never called concurrently, and nil callbacks are skipped.
 type Reporter struct {
 	OnEnumerated   func(totalManga int)
-	OnMangaScanned func(scannedManga, totalManga, scannedChapters int)
+	OnMangaScanned func(scannedManga, totalManga, scannedBooks int)
 }
 
 // Scan scans all manga directories in the library. It stops early and returns ctx.Err() if ctx is cancelled.
@@ -38,12 +37,12 @@ func Scan(ctx context.Context, libraryPath, coversPath string, concurrencyLimit 
 	}
 
 	var (
-		mu              sync.Mutex
-		wg              sync.WaitGroup
-		scannedMangas   = []models.ScannedManga{}
-		scannedCount    int
-		scannedChapters int
-		sem             = make(chan struct{}, concurrencyLimit)
+		mu            sync.Mutex
+		wg            sync.WaitGroup
+		scannedMangas = []models.ScannedManga{}
+		scannedCount  int
+		scannedBooks  int
+		sem           = make(chan struct{}, concurrencyLimit)
 	)
 
 	for _, e := range mangaDirs {
@@ -79,10 +78,10 @@ func Scan(ctx context.Context, libraryPath, coversPath string, concurrencyLimit 
 			scannedCount++
 			if scannedManga != nil {
 				scannedMangas = append(scannedMangas, *scannedManga)
-				scannedChapters += len(scannedManga.Chapters)
+				scannedBooks += len(scannedManga.Books)
 			}
 			if reporter.OnMangaScanned != nil {
-				reporter.OnMangaScanned(scannedCount, totalManga, scannedChapters)
+				reporter.OnMangaScanned(scannedCount, totalManga, scannedBooks)
 			}
 		}(e)
 	}
@@ -99,7 +98,7 @@ func fileExists(path string) bool {
 	return !os.IsNotExist(err)
 }
 
-// isRarLike reports whether name is a RAR based chapter. These can't be read by the scanner,
+// isRarLike reports whether name is a RAR based book. These can't be read by the scanner,
 // but are still reported so the backend can convert them.
 func isRarLike(name string) bool {
 	ext := strings.ToLower(filepath.Ext(name))
@@ -110,18 +109,18 @@ func isRarLike(name string) bool {
 // matching what the backend stores in the database. Covers are only created if mangaCoversPath is set.
 func scanManga(ctx context.Context, mangaPath, mangaCoversPath string) *models.ScannedManga {
 	var (
-		scannedChapters []models.ScannedChapter
-		mangaCoverPath  *string
+		scannedBooks   []models.ScannedBook
+		mangaCoverPath *string
 	)
 	mangaName := filepath.Base(mangaPath)
 
-	chapters, err := os.ReadDir(mangaPath)
+	entries, err := os.ReadDir(mangaPath)
 	if err != nil {
 		fmt.Printf("Error reading manga directory %s: %v\n", mangaPath, err)
 		return nil
 	}
 
-	for _, e := range chapters {
+	for _, e := range entries {
 		if ctx.Err() != nil {
 			return nil
 		}
@@ -129,8 +128,8 @@ func scanManga(ctx context.Context, mangaPath, mangaCoversPath string) *models.S
 			continue
 		}
 
-		chapterPath := filepath.Join(mangaPath, e.Name())
-		relChapterPath := "/" + filepath.ToSlash(filepath.Join(mangaName, e.Name()))
+		bookPath := filepath.Join(mangaPath, e.Name())
+		relBookPath := "/" + filepath.ToSlash(filepath.Join(mangaName, e.Name()))
 
 		if !e.IsDir() && isImage(e.Name()) {
 			if mangaCoverPath == nil {
@@ -140,64 +139,61 @@ func scanManga(ctx context.Context, mangaPath, mangaCoversPath string) *models.S
 			continue
 		}
 
-		chapterInfo := ParseNumbersFromChapterFileName(e.Name())
-		if math.IsNaN(chapterInfo.ChapterNumber) {
-			// NaN can't be encoded as JSON, and the backend skips these chapters anyway.
-			fmt.Printf("Skipping chapter with non-numeric chapter number: %s\n", chapterPath)
-			continue
-		}
+		bookInfo := ParseBookFileName(e.Name())
 
 		if !e.IsDir() && isRarLike(e.Name()) {
-			scannedChapters = append(scannedChapters, models.ScannedChapter{
-				Name:             e.Name(),
-				Path:             relChapterPath,
-				ChapterType:      "cbr",
-				ChapterNumber:    chapterInfo.ChapterNumber,
-				VolumeNumber:     chapterInfo.VolumeNumber,
-				StandaloneVolume: chapterInfo.StandaloneVolume,
+			scannedBooks = append(scannedBooks, models.ScannedBook{
+				Name:         e.Name(),
+				Path:         relBookPath,
+				Format:       "cbr",
+				Kind:         bookInfo.Kind,
+				VolumeNumber: bookInfo.VolumeNumber,
+				ChapterStart: bookInfo.ChapterStart,
+				ChapterEnd:   bookInfo.ChapterEnd,
 			})
 			continue
 		}
 
-		archive, err := DetectArchive(chapterPath)
+		archive, err := DetectArchive(bookPath)
 		if err != nil {
 			if !errors.Is(err, ErrUnknownFormat) {
-				fmt.Printf("Error detecting archive for %s: %v\n", chapterPath, err)
+				fmt.Printf("Error detecting archive for %s: %v\n", bookPath, err)
 			}
 			continue
 		}
 
 		pageCount, err := archive.PageCount()
 		if err != nil {
-			fmt.Printf("Error getting page count for %s: %v\n", chapterPath, err)
+			fmt.Printf("Error getting page count for %s: %v\n", bookPath, err)
 			continue
 		}
 
-		chapterCoverPath := ""
+		bookCoverPath := ""
 		if mangaCoversPath != "" {
-			chapterCoverPath = filepath.Join(mangaCoversPath, fmt.Sprintf("%s.webp", e.Name()))
-			if !fileExists(chapterCoverPath) {
-				if err := archive.ExtractCover(chapterCoverPath); err != nil {
-					// A missing cover shouldn't drop the chapter, the backend can still create one.
-					fmt.Printf("Error extracting cover for %s: %v\n", chapterPath, err)
-					chapterCoverPath = ""
+			bookCoverPath = filepath.Join(mangaCoversPath, fmt.Sprintf("%s.webp", e.Name()))
+			if !fileExists(bookCoverPath) {
+				if err := archive.ExtractCover(bookCoverPath); err != nil {
+					// A missing cover shouldn't drop the book, the backend can still create one.
+					fmt.Printf("Error extracting cover for %s: %v\n", bookPath, err)
+					bookCoverPath = ""
 				}
 			}
 		}
 
-		scannedChapters = append(scannedChapters, models.ScannedChapter{
-			Name:             e.Name(),
-			Path:             relChapterPath,
-			ChapterType:      archive.Type(),
-			ChapterNumber:    chapterInfo.ChapterNumber,
-			VolumeNumber:     chapterInfo.VolumeNumber,
-			StandaloneVolume: chapterInfo.StandaloneVolume,
-			TotalPages:       pageCount,
-			CoverPath:        chapterCoverPath,
+		scannedBooks = append(scannedBooks, models.ScannedBook{
+			Name:         e.Name(),
+			Path:         relBookPath,
+			Format:       archive.Type(),
+			Kind:         bookInfo.Kind,
+			VolumeNumber: bookInfo.VolumeNumber,
+			ChapterStart: bookInfo.ChapterStart,
+			ChapterEnd:   bookInfo.ChapterEnd,
+			TotalPages:   pageCount,
+			CoverPath:    bookCoverPath,
 		})
 	}
 
-	if len(scannedChapters) == 0 {
+	if len(scannedBooks) == 0 {
 		return nil
 	}
 
@@ -205,6 +201,6 @@ func scanManga(ctx context.Context, mangaPath, mangaCoversPath string) *models.S
 		Path:      "/" + mangaName,
 		Name:      mangaName,
 		CoverPath: mangaCoverPath,
-		Chapters:  scannedChapters,
+		Books:     scannedBooks,
 	}
 }

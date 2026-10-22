@@ -93,7 +93,7 @@ createRoot(document.getElementById('root')!).render(
                                 </Route>
 
                                 <Route
-                                    path="/reader/:chapterid"
+                                    path="/reader/:bookid"
                                     element={
                                         <ProtectedRoute>
                                             <ReaderPage />

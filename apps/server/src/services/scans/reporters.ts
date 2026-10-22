@@ -11,7 +11,7 @@ export function createFullScanReporter(id: number) {
             const p = weightedProgress({ enumerating: 1 });
             updateJob(id, { progress: p });
         },
-        onScanStep: (scannedManga: number, totalManga: number, scannedChapters: number) => {
+        onScanStep: (scannedManga: number, totalManga: number, scannedBooks: number) => {
             const p = weightedProgress({
                 enumerating: 1,
                 scanning: totalManga ? scannedManga / totalManga : 0,
@@ -20,7 +20,7 @@ export function createFullScanReporter(id: number) {
                 phase: 'scanning',
                 scannedManga,
                 totalManga,
-                scannedChapters,
+                scannedBooks,
                 progress: p,
             });
         },
@@ -39,13 +39,13 @@ export function createFullScanReporter(id: number) {
                 metadata: 1,
                 writing: total ? saved / total : 0,
             });
-            updateJob(id, { phase: 'writing', savedChapters: saved, progress: p });
+            updateJob(id, { phase: 'writing', savedBooks: saved, progress: p });
         },
         onRenameEnumerated: (total: number) => {
             updateJob(id, {
                 phase: 'renaming',
-                totalChaptersToRename: total,
-                renamedChapters: 0,
+                totalBooksToRename: total,
+                renamedBooks: 0,
             });
             const p = weightedProgress({
                 enumerating: 1,
@@ -57,8 +57,8 @@ export function createFullScanReporter(id: number) {
         onRenameStep: (done: number, total: number) => {
             updateJob(id, {
                 phase: 'renaming',
-                renamedChapters: done,
-                totalChaptersToRename: total,
+                renamedBooks: done,
+                totalBooksToRename: total,
             });
             const p = weightedProgress({
                 enumerating: 1,
@@ -70,8 +70,8 @@ export function createFullScanReporter(id: number) {
         onConversionEnumerated: (total: number) => {
             updateJob(id, {
                 phase: 'converting',
-                totalChaptersToRename: total,
-                renamedChapters: 0,
+                totalBooksToRename: total,
+                renamedBooks: 0,
             });
             const p = weightedProgress({
                 enumerating: 1,
@@ -83,8 +83,8 @@ export function createFullScanReporter(id: number) {
         onConversionStep: (done: number, total: number) => {
             updateJob(id, {
                 phase: 'converting',
-                renamedChapters: done,
-                totalChaptersToRename: total,
+                renamedBooks: done,
+                totalBooksToRename: total,
             });
             const p = weightedProgress({
                 enumerating: 1,
@@ -101,8 +101,8 @@ export function createMangaScanReporter(id: number) {
         onConversionEnumerated: (total: number) => {
             updateJob(id, {
                 phase: 'converting',
-                totalChaptersToRename: total,
-                renamedChapters: 0,
+                totalBooksToRename: total,
+                renamedBooks: 0,
             });
         },
         onConversionStep: (done: number, total: number) => {
@@ -113,16 +113,16 @@ export function createMangaScanReporter(id: number) {
             });
             updateJob(id, {
                 phase: 'converting',
-                renamedChapters: done,
-                totalChaptersToRename: total,
+                renamedBooks: done,
+                totalBooksToRename: total,
                 progress: p,
             });
         },
         onRenameEnumerated: (total: number) => {
             updateJob(id, {
                 phase: 'renaming',
-                totalChaptersToRename: total,
-                renamedChapters: 0,
+                totalBooksToRename: total,
+                renamedBooks: 0,
             });
         },
         onRenameStep: (done: number, total: number) => {
@@ -134,8 +134,8 @@ export function createMangaScanReporter(id: number) {
             });
             updateJob(id, {
                 phase: 'renaming',
-                renamedChapters: done,
-                totalChaptersToRename: total,
+                renamedBooks: done,
+                totalBooksToRename: total,
                 progress: p,
             });
         },
@@ -149,8 +149,8 @@ export function createMangaScanReporter(id: number) {
             });
             updateJob(id, {
                 phase: 'writing',
-                savedChapters: saved,
-                totalChapters: total,
+                savedBooks: saved,
+                totalBooks: total,
                 progress: p,
             });
         },

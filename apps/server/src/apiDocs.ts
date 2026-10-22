@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import { VERSION } from '@inkami/shared/version';
 import { TagColors } from '@inkami/shared/interfaces/TagAttributes';
 import { ActivityLevels, ActivityTypes } from '@inkami/shared/interfaces/ActivityAttributes';
+import { BookFormats, BookKinds } from '@inkami/shared/interfaces/BookAttributes';
 
 export const openapiSpec = swaggerJSDoc({
     definition: {
@@ -30,7 +31,8 @@ export const openapiSpec = swaggerJSDoc({
                     enum: ['ongoing', 'completed', 'hiatus', 'cancelled'],
                 },
                 ReadingDirection: { type: 'string', enum: ['ltr', 'rtl'] },
-                ChapterType: { type: 'string', enum: ['cbz', 'cbr', 'folder'] },
+                BookFormat: { type: 'string', enum: BookFormats },
+                BookKind: { type: 'string', enum: BookKinds },
                 ActivityLevel: { type: 'string', enum: ActivityLevels },
                 ActivityType: {
                     type: 'string',
@@ -193,67 +195,106 @@ export const openapiSpec = swaggerJSDoc({
                         updated_at: { type: 'string', format: 'date-time' },
                     },
                 },
-                MangaWithChapterCount: {
+                MangaWithBookCounts: {
                     allOf: [
                         { $ref: '#/components/schemas/Manga' },
                         {
                             type: 'object',
                             properties: {
-                                chapterCount: { type: 'integer', example: 42 },
+                                bookCount: { type: 'integer', example: 42 },
+                                volumeCount: { type: 'integer', example: 4 },
+                                chapterCount: { type: 'integer', example: 38 },
                             },
                         },
                     ],
                 },
 
-                Chapter: {
+                Book: {
                     type: 'object',
                     properties: {
                         id: { type: 'string' },
                         manga_id: { type: 'string' },
-                        volume_number: { type: 'integer', nullable: true },
-                        chapter_number: { type: 'number' },
+                        format: { $ref: '#/components/schemas/BookFormat' },
+                        kind: { $ref: '#/components/schemas/BookKind' },
+                        volume_number: { type: 'number', nullable: true },
+                        chapter_start: { type: 'number', nullable: true },
+                        chapter_end: { type: 'number', nullable: true },
+                        sort_key: { type: 'number' },
                         title: { type: 'string', nullable: true },
                         release_date: { type: 'string', format: 'date-time', nullable: true },
                         file_path: { type: 'string' },
-                        type: { $ref: '#/components/schemas/ChapterType' },
                         total_pages: { type: 'integer' },
                         cover_version: { type: 'integer' },
                         created_at: { type: 'string', format: 'date-time' },
                         updated_at: { type: 'string', format: 'date-time' },
                     },
                 },
-                ChapterWithProgress: {
+                BookWithProgress: {
                     allOf: [
-                        { $ref: '#/components/schemas/Chapter' },
+                        { $ref: '#/components/schemas/Book' },
                         {
                             type: 'object',
                             properties: {
-                                current_page: { type: 'integer' },
+                                page: { type: 'integer' },
+                                progression: { type: 'number', minimum: 0, maximum: 1 },
+                                completed: { type: 'boolean' },
                             },
                         },
                     ],
                 },
 
-                ChapterPage: {
+                BookPage: {
                     type: 'object',
                     properties: {
                         items: {
                             type: 'array',
-                            items: { $ref: '#/components/schemas/ChapterWithProgress' },
+                            items: { $ref: '#/components/schemas/BookWithProgress' },
                         },
                         total: { type: 'integer' },
+                    },
+                },
+
+                ReadProgress: {
+                    type: 'object',
+                    properties: {
+                        book_id: { type: 'string' },
+                        user_id: { type: 'integer' },
+                        page: { type: 'integer', nullable: true },
+                        locator: { type: 'string', nullable: true },
+                        progression: { type: 'number', minimum: 0, maximum: 1 },
+                        completed: { type: 'boolean' },
+                    },
+                },
+
+                NextBookToRead: {
+                    type: 'object',
+                    properties: {
+                        nextBookId: { type: 'string' },
+                        page: { type: 'integer' },
+                        totalPages: { type: 'integer' },
+                        kind: { $ref: '#/components/schemas/BookKind' },
+                        volumeNumber: { type: 'number', nullable: true },
+                        chapterStart: { type: 'number', nullable: true },
+                        chapterEnd: { type: 'number', nullable: true },
+                        title: { type: 'string', nullable: true },
+                        readBooks: { type: 'integer' },
+                        totalBooks: { type: 'integer' },
                     },
                 },
 
                 ContinueReadingData: {
                     type: 'object',
                     properties: {
-                        chapter_id: { type: 'integer' },
+                        book_id: { type: 'string' },
+                        book_title: { type: 'string', nullable: true },
+                        kind: { $ref: '#/components/schemas/BookKind' },
+                        volume_number: { type: 'number', nullable: true },
+                        chapter_start: { type: 'number', nullable: true },
+                        chapter_end: { type: 'number', nullable: true },
                         total_pages: { type: 'integer' },
-                        chapter_title: { type: 'string' },
-                        chapter_number: { type: 'number' },
-                        current_page: { type: 'integer' },
-                        manga_id: { type: 'integer' },
+                        page: { type: 'integer' },
+                        progression: { type: 'number', minimum: 0, maximum: 1 },
+                        manga_id: { type: 'string' },
                         manga_title: { type: 'string' },
                         manga_cover_version: { type: 'integer' },
                         manga_content_rating: {
@@ -264,16 +305,16 @@ export const openapiSpec = swaggerJSDoc({
                     },
                 },
 
-                ChapterReaderData: {
+                BookReaderData: {
                     type: 'object',
                     properties: {
-                        chapter: {
-                            $ref: '#/components/schemas/Chapter',
+                        book: {
+                            $ref: '#/components/schemas/Book',
                         },
                         manga: {
                             $ref: '#/components/schemas/Manga',
                         },
-                        nextChapterId: { type: 'integer' },
+                        nextBookId: { type: 'string', nullable: true },
                     },
                 },
 
@@ -313,7 +354,7 @@ export const openapiSpec = swaggerJSDoc({
                     properties: {
                         success: { type: 'boolean', example: true },
                         foundMangas: { type: 'integer', example: 5 },
-                        foundChapters: { type: 'integer', example: 20 },
+                        foundBooks: { type: 'integer', example: 20 },
                         timeElapsed: { type: 'string', example: '1500ms' },
                     },
                 },
@@ -322,7 +363,7 @@ export const openapiSpec = swaggerJSDoc({
                     properties: {
                         success: { type: 'boolean', example: true },
                         foundMangas: { type: 'integer', example: 5 },
-                        foundChapters: { type: 'integer', example: 20 },
+                        foundBooks: { type: 'integer', example: 20 },
                         timeElapsed: { type: 'string', example: '1500ms' },
                         mangas: {
                             type: 'array',
@@ -334,7 +375,7 @@ export const openapiSpec = swaggerJSDoc({
                     type: 'object',
                     properties: {
                         success: { type: 'boolean', example: true },
-                        foundChapters: { type: 'integer', example: 5 },
+                        foundBooks: { type: 'integer', example: 5 },
                         timeElapsed: { type: 'string', example: '1500ms' },
                         manga: { $ref: '#/components/schemas/Manga' },
                     },
@@ -363,10 +404,10 @@ export const openapiSpec = swaggerJSDoc({
                         progress: { type: 'number', format: 'float', minimum: 0, maximum: 1 },
                         totalManga: { type: 'integer', nullable: true },
                         scannedManga: { type: 'integer', nullable: true },
-                        scannedChapters: { type: 'integer', nullable: true },
-                        totalChapters: { type: 'integer', nullable: true },
+                        scannedBooks: { type: 'integer', nullable: true },
+                        totalBooks: { type: 'integer', nullable: true },
                         fetchedMetadata: { type: 'integer', nullable: true },
-                        savedChapters: { type: 'integer', nullable: true },
+                        savedBooks: { type: 'integer', nullable: true },
                         startedAt: { type: 'string', format: 'date-time', nullable: true },
                         createdAt: { type: 'string', format: 'date-time' },
                         updatedAt: { type: 'string', format: 'date-time' },
@@ -497,8 +538,8 @@ export const openapiSpec = swaggerJSDoc({
                 description: 'Manga related endpoints',
             },
             {
-                name: 'Chapters',
-                description: 'Chapter related endpoints',
+                name: 'Books',
+                description: 'Book related endpoints',
             },
             {
                 name: 'Reading',

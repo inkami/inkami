@@ -4,15 +4,15 @@ import { coversPath } from '../util/paths.js';
 
 export class CoverPathService {
     /**
-     * Get the directory path for chapter cover images.
-     * @returns The directory path for chapter cover images.
+     * Get the directory path for book cover images.
+     * @returns The directory path for book cover images.
      */
-    public static async getChapterCoversDirectory(): Promise<string> {
-        const chapterCoversDir = path.join(coversPath, 'chapters');
-        if (!fs.existsSync(chapterCoversDir)) {
-            await fs.promises.mkdir(chapterCoversDir, { recursive: true });
+    public static async getBookCoversDirectory(): Promise<string> {
+        const bookCoversDir = path.join(coversPath, 'books');
+        if (!fs.existsSync(bookCoversDir)) {
+            await fs.promises.mkdir(bookCoversDir, { recursive: true });
         }
-        return chapterCoversDir;
+        return bookCoversDir;
     }
 
     /**
@@ -28,16 +28,12 @@ export class CoverPathService {
     }
 
     /**
-     * Get the file path for a chapter cover image.
-     * @param chapterId The ID of the chapter.
-     * @returns The file path for the chapter cover image.
+     * Get the file path for a book cover image.
+     * @param bookId The ID of the book.
+     * @returns The file path for the book cover image.
      */
-    public static async getChapterCoverPath(chapterId: string | number): Promise<string> {
-        const chapterCoversDir = path.join(coversPath, 'chapters');
-        if (!fs.existsSync(chapterCoversDir)) {
-            await fs.promises.mkdir(chapterCoversDir, { recursive: true });
-        }
-        return path.join(chapterCoversDir, `${chapterId}.webp`);
+    public static async getBookCoverPath(bookId: string | number): Promise<string> {
+        return path.join(await CoverPathService.getBookCoversDirectory(), `${bookId}.webp`);
     }
 
     /**

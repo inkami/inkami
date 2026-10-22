@@ -6,7 +6,7 @@ import { pageUrl } from './PagedReader';
  * last one whose top has scrolled past the top edge.
  */
 export function VerticalReader({
-    chapterId,
+    bookId,
     totalPages,
     initialPage,
     jumpTo,
@@ -14,7 +14,7 @@ export function VerticalReader({
     onToggleControls,
     imageFilter,
 }: {
-    chapterId: string;
+    bookId: string;
     totalPages: number;
     initialPage: number;
     /** Changes when the page should be scrolled into view, e.g. from the controls. */
@@ -67,7 +67,7 @@ export function VerticalReader({
                         ref={(el) => {
                             imgsRef.current[p] = el;
                         }}
-                        src={pageUrl(chapterId, p)}
+                        src={pageUrl(bookId, p)}
                         alt={`Page ${p + 1}`}
                         loading="lazy"
                         className="min-h-40 w-full select-none bg-muted/30"

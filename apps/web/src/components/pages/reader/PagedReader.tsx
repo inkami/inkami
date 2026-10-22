@@ -7,12 +7,12 @@ import './reader.css';
 /** Pages before and after the current one that stay mounted, so they are preloaded. */
 const PAGE_BUFFER = 3;
 
-export function pageUrl(chapterId: string, page: number) {
-    return `/api/v1/chapters/${chapterId}/images/${page}?allowExternal=false`;
+export function pageUrl(bookId: string, page: number) {
+    return `/api/v1/books/${bookId}/images/${page}?allowExternal=false`;
 }
 
 export function PagedReader({
-    chapterId,
+    bookId,
     totalPages,
     page,
     direction,
@@ -22,7 +22,7 @@ export function PagedReader({
     onSwipeDown,
     imageFilter,
 }: {
-    chapterId: string;
+    bookId: string;
     totalPages: number;
     page: number;
     direction: Exclude<ReadingDirection, 'vertical'>;
@@ -118,7 +118,7 @@ export function PagedReader({
                 return (
                     <img
                         key={p}
-                        src={pageUrl(chapterId, p)}
+                        src={pageUrl(bookId, p)}
                         alt={`Page ${p + 1}`}
                         draggable={false}
                         onLoad={() => setLoaded((l) => ({ ...l, [p]: true }))}

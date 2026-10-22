@@ -73,8 +73,8 @@ struct HomeView: View {
                     ForEach(model.continueReading) { item in
                         Button {
                             readerLaunch = ReaderLaunch(
-                                chapterId: item.chapterId,
-                                savedPage: item.currentPage,
+                                bookId: item.bookId,
+                                savedPage: item.page,
                                 totalPages: item.totalPages
                             )
                         } label: {

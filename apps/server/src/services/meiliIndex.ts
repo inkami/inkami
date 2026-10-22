@@ -39,7 +39,7 @@ export async function setupMeiliIndex() {
                 'author',
                 'artist',
             ],
-            sortableAttributes: ['chapterCount', 'updated_at', 'created_at', 'display_title'],
+            sortableAttributes: ['bookCount', 'updated_at', 'created_at', 'display_title'],
         });
 
         logger.info('Applied Meili index settings for mangas.');
@@ -69,9 +69,7 @@ function buildMangaDocument(manga: any) {
         return String(t.slug || '').toLowerCase();
     });
 
-    const chapterCount = Array.isArray(manga.Chapters)
-        ? manga.Chapters.length
-        : (manga.chapterCount ?? 0);
+    const bookCount = Array.isArray(manga.Books) ? manga.Books.length : (manga.bookCount ?? 0);
 
     return {
         id: manga.id,
@@ -87,7 +85,7 @@ function buildMangaDocument(manga: any) {
         status: manga.status,
         language: manga.language,
         nsfw: !!manga.nsfw,
-        chapterCount,
+        bookCount,
         updated_at: manga.updated_at || manga.updatedAt || null,
         created_at: manga.created_at || manga.createdAt || null,
     };
@@ -103,7 +101,7 @@ export async function indexManga(mangaId: number | string) {
         const manga = await db.Mangas.findByPk(mangaId, {
             include: [
                 { model: db.Tags, through: { attributes: [] } },
-                { model: db.Chapters, attributes: ['id'] },
+                { model: db.Books, attributes: ['id'] },
             ],
         });
 
@@ -152,7 +150,7 @@ export async function reindexAllMangas(batchSize = 500) {
             const mangas = await db.Mangas.findAll({
                 include: [
                     { model: db.Tags, through: { attributes: [] } },
-                    { model: db.Chapters, attributes: ['id'] },
+                    { model: db.Books, attributes: ['id'] },
                 ],
                 limit: batchSize,
                 offset,

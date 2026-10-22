@@ -44,7 +44,7 @@ struct MangaDetailView: View {
                 Text(model.actionError ?? "")
             }
             .toolbar {
-                if model.manga != nil, !model.chapters.isEmpty {
+                if model.manga != nil, !model.books.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) { downloadMenu }
                 }
             }
@@ -75,7 +75,7 @@ struct MangaDetailView: View {
                     if let description = manga.description, !description.isEmpty {
                         descriptionView(description)
                     }
-                    chapterList
+                    bookList
                 }
                 .padding(.bottom)
             }
@@ -173,7 +173,7 @@ struct MangaDetailView: View {
                 if let rating = manga.contentRating {
                     Badge(text: rating.capitalized, systemImage: ratingIcon(rating), tint: ratingColor(rating))
                 }
-                Badge(text: chapterCountText(manga.chapterCount))
+                Badge(text: manga.countText)
             }
             .padding(.top, 6)
         }
@@ -193,11 +193,11 @@ struct MangaDetailView: View {
     
     @ViewBuilder
     private var readButton: some View {
-        if let next = model.nextChapter {
+        if let next = model.nextBook {
             Button {
                 readerLaunch = ReaderLaunch(
-                    chapterId: next.nextChapterId,
-                    savedPage: next.currentPage,
+                    bookId: next.nextBookId,
+                    savedPage: next.page,
                     totalPages: next.totalPages
                 )
             } label: {
@@ -222,13 +222,12 @@ struct MangaDetailView: View {
         }
     }
 
-    private func readDetail(_ next: NextChapter) -> String? {
-        guard let number = next.chapterNumber else { return nil }
-        let chapter = String(localized: "Chapter \(number.formatted())")
-        if let page = next.currentPage, page > 0, let total = next.totalPages, total > 0 {
-            return chapter + " · " + String(localized: "Page \(page) of \(total)")
+    private func readDetail(_ next: NextBook) -> String? {
+        let book = next.title.flatMap { $0.isEmpty ? nil : $0 } ?? next.label
+        if let page = next.page, page > 0, let total = next.totalPages, total > 0 {
+            return book + " · " + String(localized: "Page \(page) of \(total)")
         }
-        return chapter
+        return book
     }
 
     private var readingListButton: some View {
@@ -270,45 +269,45 @@ struct MangaDetailView: View {
         .padding(.horizontal)
     }
 
-    // MARK: - Chapters
+    // MARK: - Books
 
-    private var chapterList: some View {
+    private var bookList: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if model.chapters.isEmpty {
+            if model.books.isEmpty {
                 Text("No chapters")
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
-            } else if let groups = model.volumeGroups {
+            } else if let groups = model.bookGroups {
                 LazyVStack(alignment: .leading, spacing: 18) {
                     ForEach(groups) { group in
                         VStack(alignment: .leading, spacing: 8) {
-                            volumeHeader(group)
-                            chapterCard(group.chapters)
+                            groupHeader(group)
+                            bookCard(group.books)
                         }
                     }
                 }
             } else {
-                chapterCard(model.chapters)
+                bookCard(model.books)
             }
 
-            if model.isLoadingMoreChapters {
+            if model.isLoadingMoreBooks {
                 ProgressView().frame(maxWidth: .infinity).padding()
             }
         }
     }
 
-    private func volumeHeader(_ group: VolumeGroup) -> some View {
-        let readCount = group.chapters.filter(\.isRead).count
+    private func groupHeader(_ group: BookGroup) -> some View {
+        let readCount = group.books.filter(\.isRead).count
         return HStack(alignment: .firstTextBaseline) {
-            Text(group.volume.map { String(localized: "Volume \($0.formatted())") } ?? String(localized: "No Volume"))
+            Text(group.title)
                 .font(.headline)
             Spacer()
-            if readCount == group.chapters.count {
+            if readCount == group.books.count {
                 Label("Read", systemImage: "checkmark.circle.fill")
                     .labelStyle(.iconOnly)
                     .foregroundStyle(.tint)
-            } else {
-                Text(chapterCountText(group.chapters.count))
+            } else if group.books.count > 1 {
+                Text("\(readCount) of \(group.books.count) read")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -316,36 +315,36 @@ struct MangaDetailView: View {
         .padding(.horizontal)
     }
 
-    private func chapterCard(_ chapters: [Chapter]) -> some View {
+    private func bookCard(_ books: [Book]) -> some View {
         LazyVStack(spacing: 0) {
-            ForEach(chapters) { chapter in
+            ForEach(books) { book in
                 Button {
                     readerLaunch = ReaderLaunch(
-                        chapterId: chapter.id,
-                        savedPage: chapter.currentPage,
-                        totalPages: chapter.totalPages
+                        bookId: book.id,
+                        savedPage: book.page,
+                        totalPages: book.totalPages
                     )
                 } label: {
-                    ChapterRow(chapter: chapter, downloadState: downloads.state(of: chapter.id))
+                    BookRow(book: book, downloadState: downloads.state(of: book.id))
                 }
                 .buttonStyle(.plain)
                     .contextMenu {
-                        downloadActions(chapter)
-                        if chapter.isRead {
+                        downloadActions(book)
+                        if book.isRead {
                             Button("Mark as Unread", systemImage: "circle") {
-                                setRead(false, chapter)
+                                setRead(false, book)
                             }
                         } else {
                             Button("Mark as Read", systemImage: "checkmark.circle") {
-                                setRead(true, chapter)
+                                setRead(true, book)
                             }
                         }
                     }
                     .task {
                         guard let client else { return }
-                        await model.loadMoreChaptersIfNeeded(after: chapter, using: client)
+                        await model.loadMoreBooksIfNeeded(after: book, using: client)
                     }
-                if chapter.id != chapters.last?.id {
+                if book.id != books.last?.id {
                     Divider().padding(.leading)
                 }
             }
@@ -357,35 +356,35 @@ struct MangaDetailView: View {
     // MARK: - Downloads
 
     @ViewBuilder
-    private func downloadActions(_ chapter: Chapter) -> some View {
-        switch downloads.state(of: chapter.id) {
+    private func downloadActions(_ book: Book) -> some View {
+        switch downloads.state(of: book.id) {
         case .none:
-            Button("Download", systemImage: "arrow.down.circle") { download([chapter]) }
+            Button("Download", systemImage: "arrow.down.circle") { download([book]) }
         case .queued, .downloading:
             Button("Cancel Download", systemImage: "xmark.circle", role: .destructive) {
-                downloads.remove(chapter.id)
+                downloads.remove(book.id)
             }
         case .failed:
-            Button("Retry Download", systemImage: "arrow.clockwise") { downloads.retry(chapter.id) }
+            Button("Retry Download", systemImage: "arrow.clockwise") { downloads.retry(book.id) }
             Button("Cancel Download", systemImage: "xmark.circle", role: .destructive) {
-                downloads.remove(chapter.id)
+                downloads.remove(book.id)
             }
         case .downloaded:
             Button("Remove Download", systemImage: "trash", role: .destructive) {
-                downloads.remove(chapter.id)
+                downloads.remove(book.id)
             }
         }
     }
 
     private var downloadMenu: some View {
         Menu {
-            Button("Download Unread Chapters", systemImage: "arrow.down.circle") {
+            Button("Download Unread", systemImage: "arrow.down.circle") {
                 downloadAll(unreadOnly: true)
             }
-            Button("Download All Chapters", systemImage: "arrow.down.circle.dotted") {
+            Button("Download All", systemImage: "arrow.down.circle.dotted") {
                 downloadAll(unreadOnly: false)
             }
-            if !downloads.downloadedChapters(of: model.mangaId).isEmpty
+            if !downloads.downloadedBooks(of: model.mangaId).isEmpty
                 || downloads.queue.contains(where: { $0.mangaId == model.mangaId }) {
                 Button("Remove Downloads", systemImage: "trash", role: .destructive) {
                     downloads.removeManga(model.mangaId)
@@ -396,33 +395,25 @@ struct MangaDetailView: View {
         }
     }
 
-    private func download(_ chapters: [Chapter]) {
+    private func download(_ books: [Book]) {
         guard let client, let manga = model.manga else { return }
-        downloads.download(chapters, of: manga, using: client)
+        downloads.download(books, of: manga, using: client)
     }
 
     private func downloadAll(unreadOnly: Bool) {
         guard let client else { return }
         Task {
-            await model.loadAllChapters(using: client)
-            download(unreadOnly ? model.chapters.filter { !$0.isRead } : model.chapters)
+            await model.loadAllBooks(using: client)
+            download(unreadOnly ? model.books.filter { !$0.isRead } : model.books)
         }
     }
 
-    private func setRead(_ read: Bool, _ chapter: Chapter) {
+    private func setRead(_ read: Bool, _ book: Book) {
         guard let client else { return }
-        Task { await model.setRead(read, chapter: chapter, using: client) }
+        Task { await model.setRead(read, book: book, using: client) }
     }
 
     // MARK: - Helpers
-
-    private func chapterCountText(_ count: Int) -> String {
-        switch count {
-        case 0: String(localized: "No chapters")
-        case 1: String(localized: "1 chapter")
-        default: String(localized: "\(count) chapters")
-        }
-    }
 
     private func ratingIcon(_ rating: String) -> String {
         switch rating {
@@ -466,16 +457,16 @@ struct MangaDetailView: View {
     }
 }
 
-private struct ChapterRow: View {
-    let chapter: Chapter
-    var downloadState: ChapterDownloadState = .none
+private struct BookRow: View {
+    let book: Book
+    var downloadState: BookDownloadState = .none
 
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title)
+                Text(book.displayTitle)
                     .font(.body.weight(.medium))
-                    .foregroundStyle(chapter.isRead ? .secondary : .primary)
+                    .foregroundStyle(book.isRead ? .secondary : .primary)
                     .lineLimit(1)
                 Text(subtitle)
                     .font(.caption)
@@ -484,11 +475,11 @@ private struct ChapterRow: View {
             Spacer()
             DownloadStateIcon(state: downloadState)
                 .font(.subheadline)
-            if chapter.isRead {
+            if book.isRead {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.tint)
-            } else if chapter.currentPage > 0 {
-                ProgressView(value: chapter.progress)
+            } else if book.page > 0 {
+                ProgressView(value: book.progress)
                     .frame(width: 44)
             }
         }
@@ -497,29 +488,15 @@ private struct ChapterRow: View {
         .contentShape(.rect)
     }
 
-    private var title: String {
-        if let title = chapter.title, !title.isEmpty { return title }
-        if let number = chapter.chapterNumber { return String(localized: "Chapter \(number.formatted())") }
-        return String(localized: "Untitled chapter")
-    }
-
     private var subtitle: String {
         var parts: [String] = []
-        let titleHasNumbers = chapter.title?.range(
-            of: #"(vol|ch|chapter)\.?\s*\d"#,
-            options: [.regularExpression, .caseInsensitive]
-        ) != nil
-        if !titleHasNumbers {
-            if let volume = chapter.volumeNumber { parts.append(String(localized: "Vol. \(volume.formatted())")) }
-            if let number = chapter.chapterNumber, chapter.title?.isEmpty == false {
-                parts.append(String(localized: "Ch. \(number.formatted())"))
-            }
-        }
-        if chapter.totalPages > 0 {
-            if chapter.currentPage > 0, !chapter.isRead {
-                parts.append(String(localized: "Page \(chapter.currentPage) of \(chapter.totalPages)"))
+        // A real title hides the numbers, so show them below it.
+        if let title = book.title, !title.isEmpty { parts.append(book.label) }
+        if book.totalPages > 0 {
+            if book.page > 0, !book.isRead {
+                parts.append(String(localized: "Page \(book.page) of \(book.totalPages)"))
             } else {
-                parts.append(String(localized: "\(chapter.totalPages) pages"))
+                parts.append(String(localized: "\(book.totalPages) pages"))
             }
         }
         return parts.joined(separator: " · ")

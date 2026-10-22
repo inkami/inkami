@@ -6,31 +6,36 @@ final class MangaDetailModel {
     let mangaId: String
 
     private(set) var manga: MangaDetail?
-    private(set) var chapters: [Chapter] = []
-    private(set) var chapterTotal = 0
+    private(set) var books: [Book] = []
+    private(set) var bookTotal = 0
     private(set) var isInReadingList = false
-    private(set) var nextChapter: NextChapter?
+    private(set) var nextBook: NextBook?
     private(set) var isUpdatingReadingList = false
-    private(set) var isLoadingMoreChapters = false
+    private(set) var isLoadingMoreBooks = false
     private(set) var error: Error?
     private(set) var actionError: String?
 
-    private static let chapterPageSize = 100
+    private static let bookPageSize = 100
 
-    var canLoadMoreChapters: Bool { chapters.count < chapterTotal }
+    var canLoadMoreBooks: Bool { books.count < bookTotal }
 
-    var volumeGroups: [VolumeGroup]? {
-        guard Set(chapters.compactMap(\.volumeNumber)).count > 1 else { return nil }
-
-        var groups: [VolumeGroup] = []
-        for chapter in chapters {
-            if let index = groups.firstIndex(where: { $0.volume == chapter.volumeNumber }) {
-                groups[index].chapters.append(chapter)
+    /// Books split into a group per volume, loose chapters and specials, in the server's order.
+    /// Nil when headers wouldn't help: a single group, or only groups of one book.
+    var bookGroups: [BookGroup]? {
+        var groups: [BookGroup] = []
+        for book in books {
+            let section: BookGroup.Section =
+                if let volume = book.volumeNumber { .volume(volume) }
+                else if book.kind == .chapter { .chapters }
+                else { .specials }
+            if groups.last?.section == section {
+                groups[groups.count - 1].books.append(book)
             } else {
-                groups.append(VolumeGroup(volume: chapter.volumeNumber, chapters: [chapter]))
+                groups.append(BookGroup(section: section, books: [book]))
             }
         }
-        return groups.sorted { ($0.volume ?? .infinity) < ($1.volume ?? .infinity) }
+        guard groups.count > 1, groups.contains(where: { $0.books.count > 1 }) else { return nil }
+        return groups
     }
 
     init(mangaId: String) {
@@ -39,7 +44,7 @@ final class MangaDetailModel {
 
     func load(using client: APIClient) async {
         async let mangaTask: MangaDetail = client.get("mangas/\(mangaId)")
-        async let chaptersTask = fetchChapters(client: client, offset: 0)
+        async let booksTask = fetchBooks(client: client, offset: 0)
         async let readingListTask: [Manga] = client.get("readinglists")
 
         do {
@@ -48,40 +53,40 @@ final class MangaDetailModel {
         } catch {
             if !Task.isCancelled { self.error = error }
         }
-        if let page = try? await chaptersTask {
-            chapters = page.items
-            chapterTotal = page.total
+        if let page = try? await booksTask {
+            books = page.items
+            bookTotal = page.total
         }
         if let readingList = try? await readingListTask {
             isInReadingList = readingList.contains { $0.id == mangaId }
         }
-        await loadNextChapter(using: client)
+        await loadNextBook(using: client)
     }
 
-    /// The server answers 404 when every chapter is read.
-    func loadNextChapter(using client: APIClient) async {
-        nextChapter = try? await client.get("reading/nextChapter/\(mangaId)")
+    /// The server answers 404 when the manga has no books.
+    func loadNextBook(using client: APIClient) async {
+        nextBook = try? await client.get("reading/next/\(mangaId)")
     }
 
-    func loadMoreChaptersIfNeeded(after chapter: Chapter, using client: APIClient) async {
-        guard chapter.id == chapters.last?.id, canLoadMoreChapters, !isLoadingMoreChapters else { return }
-        isLoadingMoreChapters = true
-        defer { isLoadingMoreChapters = false }
+    func loadMoreBooksIfNeeded(after book: Book, using client: APIClient) async {
+        guard book.id == books.last?.id, canLoadMoreBooks, !isLoadingMoreBooks else { return }
+        isLoadingMoreBooks = true
+        defer { isLoadingMoreBooks = false }
 
-        guard let page = try? await fetchChapters(client: client, offset: chapters.count) else { return }
-        let known = Set(chapters.map(\.id))
-        chapters += page.items.filter { !known.contains($0.id) }
-        chapterTotal = page.total
+        guard let page = try? await fetchBooks(client: client, offset: books.count) else { return }
+        let known = Set(books.map(\.id))
+        books += page.items.filter { !known.contains($0.id) }
+        bookTotal = page.total
     }
 
-    func loadAllChapters(using client: APIClient) async {
-        while canLoadMoreChapters {
-            guard let page = try? await fetchChapters(client: client, offset: chapters.count),
+    func loadAllBooks(using client: APIClient) async {
+        while canLoadMoreBooks {
+            guard let page = try? await fetchBooks(client: client, offset: books.count),
                   !page.items.isEmpty
             else { return }
-            let known = Set(chapters.map(\.id))
-            chapters += page.items.filter { !known.contains($0.id) }
-            chapterTotal = page.total
+            let known = Set(books.map(\.id))
+            books += page.items.filter { !known.contains($0.id) }
+            bookTotal = page.total
         }
     }
 
@@ -98,21 +103,22 @@ final class MangaDetailModel {
         }
     }
 
-    func setRead(_ read: Bool, chapter: Chapter, using client: APIClient) async {
-        guard let index = chapters.firstIndex(where: { $0.id == chapter.id }) else { return }
-        let page = read ? chapter.totalPages : 0
-        let previous = chapters[index].currentPage
-        chapters[index].currentPage = page
+    func setRead(_ read: Bool, book: Book, using client: APIClient) async {
+        guard let index = books.firstIndex(where: { $0.id == book.id }) else { return }
+        let previous = books[index]
+        books[index].page = read ? book.totalPages : 0
+        books[index].progression = read ? 1 : 0
+        books[index].completed = read
 
         do {
             try await client.request(
                 "PUT",
-                "reading/chapterProgress",
-                body: ChapterProgressBody(chapterId: chapter.id, currentPage: page)
+                "reading/progress",
+                body: ProgressBody(bookId: book.id, page: books[index].page, completed: read)
             )
-            await loadNextChapter(using: client)
+            await loadNextBook(using: client)
         } catch {
-            chapters[index].currentPage = previous
+            books[index] = previous
             actionError = error.localizedDescription
         }
     }
@@ -121,22 +127,37 @@ final class MangaDetailModel {
         actionError = nil
     }
 
-    private func fetchChapters(client: APIClient, offset: Int) async throws -> ChapterPage {
-        try await client.get("mangas/\(mangaId)/chapters", query: [
-            URLQueryItem(name: "limit", value: String(Self.chapterPageSize)),
+    private func fetchBooks(client: APIClient, offset: Int) async throws -> BookPage {
+        try await client.get("mangas/\(mangaId)/books", query: [
+            URLQueryItem(name: "limit", value: String(Self.bookPageSize)),
             URLQueryItem(name: "offset", value: String(offset)),
         ])
     }
 }
 
-struct VolumeGroup: Identifiable {
-    let volume: Double?
-    var chapters: [Chapter]
+struct BookGroup: Identifiable {
+    enum Section: Hashable {
+        case volume(Double)
+        case chapters
+        case specials
+    }
 
-    var id: String { volume.map { "\($0)" } ?? "none" }
+    let section: Section
+    var books: [Book]
+
+    var id: String { "\(section)-\(books.first?.id ?? "")" }
+
+    var title: String {
+        switch section {
+        case .volume(let volume): String(localized: "Volume \(volume.formatted())")
+        case .chapters: String(localized: "Chapters")
+        case .specials: String(localized: "Specials")
+        }
+    }
 }
 
-private struct ChapterProgressBody: Encodable {
-    let chapterId: String
-    let currentPage: Int
+private struct ProgressBody: Encodable {
+    let bookId: String
+    let page: Int
+    let completed: Bool
 }

@@ -2,32 +2,35 @@ import Foundation
 import Observation
 import UIKit
 
-nonisolated struct DownloadedChapter: Codable, Identifiable, Hashable {
+nonisolated struct DownloadedBook: Codable, Identifiable, Hashable, BookLabelled {
     let id: String
     let mangaId: String
     let serverURL: String
+    let kind: BookKind
     let volumeNumber: Double?
-    let chapterNumber: Double?
+    let chapterStart: Double?
+    let chapterEnd: Double?
+    /// The server's position of the book within its manga.
+    let sortKey: Double?
     let title: String?
     /// Page file names in reading order, empty until the download finished.
     var pages: [String] = []
     var bytes: Int64 = 0
     var downloadedAt: Date?
     /// Last read page, 1-based like the server's progress.
-    var currentPage: Int?
+    var page: Int?
 
     var displayTitle: String {
         if let title, !title.isEmpty { return title }
-        if let chapterNumber { return String(localized: "Chapter \(chapterNumber.formatted())") }
-        return String(localized: "Untitled chapter")
+        return label
     }
 
-    var isRead: Bool { !pages.isEmpty && (currentPage ?? 0) >= pages.count }
+    var isRead: Bool { !pages.isEmpty && (page ?? 0) >= pages.count }
 
-    /// Volume, then chapter number, like the server's chapter list.
+    /// Same order as the server's book list.
     static func readingOrder(_ lhs: Self, _ rhs: Self) -> Bool {
-        let l = (lhs.volumeNumber ?? .infinity, lhs.chapterNumber ?? .infinity)
-        let r = (rhs.volumeNumber ?? .infinity, rhs.chapterNumber ?? .infinity)
+        let l = lhs.sortKey ?? .infinity
+        let r = rhs.sortKey ?? .infinity
         return l != r ? l < r : lhs.id < rhs.id
     }
 }
@@ -40,8 +43,8 @@ nonisolated struct DownloadedManga: Codable, Identifiable, Hashable {
     var contentRating: String?
 }
 
-/// What the chapter list shows for a chapter.
-enum ChapterDownloadState: Equatable {
+/// What the book list shows for a book.
+enum BookDownloadState: Equatable {
     case none
     case queued
     /// `progress` is nil until the size is known.
@@ -50,20 +53,20 @@ enum ChapterDownloadState: Equatable {
     case downloaded
 }
 
-/// Downloads chapters for offline reading and keeps track of them.
+/// Downloads books for offline reading and keeps track of them.
 @Observable
 final class DownloadStore {
     static let shared = DownloadStore()
 
     private(set) var mangas: [String: DownloadedManga] = [:]
-    /// Finished downloads by chapter id
-    private(set) var chapters: [String: DownloadedChapter] = [:]
-    private(set) var queue: [DownloadedChapter] = []
+    /// Finished downloads by book id
+    private(set) var books: [String: DownloadedBook] = [:]
+    private(set) var queue: [DownloadedBook] = []
     private var progress: [String: Double] = [:]
     private var failures: [String: String] = [:]
     private var pendingProgress: [String: Int] = [:]
 
-    /// Chapters with a URLSession task (or one being created)
+    /// Books with a URLSession task (or one being created)
     private var running: Set<String> = []
     @ObservationIgnored private var retried: Set<String> = []
     @ObservationIgnored private var client: APIClient?
@@ -111,42 +114,42 @@ final class DownloadStore {
 
     // MARK: - Queries
 
-    func state(of chapterId: String) -> ChapterDownloadState {
-        if chapters[chapterId] != nil { return .downloaded }
-        guard queue.contains(where: { $0.id == chapterId }) else { return .none }
-        if let message = failures[chapterId] { return .failed(message: message) }
-        if running.contains(chapterId) { return .downloading(progress: progress[chapterId]) }
+    func state(of bookId: String) -> BookDownloadState {
+        if books[bookId] != nil { return .downloaded }
+        guard queue.contains(where: { $0.id == bookId }) else { return .none }
+        if let message = failures[bookId] { return .failed(message: message) }
+        if running.contains(bookId) { return .downloading(progress: progress[bookId]) }
         return .queued
     }
 
     func downloadedMangas(on serverURL: URL) -> [DownloadedManga] {
         let server = serverURL.absoluteString
-        let ids = Set(chapters.values.filter { $0.serverURL == server }.map(\.mangaId))
+        let ids = Set(books.values.filter { $0.serverURL == server }.map(\.mangaId))
         return ids.compactMap { mangas[$0] }
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
-    func downloadedChapters(of mangaId: String) -> [DownloadedChapter] {
-        chapters.values.filter { $0.mangaId == mangaId }.sorted(by: DownloadedChapter.readingOrder)
+    func downloadedBooks(of mangaId: String) -> [DownloadedBook] {
+        books.values.filter { $0.mangaId == mangaId }.sorted(by: DownloadedBook.readingOrder)
     }
 
-    func nextDownloadedChapter(after chapterId: String) -> DownloadedChapter? {
-        guard let chapter = chapters[chapterId] else { return nil }
-        let siblings = downloadedChapters(of: chapter.mangaId)
-        guard let index = siblings.firstIndex(where: { $0.id == chapterId }) else { return nil }
+    func nextDownloadedBook(after bookId: String) -> DownloadedBook? {
+        guard let book = books[bookId] else { return nil }
+        let siblings = downloadedBooks(of: book.mangaId)
+        guard let index = siblings.firstIndex(where: { $0.id == bookId }) else { return nil }
         return siblings.dropFirst(index + 1).first
     }
 
-    func pageURL(chapterId: String, index: Int) -> URL? {
-        guard let chapter = chapters[chapterId], chapter.pages.indices.contains(index) else { return nil }
-        return Self.root.appending(path: chapterId).appending(path: chapter.pages[index])
+    func pageURL(bookId: String, index: Int) -> URL? {
+        guard let book = books[bookId], book.pages.indices.contains(index) else { return nil }
+        return Self.root.appending(path: bookId).appending(path: book.pages[index])
     }
 
     func coverURL(mangaId: String) -> URL {
         Self.root.appending(path: "covers").appending(path: mangaId)
     }
 
-    var totalBytes: Int64 { chapters.values.reduce(0) { $0 + $1.bytes } }
+    var totalBytes: Int64 { books.values.reduce(0) { $0 + $1.bytes } }
 
     // MARK: - Downloading
 
@@ -158,9 +161,9 @@ final class DownloadStore {
         Task { await syncProgress(using: client) }
     }
 
-    func download(_ chapters: [Chapter], of manga: MangaDetail, using client: APIClient) {
+    func download(_ books: [Book], of manga: MangaDetail, using client: APIClient) {
         let server = client.baseURL.absoluteString
-        let new = chapters.filter { state(of: $0.id) == .none }
+        let new = books.filter { state(of: $0.id) == .none }
         guard !new.isEmpty else { return }
 
         mangas[manga.id] = DownloadedManga(
@@ -170,15 +173,18 @@ final class DownloadStore {
             readingDirection: mangas[manga.id]?.readingDirection,
             contentRating: manga.contentRating
         )
-        queue += new.map { chapter in
-            DownloadedChapter(
-                id: chapter.id,
+        queue += new.map { book in
+            DownloadedBook(
+                id: book.id,
                 mangaId: manga.id,
                 serverURL: server,
-                volumeNumber: chapter.volumeNumber,
-                chapterNumber: chapter.chapterNumber,
-                title: chapter.title,
-                currentPage: chapter.currentPage
+                kind: book.kind,
+                volumeNumber: book.volumeNumber,
+                chapterStart: book.chapterStart,
+                chapterEnd: book.chapterEnd,
+                sortKey: book.sortKey,
+                title: book.title,
+                page: book.page
             )
         }
         save()
@@ -188,27 +194,27 @@ final class DownloadStore {
         Task { await saveCover(manga, using: client) }
     }
 
-    func retry(_ chapterId: String) {
-        failures[chapterId] = nil
-        retried.remove(chapterId)
+    func retry(_ bookId: String) {
+        failures[bookId] = nil
+        retried.remove(bookId)
         startNext()
     }
 
     /// Cancels a queued download or deletes a finished one.
-    func remove(_ chapterId: String) {
-        if queue.contains(where: { $0.id == chapterId }) {
-            queue.removeAll { $0.id == chapterId }
-            running.remove(chapterId)
-            progress[chapterId] = nil
-            failures[chapterId] = nil
+    func remove(_ bookId: String) {
+        if queue.contains(where: { $0.id == bookId }) {
+            queue.removeAll { $0.id == bookId }
+            running.remove(bookId)
+            progress[bookId] = nil
+            failures[bookId] = nil
             session.getAllTasks { tasks in
-                tasks.filter { $0.taskDescription == chapterId }.forEach { $0.cancel() }
+                tasks.filter { $0.taskDescription == bookId }.forEach { $0.cancel() }
             }
         }
-        if let chapter = chapters.removeValue(forKey: chapterId) {
-            try? FileManager.default.removeItem(at: Self.root.appending(path: chapter.id))
+        if let book = books.removeValue(forKey: bookId) {
+            try? FileManager.default.removeItem(at: Self.root.appending(path: book.id))
         }
-        pendingProgress[chapterId] = nil
+        pendingProgress[bookId] = nil
         removeOrphanedMangas()
         save()
         startNext()
@@ -216,12 +222,12 @@ final class DownloadStore {
 
     func removeManga(_ mangaId: String) {
         let ids = queue.filter { $0.mangaId == mangaId }.map(\.id)
-            + chapters.values.filter { $0.mangaId == mangaId }.map(\.id)
+            + books.values.filter { $0.mangaId == mangaId }.map(\.id)
         ids.forEach(remove)
     }
 
     func removeAll() {
-        (queue.map(\.id) + chapters.keys).forEach(remove)
+        (queue.map(\.id) + books.keys).forEach(remove)
     }
 
     private func startNext() {
@@ -234,9 +240,9 @@ final class DownloadStore {
         }
     }
 
-    private func start(_ item: DownloadedChapter, using client: APIClient) async {
+    private func start(_ item: DownloadedBook, using client: APIClient) async {
         do {
-            let request = try await client.authorizedRequest("chapters/\(item.id)/pages-archive")
+            let request = try await client.authorizedRequest("books/\(item.id)/pages-archive")
             guard running.contains(item.id) else { return }
             let task = session.downloadTask(with: request)
             task.taskDescription = item.id
@@ -312,16 +318,16 @@ final class DownloadStore {
 
             switch result {
             case .success(let (pages, bytes)) where !pages.isEmpty:
-                var chapter = item
-                chapter.pages = pages
-                chapter.bytes = bytes
-                chapter.downloadedAt = .now
+                var book = item
+                book.pages = pages
+                book.bytes = bytes
+                book.downloadedAt = .now
                 queue.removeAll { $0.id == id }
-                chapters[id] = chapter
+                books[id] = book
                 retried.remove(id)
                 save()
             case .success:
-                failures[id] = String(localized: "The chapter has no pages.")
+                failures[id] = String(localized: "The book has no pages.")
             case .failure(let error):
                 failures[id] = error.localizedDescription
             }
@@ -337,7 +343,7 @@ final class DownloadStore {
     }
 
     private func removeOrphanedMangas() {
-        let used = Set(queue.map(\.mangaId) + chapters.values.map(\.mangaId))
+        let used = Set(queue.map(\.mangaId) + books.values.map(\.mangaId))
         for id in mangas.keys where !used.contains(id) {
             mangas[id] = nil
             try? FileManager.default.removeItem(at: coverURL(mangaId: id))
@@ -347,9 +353,9 @@ final class DownloadStore {
     // MARK: - Reading progress
 
     /// Remembers the page for offline reading, and for the server if it couldn't be reached.
-    func recordProgress(chapterId: String, page: Int, pendingSync: Bool) {
-        if chapters[chapterId] != nil { chapters[chapterId]?.currentPage = page }
-        if pendingSync { pendingProgress[chapterId] = page }
+    func recordProgress(bookId: String, page: Int, pendingSync: Bool) {
+        if books[bookId] != nil { books[bookId]?.page = page }
+        if pendingSync { pendingProgress[bookId] = page }
         save()
     }
 
@@ -360,14 +366,14 @@ final class DownloadStore {
     }
 
     private func syncProgress(using client: APIClient) async {
-        for (chapterId, page) in pendingProgress {
+        for (bookId, page) in pendingProgress {
             do {
                 try await client.request(
                     "PUT",
-                    "reading/chapterProgress",
-                    body: ProgressBody(chapterId: chapterId, currentPage: page)
+                    "reading/progress",
+                    body: ProgressBody(bookId: bookId, page: page)
                 )
-                if pendingProgress[chapterId] == page { pendingProgress[chapterId] = nil }
+                if pendingProgress[bookId] == page { pendingProgress[bookId] = nil }
             } catch {
                 break
             }
@@ -379,36 +385,40 @@ final class DownloadStore {
 
     private struct Index: Codable {
         var mangas: [String: DownloadedManga] = [:]
-        var chapters: [String: DownloadedChapter] = [:]
-        var queue: [DownloadedChapter] = []
+        var books: [String: DownloadedBook] = [:]
+        var queue: [DownloadedBook] = []
         var pendingProgress: [String: Int] = [:]
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: Self.indexURL),
-              let index = try? JSONDecoder().decode(Index.self, from: data)
-        else { return }
+        guard let data = try? Data(contentsOf: Self.indexURL) else { return }
+        guard let index = try? JSONDecoder().decode(Index.self, from: data) else {
+            // An index from an older app version; its downloads can't be used, so free the space.
+            let files = try? FileManager.default.contentsOfDirectory(at: Self.root, includingPropertiesForKeys: nil)
+            files?.forEach { try? FileManager.default.removeItem(at: $0) }
+            return
+        }
         mangas = index.mangas
-        chapters = index.chapters
+        books = index.books
         queue = index.queue
         pendingProgress = index.pendingProgress
     }
 
     private func save() {
-        let index = Index(mangas: mangas, chapters: chapters, queue: queue, pendingProgress: pendingProgress)
+        let index = Index(mangas: mangas, books: books, queue: queue, pendingProgress: pendingProgress)
         guard let data = try? JSONEncoder().encode(index) else { return }
         try? data.write(to: Self.indexURL, options: .atomic)
     }
 
-    nonisolated static func stagingFile(for chapterId: String) -> URL {
+    nonisolated static func stagingFile(for bookId: String) -> URL {
         try? FileManager.default.createDirectory(at: stagingURL, withIntermediateDirectories: true)
-        return stagingURL.appending(path: "\(chapterId)-\(UUID().uuidString).zip")
+        return stagingURL.appending(path: "\(bookId)-\(UUID().uuidString).zip")
     }
 }
 
 private struct ProgressBody: Encodable {
-    let chapterId: String
-    let currentPage: Int
+    let bookId: String
+    let page: Int
 }
 
 /// Receives URLSession callbacks on its own queue and forwards them as events.

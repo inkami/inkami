@@ -37,9 +37,6 @@
     "chapter_count_plural": "{{count}} チャプター",
     "continue_reading": "読み続ける",
     "add_to_collection": "コレクションに追加",
-    "untitled_chapter": "無題のチャプター",
-    "chapter_num": "チャプター {{num}}",
-    "no_chapter_num": "チャプター番号なし",
     "delete_chapter": "チャプターを削除",
     "confirm_delete_chapter_description": "このチャプターを削除してもよろしいですか？これによりInkamiからチャプターが削除されます。ファイルがディスクに残っている場合、スキャン時に再び追加されます。チャプターファイルもディスクから削除することもできます。この操作は元に戻せません。",
     "delete_local_files_when_deleting_chapter": "チャプター削除時にローカルファイルも削除",
@@ -52,7 +49,7 @@
     "status": "ステータス",
     "language": "言語",
     "reading_direction": "読む方向",
-    "resume_position": "第{{num}}話 · {{page}}ページ",
+    "resume_position": "{{book}} · {{page}}ページ",
     "up_next": "次に読む",
     "read": "既読",
     "chapters": "チャプター",
@@ -63,5 +60,10 @@
     "no_metadata_title": "説明はまだありません",
     "no_metadata_description": "説明やタグなどの詳細を追加して、このページを充実させましょう。",
     "volumes_read": "{{total}}巻中{{read}}巻読了",
-    "reveal_cover": "表紙を表示"
+    "reveal_cover": "表紙を表示",
+    "specials": "特別編",
+    "edit_book_kind": "種類",
+    "edit_chapter_start": "最初のチャプター",
+    "edit_chapter_end": "最後のチャプター",
+    "edit_chapter_end_placeholder": "最初のチャプターと同じ"
 }

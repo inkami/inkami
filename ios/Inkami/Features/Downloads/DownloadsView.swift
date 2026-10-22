@@ -15,14 +15,14 @@ struct DownloadsView: View {
                 ContentUnavailableView {
                     Label("No Downloads", systemImage: "arrow.down.circle")
                 } description: {
-                    Text("Download chapters from a manga's page to read them without a connection.")
+                    Text("Download chapters or volumes from a manga's page to read them without a connection.")
                 }
             } else {
                 List {
                     if !queue.isEmpty {
                         Section("Downloading") {
-                            ForEach(queue) { chapter in
-                                QueueRow(chapter: chapter)
+                            ForEach(queue) { book in
+                                QueueRow(book: book)
                             }
                         }
                         .inkamiCardRows()
@@ -80,8 +80,8 @@ private struct DownloadedMangaRow: View {
     @Environment(UserSettingsStore.self) private var settings
 
     var body: some View {
-        let chapters = downloads.downloadedChapters(of: manga.id)
-        let bytes = chapters.reduce(Int64(0)) { $0 + $1.bytes }
+        let books = downloads.downloadedBooks(of: manga.id)
+        let bytes = books.reduce(Int64(0)) { $0 + $1.bytes }
 
         HStack(spacing: 12) {
             LocalCover(mangaId: manga.id, blurred: settings.shouldBlur(manga.contentRating))
@@ -90,7 +90,7 @@ private struct DownloadedMangaRow: View {
                 Text(manga.title)
                     .font(.body.weight(.medium))
                     .lineLimit(2)
-                Text("\(chapters.count) chapters · \(bytes.formatted(.byteCount(style: .file)))")
+                Text("\(books.count) downloaded · \(bytes.formatted(.byteCount(style: .file)))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -100,42 +100,42 @@ private struct DownloadedMangaRow: View {
 }
 
 private struct QueueRow: View {
-    let chapter: DownloadedChapter
+    let book: DownloadedBook
 
     @Environment(DownloadStore.self) private var downloads
 
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(chapter.displayTitle)
+                Text(book.displayTitle)
                     .font(.body.weight(.medium))
                     .lineLimit(1)
-                Text(downloads.mangas[chapter.mangaId]?.title ?? "")
+                Text(downloads.mangas[book.mangaId]?.title ?? "")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                if case .failed(let message) = downloads.state(of: chapter.id) {
+                if case .failed(let message) = downloads.state(of: book.id) {
                     Text(message)
                         .font(.caption)
                         .foregroundStyle(.red)
                 }
             }
             Spacer()
-            DownloadStateIcon(state: downloads.state(of: chapter.id))
+            DownloadStateIcon(state: downloads.state(of: book.id))
         }
         .contentShape(.rect)
         .onTapGesture {
-            if case .failed = downloads.state(of: chapter.id) { downloads.retry(chapter.id) }
+            if case .failed = downloads.state(of: book.id) { downloads.retry(book.id) }
         }
         .swipeActions {
             Button("Cancel", systemImage: "xmark", role: .destructive) {
-                downloads.remove(chapter.id)
+                downloads.remove(book.id)
             }
         }
     }
 }
 
-/// Chapters of one downloaded manga, readable without the server.
+/// Books of one downloaded manga, readable without the server.
 struct DownloadedMangaView: View {
     let manga: DownloadedManga
 
@@ -144,24 +144,24 @@ struct DownloadedMangaView: View {
     @State private var readerLaunch: ReaderLaunch?
 
     var body: some View {
-        let chapters = downloads.downloadedChapters(of: manga.id)
+        let books = downloads.downloadedBooks(of: manga.id)
 
         List {
             Section {
-                ForEach(chapters) { chapter in
+                ForEach(books) { book in
                     Button {
                         readerLaunch = ReaderLaunch(
-                            chapterId: chapter.id,
-                            savedPage: chapter.currentPage,
-                            totalPages: chapter.pages.count
+                            bookId: book.id,
+                            savedPage: book.page,
+                            totalPages: book.pages.count
                         )
                     } label: {
-                        DownloadedChapterRow(chapter: chapter)
+                        DownloadedBookRow(book: book)
                     }
                     .buttonStyle(.plain)
                 }
                 .onDelete { offsets in
-                    offsets.map { chapters[$0].id }.forEach(downloads.remove)
+                    offsets.map { books[$0].id }.forEach(downloads.remove)
                 }
             }
             .inkamiCardRows()
@@ -170,7 +170,7 @@ struct DownloadedMangaView: View {
         .navigationTitle(manga.title)
         .navigationBarTitleDisplayMode(.inline)
         .overlay {
-            if chapters.isEmpty {
+            if books.isEmpty {
                 ContentUnavailableView("No Downloads", systemImage: "arrow.down.circle")
             }
         }
@@ -181,26 +181,26 @@ struct DownloadedMangaView: View {
     }
 }
 
-private struct DownloadedChapterRow: View {
-    let chapter: DownloadedChapter
+private struct DownloadedBookRow: View {
+    let book: DownloadedBook
 
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(chapter.displayTitle)
+                Text(book.displayTitle)
                     .font(.body.weight(.medium))
-                    .foregroundStyle(chapter.isRead ? .secondary : .primary)
+                    .foregroundStyle(book.isRead ? .secondary : .primary)
                     .lineLimit(1)
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            if chapter.isRead {
+            if book.isRead {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.tint)
-            } else if let page = chapter.currentPage, page > 0 {
-                ProgressView(value: Double(page), total: Double(max(chapter.pages.count, 1)))
+            } else if let page = book.page, page > 0 {
+                ProgressView(value: Double(page), total: Double(max(book.pages.count, 1)))
                     .frame(width: 44)
             }
         }
@@ -209,26 +209,21 @@ private struct DownloadedChapterRow: View {
 
     private var subtitle: String {
         var parts: [String] = []
-        let titleHasNumbers = chapter.title?.range(
-            of: #"(vol|ch|chapter)\.?\s*\d"#,
-            options: [.regularExpression, .caseInsensitive]
-        ) != nil
-        if !titleHasNumbers, let volume = chapter.volumeNumber {
-            parts.append(String(localized: "Vol. \(volume.formatted())"))
-        }
-        if let page = chapter.currentPage, page > 0, !chapter.isRead {
-            parts.append(String(localized: "Page \(page) of \(chapter.pages.count)"))
+        // A real title hides the numbers, so show them below it.
+        if let title = book.title, !title.isEmpty { parts.append(book.label) }
+        if let page = book.page, page > 0, !book.isRead {
+            parts.append(String(localized: "Page \(page) of \(book.pages.count)"))
         } else {
-            parts.append(String(localized: "\(chapter.pages.count) pages"))
+            parts.append(String(localized: "\(book.pages.count) pages"))
         }
-        parts.append(chapter.bytes.formatted(.byteCount(style: .file)))
+        parts.append(book.bytes.formatted(.byteCount(style: .file)))
         return parts.joined(separator: " · ")
     }
 }
 
-/// Trailing indicator for a chapter's download.
+/// Trailing indicator for a book's download.
 struct DownloadStateIcon: View {
-    let state: ChapterDownloadState
+    let state: BookDownloadState
 
     var body: some View {
         switch state {

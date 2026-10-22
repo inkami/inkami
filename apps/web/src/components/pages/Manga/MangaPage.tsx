@@ -23,11 +23,15 @@ import type {
     MangaDetails,
     MangaStatus,
 } from '@inkami/shared/interfaces/MangaAttributes';
-import type { ChapterPage } from '@inkami/shared/interfaces/ChapterAttributes';
-import type { NextChapterToRead } from '@inkami/shared/interfaces/ReadingStateAttributes';
+import type {
+    BookAttributesWithProgress,
+    BookPage,
+} from '@inkami/shared/interfaces/BookAttributes';
+import type { NextBookToRead } from '@inkami/shared/interfaces/NextBook';
 import type { ReadingListMangaAttributes } from '@inkami/shared/interfaces/ReadingListAttributes';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { bookCountLabel, bookLabel } from '@/lib/bookLabel';
 import { useApiQuery } from '@/hooks/rq';
 import { useCoverBlur } from '@/hooks/useCoverBlur';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -41,7 +45,7 @@ import { Cover } from '@/components/common/Cover';
 import { mangaCoverUrl } from '@/components/common/MangaGrid';
 import { Section } from '@/components/common/Section';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateViews';
-import { ChapterCard } from './ChapterCard';
+import { BookCard } from './BookCard';
 import { ConfirmDeleteDialog } from './ConfirmDialog';
 import { EditMangaDialog } from './EditMangaDialog';
 
@@ -115,24 +119,12 @@ function Description({ text }: { text: string }) {
     );
 }
 
-/** "5 Chapters", or "5 Volumes" when every file is a whole volume. */
-function unitCount(t: TFunction<['manga']>, count: number, volumesOnly: boolean) {
-    const key = volumesOnly ? 'manga:volume_count' : 'manga:chapter_count';
-    return t(count === 1 ? key : `${key}_plural`, { count });
-}
-
 function MetaLine({ manga }: { manga: MangaDetails }) {
     const { t, i18n } = useTranslation(['manga', 'reader']);
 
     const items: string[] = [];
     if (manga.language) items.push(ISO6391.getName(manga.language) || manga.language);
-    items.push(unitCount(t, manga.chapterCount, manga.volumesOnly));
-    if (manga.volumeCount > 0 && !manga.volumesOnly)
-        items.push(
-            t(manga.volumeCount === 1 ? 'manga:volume_count' : 'manga:volume_count_plural', {
-                count: manga.volumeCount,
-            })
-        );
+    items.push(bookCountLabel(t, manga, 'manga'));
     if (manga.reading_direction) items.push(t(`reader:${manga.reading_direction}_long`));
     if (manga.created_at)
         items.push(
@@ -159,11 +151,12 @@ function MetaLine({ manga }: { manga: MangaDetails }) {
 function ReadProgress({
     read,
     total,
-    volumesOnly,
+    countVolumes,
 }: {
     read: number;
     total: number;
-    volumesOnly: boolean;
+    /** Count in volumes instead of chapters. */
+    countVolumes: boolean;
 }) {
     const { t } = useTranslation(['manga']);
     if (total <= 0 || read <= 0) return null;
@@ -177,7 +170,7 @@ function ReadProgress({
                 />
             </div>
             <span className="text-muted-foreground text-xs tabular-nums">
-                {t(volumesOnly ? 'manga:volumes_read' : 'manga:chapters_read', { read, total })}
+                {t(countVolumes ? 'manga:volumes_read' : 'manga:chapters_read', { read, total })}
             </span>
         </div>
     );
@@ -193,9 +186,9 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
     const [coverRevealed, setCoverRevealed] = useState(false);
     const coverBlurred = useCoverBlur()(manga.content_rating) && !coverRevealed;
 
-    const { data: next } = useApiQuery<NextChapterToRead>(
-        ['nextChapterToRead', manga.id],
-        `/api/v1/reading/nextChapter/${manga.id}`,
+    const { data: next } = useApiQuery<NextBookToRead>(
+        ['nextBook', manga.id],
+        `/api/v1/reading/next/${manga.id}`,
         { retry: false }
     );
     const { data: readingList } = useApiQuery<ReadingListMangaAttributes[]>(
@@ -224,7 +217,7 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
 
     const tags = [...manga.Tags].sort((a, b) => TAG_ORDER[a.color] - TAG_ORDER[b.color]);
     const title = manga.display_title || manga.title;
-    const started = next && (next.chapterNumber > 1 || next.currentPage > 0);
+    const started = next && (next.readBooks > 0 || next.page > 0);
     const coverUrl = mangaCoverUrl(manga);
     const byline = [...new Set([manga.author, manga.artist].filter(Boolean))].join(' · ');
 
@@ -286,20 +279,20 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
 
                     {next && (
                         <ReadProgress
-                            read={next.readChapters}
-                            total={next.totalChapters}
-                            volumesOnly={manga.volumesOnly}
+                            read={next.readBooks}
+                            total={next.totalBooks}
+                            countVolumes={manga.chapterCount === 0 && manga.volumeCount > 0}
                         />
                     )}
 
                     <div className="flex w-full flex-wrap items-center justify-center gap-2 md:justify-start">
-                        {next?.nextChapterId && (
+                        {next?.nextBookId && (
                             <Button
                                 size="lg"
                                 className="h-auto min-h-11 rounded-full ps-4 pe-6 max-sm:flex-1"
                                 render={
                                     <Link
-                                        to={`/reader/${next.nextChapterId}?startPage=${next.currentPage || 0}&from=manga`}
+                                        to={`/reader/${next.nextBookId}?startPage=${next.page || 0}&from=manga`}
                                     />
                                 }
                             >
@@ -313,8 +306,9 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
                                     {started && (
                                         <span className="font-normal text-xs opacity-80">
                                             {t('manga:resume_position', {
-                                                num: next.chapterNumber,
-                                                page: Math.max(next.currentPage, 1),
+                                                book:
+                                                    next.title || bookLabel(t, nextLabelBook(next)),
+                                                page: Math.max(next.page, 1),
                                             })}
                                         </span>
                                     )}
@@ -426,53 +420,57 @@ function MangaHeader({ manga }: { manga: MangaDetails }) {
     );
 }
 
-function Chapters({
-    mangaId,
-    volumesOnly,
-    blurCovers,
-}: {
-    mangaId: string;
-    volumesOnly: boolean;
-    blurCovers: boolean;
-}) {
+/** Splits books, already in reading order, into a group per volume and one for loose chapters. */
+function groupBooks(t: TFunction<['manga', 'common']>, books: BookAttributesWithProgress[]) {
+    const groups: { label: string; items: BookAttributesWithProgress[] }[] = [];
+    for (const book of books) {
+        const label =
+            book.volume_number != null
+                ? t('manga:volume', { volume: book.volume_number })
+                : book.kind === 'chapter'
+                  ? t('manga:standalone_chapters')
+                  : t('manga:specials');
+        const last = groups.at(-1);
+        if (last?.label === label) last.items.push(book);
+        else groups.push({ label, items: [book] });
+    }
+
+    // Headers only help when there's more than one group and the groups hold more than one book.
+    const useful = groups.length > 1 && groups.some((g) => g.items.length > 1);
+    return useful ? groups : [{ label: '', items: books }];
+}
+
+function nextLabelBook(next: NextBookToRead) {
+    return {
+        kind: next.kind,
+        volume_number: next.volumeNumber,
+        chapter_start: next.chapterStart,
+        chapter_end: next.chapterEnd,
+    };
+}
+
+function Books({ manga, blurCovers }: { manga: MangaDetails; blurCovers: boolean }) {
     const { t } = useTranslation(['manga', 'common']);
     const [page, setPage] = useState(0);
+    const mangaId = manga.id;
 
     const pageParams = { offset: page * PAGE_SIZE, limit: PAGE_SIZE };
-    const { data, isLoading, error, isFetching } = useApiQuery<ChapterPage>(
-        ['mangaChapters', mangaId, pageParams],
-        `/api/v1/mangas/${mangaId}/chapters`,
+    const { data, isLoading, error, isFetching } = useApiQuery<BookPage>(
+        ['mangaBooks', mangaId, pageParams],
+        `/api/v1/mangas/${mangaId}/books`,
         { params: pageParams, placeholderData: (previous) => previous }
     );
 
-    const { data: next } = useApiQuery<NextChapterToRead>(
-        ['nextChapterToRead', mangaId],
-        `/api/v1/reading/nextChapter/${mangaId}`,
+    const { data: next } = useApiQuery<NextBookToRead>(
+        ['nextBook', mangaId],
+        `/api/v1/reading/next/${mangaId}`,
         { retry: false }
     );
 
     const total = data?.total ?? 0;
     const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-    const chapters = data?.items ?? [];
-
-    const volumes = [
-        ...new Set(chapters.map((c) => c.volume_number).filter((v): v is number => v != null)),
-    ].sort((a, b) => a - b);
-    const volumeChapters = (v: number) => chapters.filter((c) => c.volume_number === v);
-    const groupVolumes = volumes.length > 1 && volumes.some((v) => volumeChapters(v).length > 1);
-
-    const groups: { label: string; items: typeof chapters }[] = groupVolumes
-        ? [
-              ...volumes.map((v) => ({
-                  label: t('manga:volume', { volume: v }),
-                  items: volumeChapters(v),
-              })),
-              {
-                  label: t('manga:standalone_chapters'),
-                  items: chapters.filter((c) => c.volume_number == null),
-              },
-          ].filter((g) => g.items.length > 0)
-        : [{ label: '', items: chapters }];
+    const books = data?.items ?? [];
+    const groups = groupBooks(t, books);
 
     const pager = pageCount > 1 && (
         <div className="flex items-center rounded-full border bg-background p-0.5 text-sm">
@@ -503,12 +501,12 @@ function Chapters({
     );
 
     return (
-        <Section title={unitCount(t, total, volumesOnly)} icon={<BookOpenText />} actions={pager}>
+        <Section title={bookCountLabel(t, manga, 'manga')} icon={<BookOpenText />} actions={pager}>
             {isLoading ? (
                 <LoadingState label={t('manga:loading_chapters')} />
             ) : error ? (
                 <ErrorState error={error} />
-            ) : chapters.length === 0 ? (
+            ) : books.length === 0 ? (
                 <EmptyState title={t('manga:no_chapters')} icon={<BookOpenText />} />
             ) : (
                 <div
@@ -528,11 +526,11 @@ function Chapters({
                                 </div>
                             )}
                             <div className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7">
-                                {group.items.map((chapter) => (
-                                    <ChapterCard
-                                        key={chapter.id}
-                                        chapter={chapter}
-                                        upNext={chapter.id === next?.nextChapterId}
+                                {group.items.map((book) => (
+                                    <BookCard
+                                        key={book.id}
+                                        book={book}
+                                        upNext={book.id === next?.nextBookId}
                                         blurred={blurCovers}
                                     />
                                 ))}
@@ -563,11 +561,7 @@ export default function MangaPage() {
     return (
         <div className="flex flex-col gap-12">
             <MangaHeader manga={manga} />
-            <Chapters
-                mangaId={manga.id}
-                volumesOnly={manga.volumesOnly}
-                blurCovers={shouldBlur(manga.content_rating)}
-            />
+            <Books manga={manga} blurCovers={shouldBlur(manga.content_rating)} />
         </div>
     );
 }

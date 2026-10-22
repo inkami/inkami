@@ -47,7 +47,7 @@ struct ReaderView: View {
                 reader
             } else if let error = model.error {
                 ContentUnavailableView {
-                    Label("Couldn't open chapter", systemImage: "exclamationmark.triangle")
+                    Label("Couldn't open book", systemImage: "exclamationmark.triangle")
                 } description: {
                     Text(error.localizedDescription)
                 } actions: {
@@ -97,14 +97,14 @@ struct ReaderView: View {
     private var reader: some View {
         if model.direction == .vertical {
             VerticalReaderView(model: model, onTap: { showsControls.toggle() }) {
-                endOfChapter
+                endOfBook
             }
-            .id("vertical-\(model.chapterId)")
+            .id("vertical-\(model.bookId)")
         } else {
             PagedReaderView(model: model, onTap: handleTap) {
-                endOfChapter
+                endOfBook
             }
-            .id("paged-\(model.chapterId)-\(model.direction.rawValue)")
+            .id("paged-\(model.bookId)-\(model.direction.rawValue)")
         }
     }
 
@@ -130,20 +130,20 @@ struct ReaderView: View {
         }
     }
 
-    private var endOfChapter: some View {
+    private var endOfBook: some View {
         VStack(spacing: 16) {
             Image(systemName: "checkmark.circle")
                 .font(.system(size: 44))
                 .foregroundStyle(.tint)
-            Text("End of \(chapterTitle)")
+            Text("End of \(bookTitle)")
                 .font(.title3.bold())
                 .multilineTextAlignment(.center)
 
-            if model.data?.nextChapterId != nil {
+            if model.data?.nextBookId != nil {
                 Button {
-                    Task { await model.openNextChapter(using: client) }
+                    Task { await model.openNextBook(using: client) }
                 } label: {
-                    Label("Next Chapter", systemImage: model.direction == .rtl ? "arrow.left" : "arrow.right")
+                    Label("Next", systemImage: model.direction == .rtl ? "arrow.left" : "arrow.right")
                         .frame(maxWidth: 240)
                 }
                 .buttonStyle(.borderedProminent)
@@ -186,7 +186,7 @@ struct ReaderView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                Text(chapterTitle)
+                Text(bookTitle)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
             }
@@ -244,11 +244,10 @@ struct ReaderView: View {
         .padding(.horizontal, 12)
     }
 
-    private var chapterTitle: String {
-        guard let chapter = model.data?.chapter else { return "" }
-        if let title = chapter.title, !title.isEmpty { return title }
-        if let number = chapter.chapterNumber { return String(localized: "Chapter \(number.formatted())") }
-        return String(localized: "Untitled chapter")
+    private var bookTitle: String {
+        guard let book = model.data?.book else { return "" }
+        if let title = book.title, !title.isEmpty { return title }
+        return book.label
     }
 
     // MARK: - Actions

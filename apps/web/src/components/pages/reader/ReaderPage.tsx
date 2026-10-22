@@ -19,6 +19,7 @@ import { ensureFreshToken } from '@/auth/refresh';
 import { useApiQuery } from '@/hooks/rq';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cn } from '@/lib/utils';
+import { bookLabel } from '@/lib/bookLabel';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -57,14 +58,14 @@ function useStoredDirection(
 }
 
 function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }) {
-    const { t } = useTranslation(['reader']);
+    const { t } = useTranslation(['reader', 'common']);
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const rootRef = useRef<HTMLDivElement>(null);
     const lastEscRef = useRef(0);
 
-    const { chapter, manga } = data;
-    const total = chapter.total_pages;
+    const { book, manga } = data;
+    const total = book.total_pages;
     const [page, setPage] = useState(Math.min(initialPage, Math.max(total - 1, 0)));
     const [controls, setControls] = useState(true);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -72,13 +73,10 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
     const [jumpTo, setJumpTo] = useState<{ page: number } | null>(null);
     const [direction, setDirection] = useStoredDirection(manga.id, manga.reading_direction);
 
-    const title = t('reader:title', {
-        title: manga.display_title || manga.title,
-        volume: chapter.volume_number ?? '–',
-        chapter: chapter.chapter_number,
-    });
+    const label = bookLabel(t, book);
+    const title = t('reader:title', { title: manga.display_title || manga.title, book: label });
     useDocumentTitle(title);
-    useReadingProgress(chapter.id, manga.id, page, total);
+    useReadingProgress(book.id, manga.id, page, total);
 
     const { data: settings } = useApiQuery<UserSettings>(['usersettings'], '/api/v1/usersettings');
     const imageFilter = settings
@@ -210,13 +208,6 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
         'pointer-events-auto rounded-full border bg-background/72 shadow-lg shadow-black/5 backdrop-blur-xl supports-[backdrop-filter]:bg-background/56 dark:shadow-black/30';
     const bar =
         'pointer-events-none absolute inset-x-0 z-30 flex flex-col items-center gap-2 px-3 transition-[translate,opacity] duration-200 motion-reduce:transition-none';
-    const chapterLabel =
-        chapter.volume_number != null
-            ? t('reader:chapter_label', {
-                  volume: chapter.volume_number,
-                  chapter: chapter.chapter_number,
-              })
-            : t('reader:chapter_label_no_volume', { chapter: chapter.chapter_number });
     const navButton = (b: (typeof navButtons)[number]) => (
         <Button
             key={b.label}
@@ -239,7 +230,7 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
         >
             {direction === 'vertical' ? (
                 <VerticalReader
-                    chapterId={chapter.id}
+                    bookId={book.id}
                     totalPages={total}
                     initialPage={page}
                     jumpTo={jumpTo}
@@ -249,7 +240,7 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
                 />
             ) : (
                 <PagedReader
-                    chapterId={chapter.id}
+                    bookId={book.id}
                     totalPages={total}
                     page={page}
                     direction={direction}
@@ -288,7 +279,7 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
                             {manga.display_title || manga.title}
                         </h1>
                         <p className="truncate text-muted-foreground text-xs">
-                            {chapter.title ? `${chapterLabel} · ${chapter.title}` : chapterLabel}
+                            {book.title ? `${label} · ${book.title}` : label}
                         </p>
                     </div>
                     <Select
@@ -339,19 +330,19 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
                     !controls && 'translate-y-[150%] opacity-0'
                 )}
             >
-                {isLastPage && data.nextChapterId && (
+                {isLastPage && data.nextBookId && (
                     <Button
                         size="lg"
                         className="pointer-events-auto rounded-full ps-4 pe-5 shadow-lg"
                         render={
                             <Link
-                                to={`/reader/${data.nextChapterId}?${searchParams.get('from') === 'manga' ? 'from=manga' : ''}`}
+                                to={`/reader/${data.nextBookId}?${searchParams.get('from') === 'manga' ? 'from=manga' : ''}`}
                                 replace
                             />
                         }
                     >
                         <SkipForward />
-                        {t('reader:next_chapter')}
+                        {t('reader:next_book')}
                     </Button>
                 )}
                 <div className={cn(pill, 'flex h-14 w-full max-w-2xl items-center gap-1 px-1.5')}>
@@ -421,21 +412,20 @@ function Reader({ data, initialPage }: { data: ReaderData; initialPage: number }
 
 export default function ReaderPage() {
     const { t } = useTranslation(['reader']);
-    const { chapterid = '' } = useParams<{ chapterid: string }>();
+    const { bookid = '' } = useParams<{ bookid: string }>();
     const [searchParams] = useSearchParams();
     const startPage = Number(searchParams.get('startPage'));
     // startPage is the one-based page the user reached, so it is reopened there.
     const initialPage = Number.isFinite(startPage) && startPage > 0 ? startPage - 1 : 0;
 
     const { data, isLoading, error } = useApiQuery<ReaderData>(
-        ['readerdata', chapterid],
-        `/api/v1/chapters/${chapterid}/readerdata`
+        ['readerdata', bookid],
+        `/api/v1/books/${bookid}/readerdata`
     );
 
-    if (isLoading)
-        return <LoadingState className="min-h-dvh" label={t('reader:loading_chapter')} />;
-    if (error || !data) return <ErrorState error={error ?? 'Chapter not found'} />;
+    if (isLoading) return <LoadingState className="min-h-dvh" label={t('reader:loading_book')} />;
+    if (error || !data) return <ErrorState error={error ?? 'Book not found'} />;
 
-    // Keyed so moving to the next chapter starts fresh state and progress tracking.
-    return <Reader key={data.chapter.id} data={data} initialPage={initialPage} />;
+    // Keyed so moving to the next book starts fresh state and progress tracking.
+    return <Reader key={data.book.id} data={data} initialPage={initialPage} />;
 }

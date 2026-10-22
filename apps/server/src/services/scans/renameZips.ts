@@ -3,15 +3,15 @@ import path from 'path';
 import pLimit from 'p-limit';
 import logger from '../../util/logging/logger.js';
 import { RenameReporter } from '@inkami/shared/interfaces/Jobs';
-import { ScannedChapter, ScannedLibrary } from '@inkami/shared/interfaces/Scans';
+import { ScannedBook, ScannedLibrary } from '@inkami/shared/interfaces/Scans';
 
 /**
  * Renames all .zip files in the scanned library to .cbz.
- * @param scannedLibrary - The scanned library containing manga and chapters.
+ * @param scannedLibrary - The scanned library containing manga and books.
  * @param concurrencyLimit - The maximum number of concurrent rename operations.
  * @param basePath - The base path where the manga library is located.
  * @param reporter - An optional reporter for progress updates.
- * @returns The updated scanned library with renamed chapters.
+ * @returns The updated scanned library with renamed books.
  */
 export async function renameZipToCbz(
     scannedLibrary: ScannedLibrary,
@@ -23,7 +23,7 @@ export async function renameZipToCbz(
 
     type Work = {
         mangaPath: string;
-        chapter: ScannedChapter;
+        book: ScannedBook;
         oldAbs: string;
         newAbs: string;
         newPath: string;
@@ -31,13 +31,13 @@ export async function renameZipToCbz(
     const work: Work[] = [];
 
     for (const manga of scannedLibrary.mangas) {
-        for (const chapter of manga.chapters) {
-            if (/\.zip$/i.test(chapter.path)) {
-                const newPath = chapter.path.replace(/\.zip$/i, '.cbz');
+        for (const book of manga.books) {
+            if (/\.zip$/i.test(book.path)) {
+                const newPath = book.path.replace(/\.zip$/i, '.cbz');
                 work.push({
                     mangaPath: manga.path,
-                    chapter,
-                    oldAbs: path.join(basePath, chapter.path),
+                    book,
+                    oldAbs: path.join(basePath, book.path),
                     newAbs: path.join(basePath, newPath),
                     newPath,
                 });
@@ -51,14 +51,14 @@ export async function renameZipToCbz(
     if (total === 0) return scannedLibrary;
 
     let done = 0;
-    const tasks = work.map(({ chapter, oldAbs, newAbs, newPath }) =>
+    const tasks = work.map(({ book, oldAbs, newAbs, newPath }) =>
         limit(async () => {
             try {
                 await fs.promises.rename(oldAbs, newAbs);
-                chapter.path = newPath;
-                chapter.path = chapter.path.replace(/\.zip$/i, '.cbz');
+                book.path = newPath;
+                book.path = book.path.replace(/\.zip$/i, '.cbz');
             } catch (error) {
-                logger.error(`Failed to rename ${chapter.name} to .cbz:`, error);
+                logger.error(`Failed to rename ${book.name} to .cbz:`, error);
             } finally {
                 done += 1;
                 reporter?.onRenameStep?.(done, total);

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BookOpen, Files, HardDrive, Layers, RefreshCw, Tags } from 'lucide-react';
 import type { StatsAttributes } from '@inkami/shared/interfaces/StatsAttributes';
 import { ContentRatings } from '@inkami/shared/interfaces/MangaAttributes';
+import { BookKinds } from '@inkami/shared/interfaces/BookAttributes';
 import type { TagColor } from '@inkami/shared/interfaces/TagAttributes';
 import { api } from '@/lib/api';
 import { useApiQuery } from '@/hooks/rq';
@@ -238,8 +239,8 @@ export function StatsSection() {
                         />
                         <StatTile
                             icon={<Layers />}
-                            label={t('dashboard:total_chapters')}
-                            value={number(stats.totalChapters)}
+                            label={t('dashboard:total_books')}
+                            value={number(stats.totalBooks)}
                         />
                         <StatTile
                             icon={<Files />}
@@ -274,25 +275,26 @@ export function StatsSection() {
                                 }))}
                             />
                         </SettingsCard>
-                        <SettingsCard title={t('dashboard:chapters_by_type')} icon={<Layers />}>
+                        <SettingsCard title={t('dashboard:books_by_format')} icon={<Layers />}>
                             <BarList
                                 rows={[
-                                    {
-                                        key: 'cbz',
-                                        label: 'CBZ',
-                                        value: stats.chaptersPerChapterType.cbz,
-                                    },
-                                    {
-                                        key: 'cbt',
-                                        label: 'CBT',
-                                        value: stats.chaptersPerChapterType.cbt,
-                                    },
+                                    { key: 'cbz', label: 'CBZ', value: stats.booksPerFormat.cbz },
+                                    { key: 'cbt', label: 'CBT', value: stats.booksPerFormat.cbt },
                                     {
                                         key: 'folder',
                                         label: t('dashboard:folder'),
-                                        value: stats.chaptersPerChapterType.folder,
+                                        value: stats.booksPerFormat.folder,
                                     },
                                 ]}
+                            />
+                        </SettingsCard>
+                        <SettingsCard title={t('dashboard:books_by_kind')} icon={<Layers />}>
+                            <BarList
+                                rows={BookKinds.map((kind) => ({
+                                    key: kind,
+                                    label: t(`common:book_kind_${kind}`),
+                                    value: stats.booksPerKind[kind] ?? 0,
+                                }))}
                             />
                         </SettingsCard>
                         <SettingsCard title={t('dashboard:top_tags')} icon={<Tags />}>

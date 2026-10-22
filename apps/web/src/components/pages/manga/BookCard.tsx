@@ -12,9 +12,10 @@ import {
     Pen,
     Trash2,
 } from 'lucide-react';
-import type { ChapterAttributesWithProgress } from '@inkami/shared/interfaces/ChapterAttributes';
+import type { BookAttributesWithProgress } from '@inkami/shared/interfaces/BookAttributes';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { bookLabel } from '@/lib/bookLabel';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,7 +36,7 @@ import {
 } from '@/components/ui/context-menu';
 import { toastManager } from '@/components/ui/toast';
 import { Cover, CoverProgress } from '@/components/common/Cover';
-import { EditChapterDialog } from './EditChapterDialog';
+import { EditBookDialog } from './EditBookDialog';
 import { ConfirmDeleteDialog } from './ConfirmDialog';
 
 interface ItemComponents {
@@ -60,12 +61,12 @@ const contextMenuItems: ItemComponents = {
     Separator: ContextMenuSeparator,
 };
 
-export function ChapterCard({
-    chapter,
+export function BookCard({
+    book,
     upNext = false,
     blurred = false,
 }: {
-    chapter: ChapterAttributesWithProgress;
+    book: BookAttributesWithProgress;
     upNext?: boolean;
     blurred?: boolean;
 }) {
@@ -79,7 +80,7 @@ export function ChapterCard({
     const [deleteOpen, setDeleteOpen] = useState(false);
 
     const refresh = () =>
-        queryClient.invalidateQueries({ queryKey: ['mangaChapters', chapter.manga_id] });
+        queryClient.invalidateQueries({ queryKey: ['mangaBooks', book.manga_id] });
     const onError = (err: Error) =>
         toastManager.add({
             type: 'error',
@@ -88,49 +89,48 @@ export function ChapterCard({
         });
 
     const setProgress = useMutation({
-        mutationFn: (currentPage: number) =>
-            api.put('/api/v1/reading/chapterProgress', { chapterId: chapter.id, currentPage }),
+        mutationFn: (completed: boolean) =>
+            api.put('/api/v1/reading/progress', {
+                bookId: book.id,
+                page: completed ? book.total_pages : 0,
+                completed,
+            }),
         onSuccess: () => {
             void refresh();
-            void queryClient.invalidateQueries({
-                queryKey: ['nextChapterToRead', chapter.manga_id],
-            });
+            void queryClient.invalidateQueries({ queryKey: ['nextBook', book.manga_id] });
             void queryClient.invalidateQueries({ queryKey: ['continueReading'] });
         },
         onError,
     });
     const deleteFirstImage = useMutation({
-        mutationFn: () => api.delete(`/api/v1/chapters/${chapter.id}/firstpage`),
+        mutationFn: () => api.delete(`/api/v1/books/${book.id}/cover`),
         onSuccess: () => void refresh(),
         onError,
     });
-    const deleteChapter = useMutation({
+    const deleteBook = useMutation({
         mutationFn: (removeFiles: boolean) =>
-            api.delete(`/api/v1/chapters/${chapter.id}?removeFiles=${removeFiles}`),
+            api.delete(`/api/v1/books/${book.id}?removeFiles=${removeFiles}`),
         onSuccess: () => void refresh(),
         onError,
     });
 
-    const progress =
-        chapter.total_pages > 0 ? (chapter.current_page / chapter.total_pages) * 100 : 0;
-    const isRead = chapter.total_pages > 0 && chapter.current_page >= chapter.total_pages;
-    const title = chapter.title || t('manga:untitled_chapter');
-    const readerUrl = `/reader/${chapter.id}?startPage=${chapter.current_page || 0}&from=manga`;
+    const progress = book.progression * 100;
+    const isRead = book.completed;
+    const label = bookLabel(t, book);
+    const title = book.title || label;
+    const readerUrl = `/reader/${book.id}?startPage=${book.page || 0}&from=manga`;
 
     const renderActions = ({ Item, LinkItem, Separator }: ItemComponents) => (
         <>
-            <LinkItem href={`/api/v1/chapters/${chapter.id}/download`} download>
+            <LinkItem href={`/api/v1/books/${book.id}/download`} download>
                 <Download />
                 {t('manga:download_chapter')}
             </LinkItem>
-            <Item
-                disabled={!chapter.total_pages}
-                onClick={() => setProgress.mutate(chapter.total_pages)}
-            >
+            <Item onClick={() => setProgress.mutate(true)}>
                 <BookCheck />
                 {t('manga:mark_as_read')}
             </Item>
-            <Item onClick={() => setProgress.mutate(0)}>
+            <Item onClick={() => setProgress.mutate(false)}>
                 <BookX />
                 {t('manga:mark_as_unread')}
             </Item>
@@ -162,7 +162,7 @@ export function ChapterCard({
                     className="flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     <Cover
-                        src={`/api/v1/chapters/${chapter.id}/cover?v=${chapter.cover_version}`}
+                        src={`/api/v1/books/${book.id}/cover?v=${book.cover_version}`}
                         alt={title}
                         blurred={blurred}
                         className={cn(
@@ -190,11 +190,9 @@ export function ChapterCard({
                         <p className="truncate text-sm font-semibold" title={title}>
                             {title}
                         </p>
-                        <p className="truncate text-xs text-muted-foreground">
-                            {chapter.chapter_number
-                                ? t('manga:chapter_num', { num: chapter.chapter_number })
-                                : t('manga:no_chapter_num')}
-                        </p>
+                        {book.title && (
+                            <p className="truncate text-xs text-muted-foreground">{label}</p>
+                        )}
                     </div>
                 </Link>
 
@@ -220,11 +218,7 @@ export function ChapterCard({
 
             {isAdmin && (
                 <>
-                    <EditChapterDialog
-                        chapter={chapter}
-                        open={editOpen}
-                        onOpenChange={setEditOpen}
-                    />
+                    <EditBookDialog book={book} open={editOpen} onOpenChange={setEditOpen} />
                     <ConfirmDeleteDialog
                         open={deleteImageOpen}
                         onOpenChange={setDeleteImageOpen}
@@ -238,7 +232,7 @@ export function ChapterCard({
                         title={t('manga:delete_chapter')}
                         description={t('manga:confirm_delete_chapter_description')}
                         fileOptionLabel={t('manga:delete_local_files_when_deleting_chapter')}
-                        onConfirm={(removeFiles) => deleteChapter.mutate(removeFiles)}
+                        onConfirm={(removeFiles) => deleteBook.mutate(removeFiles)}
                     />
                 </>
             )}

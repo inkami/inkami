@@ -310,7 +310,7 @@ function ServerSettingsForm({ initial }: { initial: ServerSettings }) {
                         t('dashboard:rename_zip_to_cbz_description')
                     )}
                     {toggle(
-                        'saveChapterCoversSeparately',
+                        'saveBookCoversSeparately',
                         t('dashboard:save_chapter_covers_separately'),
                         t('dashboard:save_chapter_covers_separately_description'),
                         <GuideLink />
@@ -370,7 +370,7 @@ function ServerSettingsForm({ initial }: { initial: ServerSettings }) {
                     <CleanupRow
                         label={t('dashboard:delete_separate_chapter_covers')}
                         description={t('dashboard:delete_separate_chapter_covers_description')}
-                        url="/api/v1/scans/chaptercovers"
+                        url="/api/v1/scans/bookcovers"
                         failedMessage={t('dashboard:failed_to_delete_chapter_covers')}
                     />
                     <CleanupRow

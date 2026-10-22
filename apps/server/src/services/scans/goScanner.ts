@@ -7,12 +7,12 @@ import logger from '../../util/logging/logger.js';
 import { DISABLE_GO_SCANNER, SCANNER_BINARY, SCANNER_PORT, SCANNER_URL } from '../../util/env.js';
 import { coversPath, rootPath } from '../../util/paths.js';
 import { ScanReporter } from '@inkami/shared/interfaces/Jobs';
-import { ScannedChapterType, ScannedLibrary } from '@inkami/shared/interfaces/Scans';
+import { ScannedBookFormat, ScannedLibrary } from '@inkami/shared/interfaces/Scans';
 import { countPagesInCbr } from './fastArchiveCounter.js';
 
 const HEALTH_TIMEOUT_MS = 10_000;
 
-/** Directory the Go scanner caches pre-rendered chapter covers in, keyed by manga/chapter name. */
+/** Directory the Go scanner caches pre-rendered book covers in, keyed by manga/book name. */
 export const scannerCoversCachePath = path.join(coversPath, 'scanner');
 
 let scannerProcess: ChildProcess | null = null;
@@ -97,7 +97,7 @@ export function isGoScannerAvailable(): boolean {
  *
  * @param libraryPath - The path to the manga library directory.
  * @param concurrencyLimit - The maximum number of mangas scanned concurrently.
- * @param coversCacheKey - Subdirectory of the covers cache to pre-render chapter covers into,
+ * @param coversCacheKey - Subdirectory of the covers cache to pre-render book covers into,
  *   or null to not pre-render them. Must be unique per library path, since covers are keyed by name.
  */
 export async function scanLibraryWithGoScanner(
@@ -126,11 +126,7 @@ export async function scanLibraryWithGoScanner(
                     reporter?.onEnumerated?.(data.totalManga);
                     break;
                 case 'progress':
-                    reporter?.onScanStep?.(
-                        data.scannedManga,
-                        data.totalManga,
-                        data.scannedChapters
-                    );
+                    reporter?.onScanStep?.(data.scannedManga, data.totalManga, data.scannedBooks);
                     break;
                 case 'result':
                     library = data;
@@ -148,21 +144,21 @@ export async function scanLibraryWithGoScanner(
 
     // The Go scanner can't read RAR archives, so count their pages here.
     for (const manga of scannedLibrary.mangas) {
-        for (const chapter of manga.chapters) {
-            if (chapter.type !== ScannedChapterType.CBR) continue;
+        for (const book of manga.books) {
+            if (book.format !== ScannedBookFormat.CBR) continue;
             try {
-                chapter.totalPages = await countPagesInCbr(path.join(libraryPath, chapter.path));
+                book.totalPages = await countPagesInCbr(path.join(libraryPath, book.path));
             } catch (error) {
-                logger.error(`Failed to count pages for chapter ${chapter.path}:`, error);
+                logger.error(`Failed to count pages for book ${book.path}:`, error);
             }
         }
     }
 
     const totalManga = scannedLibrary.mangas.length;
-    const totalChapters = scannedLibrary.mangas.reduce((acc, m) => acc + m.chapters.length, 0);
+    const totalBooks = scannedLibrary.mangas.reduce((acc, m) => acc + m.books.length, 0);
 
     logger.info(
-        `Completed Go library scan in ${(Date.now() - startTime) / 1000}s: ${totalManga} manga(s), ${totalChapters} chapter(s) found.`
+        `Completed Go library scan in ${(Date.now() - startTime) / 1000}s: ${totalManga} manga(s), ${totalBooks} book(s) found.`
     );
 
     return scannedLibrary;

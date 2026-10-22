@@ -59,7 +59,7 @@ const EVENT_GROUPS: { label: string; events: ActivityType[] }[] = [
         events: [
             'MetaDataUpdated',
             'MetaDataDeleted',
-            'DeletedChapter',
+            'DeletedBook',
             'DeletedFirstPage',
             'ShelfCreated',
             'ShelfUpdated',

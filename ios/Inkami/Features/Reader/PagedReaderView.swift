@@ -58,11 +58,11 @@ private struct PageView: View {
                 }
             }
         }
-        .task(id: "\(model.chapterId)/\(index)") {
-            image = model.images.cached(chapterId: model.chapterId, index: index)
+        .task(id: "\(model.bookId)/\(index)") {
+            image = model.images.cached(bookId: model.bookId, index: index)
             guard image == nil else { return }
             failed = false
-            image = await model.images.image(chapterId: model.chapterId, index: index, using: client)
+            image = await model.images.image(bookId: model.bookId, index: index, using: client)
             failed = image == nil && !Task.isCancelled
         }
     }

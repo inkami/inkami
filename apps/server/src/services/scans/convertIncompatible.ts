@@ -1,7 +1,7 @@
 import { ConversionReporter } from '@inkami/shared/interfaces/Jobs';
 import {
-    directlySupportedChapterTypes,
-    ScannedChapterType,
+    directlySupportedBookFormats,
+    ScannedBookFormat,
     ScannedLibrary,
 } from '@inkami/shared/interfaces/Scans';
 import pLimit from 'p-limit';
@@ -10,19 +10,19 @@ import path from 'path';
 import { convertRarLikeToCbz } from '../rarlikeToCbz.js';
 import fs from 'fs/promises';
 
-export async function convertIncompatibleChapters(
+export async function convertIncompatibleBooks(
     scannedLibrary: ScannedLibrary,
     concurrencyLimit: number = 5,
     deleteOriginalAfterConversion: boolean,
     basePath: string,
     reporter?: ConversionReporter
 ): Promise<ScannedLibrary> {
-    const allChapters = scannedLibrary.mangas.flatMap((m) => m.chapters);
-    const incompatibleChapters = allChapters.filter(
-        (ch) => !directlySupportedChapterTypes.includes(ch.type)
+    const allBooks = scannedLibrary.mangas.flatMap((m) => m.books);
+    const incompatibleBooks = allBooks.filter(
+        (book) => !directlySupportedBookFormats.includes(book.format)
     );
 
-    const total = incompatibleChapters.length;
+    const total = incompatibleBooks.length;
     if (total === 0) {
         reporter?.onConversionEnumerated?.(0);
         return scannedLibrary;
@@ -34,17 +34,17 @@ export async function convertIncompatibleChapters(
 
     let done = 0;
     await Promise.all(
-        incompatibleChapters.map((ch) =>
+        incompatibleBooks.map((book) =>
             limit(async () => {
-                const fullPath = path.join(basePath, ch.path);
+                const fullPath = path.join(basePath, book.path);
 
                 try {
-                    switch (ch.type) {
-                        case ScannedChapterType.CBR: {
+                    switch (book.format) {
+                        case ScannedBookFormat.CBR: {
                             await convertRarLikeToCbz(fullPath);
-                            const newRelPath = ch.path.replace(/\.(cbr|rar)$/i, '.cbz');
-                            ch.path = newRelPath;
-                            ch.type = ScannedChapterType.CBZ;
+                            const newRelPath = book.path.replace(/\.(cbr|rar)$/i, '.cbz');
+                            book.path = newRelPath;
+                            book.format = ScannedBookFormat.CBZ;
 
                             if (deleteOriginalAfterConversion) {
                                 try {
@@ -59,15 +59,15 @@ export async function convertIncompatibleChapters(
                             break;
                         }
 
-                        case ScannedChapterType.PDF:
+                        case ScannedBookFormat.PDF:
                             // TODO: Implement PDF to CBZ conversion
                             throw new Error('PDF conversion not implemented yet');
 
                         default:
-                            logger.warn(`Unsupported chapter type for conversion: ${ch.type}`);
+                            logger.warn(`Unsupported book type for conversion: ${book.format}`);
                     }
                 } catch (error) {
-                    logger.error(`Error converting chapter ${ch.path}:`, error);
+                    logger.error(`Error converting book ${book.path}:`, error);
                 } finally {
                     done += 1;
                     reporter?.onConversionStep?.(done, total);
@@ -76,6 +76,6 @@ export async function convertIncompatibleChapters(
         )
     );
 
-    logger.info(`Converted ${done} incompatible chapters to CBZ.`);
+    logger.info(`Converted ${done} incompatible books to CBZ.`);
     return scannedLibrary;
 }

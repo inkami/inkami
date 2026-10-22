@@ -6,17 +6,17 @@ import { Dirent } from 'fs';
 import plimit from 'p-limit';
 import { ScanReporter } from '@inkami/shared/interfaces/Jobs';
 import {
-    SCANNABLE_CHAPTER_TYPES_REGEX,
-    ScannedChapter,
-    ScannedChapterType,
+    SCANNABLE_BOOK_FORMATS_REGEX,
+    ScannedBook,
+    ScannedBookFormat,
     ScannedLibrary,
     ScannedManga,
 } from '@inkami/shared/interfaces/Scans';
 import { IMAGE_RE } from '../../util/imageIdentifier.js';
-import { parseNumbersFromChapterFileName } from './chapterNumberParser.js';
+import { parseBookFileName } from './bookNameParser.js';
 
 /**
- * Scans the entire manga library directory for mangas and their chapters.
+ * Scans the entire manga library directory for mangas and their books.
  * Returns a ScannedLibrary object containing all found mangas.
  *
  * @param libraryPath - The path to the manga library directory.
@@ -36,7 +36,7 @@ export async function scanLibrary(
 
     const limit = plimit(concurrencyLimit);
     let scannedManga = 0;
-    let scannedChapters = 0;
+    let scannedBooks = 0;
 
     const mangaResults = await Promise.all(
         mangaDirs.map((dir) =>
@@ -48,8 +48,8 @@ export async function scanLibrary(
                     concurrencyLimit
                 );
                 scannedManga += 1;
-                if (m) scannedChapters += m.chapters.length;
-                reporter?.onScanStep?.(scannedManga, totalManga, scannedChapters);
+                if (m) scannedBooks += m.books.length;
+                reporter?.onScanStep?.(scannedManga, totalManga, scannedBooks);
                 return m;
             })
         )
@@ -57,7 +57,7 @@ export async function scanLibrary(
 
     const endTime = Date.now();
     logger.info(
-        `Completed library scan in ${(endTime - startTime) / 1000}s: ${scannedManga} manga(s), ${scannedChapters} chapter(s) found.`
+        `Completed library scan in ${(endTime - startTime) / 1000}s: ${scannedManga} manga(s), ${scannedBooks} book(s) found.`
     );
 
     const mangas = mangaResults.filter((m): m is ScannedManga => m !== null);
@@ -65,12 +65,12 @@ export async function scanLibrary(
 }
 
 /**
- * Scans a single manga directory for cover and chapters.
+ * Scans a single manga directory for cover and books.
  *
  * @param mangaPath - The path to the manga directory.
  * @param mangaName - The name of the manga.
  * @param libraryPath - The path to the manga library.
- * @param concurrencyLimit - The maximum number of concurrent scans for chapters.
+ * @param concurrencyLimit - The maximum number of concurrent scans for books.
  */
 export async function scanManga(
     mangaPath: string,
@@ -83,10 +83,10 @@ export async function scanManga(
     entries = entries.filter((e) => !e.name.startsWith('.'));
 
     const coverPath = findCover(entries, mangaName);
-    const chapters = await scanChapters(entries, mangaName, libraryPath, concurrencyLimit);
+    const books = await scanBooks(entries, mangaName, libraryPath, concurrencyLimit);
 
-    if (chapters.length === 0) {
-        logger.warn(`No chapters found in ${mangaName}`);
+    if (books.length === 0) {
+        logger.warn(`No books found in ${mangaName}`);
         return null;
     }
 
@@ -94,7 +94,7 @@ export async function scanManga(
         path: path.join('/', mangaName),
         name: mangaName,
         coverPath,
-        chapters,
+        books,
     };
 }
 
@@ -105,41 +105,36 @@ function findCover(entries: Dirent[], mangaName: string): string | null {
     return coverEntry ? path.join(mangaName, coverEntry.name) : null;
 }
 
-async function scanChapters(
+async function scanBooks(
     entries: Dirent[],
     mangaName: string,
     libraryPath: string,
     concurrencyLimit: number
-): Promise<ScannedChapter[]> {
+): Promise<ScannedBook[]> {
     try {
         const limit = plimit(concurrencyLimit);
 
-        const chapters: ScannedChapter[] = entries
+        const books: ScannedBook[] = entries
             .filter((e) => !e.name.startsWith('.'))
             .filter(
-                (e) => (e.isFile() && SCANNABLE_CHAPTER_TYPES_REGEX.test(e.name)) || e.isDirectory()
+                (e) => (e.isFile() && SCANNABLE_BOOK_FORMATS_REGEX.test(e.name)) || e.isDirectory()
             )
-            .map((e) => {
-                const parsedName = parseNumbersFromChapterFileName(e.name);
-                return {
-                    name: e.name,
-                    path: path.join('/', mangaName, e.name),
-                    type: detectChapterType(e.name),
-                    chapterNumber: parsedName.chapterNumber,
-                    volumeNumber: parsedName.volumeNumber,
-                    standaloneVolume: parsedName.standaloneVolume,
-                    totalPages: 0,
-                };
-            });
+            .map((e) => ({
+                name: e.name,
+                path: path.join('/', mangaName, e.name),
+                format: detectBookFormat(e.name),
+                ...parseBookFileName(e.name),
+                totalPages: 0,
+            }));
 
         const totalPagesResults = await Promise.all(
-            chapters.map((chapter) =>
+            books.map((book) =>
                 limit(async () => {
                     try {
-                        return await countPages(chapter, libraryPath);
+                        return await countPages(book, libraryPath);
                     } catch (error) {
                         logger.error(
-                            `Failed to count pages for chapter ${chapter.name} in ${mangaName}:`,
+                            `Failed to count pages for book ${book.name} in ${mangaName}:`,
                             error
                         );
                         return 0;
@@ -149,60 +144,60 @@ async function scanChapters(
         );
 
         totalPagesResults.forEach((totalPages, i) => {
-            chapters[i].totalPages = totalPages;
+            books[i].totalPages = totalPages;
         });
 
-        return chapters;
+        return books;
     } catch (error) {
-        logger.error(`Error scanning chapters in ${mangaName}:`, error);
+        logger.error(`Error scanning books in ${mangaName}:`, error);
         return [];
     }
 }
 
-async function countPages(chapter: ScannedChapter, libraryPath: string): Promise<number> {
-    const fullPath = path.join(libraryPath, chapter.path);
+async function countPages(book: ScannedBook, libraryPath: string): Promise<number> {
+    const fullPath = path.join(libraryPath, book.path);
 
-    switch (chapter.type) {
-        case ScannedChapterType.CBZ:
+    switch (book.format) {
+        case ScannedBookFormat.CBZ:
             try {
                 const count = await countPagesInCbz(fullPath);
                 return count;
             } catch (error) {
-                logger.error(`Error reading ${chapter.path}:`, error);
-                throw new Error(`Failed to count pages in ${chapter.path}`, {
+                logger.error(`Error reading ${book.path}:`, error);
+                throw new Error(`Failed to count pages in ${book.path}`, {
                     cause: error,
                 });
             }
 
-        case ScannedChapterType.Folder:
+        case ScannedBookFormat.Folder:
             try {
                 const files = await fs.readdir(fullPath);
                 // Filter by image extensions without reading file contents
                 const imageFiles = files.filter((f) => IMAGE_RE.test(f));
                 return imageFiles.length;
             } catch (error) {
-                logger.error(`Error reading folder ${chapter.path}:`, error);
-                throw new Error(`Failed to read folder ${chapter.path}`, {
+                logger.error(`Error reading folder ${book.path}:`, error);
+                throw new Error(`Failed to read folder ${book.path}`, {
                     cause: error,
                 });
             }
 
-        case ScannedChapterType.CBR:
+        case ScannedBookFormat.CBR:
             try {
                 const count = await countPagesInCbr(fullPath);
                 return count;
             } catch (error) {
-                logger.error(`Error reading CBR ${chapter.path}:`, error);
-                throw new Error(`Failed to count pages in ${chapter.path}`, { cause: error });
+                logger.error(`Error reading CBR ${book.path}:`, error);
+                throw new Error(`Failed to count pages in ${book.path}`, { cause: error });
             }
 
-        case ScannedChapterType.CBT:
+        case ScannedBookFormat.CBT:
             try {
                 const count = await countPagesInCbt(fullPath);
                 return count;
             } catch (error) {
-                logger.error(`Error reading CBT ${chapter.path}:`, error);
-                throw new Error(`Failed to count pages in ${chapter.path}`, { cause: error });
+                logger.error(`Error reading CBT ${book.path}:`, error);
+                throw new Error(`Failed to count pages in ${book.path}`, { cause: error });
             }
 
         default:
@@ -211,12 +206,12 @@ async function countPages(chapter: ScannedChapter, libraryPath: string): Promise
 }
 
 /**
- * Detects chapter type from filename.
+ * Detects book format from filename.
  */
-function detectChapterType(fileName: string): ScannedChapterType {
-    if (fileName.endsWith('.cbz') || fileName.endsWith('.zip')) return ScannedChapterType.CBZ;
-    if (fileName.endsWith('.cbr') || fileName.endsWith('.rar')) return ScannedChapterType.CBR;
-    if (fileName.endsWith('.cbt') || fileName.endsWith('.tar')) return ScannedChapterType.CBT;
-    if (fileName.endsWith('.pdf')) return ScannedChapterType.PDF;
-    return ScannedChapterType.Folder;
+function detectBookFormat(fileName: string): ScannedBookFormat {
+    if (fileName.endsWith('.cbz') || fileName.endsWith('.zip')) return ScannedBookFormat.CBZ;
+    if (fileName.endsWith('.cbr') || fileName.endsWith('.rar')) return ScannedBookFormat.CBR;
+    if (fileName.endsWith('.cbt') || fileName.endsWith('.tar')) return ScannedBookFormat.CBT;
+    if (fileName.endsWith('.pdf')) return ScannedBookFormat.PDF;
+    return ScannedBookFormat.Folder;
 }

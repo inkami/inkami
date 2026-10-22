@@ -6,7 +6,7 @@ import { CircleAlert, Search } from 'lucide-react';
 import type {
     ContentRating,
     MangaStatus,
-    MangaWithChapterCount,
+    MangaWithBookCounts,
 } from '@inkami/shared/interfaces/MangaAttributes';
 import type {
     MangaMetadata,
@@ -205,7 +205,7 @@ function RediscoverPanel({
     );
 }
 
-function EditMangaForm({ manga, onDone }: { manga: MangaWithChapterCount; onDone: () => void }) {
+function EditMangaForm({ manga, onDone }: { manga: MangaWithBookCounts; onDone: () => void }) {
     const { t } = useTranslation(['manga', 'common', 'main']);
     const queryClient = useQueryClient();
 
@@ -498,7 +498,7 @@ export function EditMangaDialog({
     open,
     onOpenChange,
 }: {
-    manga: MangaWithChapterCount;
+    manga: MangaWithBookCounts;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {

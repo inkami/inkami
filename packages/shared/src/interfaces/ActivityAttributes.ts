@@ -19,7 +19,7 @@ export type ActivityType =
     | 'UserOpdsPasswordReset'
     | 'UserDeleted'
     | 'DeletedFirstPage'
-    | 'DeletedChapter'
+    | 'DeletedBook'
     | 'UserPasswordChanged'
     | 'MangabakaSQLiteDownloadStarted'
     | 'MangabakaSQLiteDownloadCompleted'
@@ -49,7 +49,7 @@ export const ActivityTypes: ActivityType[] = [
     'UserOpdsPasswordReset',
     'UserDeleted',
     'DeletedFirstPage',
-    'DeletedChapter',
+    'DeletedBook',
     'UserPasswordChanged',
     'MangabakaSQLiteDownloadStarted',
     'MangabakaSQLiteDownloadCompleted',

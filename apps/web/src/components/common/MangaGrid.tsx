@@ -1,21 +1,15 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { MangaWithChapterCount } from '@inkami/shared/interfaces/MangaAttributes';
+import type { MangaWithBookCounts } from '@inkami/shared/interfaces/MangaAttributes';
 import { Cover } from '@/components/common/Cover';
 import { useCoverBlur } from '@/hooks/useCoverBlur';
+import { bookCountLabel } from '@/lib/bookLabel';
 
 export function mangaCoverUrl(manga: { id: string; cover_version: number }) {
     return `/api/v1/mangas/${manga.id}/cover?v=${manga.cover_version}`;
 }
 
-/** Volume-only mangas (every file a whole volume) are counted in volumes instead of chapters. */
-function countKey(manga: MangaWithChapterCount) {
-    const plural = manga.chapterCount > 1;
-    if (manga.volumesOnly) return plural ? 'main:volume_count_plural' : 'main:volume_count';
-    return plural ? 'main:chapter_count_plural' : 'main:chapter_count';
-}
-
-export function MangaGrid({ mangas }: { mangas: MangaWithChapterCount[] }) {
+export function MangaGrid({ mangas }: { mangas: MangaWithBookCounts[] }) {
     const { t } = useTranslation(['main']);
     const shouldBlur = useCoverBlur();
 
@@ -39,8 +33,8 @@ export function MangaGrid({ mangas }: { mangas: MangaWithChapterCount[] }) {
                                     {title}
                                 </p>
                                 <p className="truncate text-xs text-muted-foreground">
-                                    {manga.chapterCount > 0
-                                        ? t(countKey(manga), { count: manga.chapterCount })
+                                    {manga.bookCount > 0
+                                        ? bookCountLabel(t, manga, 'main')
                                         : t('main:no_chapters')}
                                 </p>
                             </div>

@@ -1,4 +1,4 @@
-import { parseNumbersFromName } from '../src/features/scans/libraryScanner.js';
+import { parseBookFileName } from '../src/services/scans/bookNameParser.js';
 
 const testFiles = [
     'Naruto_v01_c001.cbz',
@@ -7,6 +7,7 @@ const testFiles = [
     'ChainsawMan v02c013.pdf',
     'AttackOnTitan - Chapter 050.cbz',
     'Berserk 001.5.cbr',
+    'Berserk v03 c010-018.cbz',
     'OshiNoKo - Special Omake.zip',
     '7DeadlySins v01 ch01.cbz',
     'Series Vol.5.rar',
@@ -14,12 +15,12 @@ const testFiles = [
 ];
 
 const results = testFiles.map((file) => {
-    const { chapterNumber, volumeNumber, standaloneVolume } = parseNumbersFromName(file);
+    const { kind, volumeNumber, chapterStart, chapterEnd } = parseBookFileName(file);
     return {
         'Test Name': file,
-        ChNum: chapterNumber,
+        Kind: kind,
         VolNum: volumeNumber ?? '-',
-        'Standalone Volume': standaloneVolume ? 'Yes' : 'No',
+        Chapters: chapterStart === undefined ? '-' : `${chapterStart}–${chapterEnd}`,
     };
 });
 

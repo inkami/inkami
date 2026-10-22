@@ -6,7 +6,7 @@ import { guessMimeType } from '../../../../util/guessMimeType.js';
 import { isImageName } from '../../../../util/imageIdentifier.js';
 import { extractImagesFromCbz } from '../../../../services/fileExtractors/cbzFileExtractor.js';
 import logger from '../../../../util/logging/logger.js';
-import { findVisibleChapter } from '../../../../services/access.js';
+import { findVisibleBook } from '../../../../services/access.js';
 import { recheckFolderOnError, resolveFolderPath } from '../../../../services/shelves.js';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
 import { handleConditionalGet, PAGE_MAX_AGE } from '../../../../util/httpCache.js';
@@ -17,16 +17,16 @@ const router = express.Router({ mergeParams: true });
 
 /**
  * @openapi
- * /chapters/{chapterId}/images/{pageIndex}:
+ * /books/{bookId}/images/{pageIndex}:
  *   get:
- *     summary: Get a specific page image of a chapter
- *     description: Fetch a specific page image from a chapter by its ID and page index.
- *     tags: [Chapters]
+ *     summary: Get a specific page image of a book
+ *     description: Fetch a specific page image from a book by its ID and page index.
+ *     tags: [Books]
  *     parameters:
  *       - in: path
- *         name: chapterId
+ *         name: bookId
  *         required: true
- *         description: The ID of the chapter to fetch the image from
+ *         description: The ID of the book to fetch the image from
  *         schema:
  *           type: integer
  *       - in: path
@@ -58,7 +58,7 @@ const router = express.Router({ mergeParams: true });
  */
 router.get('/:pageIndex', authenticate(true), async (req: Request, res: Response) => {
     try {
-        const chapterId = req.params.chapterId;
+        const bookId = req.params.bookId;
         const pageIndex = parseInt(req.params.pageIndex, 10);
         const format = (req.query.format as string)?.toLowerCase() || null;
 
@@ -66,45 +66,45 @@ router.get('/:pageIndex', authenticate(true), async (req: Request, res: Response
             return res.status(400).json({ error: 'Invalid page index' });
         }
 
-        const found = await findVisibleChapter((req as any).user, String(chapterId));
-        if (!found) return res.status(404).json({ error: 'Chapter not found' });
-        const { chapter, manga } = found;
+        const found = await findVisibleBook((req as any).user, String(bookId));
+        if (!found) return res.status(404).json({ error: 'Book not found' });
+        const { book, manga } = found;
 
-        const chapterPath: string = await resolveFolderPath(
+        const bookPath: string = await resolveFolderPath(
             manga.getDataValue('folder_id'),
-            chapter.getDataValue('file_path')
+            book.getDataValue('file_path')
         );
-        const type: 'cbz' | 'cbr' | 'folder' | 'cbt' = chapter.getDataValue('type');
+        const type: 'cbz' | 'cbr' | 'folder' | 'cbt' = book.getDataValue('format');
 
-        if (!fs.existsSync(chapterPath)) {
+        if (!fs.existsSync(bookPath)) {
             recheckFolderOnError(manga.getDataValue('folder_id'));
-            return res.status(404).json({ error: 'Chapter file not found' });
+            return res.status(404).json({ error: 'Book file not found' });
         }
 
         // Archives: the archive itself is the source, so check freshness before extracting
         if (type === 'cbz' || type === 'cbt') {
             const variant = `${pageIndex}${format ? `-${format}` : ''}`;
-            if (await handleConditionalGet(req, res, chapterPath, PAGE_MAX_AGE, variant)) return;
+            if (await handleConditionalGet(req, res, bookPath, PAGE_MAX_AGE, variant)) return;
         }
 
         switch (type) {
             case 'cbz':
-                await serveCbzImage(chapterPath, pageIndex, format, res);
+                await serveCbzImage(bookPath, pageIndex, format, res);
                 break;
 
             case 'folder':
-                await serveFolderImage(chapterPath, pageIndex, format, req, res);
+                await serveFolderImage(bookPath, pageIndex, format, req, res);
                 break;
 
             case 'cbt':
-                await serveCbtImage(chapterPath, pageIndex, format, res);
+                await serveCbtImage(bookPath, pageIndex, format, res);
                 break;
 
             default:
-                return res.status(400).json({ error: 'Unsupported chapter type' });
+                return res.status(400).json({ error: 'Unsupported book type' });
         }
     } catch (error) {
-        logger.error('Error fetching chapter images:', error);
+        logger.error('Error fetching book images:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });

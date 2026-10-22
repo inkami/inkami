@@ -30,7 +30,7 @@ struct VerticalReaderView<EndPage: View>: View {
             .task {
                 let start = model.currentPage
                 guard start > 0 else { return }
-                _ = await model.images.image(chapterId: model.chapterId, index: start, using: client)
+                _ = await model.images.image(bookId: model.bookId, index: start, using: client)
                 try? await Task.sleep(for: .milliseconds(150))
                 proxy.scrollTo(start, anchor: .top)
             }
@@ -58,10 +58,10 @@ private struct VerticalPageView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .task(id: "\(model.chapterId)/\(index)") {
-            image = model.images.cached(chapterId: model.chapterId, index: index)
+        .task(id: "\(model.bookId)/\(index)") {
+            image = model.images.cached(bookId: model.bookId, index: index)
             guard image == nil else { return }
-            image = await model.images.image(chapterId: model.chapterId, index: index, using: client)
+            image = await model.images.image(bookId: model.bookId, index: index, using: client)
         }
     }
 }

@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { Bookmark, BookOpenText, Library, LibraryBig, SearchX } from 'lucide-react';
-import type {
-    ContentRating,
-    MangaWithChapterCount,
-} from '@inkami/shared/interfaces/MangaAttributes';
+import type { ContentRating, MangaWithBookCounts } from '@inkami/shared/interfaces/MangaAttributes';
 import type { ContinueReadingData } from '@inkami/shared/interfaces/ContinueReadingData';
 import type { ReadingListMangaAttributes } from '@inkami/shared/interfaces/ReadingListAttributes';
 import { useApiInfiniteQuery, useApiQuery } from '@/hooks/rq';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useCoverBlur } from '@/hooks/useCoverBlur';
+import { bookLabel } from '@/lib/bookLabel';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Cover, CoverProgress } from '@/components/common/Cover';
@@ -52,55 +49,46 @@ function LibraryEmptyState() {
     );
 }
 
-function chapterProgress(chapter: ContinueReadingData) {
-    const percent =
-        chapter.total_pages > 0 ? (chapter.current_page / chapter.total_pages) * 100 : 0;
-    const pageIndex = Math.max(0, Math.min(chapter.current_page - 1, chapter.total_pages - 1));
+function bookProgress(book: ContinueReadingData) {
+    const pageIndex = Math.max(0, Math.min(book.page - 1, book.total_pages - 1));
     return {
-        percent,
-        pageUrl: `/api/v1/chapters/${chapter.chapter_id}/images/${pageIndex}?allowExternal=false`,
-        readerUrl: `/reader/${chapter.chapter_id}?startPage=${chapter.current_page || 0}`,
+        percent: book.progression * 100,
+        pageUrl: `/api/v1/books/${book.book_id}/images/${pageIndex}?allowExternal=false`,
+        readerUrl: `/reader/${book.book_id}?startPage=${book.page || 0}`,
     };
 }
 
-function chapterLabel(chapter: ContinueReadingData, t: TFunction<['main']>) {
-    return chapter.chapter_title
-        ? chapter.chapter_title
-        : chapter.chapter_number
-          ? t('main:chapter_num', { count: chapter.chapter_number })
-          : t('main:untitled_chapter');
-}
-
 function ContinueReading({ items }: { items: ContinueReadingData[] }) {
-    const { t } = useTranslation(['main']);
+    const { t } = useTranslation(['main', 'common']);
     const shouldBlur = useCoverBlur();
 
     return (
         <ul className="-mx-4 -mt-3 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pt-3 pb-2 scrollbar-thin">
-            {items.map((chapter) => {
-                const { percent, pageUrl, readerUrl } = chapterProgress(chapter);
+            {items.map((book) => {
+                const { percent, pageUrl, readerUrl } = bookProgress(book);
+                const label = bookLabel(t, book);
                 return (
-                    <li key={chapter.chapter_id} className="w-32 shrink-0 snap-start sm:w-36">
+                    <li key={book.book_id} className="w-32 shrink-0 snap-start sm:w-36">
                         <Link
                             to={readerUrl}
                             className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                             <Cover
                                 src={pageUrl}
-                                alt={t('main:chapter_cover', { chapter: chapter.chapter_number })}
-                                blurred={shouldBlur(chapter.manga_content_rating)}
+                                alt={t('main:book_cover', { book: label })}
+                                blurred={shouldBlur(book.manga_content_rating)}
                             >
                                 <CoverProgress value={percent} />
                             </Cover>
                             <div className="min-w-0 px-0.5">
                                 <p
                                     className="truncate text-sm font-semibold"
-                                    title={chapter.manga_title}
+                                    title={book.manga_title}
                                 >
-                                    {chapter.manga_title}
+                                    {book.manga_title}
                                 </p>
                                 <p className="truncate text-xs text-muted-foreground">
-                                    {chapterLabel(chapter, t)}
+                                    {book.book_title || label}
                                 </p>
                             </div>
                         </Link>
@@ -169,7 +157,7 @@ export default function LibraryPage() {
     const [sortBy, setSortBy] = useState('title');
     const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
 
-    const library = useApiInfiniteQuery<MangaWithChapterCount>(
+    const library = useApiInfiniteQuery<MangaWithBookCounts>(
         ['mangas', { sortBy, sortOrder, ...filters }],
         '/api/v1/mangas'
     );

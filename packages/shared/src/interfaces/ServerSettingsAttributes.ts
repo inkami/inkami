@@ -2,7 +2,7 @@ import type { MetadataProvider } from './MetadataSevriceAttributes.js';
 
 export interface ServerSettings {
     concurrencyLimit: number;
-    saveChapterCoversSeparately: boolean;
+    saveBookCoversSeparately: boolean;
     convertUnsupportedToCbz: boolean;
     deleteOriginalAfterConversion: boolean;
     renameZipToCbz: boolean;

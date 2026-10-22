@@ -4,6 +4,6 @@ export function generateMangaId(): string {
     return nanoid(12);
 }
 
-export function generateChapterId(): string {
+export function generateBookId(): string {
     return nanoid(12);
 }

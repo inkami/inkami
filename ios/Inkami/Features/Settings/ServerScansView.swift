@@ -8,9 +8,9 @@ private struct ScanJob: Decodable, Identifiable {
     let progress: Double?
     let totalManga: Int?
     let scannedManga: Int?
-    let totalChapters: Int?
-    let scannedChapters: Int?
-    let savedChapters: Int?
+    let totalBooks: Int?
+    let scannedBooks: Int?
+    let savedBooks: Int?
     let createdAt: Double
     let finishedAt: Double?
     let mangaTitle: String?
@@ -67,11 +67,11 @@ private struct ScanJob: Decodable, Identifiable {
         if let scannedManga, let totalManga {
             parts.append(String(localized: "\(scannedManga)/\(totalManga) manga"))
         }
-        if let scannedChapters {
-            parts.append(String(localized: "\(scannedChapters) chapters scanned"))
+        if let scannedBooks {
+            parts.append(String(localized: "\(scannedBooks) books scanned"))
         }
-        if let savedChapters, let totalChapters {
-            parts.append(String(localized: "saved \(savedChapters)/\(totalChapters)"))
+        if let savedBooks, let totalBooks {
+            parts.append(String(localized: "saved \(savedBooks)/\(totalBooks)"))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

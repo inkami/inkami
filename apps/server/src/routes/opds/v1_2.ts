@@ -3,15 +3,13 @@ import { db } from '../../db/initDatabase.js';
 import { Entry, Feed } from 'opds-ts/v1.2';
 import { findVisibleManga, visibleMangaWhere } from '../../services/access.js';
 import { fetchServerSettings } from '../../services/settings.js';
+import { BOOK_ORDER } from '../../services/bookOrder.js';
+import { formatBookLabel } from '@inkami/shared/bookLabel';
 
 const router = express.Router();
 
-const getFullImageUrl = (
-    baseUrl: string,
-    chapterId: string,
-    pageNumber: string = '{pageNumber}'
-) => {
-    return `${baseUrl}/api/v1/chapters/${chapterId}/images/${pageNumber}?format=jpeg`;
+const getFullImageUrl = (baseUrl: string, bookId: string, pageNumber: string = '{pageNumber}') => {
+    return `${baseUrl}/api/v1/books/${bookId}/images/${pageNumber}?format=jpeg`;
 };
 
 router.get('/', async (req, res) => {
@@ -59,9 +57,9 @@ router.get('/manga/:id', async (req, res) => {
     const manga = await findVisibleManga((req as any).user, String(mangaId));
     if (!manga) return res.status(404).send('Manga not found');
 
-    const chapters = await db.Chapters.findAll({
+    const books = await db.Books.findAll({
         where: { manga_id: manga.getDataValue('id') },
-        order: [['chapter_number', 'ASC']],
+        order: BOOK_ORDER,
     });
 
     const mimeMap: Record<string, string> = {
@@ -85,25 +83,26 @@ router.get('/manga/:id', async (req, res) => {
         .addSelfLink(`/manga/${id}`)
         .addNavigationLink('start', `/manga/${id}`);
 
-    const entries = chapters.map((ch) => {
-        const fileType = ch.getDataValue('type');
+    const entries = books.map((book) => {
+        const fileType = book.getDataValue('format');
         const fileMime = mimeMap[fileType] || 'application/octet-stream';
-        const downloadUrl = `${inkamiBaseUrl}/api/v1/chapters/${ch.getDataValue('id')}/download`;
+        const downloadUrl = `${inkamiBaseUrl}/api/v1/books/${book.getDataValue('id')}/download`;
 
         return new Entry(
-            `chapter:${ch.getDataValue('id')}`,
-            ch.getDataValue('title')
-                ? `${ch.getDataValue('title')}`
-                : `Ch.${ch.getDataValue('chapter_number')}`
+            `book:${book.getDataValue('id')}`,
+            book.getDataValue('title') || formatBookLabel(book.get({ plain: true }))
         )
-            .setUpdated(new Date(ch.getDataValue('updated_at')).toISOString())
-            .addImage(getFullImageUrl(inkamiBaseUrl, ch.getDataValue('id'), '0'), 'image/jpeg')
-            .addThumbnail(getFullImageUrl(inkamiBaseUrl, ch.getDataValue('id'), '0'), 'image/jpeg')
+            .setUpdated(new Date(book.getDataValue('updated_at')).toISOString())
+            .addImage(getFullImageUrl(inkamiBaseUrl, book.getDataValue('id'), '0'), 'image/jpeg')
+            .addThumbnail(
+                getFullImageUrl(inkamiBaseUrl, book.getDataValue('id'), '0'),
+                'image/jpeg'
+            )
             .addAcquisition(downloadUrl, fileMime, 'open-access')
             .addPageStream(
-                getFullImageUrl(inkamiBaseUrl, ch.getDataValue('id')),
+                getFullImageUrl(inkamiBaseUrl, book.getDataValue('id')),
                 'image/jpeg',
-                ch.getDataValue('total_pages')
+                book.getDataValue('total_pages')
             )
             .setContent({
                 type: fileMime,

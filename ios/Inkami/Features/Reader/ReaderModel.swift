@@ -3,7 +3,7 @@ import Observation
 
 @Observable
 final class ReaderModel {
-    private(set) var chapterId: String
+    private(set) var bookId: String
     private(set) var data: ReaderData?
     private(set) var error: Error?
     private(set) var startPage: Int
@@ -23,7 +23,7 @@ final class ReaderModel {
     private var saveTask: Task<Void, Never>?
     private var downloads: DownloadStore { .shared }
 
-    var pageCount: Int { data?.chapter.totalPages ?? 0 }
+    var pageCount: Int { data?.book.totalPages ?? 0 }
 
     var currentPage: Int {
         min(max(position ?? startPage, 0), max(pageCount - 1, 0))
@@ -32,7 +32,7 @@ final class ReaderModel {
     var isAtEnd: Bool { position == pageCount }
 
     init(launch: ReaderLaunch) {
-        chapterId = launch.chapterId
+        bookId = launch.bookId
         startPage = launch.startPage
     }
 
@@ -44,7 +44,7 @@ final class ReaderModel {
             if let readingDirection = data.manga.readingDirection {
                 downloads.setReadingDirection(readingDirection, mangaId: data.manga.id)
             }
-            startPage = min(startPage, max(data.chapter.totalPages - 1, 0))
+            startPage = min(startPage, max(data.book.totalPages - 1, 0))
             lastSavedPage = nil
             self.data = data
             position = startPage
@@ -56,43 +56,45 @@ final class ReaderModel {
     }
 
     private func fetchReaderData(using client: APIClient?) async throws -> ReaderData {
-        let local = downloads.chapters[chapterId]
+        let local = downloads.books[bookId]
         guard let client else {
             guard let local else { throw ReaderError.notDownloaded }
             return offlineData(local)
         }
         do {
-            return try await client.get("chapters/\(chapterId)/readerdata")
+            return try await client.get("books/\(bookId)/readerdata")
         } catch let error as URLError where local != nil && error.code != .cancelled {
             return offlineData(local!)
         }
     }
 
-    private func offlineData(_ chapter: DownloadedChapter) -> ReaderData {
-        let manga = downloads.mangas[chapter.mangaId]
+    private func offlineData(_ book: DownloadedBook) -> ReaderData {
+        let manga = downloads.mangas[book.mangaId]
         return ReaderData(
-            chapter: .init(
-                id: chapter.id,
-                mangaId: chapter.mangaId,
-                volumeNumber: chapter.volumeNumber,
-                chapterNumber: chapter.chapterNumber,
-                title: chapter.title,
-                totalPages: chapter.pages.count
+            book: .init(
+                id: book.id,
+                mangaId: book.mangaId,
+                kind: book.kind,
+                volumeNumber: book.volumeNumber,
+                chapterStart: book.chapterStart,
+                chapterEnd: book.chapterEnd,
+                title: book.title,
+                totalPages: book.pages.count
             ),
             manga: .init(
-                id: chapter.mangaId,
+                id: book.mangaId,
                 title: manga?.title ?? "",
                 displayTitle: nil,
                 readingDirection: manga?.readingDirection
             ),
-            nextChapterId: downloads.nextDownloadedChapter(after: chapter.id)?.id
+            nextBookId: downloads.nextDownloadedBook(after: book.id)?.id
         )
     }
 
-    func openNextChapter(using client: APIClient?) async {
-        guard let next = data?.nextChapterId else { return }
+    func openNextBook(using client: APIClient?) async {
+        guard let next = data?.nextBookId else { return }
         await saveProgress(using: client)
-        chapterId = next
+        bookId = next
         startPage = 0
         data = nil
         position = nil
@@ -103,7 +105,7 @@ final class ReaderModel {
         guard pageCount > 0 else { return }
         let page = currentPage
         images.prefetch(
-            chapterId: chapterId,
+            bookId: bookId,
             pages: [page, page + 1, page + 2, page + 3, page - 1].filter { $0 >= 0 && $0 < pageCount },
             using: client
         )
@@ -130,17 +132,17 @@ final class ReaderModel {
             do {
                 try await client.request(
                     "PUT",
-                    "reading/chapterProgress",
-                    body: ProgressBody(chapterId: chapterId, currentPage: page)
+                    "reading/progress",
+                    body: ProgressBody(bookId: bookId, page: page)
                 )
                 synced = true
             } catch {
                 // retried on the next page change or when closing
             }
         }
-        let isDownloaded = downloads.chapters[chapterId] != nil
+        let isDownloaded = downloads.books[bookId] != nil
         if isDownloaded {
-            downloads.recordProgress(chapterId: chapterId, page: page, pendingSync: !synced)
+            downloads.recordProgress(bookId: bookId, page: page, pendingSync: !synced)
         }
         if synced || isDownloaded { lastSavedPage = page }
     }
@@ -150,11 +152,11 @@ enum ReaderError: LocalizedError {
     case notDownloaded
 
     var errorDescription: String? {
-        String(localized: "This chapter isn't downloaded.")
+        String(localized: "This book isn't downloaded.")
     }
 }
 
 private struct ProgressBody: Encodable {
-    let chapterId: String
-    let currentPage: Int
+    let bookId: String
+    let page: Int
 }

@@ -6,7 +6,7 @@ export type { ServerSettings };
 
 export const defaultSettings: ServerSettings = {
     concurrencyLimit: 12,
-    saveChapterCoversSeparately: true,
+    saveBookCoversSeparately: true,
     convertUnsupportedToCbz: false,
     deleteOriginalAfterConversion: false,
     renameZipToCbz: false,

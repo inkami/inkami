@@ -3,40 +3,41 @@ import { authenticate } from '../../../../middleware/authenticateToken.js';
 import { findVisibleManga } from '../../../../services/access.js';
 import { db } from '../../../../db/initDatabase.js';
 import logger from '../../../../util/logging/logger.js';
+import { BOOK_ORDER } from '../../../../services/bookOrder.js';
 
 const router = express.Router({ mergeParams: true });
 
 /**
  * @openapi
- * /mangas/{mangaId}/chapters:
+ * /mangas/{mangaId}/books:
  *   get:
- *     summary: Get chapters for a manga
- *     description: Retrieve a list of chapters for a specific manga.
- *     tags: [Mangas, Chapters]
+ *     summary: Get books for a manga
+ *     description: Retrieve the books of a manga in reading order.
+ *     tags: [Mangas, Books]
  *     parameters:
  *       - in: path
  *         name: mangaId
  *         required: true
- *         description: The ID of the manga to retrieve chapters for.
+ *         description: The ID of the manga to retrieve books for.
  *         schema:
  *           type: string
  *       - in: query
  *         name: offset
  *         required: false
- *         description: The number of chapters to skip (for pagination).
+ *         description: The number of books to skip (for pagination).
  *         schema:
  *           type: integer
  *           default: 0
  *       - in: query
  *         name: limit
  *         required: false
- *         description: The maximum number of chapters to return.
+ *         description: The maximum number of books to return.
  *         schema:
  *           type: integer
  *           default: 50
  *     responses:
  *       '200':
- *         description: A list of chapters for the specified manga.
+ *         description: A list of books for the specified manga.
  *         content:
  *           application/json:
  *             schema:
@@ -45,7 +46,7 @@ const router = express.Router({ mergeParams: true });
  *                 items:
  *                   type: array
  *                   items:
- *                     $ref: '#/components/schemas/ChapterWithProgress'
+ *                     $ref: '#/components/schemas/BookWithProgress'
  *                 total:
  *                   type: integer
  *       '400':
@@ -72,42 +73,37 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
             return res.status(404).json({ error: 'Manga not found' });
         }
 
-        const total = await db.Chapters.count({ where: { manga_id: mangaId } });
+        const total = await db.Books.count({ where: { manga_id: mangaId } });
 
-        const chapters = await db.Chapters.findAll({
+        const books = await db.Books.findAll({
             where: { manga_id: mangaId },
-            order: [['chapter_number', 'ASC']],
+            order: BOOK_ORDER,
             offset,
             limit,
             include: [
                 {
-                    model: db.ChapterProgress,
+                    model: db.ReadProgress,
                     where: { user_id: userId },
                     required: false,
-                    attributes: ['current_page'],
+                    attributes: ['page', 'progression', 'completed'],
                 },
             ],
         });
 
-        if (!chapters || chapters.length === 0) return res.json({ items: [], total });
-
-        const result = chapters.map((chapter: any) => ({
-            id: chapter.id,
-            manga_id: chapter.manga_id,
-            volume_number: chapter.volume_number,
-            chapter_number: chapter.chapter_number,
-            title: chapter.title,
-            release_date: chapter.release_date,
-            file_path: chapter.file_path,
-            type: chapter.type,
-            total_pages: chapter.total_pages,
-            cover_version: chapter.cover_version,
-            current_page: chapter.ChapterProgresses?.[0]?.current_page ?? 0,
-        }));
+        const result = books.map((book: any) => {
+            const { ReadProgresses, ...data } = book.get({ plain: true });
+            const progress = ReadProgresses?.[0];
+            return {
+                ...data,
+                page: progress?.page ?? 0,
+                progression: progress?.progression ?? 0,
+                completed: progress?.completed ?? false,
+            };
+        });
 
         res.json({ items: result, total });
     } catch (error) {
-        logger.error('Error fetching manga chapters:', error);
+        logger.error('Error fetching manga books:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });

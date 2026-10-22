@@ -35,9 +35,7 @@
     "loading_stats": "Loading statistics...",
     "error_loading_stats": "Error loading statistics.",
     "total_mangas": "Total Mangas",
-    "total_chapters": "Total Chapters",
     "total_pages": "Total Pages",
-    "chapters_by_type": "Chapters by Type",
     "manga_content_ratings": "Manga Content Ratings",
     "error_loading_activities": "Error loading activities.",
     "user": "User",
@@ -85,7 +83,6 @@
     "jobstatus_canceled": "Canceled",
     "job_id": "Job #{{id}}",
     "scanned_mangas_status": "• {{scanned}}/{{total}} manga",
-    "scanned_chapters_status": "• {{scanned}} chapters scanned",
     "saved_status": "• saved {{saved}}/{{total}}",
     "recent_scans": "Recent Scans",
     "no_recent_scans": "No recent scans.",
@@ -314,7 +311,6 @@
     "event_MangaScanCompleted": "Manga scan completed",
     "event_MetaDataUpdated": "Metadata updated",
     "event_MetaDataDeleted": "Metadata deleted",
-    "event_DeletedChapter": "Chapter deleted",
     "event_DeletedFirstPage": "First page deleted",
     "event_ShelfCreated": "Shelf created",
     "event_ShelfUpdated": "Shelf updated",
@@ -342,5 +338,10 @@
     "storage_free_of": "{{free}} free of {{total}}",
     "no_tags_yet": "No tags yet.",
     "blur_pornographic_covers": "Blur Pornographic Covers",
-    "blur_pornographic_covers_description": "Blur the covers of mangas rated pornographic throughout the library."
+    "blur_pornographic_covers_description": "Blur the covers of mangas rated pornographic throughout the library.",
+    "total_books": "Total Books",
+    "books_by_format": "Books by Format",
+    "books_by_kind": "Books by Type",
+    "scanned_books_status": "• {{scanned}} books scanned",
+    "event_DeletedBook": "Book deleted"
 }

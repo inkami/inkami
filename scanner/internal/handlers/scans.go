@@ -65,11 +65,11 @@ func streamScan(w *bufio.Writer, req models.StartScanRequest) {
 			OnEnumerated: func(totalManga int) {
 				send("enumerated", models.ScanEnumeratedEvent{TotalManga: totalManga})
 			},
-			OnMangaScanned: func(scannedManga, totalManga, scannedChapters int) {
+			OnMangaScanned: func(scannedManga, totalManga, scannedBooks int) {
 				send("progress", models.ScanProgressEvent{
-					ScannedManga:    scannedManga,
-					TotalManga:      totalManga,
-					ScannedChapters: scannedChapters,
+					ScannedManga: scannedManga,
+					TotalManga:   totalManga,
+					ScannedBooks: scannedBooks,
 				})
 			},
 		})

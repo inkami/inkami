@@ -46,5 +46,17 @@
     "uploading": "アップロード中…",
     "copy": "コピー",
     "copied": "コピーしました",
-    "back": "戻る"
+    "back": "戻る",
+    "book_volume": "第{{volume}}巻",
+    "book_chapter": "第{{chapter}}話",
+    "book_chapter_range": "第{{start}}–{{end}}話",
+    "book_volume_chapter": "第{{volume}}巻 · 第{{chapter}}話",
+    "book_volume_chapter_range": "第{{volume}}巻 · 第{{start}}–{{end}}話",
+    "book_oneshot": "読み切り",
+    "book_special": "特別編",
+    "book_volume_special": "第{{volume}}巻 特別編",
+    "book_kind_chapter": "チャプター",
+    "book_kind_volume": "巻",
+    "book_kind_oneshot": "読み切り",
+    "book_kind_special": "特別編"
 }

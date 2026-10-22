@@ -50,11 +50,11 @@ function jobCounters(job: Job, t: TFunction<['dashboard']>) {
                 scanned: job.scannedManga,
                 total: job.totalManga,
             }),
-        job.scannedChapters != null &&
-            t('dashboard:scanned_chapters_status', { scanned: job.scannedChapters }),
-        job.savedChapters != null &&
-            job.totalChapters != null &&
-            t('dashboard:saved_status', { saved: job.savedChapters, total: job.totalChapters }),
+        job.scannedBooks != null &&
+            t('dashboard:scanned_books_status', { scanned: job.scannedBooks }),
+        job.savedBooks != null &&
+            job.totalBooks != null &&
+            t('dashboard:saved_status', { saved: job.savedBooks, total: job.totalBooks }),
     ]
         .filter(Boolean)
         .map((s) => (s as string).replace(/^•\s*/, ''))

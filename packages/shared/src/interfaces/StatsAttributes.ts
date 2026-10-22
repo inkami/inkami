@@ -1,4 +1,4 @@
-import type { ChapterType } from './ChapterAttributes.js';
+import type { BookFormat, BookKind } from './BookAttributes.js';
 import type { ContentRating } from './MangaAttributes.js';
 import type { TagColor } from './TagAttributes.js';
 
@@ -22,10 +22,11 @@ export interface FsStats {
 
 export interface StatsAttributes {
     totalManga: number;
-    totalChapters: number;
+    totalBooks: number;
     totalPages: number;
     mangasPerContentRating: Record<ContentRating, number>;
-    chaptersPerChapterType: Record<ChapterType, number>;
+    booksPerFormat: Record<BookFormat, number>;
+    booksPerKind: Record<BookKind, number>;
     topTags: TopTagStats[];
     tagsPerColor: Record<TagColor, number>;
     fsStats: FsStats;

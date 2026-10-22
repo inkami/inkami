@@ -6,7 +6,7 @@ import { visibleMangaMeiliFilter, visibleMangaWhere } from '../../../../services
 import { col, fn, literal, Op, Order, where } from 'sequelize';
 import { db } from '../../../../db/initDatabase.js';
 import logger from '../../../../util/logging/logger.js';
-import { withVolumesOnly } from '../../../../services/volumesOnly.js';
+import { withBookCounts } from '../../../../services/bookCounts.js';
 import sequelize from 'sequelize/lib/sequelize';
 import { meiliClient } from '../../../../services/meilisearch.js';
 import { MANGA_INDEX_NAME } from '../../../../services/meiliIndex.js';
@@ -77,7 +77,7 @@ const router = express.Router();
  *         description: Field to sort by.
  *         schema:
  *           type: string
- *           enum: [title, score, last_updated, chapter_count]
+ *           enum: [title, score, last_updated, bookCount]
  *       - in: query
  *         name: sortOrder
  *         required: false
@@ -114,7 +114,7 @@ const router = express.Router();
  *                 items:
  *                   type: array
  *                   items:
- *                     $ref: '#/components/schemas/MangaWithChapterCount'
+ *                     $ref: '#/components/schemas/MangaWithBookCounts'
  *                 total:
  *                   type: integer
  *                   description: The total number of mangas found
@@ -227,7 +227,7 @@ router.get('/', authenticate(), async (req, res) => {
 
                 if (sortBy && sortBy !== 'score') {
                     const sortFieldMap: Record<string, string> = {
-                        chapter_count: 'chapterCount',
+                        book_count: 'bookCount',
                         last_updated: 'updated_at',
                         title: 'display_title',
                     } as any;
@@ -243,7 +243,7 @@ router.get('/', authenticate(), async (req, res) => {
                     (Array.isArray(searchResult?.hits) ? searchResult.hits.length : 0);
 
                 return res.json({
-                    items: await withVolumesOnly(searchResult.hits || []),
+                    items: await withBookCounts(searchResult.hits || []),
                     total: totalHits,
                     limit,
                     offset,
@@ -330,7 +330,7 @@ router.get('/', authenticate(), async (req, res) => {
           (CASE WHEN LOWER("Mangas"."description") LIKE '%${like.toLowerCase()}%' THEN 1 ELSE 0 END) +
           (CASE WHEN LOWER("Mangas"."artist") LIKE '%${like.toLowerCase()}%' THEN 2 ELSE 0 END) +
           (CASE WHEN LOWER("Mangas"."author") LIKE '%${like.toLowerCase()}%' THEN 2 ELSE 0 END) +
-          (CASE WHEN LOWER("Chapters"."title") LIKE '%${like.toLowerCase()}%' THEN 1 ELSE 0 END)
+          (CASE WHEN LOWER("Books"."title") LIKE '%${like.toLowerCase()}%' THEN 1 ELSE 0 END)
         `)
             : literal('0');
 
@@ -346,7 +346,7 @@ router.get('/', authenticate(), async (req, res) => {
                     ilike('Mangas.description'),
                     ilike('Mangas.artist'),
                     ilike('Mangas.author'),
-                    ilike('Chapters.title'),
+                    ilike('Books.title'),
                 ],
             });
         }
@@ -354,7 +354,7 @@ router.get('/', authenticate(), async (req, res) => {
         // Handle tag filtering
         const includeConditions: any[] = [
             {
-                model: db.Chapters,
+                model: db.Books,
                 attributes: ['id'],
                 required: false,
             },
@@ -426,9 +426,9 @@ router.get('/', authenticate(), async (req, res) => {
                 include: [
                     [
                         sequelize.literal(
-                            `(SELECT COUNT(1) FROM "Chapters" AS ch WHERE ch.manga_id = "Mangas".id)`
+                            `(SELECT COUNT(1) FROM "Books" AS ch WHERE ch.manga_id = "Mangas".id)`
                         ),
-                        'chapterCount',
+                        'bookCount',
                     ],
                     [scoreExpr, 'score'],
                 ],
@@ -443,7 +443,7 @@ router.get('/', authenticate(), async (req, res) => {
         });
 
         res.json({
-            items: await withVolumesOnly(mangas as any[]),
+            items: await withBookCounts(mangas as any[]),
             total,
             limit,
             offset,

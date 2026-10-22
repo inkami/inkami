@@ -1,6 +1,6 @@
 import express from 'express';
 import { scanLibrary, scanManga } from '../../../services/scans/libraryScanner.js';
-import { saveMangaChapters, saveScannedLibrary } from '../../../services/scans/librarySaver.js';
+import { saveMangaBooks, saveScannedLibrary } from '../../../services/scans/librarySaver.js';
 import logger from '../../../util/logging/logger.js';
 import { authenticate } from '../../../middleware/authenticateToken.js';
 import { requireRole } from '../../../middleware/requireRole.js';
@@ -25,8 +25,8 @@ import {
     createFullScanReporter,
     createMangaScanReporter,
 } from '../../../services/scans/reporters.js';
-import { directlySupportedChapterTypes, ScannedChapterType } from '@inkami/shared/interfaces/Scans';
-import { convertIncompatibleChapters } from '../../../services/scans/convertIncompatible.js';
+import { directlySupportedBookFormats } from '@inkami/shared/interfaces/Scans';
+import { convertIncompatibleBooks } from '../../../services/scans/convertIncompatible.js';
 import fs from 'fs/promises';
 import { MetadataService } from '../../../services/MetadataService.js';
 import { CoverPathService } from '../../../services/CoverPathService.js';
@@ -123,7 +123,7 @@ router.post('/fullscan', async (req, res) => {
 
                 const metadataService = new MetadataService(serverSettings.metadataProviders);
                 let foundMangas = 0;
-                let foundChapters = 0;
+                let foundBooks = 0;
 
                 for (const folder of folders) {
                     // Offline folders are skipped so their mangas are kept until the folder is back.
@@ -145,22 +145,19 @@ router.post('/fullscan', async (req, res) => {
                         folder,
                         metadataService,
                         serverSettings.metadataFetchConcurrency || serverSettings.concurrencyLimit,
-                        serverSettings.saveChapterCoversSeparately,
+                        serverSettings.saveBookCoversSeparately,
                         serverSettings.createOptimisedMangaCovers,
                         reporter
                     );
 
                     foundMangas += scannedLibrary.mangas.length;
-                    foundChapters += scannedLibrary.mangas.reduce(
-                        (acc, m) => acc + m.chapters.length,
-                        0
-                    );
+                    foundBooks += scannedLibrary.mangas.reduce((acc, m) => acc + m.books.length, 0);
                 }
 
                 const timeElapsed = Date.now() - start.getTime();
 
                 logger.info(
-                    `Full scan completed (job ${id}). Found ${foundMangas} mangas, ${foundChapters} chapters in ${timeElapsed}ms.`
+                    `Full scan completed (job ${id}). Found ${foundMangas} mangas, ${foundBooks} books in ${timeElapsed}ms.`
                 );
 
                 invalidateShelfCaches();
@@ -279,7 +276,7 @@ router.post('/mangas/:mangaid', async (req, res) => {
                 );
 
                 if (!scanResult) {
-                    throw new Error('No chapters found during scan.');
+                    throw new Error('No books found during scan.');
                 }
 
                 let scannedLibrary = { mangas: [scanResult] };
@@ -287,7 +284,7 @@ router.post('/mangas/:mangaid', async (req, res) => {
                 const reporter = createMangaScanReporter(id);
 
                 if (settings.convertUnsupportedToCbz) {
-                    await convertIncompatibleChapters(
+                    await convertIncompatibleBooks(
                         scannedLibrary,
                         settings.concurrencyLimit,
                         settings.deleteOriginalAfterConversion,
@@ -295,13 +292,11 @@ router.post('/mangas/:mangaid', async (req, res) => {
                         reporter
                     );
                 } else {
-                    scannedLibrary.mangas[0].chapters = scannedLibrary.mangas[0].chapters.filter(
-                        (ch) =>
-                            ch.type === ScannedChapterType.CBZ ||
-                            ch.type === ScannedChapterType.Folder
+                    scannedLibrary.mangas[0].books = scannedLibrary.mangas[0].books.filter((book) =>
+                        directlySupportedBookFormats.includes(book.format)
                     );
-                    if (scannedLibrary.mangas[0].chapters.length === 0) {
-                        throw new Error('No supported chapters found after filtering.');
+                    if (scannedLibrary.mangas[0].books.length === 0) {
+                        throw new Error('No supported books found after filtering.');
                     }
                 }
 
@@ -319,7 +314,7 @@ router.post('/mangas/:mangaid', async (req, res) => {
                 updateJob(id, {
                     totalManga: 1,
                     scannedManga: 1,
-                    scannedChapters: scanResult.chapters.length,
+                    scannedBooks: scanResult.books.length,
                     progress: weightedProgress({
                         enumerating: 1,
                         scanning: 1,
@@ -328,12 +323,12 @@ router.post('/mangas/:mangaid', async (req, res) => {
                     }),
                 });
 
-                await saveMangaChapters(
+                await saveMangaBooks(
                     mangaId,
-                    scanResult.chapters,
+                    scanResult.books,
                     folder.path,
                     settings.concurrencyLimit,
-                    settings.saveChapterCoversSeparately,
+                    settings.saveBookCoversSeparately,
                     reporter
                 );
 
@@ -343,7 +338,7 @@ router.post('/mangas/:mangaid', async (req, res) => {
                 completeJob(id, 'succeeded');
 
                 logger.info(
-                    `Manga scan completed (job ${id}) for manga #${mangaId} (${title}). Chapters: ${scanResult.chapters.length}`
+                    `Manga scan completed (job ${id}) for manga #${mangaId} (${title}). Books: ${scanResult.books.length}`
                 );
 
                 createActivity({
@@ -443,14 +438,14 @@ router.get('/jobs/:id', (req, res) => {
 
 /**
  * @openapi
- * /scans/chaptercovers:
+ * /scans/bookcovers:
  *   delete:
- *     summary: Delete all saved chapter covers
- *     description: Deletes all chapter cover saved seperately from chapters in the library. Does not delete manga covers or chapter covers embedded in chapter folders or CBZ files.
+ *     summary: Delete all saved book covers
+ *     description: Deletes all book covers saved separately from books in the library. Does not delete manga covers or covers embedded in book folders or CBZ files.
  *     tags: [Scan]
  *     responses:
  *       204:
- *         description: Chapter covers deleted successfully
+ *         description: Book covers deleted successfully
  *       401:
  *         $ref: '#/components/responses/401'
  *       403:
@@ -458,14 +453,14 @@ router.get('/jobs/:id', (req, res) => {
  *       500:
  *         $ref: '#/components/responses/500'
  */
-router.delete('/chaptercovers', async (req, res) => {
+router.delete('/bookcovers', async (req, res) => {
     try {
-        await deleteChapterCovers();
+        await deleteBookCovers();
 
         res.status(204).send();
     } catch (error) {
-        logger.error('Failed to delete chapter covers:', error);
-        res.status(500).json({ error: 'Failed to delete chapter covers.' });
+        logger.error('Failed to delete book covers:', error);
+        res.status(500).json({ error: 'Failed to delete book covers.' });
     }
 });
 
@@ -482,13 +477,13 @@ async function scanFolder(
         ? await scanLibraryWithGoScanner(
               folder.path,
               serverSettings.concurrencyLimit,
-              serverSettings.saveChapterCoversSeparately ? String(folder.id) : null,
+              serverSettings.saveBookCoversSeparately ? String(folder.id) : null,
               reporter
           )
         : await scanLibrary(folder.path, serverSettings.concurrencyLimit, reporter);
 
     if (serverSettings.convertUnsupportedToCbz) {
-        await convertIncompatibleChapters(
+        await convertIncompatibleBooks(
             scannedLibrary,
             serverSettings.concurrencyLimit,
             serverSettings.deleteOriginalAfterConversion,
@@ -496,13 +491,13 @@ async function scanFolder(
             reporter
         );
     } else {
-        // Filter out Unsupported chapters (if conversion is disabled)
+        // Filter out unsupported books (if conversion is disabled)
         for (const manga of scannedLibrary.mangas) {
-            manga.chapters = manga.chapters.filter((ch) =>
-                directlySupportedChapterTypes.includes(ch.type)
+            manga.books = manga.books.filter((book) =>
+                directlySupportedBookFormats.includes(book.format)
             );
         }
-        scannedLibrary.mangas = scannedLibrary.mangas.filter((m) => m.chapters.length > 0);
+        scannedLibrary.mangas = scannedLibrary.mangas.filter((m) => m.books.length > 0);
     }
 
     if (serverSettings.renameZipToCbz) {
@@ -517,11 +512,11 @@ async function scanFolder(
     return scannedLibrary;
 }
 
-async function deleteChapterCovers() {
+async function deleteBookCovers() {
     // Also clear the Go scanner's cover cache, otherwise the next scan would reuse the old covers.
     await fs.rm(scannerCoversCachePath, { recursive: true, force: true });
 
-    const dir = await CoverPathService.getChapterCoversDirectory();
+    const dir = await CoverPathService.getBookCoversDirectory();
     const entries = await fs.readdir(dir, { withFileTypes: true });
 
     for (const entry of entries) {
@@ -542,7 +537,7 @@ async function deleteChapterCovers() {
  * /scans/mangacovers:
  *   delete:
  *     summary: Delete all saved manga covers
- *     description: Deletes all manga covers saved separately from chapters in the library. Does not delete chapter covers or chapter covers embedded in chapter folders or CBZ files.
+ *     description: Deletes all manga covers saved separately from chapters in the library. Does not delete book covers or chapter covers embedded in chapter folders or CBZ files.
  *     tags: [Scan]
  *     responses:
  *       204:

@@ -8,11 +8,11 @@ import pagesArchiveRouter from './pagesArchive.js';
 
 const router = express.Router();
 
-router.use('/:chapterId/images', imagesRouter);
-router.use('/:chapterId/cover', firstpageRouter);
-router.use('/:chapterId/readerdata', readerDataRouter);
-router.use('/:chapterId/download', downloadRouter);
-router.use('/:chapterId/pages-archive', pagesArchiveRouter);
-router.use('/:chapterId', singleRouter);
+router.use('/:bookId/images', imagesRouter);
+router.use('/:bookId/cover', firstpageRouter);
+router.use('/:bookId/readerdata', readerDataRouter);
+router.use('/:bookId/download', downloadRouter);
+router.use('/:bookId/pages-archive', pagesArchiveRouter);
+router.use('/:bookId', singleRouter);
 
 export default router;

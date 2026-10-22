@@ -10,7 +10,7 @@ const SAVE_INTERVAL = 5_000;
  * `page` is zero-based; the server stores the one-based page that was reached.
  */
 export function useReadingProgress(
-    chapterId: string,
+    bookId: string,
     mangaId: string,
     page: number,
     totalPages: number
@@ -25,16 +25,16 @@ export function useReadingProgress(
             const current = pageRef.current;
             if (savedRef.current === current) return;
             savedRef.current = current;
-            const body = { chapterId, currentPage: current + 1 };
+            const body = { bookId, page: current + 1 };
             if (useBeacon) {
                 // The tab is closing; a beacon survives that, and the cookie authenticates it.
                 navigator.sendBeacon(
-                    '/api/v1/reading/chapterProgress',
+                    '/api/v1/reading/progress',
                     new Blob([JSON.stringify(body)], { type: 'application/json' })
                 );
                 return;
             }
-            api.put('/api/v1/reading/chapterProgress', body).catch(() => {
+            api.put('/api/v1/reading/progress', body).catch(() => {
                 savedRef.current = null;
             });
         };
@@ -48,21 +48,21 @@ export function useReadingProgress(
             window.removeEventListener('pagehide', onUnload);
             save();
             void queryClient.invalidateQueries({ queryKey: ['continueReading'] });
-            void queryClient.invalidateQueries({ queryKey: ['mangaChapters', mangaId] });
-            void queryClient.invalidateQueries({ queryKey: ['nextChapterToRead', mangaId] });
+            void queryClient.invalidateQueries({ queryKey: ['mangaBooks', mangaId] });
+            void queryClient.invalidateQueries({ queryKey: ['nextBook', mangaId] });
         };
-    }, [chapterId, mangaId, queryClient]);
+    }, [bookId, mangaId, queryClient]);
 
-    // Finishing a chapter is worth saving immediately.
+    // Finishing a book is worth saving immediately.
     useEffect(() => {
         if (totalPages > 0 && page === totalPages - 1 && savedRef.current !== page) {
             savedRef.current = page;
-            api.put('/api/v1/reading/chapterProgress', {
-                chapterId,
-                currentPage: totalPages,
+            api.put('/api/v1/reading/progress', {
+                bookId,
+                page: totalPages,
             }).catch(() => {
                 savedRef.current = null;
             });
         }
-    }, [page, totalPages, chapterId]);
+    }, [page, totalPages, bookId]);
 }

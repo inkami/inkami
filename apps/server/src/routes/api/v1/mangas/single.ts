@@ -10,8 +10,7 @@ import { requireRole } from '../../../../middleware/requireRole.js';
 import { body, validationResult } from 'express-validator';
 import { sequelize } from '../../../../db/sequelize.js';
 import fs from 'fs';
-import { Op } from 'sequelize';
-import { findVolumesOnlyMangaIds } from '../../../../services/volumesOnly.js';
+import { getBookCounts } from '../../../../services/bookCounts.js';
 import { indexManga } from '../../../../services/meiliIndex.js';
 
 const router = express.Router({ mergeParams: true });
@@ -36,7 +35,7 @@ const router = express.Router({ mergeParams: true });
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/MangaWithChapterCount'
+ *               $ref: '#/components/schemas/MangaWithBookCounts'
  *       '401':
  *         $ref: '#/components/responses/401'
  *       '404':
@@ -67,18 +66,8 @@ router.get('/', authenticate(), async (req, res) => {
             return res.status(404).json({ error: 'Manga not found' });
         }
 
-        const chapterCount = await db.Chapters.count({
-            where: { manga_id: mangaId },
-        });
-        const volumesOnly = (await findVolumesOnlyMangaIds([String(mangaId)])).has(String(mangaId));
-
-        const volumeCount = await db.Chapters.count({
-            where: { manga_id: mangaId, volume_number: { [Op.ne]: null } },
-            distinct: true,
-            col: 'volume_number',
-        });
-
-        const result = { ...manga.toJSON(), chapterCount, volumeCount, volumesOnly };
+        const counts = (await getBookCounts([String(mangaId)])).get(String(mangaId));
+        const result = { ...manga.toJSON(), ...counts };
         return res.json(result);
     } catch (error: any) {
         logger.error('Error fetching manga:', error);

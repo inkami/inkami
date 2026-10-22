@@ -7,7 +7,7 @@ import fs from 'fs';
 import logger from '../../../../util/logging/logger.js';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
 import { isImageName } from '../../../../util/imageIdentifier.js';
-import { findVisibleChapter } from '../../../../services/access.js';
+import { findVisibleBook } from '../../../../services/access.js';
 import { recheckFolderOnError, resolveFolderPath } from '../../../../services/shelves.js';
 import { extractImagesFromCbz } from '../../../../services/fileExtractors/cbzFileExtractor.js';
 import { extractImagesFromCbt } from '../../../../services/fileExtractors/cbtFileExtractor.js';
@@ -18,25 +18,25 @@ type Page = { extension: string; size: number; open: () => Readable | Buffer };
 
 /**
  * @openapi
- * /chapters/{chapterId}/pages-archive:
+ * /books/{bookId}/pages-archive:
  *   get:
- *     summary: Download a chapter's pages for offline reading
+ *     summary: Download a book's pages for offline reading
  *     description: >
- *       Streams a ZIP of the chapter's page images in reading order, named `0000.jpg`, `0001.png`
- *       and so on, so that page `n` is the same image as `/chapters/{chapterId}/images/{n}`.
+ *       Streams a ZIP of the book's page images in reading order, named `0000.jpg`, `0001.png`
+ *       and so on, so that page `n` is the same image as `/books/{bookId}/images/{n}`.
  *       Entries are stored without compression. As the archive is streamed there is no
  *       `Content-Length`; `X-Uncompressed-Size` holds the total size of the images instead.
- *     tags: [Chapters]
+ *     tags: [Books]
  *     parameters:
  *       - in: path
- *         name: chapterId
+ *         name: bookId
  *         required: true
- *         description: The ID of the chapter to download
+ *         description: The ID of the book to download
  *         schema:
  *           type: string
  *     responses:
  *       200:
- *         description: ZIP of the chapter's pages
+ *         description: ZIP of the book's pages
  *         headers:
  *           X-Page-Count:
  *             description: Number of pages in the archive
@@ -62,27 +62,27 @@ type Page = { extension: string; size: number; open: () => Readable | Buffer };
  */
 router.get('/', authenticate(true), async (req: Request, res: Response) => {
     try {
-        const found = await findVisibleChapter((req as any).user, String(req.params.chapterId));
-        if (!found) return res.status(404).json({ error: 'Chapter not found' });
-        const { chapter, manga } = found;
+        const found = await findVisibleBook((req as any).user, String(req.params.bookId));
+        if (!found) return res.status(404).json({ error: 'Book not found' });
+        const { book, manga } = found;
 
-        const chapterPath = await resolveFolderPath(
+        const bookPath = await resolveFolderPath(
             manga.getDataValue('folder_id'),
-            chapter.getDataValue('file_path')
+            book.getDataValue('file_path')
         );
-        if (!fs.existsSync(chapterPath)) {
+        if (!fs.existsSync(bookPath)) {
             recheckFolderOnError(manga.getDataValue('folder_id'));
-            return res.status(404).json({ error: 'Chapter file not found' });
+            return res.status(404).json({ error: 'Book file not found' });
         }
 
-        const pages = await listPages(chapterPath, chapter.getDataValue('type'));
-        if (!pages) return res.status(400).json({ error: 'Unsupported chapter type' });
+        const pages = await listPages(bookPath, book.getDataValue('format'));
+        if (!pages) return res.status(400).json({ error: 'Unsupported book type' });
         if (!pages.length) return res.status(404).json({ error: 'No valid images found' });
 
         res.setHeader('Content-Type', 'application/zip');
         res.setHeader(
             'Content-Disposition',
-            `attachment; filename="${chapter.getDataValue('id')}.zip"`
+            `attachment; filename="${book.getDataValue('id')}.zip"`
         );
         res.setHeader('X-Page-Count', String(pages.length));
         res.setHeader('X-Uncompressed-Size', String(pages.reduce((sum, p) => sum + p.size, 0)));
@@ -110,17 +110,17 @@ router.get('/', authenticate(true), async (req: Request, res: Response) => {
         }
         if (!aborted) await archive.finalize();
     } catch (error) {
-        logger.error('Error creating chapter pages archive:', error);
+        logger.error('Error creating book pages archive:', error);
         if (!res.headersSent) res.status(500).json({ error: 'Internal Server Error' });
         else res.end();
     }
 });
 
-/** Pages in the same order as `/chapters/{chapterId}/images/{n}`, or null for unknown types. */
-async function listPages(chapterPath: string, type: string): Promise<Page[] | null> {
+/** Pages in the same order as `/books/{bookId}/images/{n}`, or null for unknown types. */
+async function listPages(bookPath: string, type: string): Promise<Page[] | null> {
     switch (type) {
         case 'cbz': {
-            const images = (await extractImagesFromCbz(chapterPath)) ?? [];
+            const images = (await extractImagesFromCbz(bookPath)) ?? [];
             return images.map((file) => ({
                 extension: path.extname(file.path).toLowerCase(),
                 size: file.uncompressedSize,
@@ -128,7 +128,7 @@ async function listPages(chapterPath: string, type: string): Promise<Page[] | nu
             }));
         }
         case 'cbt': {
-            const images = (await extractImagesFromCbt(chapterPath)) ?? [];
+            const images = (await extractImagesFromCbt(bookPath)) ?? [];
             return images.map((image) => ({
                 extension: path.extname(image.path).toLowerCase(),
                 size: image.buffer.length,
@@ -136,12 +136,12 @@ async function listPages(chapterPath: string, type: string): Promise<Page[] | nu
             }));
         }
         case 'folder': {
-            const files = (await fs.promises.readdir(chapterPath))
+            const files = (await fs.promises.readdir(bookPath))
                 .filter((name) => isImageName(name))
                 .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
             return Promise.all(
                 files.map(async (name) => {
-                    const filePath = path.join(chapterPath, name);
+                    const filePath = path.join(bookPath, name);
                     const { size } = await fs.promises.stat(filePath);
                     return {
                         extension: path.extname(name).toLowerCase(),

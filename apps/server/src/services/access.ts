@@ -72,12 +72,12 @@ export async function findVisibleManga(
     });
 }
 
-export async function findVisibleChapter(user: AccessUser, chapterId: string) {
-    const chapter = await db.Chapters.findByPk(chapterId);
-    if (!chapter) return null;
+export async function findVisibleBook(user: AccessUser, bookId: string) {
+    const book = await db.Books.findByPk(bookId);
+    if (!book) return null;
 
-    const manga = await findVisibleManga(user, chapter.getDataValue('manga_id'));
+    const manga = await findVisibleManga(user, book.getDataValue('manga_id'));
     if (!manga) return null;
 
-    return { chapter, manga };
+    return { book, manga };
 }

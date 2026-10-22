@@ -1,12 +1,11 @@
 {
-    "title": "{{title}} - 第{{volume}}巻 第{{chapter}}話",
+    "title": "{{title}} - {{book}}",
     "go_to_end": "最後へ",
     "go_to_start": "最初へ",
     "go_to_next": "次へ",
     "go_to_previous": "前へ",
     "page": "ページ {{current}} / {{total}}",
     "page_alt": "ページ {{pagenum}}",
-    "loading_chapter": "チャプターを読み込み中...",
     "reading_direction": "読み方向",
     "rtl_long": "左 ← 右",
     "ltr_long": "左 → 右",
@@ -18,8 +17,7 @@
     "toggle_menu_esc": "メニューを切り替え（ダブルプレスでリーダーを終了）",
     "previous_page": "前のページ",
     "next_page": "次のページ",
-    "next_chapter": "次のチャプター",
-    "chapter_label": "第{{volume}}巻 · 第{{chapter}}話",
-    "chapter_label_no_volume": "第{{chapter}}話",
-    "back": "戻る"
+    "back": "戻る",
+    "next_book": "次へ",
+    "loading_book": "読み込み中..."
 }

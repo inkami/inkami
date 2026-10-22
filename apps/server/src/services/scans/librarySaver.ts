@@ -8,7 +8,7 @@ import { MangaSaveReporter, SaveReporter } from '@inkami/shared/interfaces/Jobs'
 import { extractImagesFromCbz } from '../fileExtractors/cbzFileExtractor.js';
 import fs from 'fs';
 import path from 'path';
-import { ScannedChapter, ScannedLibrary, ScannedManga } from '@inkami/shared/interfaces/Scans';
+import { ScannedBook, ScannedLibrary, ScannedManga } from '@inkami/shared/interfaces/Scans';
 import { associateTagsWithManga } from '../../util/tagManagement.js';
 import sharp from 'sharp';
 import { pipeline } from 'stream/promises';
@@ -17,8 +17,8 @@ import { isImageName } from '../../util/imageIdentifier.js';
 import { MetadataService } from '../MetadataService.js';
 import { MangaMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
 import {
-    CHAPTER_COVER_HEIGHT,
-    CHAPTER_COVER_WIDTH,
+    BOOK_COVER_HEIGHT,
+    BOOK_COVER_WIDTH,
     MANGA_COVER_HEIGHT,
     MANGA_COVER_WIDTH,
     SHARP_QUALITY,
@@ -27,7 +27,8 @@ import { CoverPathService } from '../CoverPathService.js';
 import { downloadMangaCover } from '../downloadCover.js';
 import { extractImagesFromCbt } from '../fileExtractors/cbtFileExtractor.js';
 import { meiliClient } from '../meilisearch.js';
-import { generateChapterId, generateMangaId } from '../../util/idMaker.js';
+import { generateBookId, generateMangaId } from '../../util/idMaker.js';
+import { computeSortKey } from '../bookOrder.js';
 import { ShelfFolder } from '../shelves.js';
 
 sharp.concurrency(Math.max(1, Math.floor(os.cpus().length / 2)));
@@ -40,7 +41,7 @@ type FetchAllResult = {
 
 /**
  * Saves the scanned library of one shelf folder to the database.
- * @param scannedLibrary The scanned library object containing manga and chapters to save.
+ * @param scannedLibrary The scanned library object containing manga and books to save.
  * @param folder The shelf folder that was scanned.
  * @param concurrency The number of concurrent operations to perform when fetching metadata.
  * @param reporter An optional reporter object to report progress.
@@ -51,7 +52,7 @@ export async function saveScannedLibrary(
     folder: ShelfFolder,
     metadataService: MetadataService,
     concurrency: number = 5,
-    saveChapterCoversSeparately: boolean = false,
+    saveBookCoversSeparately: boolean = false,
     createOptimisedMangaCovers: boolean = false,
     reporter?: SaveReporter
 ) {
@@ -87,19 +88,19 @@ export async function saveScannedLibrary(
     );
 
     // Phase: writing
-    let totalChapters = 0;
-    for (const { manga } of mangaMetadataResults) totalChapters += manga.chapters.length;
+    let totalBooks = 0;
+    for (const { manga } of mangaMetadataResults) totalBooks += manga.books.length;
 
     let saved = 0;
-    await saveMangasAndChapters(
+    await saveMangasAndBooks(
         mangaMetadataResults,
         folder,
         concurrency,
-        saveChapterCoversSeparately,
+        saveBookCoversSeparately,
         createOptimisedMangaCovers,
         () => {
             saved += 1;
-            reporter?.onWriteStep?.(saved, totalChapters);
+            reporter?.onWriteStep?.(saved, totalBooks);
         }
     );
 }
@@ -134,16 +135,16 @@ async function fetchAllMetadata(
 }
 
 /**
- * Saves mangas and their chapters to the database.
+ * Saves mangas and their books to the database.
  * @param mangaMetadataResults An array of objects containing manga and their metadata.
  */
-async function saveMangasAndChapters(
+async function saveMangasAndBooks(
     results: FetchAllResult,
     folder: ShelfFolder,
     concurrencyLimit: number,
-    saveChapterCoversSeparately: boolean,
+    saveBookCoversSeparately: boolean,
     createOptimisedMangaCovers: boolean,
-    onChapterSaved?: () => void
+    onBookSaved?: () => void
 ) {
     const transaction = await sequelize.transaction();
     const coverLimit = pLimit(concurrencyLimit);
@@ -188,23 +189,20 @@ async function saveMangasAndChapters(
                 });
             }
 
-            for (const chapter of manga.chapters) {
-                const chapterId = await saveChapterIfNeeded(
-                    chapter,
+            for (const book of manga.books) {
+                const bookId = await saveBookIfNeeded(
+                    book,
                     existingManga.getDataValue('id'),
                     transaction
                 );
-                onChapterSaved?.();
+                onBookSaved?.();
 
-                if (chapterId && saveChapterCoversSeparately) {
+                if (saveBookCoversSeparately) {
                     coverTasks.push(async () => {
                         try {
-                            await saveChapterCover(chapter, chapterId, folder.path);
+                            await saveBookCover(book, bookId, folder.path);
                         } catch (err) {
-                            logger.error(
-                                `Error saving chapter cover for chapter ${chapterId}:`,
-                                err
-                            );
+                            logger.error(`Error saving book cover for book ${bookId}:`, err);
                         }
                     });
                 }
@@ -295,25 +293,25 @@ async function saveOptimisedMangaCover(mangaId: string, coverPath: string | null
 }
 
 /**
- * Save the cover image of a chapter separately in the same directory as the chapter file.
- * @param chapter The chapter object containing information about the chapter.
- * @param chapterId The ID of the chapter to which the cover image belongs.
- * @param folderPath The path of the shelf folder the chapter path is relative to.
+ * Save the cover image of a book in the covers directory.
+ * @param book The scanned book.
+ * @param bookId The ID of the book to which the cover image belongs.
+ * @param folderPath The path of the shelf folder the book path is relative to.
  * @returns A promise that resolves when the cover image has been saved.
  */
-async function saveChapterCover(chapter: ScannedChapter, chapterId: string, folderPath: string) {
-    if (chapter.coverPath) {
-        await linkPrerenderedChapterCover(chapter.coverPath, chapterId);
+async function saveBookCover(book: ScannedBook, bookId: string, folderPath: string) {
+    if (book.coverPath) {
+        await linkPrerenderedBookCover(book.coverPath, bookId);
         return;
     }
 
-    if (chapter.type === 'folder') {
-        const images = await fs.promises.readdir(path.join(folderPath, chapter.path));
+    if (book.format === 'folder') {
+        const images = await fs.promises.readdir(path.join(folderPath, book.path));
         const imageFiles = images.filter(isImageName);
         if (imageFiles.length === 0) return;
         imageFiles.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
-        const coverPath = await CoverPathService.getChapterCoverPath(chapterId);
+        const coverPath = await CoverPathService.getBookCoverPath(bookId);
 
         try {
             await fs.promises.access(coverPath, fs.constants.F_OK);
@@ -322,10 +320,10 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: string, fold
             // not exists
         }
 
-        const readStream = fs.createReadStream(path.join(folderPath, chapter.path, imageFiles[0]));
+        const readStream = fs.createReadStream(path.join(folderPath, book.path, imageFiles[0]));
 
         const transformer = sharp()
-            .resize(CHAPTER_COVER_WIDTH, CHAPTER_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
+            .resize(BOOK_COVER_WIDTH, BOOK_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
             .webp({ quality: SHARP_QUALITY, effort: 4, smartSubsample: true });
 
         const writeStream = fs.createWriteStream(coverPath, { flags: 'wx' }); // 'wx' fails if file exists
@@ -343,11 +341,11 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: string, fold
         return;
     }
 
-    if (chapter.type === 'cbz') {
-        const images = await extractImagesFromCbz(path.join(folderPath, chapter.path));
+    if (book.format === 'cbz') {
+        const images = await extractImagesFromCbz(path.join(folderPath, book.path));
         if (!images || images.length === 0) return;
 
-        const coverPath = await CoverPathService.getChapterCoverPath(chapterId);
+        const coverPath = await CoverPathService.getBookCoverPath(bookId);
 
         try {
             await fs.promises.access(coverPath, fs.constants.F_OK);
@@ -359,7 +357,7 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: string, fold
         const readStream = images[0].stream();
 
         const transformer = sharp()
-            .resize(CHAPTER_COVER_WIDTH, CHAPTER_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
+            .resize(BOOK_COVER_WIDTH, BOOK_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
             .webp({ quality: SHARP_QUALITY, effort: 4, smartSubsample: true });
 
         const writeStream = fs.createWriteStream(coverPath, { flags: 'wx' }); // 'wx' fails if file exists
@@ -377,11 +375,11 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: string, fold
         return;
     }
 
-    if (chapter.type === 'cbt') {
-        const images = await extractImagesFromCbt(path.join(folderPath, chapter.path));
+    if (book.format === 'cbt') {
+        const images = await extractImagesFromCbt(path.join(folderPath, book.path));
         if (!images || images.length === 0) return;
 
-        const coverPath = await CoverPathService.getChapterCoverPath(chapterId);
+        const coverPath = await CoverPathService.getBookCoverPath(bookId);
 
         try {
             await fs.promises.access(coverPath, fs.constants.F_OK);
@@ -393,7 +391,7 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: string, fold
         const readStream = fs.createReadStream(images[0].path);
 
         const transformer = sharp()
-            .resize(CHAPTER_COVER_WIDTH, CHAPTER_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
+            .resize(BOOK_COVER_WIDTH, BOOK_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
             .webp({ quality: SHARP_QUALITY, effort: 4, smartSubsample: true });
 
         const writeStream = fs.createWriteStream(coverPath, { flags: 'wx' }); // 'wx' fails if file exists
@@ -411,17 +409,17 @@ async function saveChapterCover(chapter: ScannedChapter, chapterId: string, fold
         return;
     }
 
-    throw new Error(`Unsupported chapter type for cover extraction: ${chapter.type}`);
+    throw new Error(`Unsupported book format for cover extraction: ${book.format}`);
 }
 
 /**
- * Links a cover pre-rendered by the Go scanner to the chapter's cover path.
+ * Links a cover pre-rendered by the Go scanner to the book's cover path.
  * Falls back to copying if hard links aren't supported.
  * @param sourcePath The absolute path of the pre-rendered cover.
- * @param chapterId The ID of the chapter to which the cover image belongs.
+ * @param bookId The ID of the book to which the cover image belongs.
  */
-async function linkPrerenderedChapterCover(sourcePath: string, chapterId: string) {
-    const coverPath = await CoverPathService.getChapterCoverPath(chapterId);
+async function linkPrerenderedBookCover(sourcePath: string, bookId: string) {
+    const coverPath = await CoverPathService.getBookCoverPath(bookId);
 
     try {
         await fs.promises.link(sourcePath, coverPath);
@@ -434,46 +432,42 @@ async function linkPrerenderedChapterCover(sourcePath: string, chapterId: string
 }
 
 /**
- * Save a chapter if it doesn't already exist in the database.
- * @param chapter The chapter to save.
- * @param mangaId The ID of the manga to which the chapter belongs.
+ * Save a book if it doesn't already exist in the database. Existing books are left alone,
+ * so manual edits to their numbers survive a rescan.
+ * @param book The book to save.
+ * @param mangaId The ID of the manga to which the book belongs.
  * @param transaction The database transaction to use for the operation.
- * @returns The ID of the saved chapter, or null if it already existed.
+ * @returns The ID of the saved or existing book.
  */
-async function saveChapterIfNeeded(
-    chapter: ScannedChapter,
+async function saveBookIfNeeded(
+    book: ScannedBook,
     mangaId: string,
     transaction: any
-): Promise<string | null> {
-    const existingChapter = await db.Chapters.findOne({
-        where: { manga_id: mangaId, file_path: chapter.path },
+): Promise<string> {
+    const existingBook = await db.Books.findOne({
+        where: { manga_id: mangaId, file_path: book.path },
         transaction,
     });
 
-    if (existingChapter) return existingChapter.getDataValue('id');
+    if (existingBook) return existingBook.getDataValue('id');
 
-    if (isNaN(chapter.chapterNumber)) {
-        logger.warn(`Skipping chapter with non-numeric chapter number: ${chapter.name}`);
-        return null;
-    }
-
-    const title = chapter.standaloneVolume
-        ? `Vol. ${chapter.volumeNumber}`
-        : chapter.volumeNumber
-          ? `Vol. ${chapter.volumeNumber} Ch. ${chapter.chapterNumber}`
-          : `Ch. ${chapter.chapterNumber}`;
+    const numbers = {
+        kind: book.kind,
+        volume_number: book.volumeNumber ?? null,
+        chapter_start: book.chapterStart ?? null,
+        chapter_end: book.chapterEnd ?? null,
+    };
 
     return (
-        await db.Chapters.create(
+        await db.Books.create(
             {
-                id: generateChapterId(),
+                id: generateBookId(),
                 manga_id: mangaId,
-                volume_number: chapter.volumeNumber ?? null,
-                chapter_number: chapter.chapterNumber,
-                title,
-                file_path: chapter.path,
-                type: chapter.type,
-                total_pages: chapter.totalPages,
+                ...numbers,
+                sort_key: computeSortKey(numbers),
+                file_path: book.path,
+                format: book.format,
+                total_pages: book.totalPages,
             },
             { transaction, returning: true }
         )
@@ -521,104 +515,30 @@ async function findOrCreateManga(
 }
 
 /**
- * Saves chapters to the database for a given manga.
- * @param chapters The array of scanned chapters to save.
- * @param mangaId The ID of the manga to which the chapters belong.
- * @param transaction The database transaction to use for the operation.
- */
-async function saveChapters(
-    chapters: ScannedChapter[],
-    mangaId: string,
-    folderPath: string,
-    concurrencyLimit: number,
-    saveChapterCoversSeparately: boolean,
-    transaction: any
-) {
-    const coverLimit = pLimit(concurrencyLimit);
-    const coverTasks: Promise<void>[] = [];
-
-    for (const chapter of chapters) {
-        let chapterId: string | null = null;
-        const existingChapter = await db.Chapters.findOne({
-            where: { manga_id: mangaId, file_path: chapter.path },
-            transaction,
-        });
-
-        if (existingChapter) chapterId = existingChapter.getDataValue('id');
-
-        if (!existingChapter) {
-            if (isNaN(chapter.chapterNumber)) {
-                logger.warn(`Skipping chapter with non-numeric chapter number: ${chapter.name}`);
-                continue;
-            }
-
-            const title = chapter.standaloneVolume
-                ? `Vol. ${chapter.volumeNumber}`
-                : chapter.volumeNumber
-                  ? `Vol. ${chapter.volumeNumber} Ch. ${chapter.chapterNumber}`
-                  : `Ch. ${chapter.chapterNumber}`;
-
-            const createdChapter = await db.Chapters.create(
-                {
-                    id: generateChapterId(),
-                    manga_id: mangaId,
-                    volume_number: chapter.volumeNumber ?? null,
-                    chapter_number: chapter.chapterNumber,
-                    title,
-                    file_path: chapter.path,
-                    type: chapter.type,
-                    total_pages: chapter.totalPages,
-                },
-                { transaction }
-            );
-
-            chapterId = createdChapter.getDataValue('id');
-        }
-
-        if (chapterId && saveChapterCoversSeparately) {
-            coverTasks.push(
-                coverLimit(async () => {
-                    try {
-                        await saveChapterCover(chapter, chapterId, folderPath);
-                    } catch (err) {
-                        logger.error(`Error saving chapter cover for chapter ${chapterId}:`, err);
-                    }
-                })
-            );
-        }
-    }
-}
-
-/**
- * Save scanned chapters for a manga. Tis is intended for use when a specific manga gets rescanned
- * @param mangaId The ID of the manga to which the chapters belong.
- * @param chapters The array of scanned chapters to save.
- * @param folderPath The path of the shelf folder the chapter paths are relative to.
+ * Save scanned books for a manga. This is intended for use when a specific manga gets rescanned
+ * @param mangaId The ID of the manga to which the books belong.
+ * @param books The array of scanned books to save.
+ * @param folderPath The path of the shelf folder the book paths are relative to.
  * @param reporter Optional reporter for progress updates.
  */
-export async function saveMangaChapters(
+export async function saveMangaBooks(
     mangaId: string,
-    chapters: ScannedChapter[],
+    books: ScannedBook[],
     folderPath: string,
     concurrencyLimit: number = 5,
-    saveChapterCoversSeparately: boolean = false,
+    saveBookCoversSeparately: boolean = false,
     reporter?: MangaSaveReporter
 ) {
     const transaction = await sequelize.transaction();
+    const coverTasks: { book: ScannedBook; bookId: string }[] = [];
 
     try {
         let saved = 0;
-        const total = chapters.length;
+        const total = books.length;
 
-        for (const chapter of chapters) {
-            await saveChapters(
-                [chapter],
-                mangaId,
-                folderPath,
-                concurrencyLimit,
-                saveChapterCoversSeparately,
-                transaction
-            );
+        for (const book of books) {
+            const bookId = await saveBookIfNeeded(book, mangaId, transaction);
+            if (saveBookCoversSeparately) coverTasks.push({ book, bookId });
             saved += 1;
             reporter?.onWriteStep?.(saved, total);
         }
@@ -626,9 +546,22 @@ export async function saveMangaChapters(
         await transaction.commit();
     } catch (error) {
         await transaction.rollback();
-        logger.error('Error saving manga chapters:', error);
+        logger.error('Error saving manga books:', error);
         throw error;
     }
+
+    const coverLimit = pLimit(concurrencyLimit);
+    await Promise.all(
+        coverTasks.map(({ book, bookId }) =>
+            coverLimit(async () => {
+                try {
+                    await saveBookCover(book, bookId, folderPath);
+                } catch (err) {
+                    logger.error(`Error saving book cover for book ${bookId}:`, err);
+                }
+            })
+        )
+    );
 }
 
 function isContentRatingNSFW(contentRating?: ContentRating | null): boolean {

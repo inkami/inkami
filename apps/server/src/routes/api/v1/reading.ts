@@ -2,7 +2,7 @@ import express, { Request, Response } from 'express';
 import { body, validationResult } from 'express-validator';
 import {
     AccessUser,
-    findVisibleChapter,
+    findVisibleBook,
     findVisibleManga,
     visibleMangaSql,
 } from '../../../services/access.js';
@@ -11,6 +11,7 @@ import { authenticate } from '../../../middleware/authenticateToken.js';
 import { QueryTypes } from 'sequelize';
 import { db } from '../../../db/initDatabase.js';
 import { sequelize } from '../../../db/sequelize.js';
+import type { ContinueReadingData } from '@inkami/shared/interfaces/ContinueReadingData';
 
 const readingRouter = express.Router();
 
@@ -18,39 +19,25 @@ readingRouter.use(authenticate());
 
 /**
  * @openapi
- * /reading/nextChapter/{mangaId}:
+ * /reading/next/{mangaId}:
  *   get:
- *     summary: Get next chapter to read
- *     description: Retrieve the next chapter to read for a specific manga.
+ *     summary: Get next book to read
+ *     description: The first book of a manga, in reading order, that the user hasn't finished.
  *     tags: [Reading]
  *     parameters:
  *       - in: path
  *         name: mangaId
  *         required: true
- *         description: The ID of the manga to get the next chapter for
+ *         description: The ID of the manga to get the next book for
  *         schema:
  *           type: string
  *     responses:
  *       200:
- *         description: Next chapter to read found
+ *         description: Next book to read found
  *         content:
  *           application/json:
  *             schema:
- *               type: object
- *               properties:
- *                 nextChapterId:
- *                   type: string
- *                 currentPage:
- *                   type: integer
- *                 totalPages:
- *                   type: integer
- *                 chapterNumber:
- *                   type: integer
- *                 readChapters:
- *                   type: integer
- *                   description: Number of chapters the user has fully read
- *                 totalChapters:
- *                   type: integer
+ *               $ref: '#/components/schemas/NextBookToRead'
  *       400:
  *         $ref: '#/components/responses/400'
  *       401:
@@ -60,7 +47,7 @@ readingRouter.use(authenticate());
  *       500:
  *         $ref: '#/components/responses/500'
  */
-readingRouter.get('/nextChapter/:mangaId', async (req: Request, res: Response) => {
+readingRouter.get('/next/:mangaId', async (req: Request, res: Response) => {
     try {
         const mangaId = req.params.mangaId;
         const userId = (req as any).user.id;
@@ -69,104 +56,82 @@ readingRouter.get('/nextChapter/:mangaId', async (req: Request, res: Response) =
             return res.status(404).json({ error: 'Manga not found' });
         }
 
-        const [result] = await sequelize.query(
+        const [result] = (await sequelize.query(
             `
-            SELECT c.id AS chapter_id, cp.current_page, c.total_pages, c.chapter_number
-            FROM Chapters c
-            LEFT JOIN ChapterProgress cp
-            ON c.id = cp.chapter_id AND cp.user_id = :userId
-            WHERE c.manga_id = :mangaId
-            ORDER BY 
-                CASE 
-                    WHEN cp.current_page IS NULL THEN c.chapter_number  -- not started
-                    WHEN cp.current_page < c.total_pages THEN c.chapter_number -- partially read
-                    ELSE 9999  -- fully read
-                END
+            SELECT b.id, b.kind, b.volume_number, b.chapter_start, b.chapter_end, b.title,
+                b.total_pages, COALESCE(p.page, 0) AS page
+            FROM Books b
+            LEFT JOIN ReadProgress p
+            ON b.id = p.book_id AND p.user_id = :userId
+            WHERE b.manga_id = :mangaId
+            ORDER BY COALESCE(p.completed, 0), b.sort_key, b.file_path
             LIMIT 1;
             `,
             {
                 replacements: { mangaId, userId },
                 type: QueryTypes.SELECT,
             }
-        );
+        )) as any[];
 
         if (!result) {
-            return res.status(404).json({ error: 'No unread chapters found for this manga' });
+            return res.status(404).json({ error: 'No books found for this manga' });
         }
 
-        logger.debug('Next chapter to read query result:' + JSON.stringify(result));
-
-        const nextChapterId = (result as any).chapter_id;
-        const currentPage = (result as any).current_page;
-        const totalPages = (result as any).total_pages;
-        const chapterNumber = (result as any).chapter_number;
-
-        const [counts] = await sequelize.query(
+        const [counts] = (await sequelize.query(
             `
             SELECT
                 COUNT(*) AS total,
-                SUM(CASE WHEN c.total_pages > 0 AND cp.current_page >= c.total_pages THEN 1 ELSE 0 END) AS read
-            FROM Chapters c
-            LEFT JOIN ChapterProgress cp
-            ON c.id = cp.chapter_id AND cp.user_id = :userId
-            WHERE c.manga_id = :mangaId;
+                SUM(CASE WHEN p.completed THEN 1 ELSE 0 END) AS read
+            FROM Books b
+            LEFT JOIN ReadProgress p
+            ON b.id = p.book_id AND p.user_id = :userId
+            WHERE b.manga_id = :mangaId;
             `,
             {
                 replacements: { mangaId, userId },
                 type: QueryTypes.SELECT,
             }
-        );
-        const readChapters = Number((counts as any)?.read ?? 0);
-        const totalChapters = Number((counts as any)?.total ?? 0);
+        )) as any[];
 
         return res.json({
-            nextChapterId,
-            currentPage,
-            totalPages,
-            chapterNumber,
-            readChapters,
-            totalChapters,
+            nextBookId: result.id,
+            page: result.page,
+            totalPages: result.total_pages,
+            kind: result.kind,
+            volumeNumber: result.volume_number,
+            chapterStart: result.chapter_start,
+            chapterEnd: result.chapter_end,
+            title: result.title,
+            readBooks: Number(counts?.read ?? 0),
+            totalBooks: Number(counts?.total ?? 0),
         });
     } catch (error) {
-        logger.error('Error fetching next chapter to read:', error);
+        logger.error('Error fetching next book to read:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
 /**
  * @openapi
- * /reading/chapterProgress/{chapterId}:
+ * /reading/progress/{bookId}:
  *   get:
- *     summary: Get chapter progress
- *     description: Get the reading progress for a specific chapter.
+ *     summary: Get book progress
+ *     description: Get the reading progress for a specific book.
  *     tags: [Reading]
  *     parameters:
  *       - in: path
- *         name: chapterId
+ *         name: bookId
  *         required: true
- *         description: The ID of the chapter to retrieve progress for.
+ *         description: The ID of the book to retrieve progress for.
  *         schema:
  *           type: string
  *     responses:
  *       200:
- *         description: Chapter progress retrieved successfully
+ *         description: Book progress retrieved successfully
  *         content:
  *           application/json:
  *             schema:
- *               type: object
- *               properties:
- *                 chapterId:
- *                   type: integer
- *                 userId:
- *                   type: integer
- *                 currentPage:
- *                   type: integer
- *                 updatedAt:
- *                   type: string
- *                   format: date-time
- *                 createdAt:
- *                   type: string
- *                   format: date-time
+ *               $ref: '#/components/schemas/ReadProgress'
  *       400:
  *         $ref: '#/components/responses/400'
  *       401:
@@ -176,11 +141,11 @@ readingRouter.get('/nextChapter/:mangaId', async (req: Request, res: Response) =
  *       500:
  *         $ref: '#/components/responses/500'
  */
-readingRouter.get('/chapterProgress/:chapterId', async (req: Request, res: Response) => {
+readingRouter.get('/progress/:bookId', async (req: Request, res: Response) => {
     try {
-        const chapterId = req.params.chapterId;
-        if (!chapterId) {
-            return res.status(400).json({ error: 'Invalid chapter ID' });
+        const bookId = req.params.bookId;
+        if (!bookId) {
+            return res.status(400).json({ error: 'Invalid book ID' });
         }
 
         const userId = (req as any).user.id;
@@ -191,32 +156,34 @@ readingRouter.get('/chapterProgress/:chapterId', async (req: Request, res: Respo
             });
         }
 
-        const chapterProgress = await db.ChapterProgress.findOne({
+        const progress = await db.ReadProgress.findOne({
             where: {
-                chapter_id: chapterId,
+                book_id: bookId,
                 user_id: userId,
             },
         });
 
-        if (!chapterProgress) {
+        if (!progress) {
             return res.status(404).json({
-                error: 'Chapter progress not found',
+                error: 'Book progress not found',
             });
         }
 
-        return res.json(chapterProgress.toJSON());
+        return res.json(progress.toJSON());
     } catch (error) {
-        logger.error('Error fetching chapter progress:', error);
+        logger.error('Error fetching book progress:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
 /**
  * @openapi
- * /reading/chapterProgress:
+ * /reading/progress:
  *   put:
- *     summary: Update chapter progress
- *     description: Update the reading progress for a specific chapter.
+ *     summary: Update book progress
+ *     description: >
+ *       Update the reading progress for a specific book. Progression and completion are derived
+ *       from the page unless they are sent explicitly, e.g. to mark a book as read or unread.
  *     tags: [Reading]
  *     requestBody:
  *       required: true
@@ -224,14 +191,25 @@ readingRouter.get('/chapterProgress/:chapterId', async (req: Request, res: Respo
  *         application/json:
  *           schema:
  *             type: object
+ *             required: [bookId]
  *             properties:
- *               chapterId:
+ *               bookId:
  *                 type: string
- *               currentPage:
+ *               page:
  *                 type: integer
+ *               locator:
+ *                 type: string
+ *                 nullable: true
+ *                 description: Format specific position, like an EPUB locator.
+ *               progression:
+ *                 type: number
+ *                 minimum: 0
+ *                 maximum: 1
+ *               completed:
+ *                 type: boolean
  *     responses:
  *       200:
- *         description: Chapter progress updated successfully
+ *         description: Book progress updated successfully
  *         content:
  *           application/json:
  *             schema:
@@ -240,14 +218,7 @@ readingRouter.get('/chapterProgress/:chapterId', async (req: Request, res: Respo
  *                 message:
  *                   type: string
  *                 data:
- *                   type: object
- *                   properties:
- *                     chapterId:
- *                       type: integer
- *                     currentPage:
- *                       type: integer
- *                     userId:
- *                       type: integer
+ *                   $ref: '#/components/schemas/ReadProgress'
  *       400:
  *         $ref: '#/components/responses/400'
  *       401:
@@ -257,11 +228,19 @@ readingRouter.get('/chapterProgress/:chapterId', async (req: Request, res: Respo
  *       500:
  *         $ref: '#/components/responses/500'
  */
-readingRouter.put(
-    '/chapterProgress',
+const saveProgressHandlers = [
     [
-        body('chapterId').isString().withMessage('Chapter ID must be a string'),
-        body('currentPage').isInt().withMessage('Current page must be an integer'),
+        body('bookId').isString().withMessage('Book ID must be a string'),
+        body('page').optional().isInt({ min: 0 }).withMessage('Page must be an integer'),
+        body('locator')
+            .optional({ nullable: true })
+            .isString()
+            .withMessage('Locator must be a string'),
+        body('progression')
+            .optional()
+            .isFloat({ min: 0, max: 1 })
+            .withMessage('Progression must be between 0 and 1'),
+        body('completed').optional().isBoolean().withMessage('Completed must be a boolean'),
     ],
     async (req: Request, res: Response) => {
         try {
@@ -273,7 +252,8 @@ readingRouter.put(
                 });
             }
 
-            const { chapterId, currentPage } = req.body;
+            const { bookId, locator } = req.body;
+            const page: number = req.body.page ?? 0;
 
             const userId = (req as any).user.id;
 
@@ -283,60 +263,75 @@ readingRouter.put(
                 });
             }
 
-            if (!(await findVisibleChapter((req as any).user, String(chapterId)))) {
-                return res.status(404).json({ error: 'Chapter not found' });
+            const found = await findVisibleBook((req as any).user, String(bookId));
+            if (!found) {
+                return res.status(404).json({ error: 'Book not found' });
             }
 
-            await db.ChapterProgress.upsert({
-                chapter_id: chapterId,
-                user_id: userId,
-                current_page: currentPage,
-            });
+            const totalPages: number = found.book.getDataValue('total_pages');
+            const completed: boolean = req.body.completed ?? (totalPages > 0 && page >= totalPages);
+            const progression: number =
+                req.body.progression ??
+                (completed ? 1 : totalPages > 0 ? Math.min(1, page / totalPages) : 0);
 
-            return res.json({
-                message: 'Chapter progress saved successfully',
-                data: { chapterId, userId, currentPage },
-            });
+            const data = {
+                book_id: bookId,
+                user_id: userId,
+                page,
+                locator: locator ?? null,
+                progression,
+                completed,
+            };
+            await db.ReadProgress.upsert(data);
+
+            return res.json({ message: 'Book progress saved successfully', data });
         } catch (error) {
-            logger.error('Error saving chapter progress:', error);
+            logger.error('Error saving book progress:', error);
             res.status(500).json({ error: 'Internal Server Error' });
         }
-    }
-);
+    },
+];
 
-async function getContinueReading(user: AccessUser) {
+readingRouter.put('/progress', ...saveProgressHandlers);
+// Browsers send the progress of a closing tab with navigator.sendBeacon, which can only POST.
+readingRouter.post('/progress', ...saveProgressHandlers);
+
+async function getContinueReading(user: AccessUser): Promise<ContinueReadingData[]> {
     const userId = user.id;
     const [rows] = await sequelize.query(
-        `WITH chapter_candidates AS (
+        `WITH book_candidates AS (
     SELECT
-        c.manga_id,
+        b.manga_id,
         COALESCE(m.display_title, m.title) AS manga_title,
         m.cover_version AS manga_cover_version,
         m.content_rating AS manga_content_rating,
-        c.id AS chapter_id,
-        c.chapter_number,
-        c.title AS chapter_title,
-        cp.current_page,
-        c.total_pages,
-        cp.updated_at,
+        b.id AS book_id,
+        b.title AS book_title,
+        b.kind,
+        b.volume_number,
+        b.chapter_start,
+        b.chapter_end,
+        b.total_pages,
+        p.page,
+        p.progression,
+        p.updated_at,
         ROW_NUMBER() OVER (
-            PARTITION BY c.manga_id
+            PARTITION BY b.manga_id
             ORDER BY
-                -- unread or partially read chapters rank first (0), fully read rank last (1)
-                CASE WHEN cp.current_page IS NULL OR cp.current_page < c.total_pages THEN 0 ELSE 1 END,
-                c.chapter_number ASC
+                -- unread or partially read books rank first (0), finished ones last (1)
+                COALESCE(p.completed, 0),
+                b.sort_key ASC,
+                b.file_path ASC
         ) AS rn,
-        -- last time the user read any chapter in this manga (per-manga)
-        MAX(cp.updated_at) OVER (PARTITION BY c.manga_id) AS last_read_time,
-        -- whether the manga has at least one unread/partially-read chapter for this user
-        MAX(
-            CASE WHEN cp.current_page IS NULL OR cp.current_page < c.total_pages THEN 1 ELSE 0 END
-        ) OVER (PARTITION BY c.manga_id) AS has_unfinished
-    FROM Chapters c
-    JOIN Mangas m ON m.id = c.manga_id
-    LEFT JOIN ChapterProgress cp
-        ON c.id = cp.chapter_id
-        AND cp.user_id = :userId
+        -- last time the user read any book in this manga (per-manga)
+        MAX(p.updated_at) OVER (PARTITION BY b.manga_id) AS last_read_time,
+        -- whether the manga has at least one unfinished book for this user
+        MAX(1 - COALESCE(p.completed, 0)) OVER (PARTITION BY b.manga_id) AS has_unfinished
+    FROM Books b
+    JOIN Mangas m ON m.id = b.manga_id
+    LEFT JOIN ReadProgress p
+        ON b.id = p.book_id
+        AND p.user_id = :userId
     WHERE ${await visibleMangaSql(user, 'm')}
 )
 SELECT
@@ -344,22 +339,26 @@ SELECT
     manga_title,
     manga_cover_version,
     manga_content_rating,
-    chapter_id,
-    chapter_number,
-    chapter_title,
-    COALESCE(current_page, 0) AS current_page,
+    book_id,
+    book_title,
+    kind,
+    volume_number,
+    chapter_start,
+    chapter_end,
     total_pages,
+    COALESCE(page, 0) AS page,
+    COALESCE(progression, 0) AS progression,
     last_read_time
-FROM chapter_candidates cc
+FROM book_candidates bc
 -- exactly one candidate per manga
 WHERE rn = 1
 -- only include mangas that the user has at least once started reading
 AND EXISTS (
     SELECT 1
-    FROM ChapterProgress cp2
-    JOIN Chapters ch2 ON ch2.id = cp2.chapter_id
-    WHERE cp2.user_id = :userId
-      AND ch2.manga_id = cc.manga_id
+    FROM ReadProgress p2
+    JOIN Books b2 ON b2.id = p2.book_id
+    WHERE p2.user_id = :userId
+      AND b2.manga_id = bc.manga_id
 )
 -- exclude mangas fully read
 AND has_unfinished = 1
@@ -371,30 +370,19 @@ LIMIT :limit;`,
         }
     );
 
-    return rows as {
-        manga_id: string;
-        manga_title: string;
-        manga_cover_version: number;
-        manga_content_rating: string | null;
-        chapter_id: string;
-        current_page: number;
-        chapter_title: string;
-        total_pages: number;
-        chapter_number: number;
-        last_read_time: string;
-    }[];
+    return rows as ContinueReadingData[];
 }
 
 /**
  * @openapi
  * /reading/continueReading:
  *   get:
- *     summary: Get continue reading chapters
- *     description: Fetch the chapters that the user can continue reading.
+ *     summary: Get continue reading books
+ *     description: Fetch the books that the user can continue reading.
  *     tags: [Reading]
  *     responses:
  *       200:
- *         description: Successfully fetched continue reading chapters
+ *         description: Successfully fetched continue reading books
  *         content:
  *           application/json:
  *             schema:

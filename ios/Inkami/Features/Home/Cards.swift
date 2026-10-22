@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Cover with title and chapter count
+/// Cover with title and book counts
 struct MangaCard: View {
     let manga: Manga
 
@@ -14,7 +14,7 @@ struct MangaCard: View {
                 Text(manga.name)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
-                Text(chapterCountText)
+                Text(manga.countText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -23,13 +23,6 @@ struct MangaCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var chapterCountText: String {
-        switch manga.chapterCount {
-        case 0: String(localized: "No chapters")
-        case 1: String(localized: "1 chapter")
-        default: String(localized: "\(manga.chapterCount) chapters")
-        }
-    }
 }
 
 /// Adaptive grid of manga cards
@@ -53,7 +46,7 @@ struct MangaGrid: View {
     }
 }
 
-/// Chapter cover with reading progress
+/// Book cover with reading progress
 struct ContinueReadingCard: View {
     let item: ContinueReadingItem
 
@@ -72,10 +65,10 @@ struct ContinueReadingCard: View {
             }
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.chapterTitle?.isEmpty == false ? item.chapterTitle! : String(localized: "Untitled chapter"))
+                Text(hasTitle ? item.bookTitle! : item.label)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
-                Text(chapterText)
+                Text(detail)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -84,9 +77,12 @@ struct ContinueReadingCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var chapterText: String {
-        guard let number = item.chapterNumber else { return String(localized: "No chapter number") }
-        return String(localized: "Chapter \(number.formatted())")
+    private var hasTitle: Bool { item.bookTitle?.isEmpty == false }
+
+    private var detail: String {
+        if hasTitle { return item.label }
+        guard let page = item.page, page > 0, let total = item.totalPages, total > 0 else { return "" }
+        return String(localized: "Page \(page) of \(total)")
     }
 }
 

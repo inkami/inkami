@@ -274,9 +274,7 @@ export function SortMenu({
                             <MenuRadioItem value="score">{t('main:sort_score')}</MenuRadioItem>
                         )}
                         <MenuRadioItem value="title">{t('main:sort_title')}</MenuRadioItem>
-                        <MenuRadioItem value="chapterCount">
-                            {t('main:sort_chapter_count')}
-                        </MenuRadioItem>
+                        <MenuRadioItem value="bookCount">{t('main:sort_book_count')}</MenuRadioItem>
                         <MenuRadioItem value="last_updated">
                             {t('main:sort_last_updated')}
                         </MenuRadioItem>

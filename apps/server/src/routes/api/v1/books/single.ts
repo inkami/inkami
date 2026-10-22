@@ -4,9 +4,10 @@ import cache from '../../../../util/cache.js';
 import { db } from '../../../../db/initDatabase.js';
 import logger from '../../../../util/logging/logger.js';
 import { requireRole } from '../../../../middleware/requireRole.js';
-import { findVisibleChapter } from '../../../../services/access.js';
-import { resolveChapterPath } from '../../../../services/shelves.js';
-import { ChapterType } from '@inkami/shared/interfaces/ChapterAttributes';
+import { findVisibleBook } from '../../../../services/access.js';
+import { resolveBookPath } from '../../../../services/shelves.js';
+import { BookFormat, BookKinds } from '@inkami/shared/interfaces/BookAttributes';
+import { computeSortKey } from '../../../../services/bookOrder.js';
 import fs from 'fs';
 import { createActivity } from '../../../../services/activities.js';
 import { indexManga } from '../../../../services/meiliIndex.js';
@@ -16,25 +17,25 @@ const router = express.Router({ mergeParams: true });
 
 /**
  * @openapi
- * /chapters/{chapterId}:
+ * /books/{bookId}:
  *   get:
- *     summary: Get chapter by ID
- *     description: Retrieve a specific chapter by its ID.
- *     tags: [Chapters]
+ *     summary: Get book by ID
+ *     description: Retrieve a specific book by its ID.
+ *     tags: [Books]
  *     parameters:
  *       - in: path
- *         name: chapterId
+ *         name: bookId
  *         required: true
- *         description: The ID of the chapter to retrieve
+ *         description: The ID of the book to retrieve
  *         schema:
  *           type: integer
  *     responses:
  *       200:
- *         description: Chapter found
+ *         description: Book found
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/Chapter'
+ *               $ref: '#/components/schemas/Book'
  *       400:
  *         $ref: '#/components/responses/400'
  *       401:
@@ -46,39 +47,39 @@ const router = express.Router({ mergeParams: true });
  */
 router.get('/', authenticate(), async (req: Request, res: Response) => {
     try {
-        if (!req.params.chapterId) {
-            return res.status(400).json({ error: 'Chapter ID is required' });
+        if (!req.params.bookId) {
+            return res.status(400).json({ error: 'Book ID is required' });
         }
 
-        const chapterId = req.params.chapterId;
-        if (!chapterId) {
-            return res.status(400).json({ error: 'Invalid chapter ID' });
+        const bookId = req.params.bookId;
+        if (!bookId) {
+            return res.status(400).json({ error: 'Invalid book ID' });
         }
 
-        const found = await findVisibleChapter((req as any).user, String(chapterId));
+        const found = await findVisibleBook((req as any).user, String(bookId));
         if (!found) {
-            return res.status(404).json({ error: 'Chapter not found' });
+            return res.status(404).json({ error: 'Book not found' });
         }
 
-        res.json(found.chapter);
+        res.json(found.book);
     } catch (error) {
-        logger.error('Error fetching chapter:', error);
+        logger.error('Error fetching book:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });
 
 /**
  * @openapi
- * /chapters/{chapterId}:
+ * /books/{bookId}:
  *   patch:
- *     summary: Update chapter by ID
- *     description: Update fields of a chapter. Requires admin role.
- *     tags: [Chapters]
+ *     summary: Update book by ID
+ *     description: Update fields of a book. Requires admin role.
+ *     tags: [Books]
  *     parameters:
  *       - in: path
- *         name: chapterId
+ *         name: bookId
  *         required: true
- *         description: ID of the chapter to update
+ *         description: ID of the book to update
  *         schema:
  *           type: integer
  *     requestBody:
@@ -88,12 +89,18 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
  *           schema:
  *             type: object
  *             properties:
+ *               kind:
+ *                 type: string
+ *                 enum: [chapter, volume, oneshot, special]
  *               volume_number:
- *                 type: integer
+ *                 type: number
  *                 nullable: true
  *                 example: 1
- *
- *               chapter_number:
+ *               chapter_start:
+ *                 type: number
+ *                 nullable: true
+ *                 example: 1
+ *               chapter_end:
  *                 type: number
  *                 nullable: true
  *                 example: 1
@@ -101,23 +108,25 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
  *                 type: string
  *                 example: "Chapter Title"
  *                 nullable: true
- *                 description: Title of the chapter
+ *                 description: Title of the book
  *               release_date:
  *                 type: string
  *                 format: date-time
  *                 nullable: true
  *             example:
+ *               kind: chapter
  *               volume_number: 1
- *               chapter_number: 2
+ *               chapter_start: 2
+ *               chapter_end: 2
  *               title: "Chapter Title"
  *               release_date: "2023-01-01T00:00:00Z"
  *     responses:
  *       200:
- *         description: Chapter updated
+ *         description: Book updated
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/Chapter'
+ *               $ref: '#/components/schemas/Book'
  *       400:
  *         $ref: '#/components/responses/400'
  *       401:
@@ -134,14 +143,19 @@ router.patch(
     authenticate(),
     requireRole('admin'),
     [
+        body('kind').optional().isIn(BookKinds).withMessage('Invalid book kind'),
         body('volume_number')
             .optional({ nullable: true })
             .isNumeric()
             .withMessage('Volume number must be a number'),
-        body('chapter_number')
-            .optional()
+        body('chapter_start')
+            .optional({ nullable: true })
             .isNumeric()
-            .withMessage('Chapter number must be a number'),
+            .withMessage('Chapter start must be a number'),
+        body('chapter_end')
+            .optional({ nullable: true })
+            .isNumeric()
+            .withMessage('Chapter end must be a number'),
         body('title').optional({ nullable: true }).isString().withMessage('Title must be a string'),
         body('release_date')
             .optional({ nullable: true })
@@ -163,17 +177,24 @@ router.patch(
                 return res.status(400).json({ error: 'Request body is required' });
             }
 
-            const chapterId = req.params.chapterId;
-            if (!chapterId) {
-                return res.status(400).json({ error: 'Invalid chapter ID' });
+            const bookId = req.params.bookId;
+            if (!bookId) {
+                return res.status(400).json({ error: 'Invalid book ID' });
             }
 
-            const chapter = await db.Chapters.findByPk(chapterId);
-            if (!chapter) {
-                return res.status(404).json({ error: 'Chapter not found' });
+            const book = await db.Books.findByPk(bookId);
+            if (!book) {
+                return res.status(404).json({ error: 'Book not found' });
             }
 
-            const updatableFields = ['volume_number', 'chapter_number', 'title', 'release_date'];
+            const updatableFields = [
+                'kind',
+                'volume_number',
+                'chapter_start',
+                'chapter_end',
+                'title',
+                'release_date',
+            ];
             const updateData: Record<string, any> = {};
             for (const field of updatableFields) {
                 if (req.body[field] !== undefined) {
@@ -185,16 +206,22 @@ router.patch(
                 return res.status(400).json({ error: 'No valid fields provided for update' });
             }
 
-            await chapter.update(updateData);
+            if ('chapter_start' in updateData && !('chapter_end' in updateData)) {
+                updateData.chapter_end = updateData.chapter_start;
+            }
+            const numbers = { ...book.get({ plain: true }), ...updateData };
+            updateData.sort_key = computeSortKey(numbers);
 
-            cache.del(`chapter:${chapterId}`);
+            await book.update(updateData);
+
+            cache.del(`book:${bookId}`);
 
             logger.info(
-                `Chapter ${chapterId} updated by user ${(req as any).user.username} (${(req as any).user.id})`
+                `Book ${bookId} updated by user ${(req as any).user.username} (${(req as any).user.id})`
             );
-            res.json(chapter);
+            res.json(book);
         } catch (error) {
-            logger.error('Error updating chapter:', error);
+            logger.error('Error updating book:', error);
             res.status(500).json({ error: 'Internal Server Error' });
         }
     }
@@ -202,27 +229,27 @@ router.patch(
 
 /**
  * @openapi
- * /chapters/{chapterId}:
+ * /books/{bookId}:
  *   delete:
- *     summary: Delete chapter by ID
- *     description: Delete a specific chapter by its ID. Optionally, delete the associated files from disk.
- *     tags: [Chapters]
+ *     summary: Delete book by ID
+ *     description: Delete a specific book by its ID. Optionally, delete the associated files from disk.
+ *     tags: [Books]
  *     parameters:
  *       - in: path
- *         name: chapterId
+ *         name: bookId
  *         required: true
- *         description: The ID of the chapter to delete
+ *         description: The ID of the book to delete
  *         schema:
  *           type: integer
  *       - in: query
  *         name: removeFiles
  *         required: false
- *         description: Whether to delete the chapter files from disk (default is false)
+ *         description: Whether to delete the book files from disk (default is false)
  *         schema:
  *           type: boolean
  *     responses:
  *       204:
- *         description: Chapter deleted successfully
+ *         description: Book deleted successfully
  *       400:
  *         $ref: '#/components/responses/400'
  *       401:
@@ -236,53 +263,53 @@ router.patch(
  */
 router.delete('/', authenticate(), requireRole('admin'), async (req: Request, res: Response) => {
     try {
-        if (!req.params.chapterId) {
-            return res.status(400).json({ error: 'Chapter ID is required' });
+        if (!req.params.bookId) {
+            return res.status(400).json({ error: 'Book ID is required' });
         }
 
-        const chapterId = req.params.chapterId;
-        if (!chapterId) {
-            return res.status(400).json({ error: 'Invalid chapter ID' });
+        const bookId = req.params.bookId;
+        if (!bookId) {
+            return res.status(400).json({ error: 'Invalid book ID' });
         }
 
-        const chapter = await db.Chapters.findByPk(chapterId);
-        if (!chapter) {
-            return res.status(404).json({ error: 'Chapter not found' });
+        const book = await db.Books.findByPk(bookId);
+        if (!book) {
+            return res.status(404).json({ error: 'Book not found' });
         }
 
-        const mangaId = chapter.getDataValue('manga_id');
+        const mangaId = book.getDataValue('manga_id');
 
         const removeFiles = req.query.removeFiles === 'true';
-        const chapterPath = await resolveChapterPath(chapter.get({ plain: true }));
+        const bookPath = await resolveBookPath(book.get({ plain: true }));
 
-        await chapter.destroy();
+        await book.destroy();
 
-        if (removeFiles && fs.existsSync(chapterPath)) {
-            const chapterType: ChapterType = chapter.getDataValue('type');
+        if (removeFiles && fs.existsSync(bookPath)) {
+            const bookFormat: BookFormat = book.getDataValue('format');
 
-            if (chapterType === 'folder') fs.rmdirSync(chapterPath, { recursive: true });
-            else fs.unlinkSync(chapterPath);
+            if (bookFormat === 'folder') fs.rmdirSync(bookPath, { recursive: true });
+            else fs.unlinkSync(bookPath);
         }
 
-        cache.del(`chapter:${chapterId}`);
+        cache.del(`book:${bookId}`);
 
         logger.info(
-            `Chapter ${chapterId} deleted by user ${(req as any).user.username} (${(req as any).user.id}). Files removed: ${removeFiles}`
+            `Book ${bookId} deleted by user ${(req as any).user.username} (${(req as any).user.id}). Files removed: ${removeFiles}`
         );
 
         await indexManga(mangaId);
 
         createActivity({
             level: 'warning',
-            name: `Deleted chapter ${chapterId}`,
-            overview: removeFiles ? 'Chapter and files deleted' : 'Chapter deleted, files kept',
-            type: 'DeletedChapter',
+            name: `Deleted book ${bookId}`,
+            overview: removeFiles ? 'Book and files deleted' : 'Book deleted, files kept',
+            type: 'DeletedBook',
             userId: (req as any).user.id,
         });
 
         res.status(204).send();
     } catch (error) {
-        logger.error('Error deleting chapter:', error);
+        logger.error('Error deleting book:', error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });

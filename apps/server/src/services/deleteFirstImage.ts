@@ -1,4 +1,4 @@
-import { ChapterType } from '@inkami/shared/interfaces/ChapterAttributes';
+import { BookFormat } from '@inkami/shared/interfaces/BookAttributes';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -7,32 +7,32 @@ import { ZipArchive } from 'archiver';
 import { IMAGE_RE } from '../util/imageIdentifier.js';
 
 export async function deleteFirstImage(
-    chapterId: string,
-    chapterPath: string,
-    chapterType: ChapterType
+    bookId: string,
+    bookPath: string,
+    bookFormat: BookFormat
 ): Promise<void> {
-    switch (chapterType) {
+    switch (bookFormat) {
         case 'cbz': {
-            await deleteFirstCbzImage(chapterPath, chapterId);
+            await deleteFirstCbzImage(bookPath, bookId);
             break;
         }
         case 'folder': {
-            await deleteFirstFolderImage(chapterPath);
+            await deleteFirstFolderImage(bookPath);
             break;
         }
         default: {
             throw new Error(
-                `Unsupported chapter type: ${chapterType}. Only CBZ and FOLDER are supported.`
+                `Unsupported book format: ${bookFormat}. Only CBZ and FOLDER are supported.`
             );
         }
     }
 }
 
-async function deleteFirstCbzImage(chapterPath: string, chapterId: string) {
-    const tempDir = path.join(os.tmpdir(), `chapter-${chapterId}-${Date.now()}`);
+async function deleteFirstCbzImage(bookPath: string, bookId: string) {
+    const tempDir = path.join(os.tmpdir(), `book-${bookId}-${Date.now()}`);
     await fs.promises.mkdir(tempDir, { recursive: true });
 
-    await unzipper.Open.file(chapterPath).then((d) =>
+    await unzipper.Open.file(bookPath).then((d) =>
         Promise.all(
             d.files.map((file) => {
                 return new Promise<void>((resolve, reject) => {
@@ -62,7 +62,7 @@ async function deleteFirstCbzImage(chapterPath: string, chapterId: string) {
     imageFiles.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     await fs.promises.unlink(path.join(tempDir, imageFiles[0]));
 
-    const output = fs.createWriteStream(chapterPath);
+    const output = fs.createWriteStream(bookPath);
     const archive = new ZipArchive({ zlib: { level: 9 } });
     archive.pipe(output);
 
@@ -73,14 +73,14 @@ async function deleteFirstCbzImage(chapterPath: string, chapterId: string) {
     await archive.finalize();
 }
 
-async function deleteFirstFolderImage(chapterPath: string) {
-    const files = await fs.promises.readdir(chapterPath);
+async function deleteFirstFolderImage(bookPath: string) {
+    const files = await fs.promises.readdir(bookPath);
     const imageFiles = files.filter((file) => IMAGE_RE.test(file));
 
     if (imageFiles.length === 0) {
-        throw new Error('No image files found in the chapter folder.');
+        throw new Error('No image files found in the book folder.');
     }
 
     const firstImageFile = imageFiles[0];
-    await fs.promises.unlink(path.join(chapterPath, firstImageFile));
+    await fs.promises.unlink(path.join(bookPath, firstImageFile));
 }

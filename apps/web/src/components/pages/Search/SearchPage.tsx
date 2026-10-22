@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Search, SearchX, Tag, X } from 'lucide-react';
-import type { MangaWithChapterCount } from '@inkami/shared/interfaces/MangaAttributes';
+import type { MangaWithBookCounts } from '@inkami/shared/interfaces/MangaAttributes';
 import { useApiQuery } from '@/hooks/rq';
 import useDebounce from '@/hooks/useDebounce';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -32,7 +32,7 @@ export default function SearchPage() {
     const [sortBy, setSortBy] = useState('score');
     const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
 
-    const { data, isLoading, isFetching, error } = useApiQuery<{ items: MangaWithChapterCount[] }>(
+    const { data, isLoading, isFetching, error } = useApiQuery<{ items: MangaWithBookCounts[] }>(
         ['searchMangas', { q: debouncedQuery, sortBy, sortOrder, tags: tag, ...filters }],
         '/api/v1/mangas/search',
         { placeholderData: (previous) => previous }
