@@ -8,14 +8,15 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { LoadingState } from '@/components/common/StateViews';
 import ProtectedRoute from './components/pages/ProtectedRoute.tsx';
 import UnProtectedRoute from './components/pages/UnprotectedRoute.tsx';
-import LibraryPage from './components/pages/librarypage/LibraryPage.tsx';
+import HomePage from './components/pages/home/HomePage.tsx';
 import { AuthLayout } from './components/pages/auth/AuthLayout.tsx';
 import { SetupGate } from './components/pages/setup/SetupGate.tsx';
 import i18n from './i18n';
 
 import './index.css';
 
-// Pages other than the library load on demand.
+// Pages other than home load on demand.
+const LibraryPage = lazy(() => import('./components/pages/librarypage/LibraryPage.tsx'));
 const SeriesPage = lazy(() => import('./components/pages/series/SeriesPage.tsx'));
 const SearchPage = lazy(() => import('./components/pages/search/SearchPage.tsx'));
 const LoginPage = lazy(() => import('./components/pages/auth/LoginPage.tsx'));
@@ -83,7 +84,8 @@ createRoot(document.getElementById('root')!).render(
                                         </ProtectedRoute>
                                     }
                                 >
-                                    <Route index element={<LibraryPage />} />
+                                    <Route index element={<HomePage />} />
+                                    <Route path="/library" element={<LibraryPage />} />
                                     <Route path="/search" element={<SearchPage />} />
                                     <Route path="/series/:seriesid" element={<SeriesPage />} />
                                     <Route path="/settings" element={<SettingsPage />} />

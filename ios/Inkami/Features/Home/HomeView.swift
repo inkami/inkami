@@ -12,7 +12,6 @@ struct HomeView: View {
             content
                 .inkamiBackground()
                 .navigationTitle(session.serverName ?? "Inkami")
-                .toolbar { sortMenu }
                 .refreshable { await load() }
                 .task {
                     if !model.hasLoaded { await load() }
@@ -23,6 +22,7 @@ struct HomeView: View {
                     Task { await model.refreshShelves(using: client) }
                 }
                 .navigationDestination(for: SeriesRoute.self) { SeriesDetailView(route: $0) }
+                .navigationDestination(for: LibraryRoute.self) { LibraryView(route: $0) }
         }
         .fullScreenCover(item: $readerLaunch, onDismiss: {
             guard let client else { return }
@@ -38,7 +38,7 @@ struct HomeView: View {
         if !model.hasLoaded {
             ProgressView("Loading library…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if let error = model.error, model.library.isEmpty {
+        } else if let error = model.error, model.recentlyAdded.isEmpty {
             ContentUnavailableView {
                 Label("Couldn't load library", systemImage: "wifi.exclamationmark")
             } description: {
@@ -47,6 +47,8 @@ struct HomeView: View {
                 Button("Try Again") { Task { await load() } }
                     .buttonStyle(.borderedProminent)
             }
+        } else if model.libraryIsEmpty {
+            LibraryEmptyView()
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 28) {
@@ -54,12 +56,28 @@ struct HomeView: View {
                         continueReadingSection
                     }
                     if !model.readingList.isEmpty {
-                        readingListSection
+                        seriesRow(title: "Reading List", systemImage: "bookmark", series: model.readingList)
                     }
-                    librarySection
+                    if !model.recentlyUpdated.isEmpty {
+                        seriesRow(
+                            title: "Recently Updated",
+                            systemImage: "clock",
+                            series: model.recentlyUpdated,
+                            seeAll: LibraryRoute(sortField: .latestBook, sortOrder: .desc)
+                        )
+                    }
+                    if !model.recentlyAdded.isEmpty {
+                        seriesRow(
+                            title: "Recently Added",
+                            systemImage: "sparkles",
+                            series: model.recentlyAdded,
+                            seeAll: LibraryRoute(sortField: .createdAt, sortOrder: .desc)
+                        )
+                    }
                 }
                 .padding(.vertical)
             }
+            .opacity(model.isLoading ? 0.6 : 1)
         }
     }
 
@@ -94,12 +112,22 @@ struct HomeView: View {
         }
     }
 
-    private var readingListSection: some View {
+    private func seriesRow(
+        title: LocalizedStringKey,
+        systemImage: String,
+        series: [Series],
+        seeAll: LibraryRoute? = nil
+    ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Reading List", systemImage: "bookmark")
+            SectionHeader(title: title, systemImage: systemImage) {
+                if let seeAll {
+                    NavigationLink("See All", value: seeAll)
+                        .font(.subheadline)
+                }
+            }
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
-                    ForEach(model.readingList) { series in
+                    ForEach(series) { series in
                         NavigationLink(value: SeriesRoute(series)) {
                             SeriesCard(series: series)
                         }
@@ -112,69 +140,9 @@ struct HomeView: View {
         }
     }
 
-    private var librarySection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Library", systemImage: "books.vertical") {
-                if model.libraryTotal > 0 {
-                    Text("\(model.libraryTotal)")
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            if model.library.isEmpty {
-                ContentUnavailableView(
-                    "No series yet",
-                    systemImage: "books.vertical",
-                    description: Text("Add series to your server's library folder and run a scan.")
-                )
-            } else {
-                SeriesGrid(seriesList: model.library) { series in
-                    guard let client else { return }
-                    await model.loadMoreIfNeeded(after: series, using: client)
-                }
-
-                if model.isLoadingMore {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                }
-            }
-        }
-        .opacity(model.isLoading && model.hasLoaded ? 0.6 : 1)
-    }
-
-    // MARK: - Toolbar
-
-    private var sortMenu: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                Picker("Sort by", selection: $model.sortField) {
-                    ForEach(SeriesSortField.allCases) { field in
-                        Text(field.label).tag(field)
-                    }
-                }
-                Picker("Order", selection: $model.sortOrder) {
-                    ForEach(SortOrder.allCases) { order in
-                        Text(order.label).tag(order)
-                    }
-                }
-            } label: {
-                Label("Sort", systemImage: "arrow.up.arrow.down")
-            }
-            .onChange(of: model.sortField) { reloadLibrary() }
-            .onChange(of: model.sortOrder) { reloadLibrary() }
-        }
-    }
-
     private func load() async {
         guard let client else { return }
         await model.load(using: client)
-    }
-
-    private func reloadLibrary() {
-        guard let client else { return }
-        Task { await model.reloadLibrary(using: client) }
     }
 }
 

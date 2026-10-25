@@ -333,6 +333,8 @@ enum SeriesSortField: String, CaseIterable, Identifiable {
     case title
     case lastUpdated = "last_updated"
     case bookCount
+    case createdAt = "created_at"
+    case latestBook = "latest_book"
 
     var id: String { rawValue }
 
@@ -341,6 +343,8 @@ enum SeriesSortField: String, CaseIterable, Identifiable {
         case .title: String(localized: "Title")
         case .lastUpdated: String(localized: "Last updated")
         case .bookCount: String(localized: "Length")
+        case .createdAt: String(localized: "Date added")
+        case .latestBook: String(localized: "Latest book")
         }
     }
 }

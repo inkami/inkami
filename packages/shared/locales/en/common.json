@@ -66,5 +66,6 @@
     "series_type_novel": "Light Novel",
     "series_type_oel": "OEL Manga",
     "series_type_other": "Other",
-    "series_type_none": "Not set"
+    "series_type_none": "Not set",
+    "library": "Library"
 }

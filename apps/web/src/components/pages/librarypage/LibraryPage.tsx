@@ -1,106 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Bookmark, BookOpenText, Library, LibraryBig, SearchX } from 'lucide-react';
-import type {
-    ContentRating,
-    SeriesWithBookCounts,
+import { Library, SearchX } from 'lucide-react';
+import {
+    LibrarySortAttributes,
+    type SeriesWithBookCounts,
 } from '@inkami/shared/interfaces/SeriesAttributes';
-import type { ContinueReadingData } from '@inkami/shared/interfaces/ContinueReadingData';
-import type { ReadingListSeriesAttributes } from '@inkami/shared/interfaces/ReadingListAttributes';
-import { useApiInfiniteQuery, useApiQuery } from '@/hooks/rq';
+import { useApiInfiniteQuery } from '@/hooks/rq';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { useCoverBlur } from '@/hooks/useCoverBlur';
-import { bookLabel } from '@/lib/bookLabel';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { Cover, CoverProgress } from '@/components/common/Cover';
 import { Backdrop } from '@/components/common/Backdrop';
 import { SeriesGrid, seriesCoverUrl } from '@/components/common/SeriesGrid';
 import { Section } from '@/components/common/Section';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateViews';
+import { LibraryEmptyState } from '@/components/common/LibraryEmptyState';
 import {
     FilterPopover,
     SortMenu,
     type LibraryFilters,
     type SortOrder,
 } from '@/components/common/LibraryControls';
-
-function LibraryEmptyState() {
-    const { t } = useTranslation(['main']);
-    const { data: me } = useCurrentUser();
-    const isAdmin = me?.role === 'admin';
-
-    return (
-        <EmptyState
-            title={t('main:library_empty_title')}
-            description={isAdmin ? t('main:library_empty_admin') : t('main:library_empty_user')}
-            icon={<LibraryBig />}
-        >
-            {isAdmin && (
-                <div className="flex flex-wrap justify-center gap-2">
-                    <Button size="sm" render={<Link to="/dashboard/shelves" />}>
-                        {t('main:manage_shelves')}
-                    </Button>
-                    <Button variant="outline" size="sm" render={<Link to="/dashboard/scans" />}>
-                        {t('main:open_scans')}
-                    </Button>
-                </div>
-            )}
-        </EmptyState>
-    );
-}
-
-function bookProgress(book: ContinueReadingData) {
-    const pageIndex = Math.max(0, Math.min(book.page - 1, book.total_pages - 1));
-    return {
-        percent: book.progression * 100,
-        pageUrl: `/api/v1/books/${book.book_id}/images/${pageIndex}?allowExternal=false`,
-        readerUrl: `/reader/${book.book_id}?startPage=${book.page || 0}`,
-    };
-}
-
-function ContinueReading({ items }: { items: ContinueReadingData[] }) {
-    const { t } = useTranslation(['main', 'common']);
-    const shouldBlur = useCoverBlur();
-
-    return (
-        <ul className="-mx-4 -mt-3 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pt-3 pb-2 scrollbar-thin">
-            {items.map((book) => {
-                const { percent, pageUrl, readerUrl } = bookProgress(book);
-                const label = bookLabel(t, book);
-                return (
-                    <li key={book.book_id} className="w-32 shrink-0 snap-start sm:w-36">
-                        <Link
-                            to={readerUrl}
-                            className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <Cover
-                                src={pageUrl}
-                                alt={t('main:book_cover', { book: label })}
-                                blurred={shouldBlur(book.series_content_rating)}
-                            >
-                                <CoverProgress value={percent} />
-                            </Cover>
-                            <div className="min-w-0 px-0.5">
-                                <p
-                                    className="truncate text-sm font-semibold"
-                                    title={book.series_title}
-                                >
-                                    {book.series_title}
-                                </p>
-                                <p className="truncate text-xs text-muted-foreground">
-                                    {book.book_title || label}
-                                </p>
-                            </div>
-                        </Link>
-                    </li>
-                );
-            })}
-        </ul>
-    );
-}
 
 function LoadMore({
     hasNextPage,
@@ -146,72 +66,41 @@ function LoadMore({
     );
 }
 
-interface BgItem {
-    id: string;
-    cover_version: number;
-    content_rating?: ContentRating | null;
-}
-
 export default function LibraryPage() {
     const { t } = useTranslation(['main', 'common']);
-    useDocumentTitle(undefined);
+    useDocumentTitle(t('main:library_title'));
+
+    // Sorting lives in the URL so the home page can link to a sorted library.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const sortParam = searchParams.get('sortBy');
+    const sortBy =
+        sortParam && (LibrarySortAttributes as readonly string[]).includes(sortParam)
+            ? sortParam
+            : 'title';
+    const sortOrder: SortOrder = searchParams.get('sortOrder') === 'desc' ? 'desc' : 'asc';
+    const setSort = (next: { sortBy?: string; sortOrder?: SortOrder }) =>
+        setSearchParams(
+            (prev) => {
+                const params = new URLSearchParams(prev);
+                if (next.sortBy) params.set('sortBy', next.sortBy);
+                if (next.sortOrder) params.set('sortOrder', next.sortOrder);
+                return params;
+            },
+            { replace: true }
+        );
 
     const [filters, setFilters] = useState<LibraryFilters>({});
-    const [sortBy, setSortBy] = useState('title');
-    const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
 
     const library = useApiInfiniteQuery<SeriesWithBookCounts>(
         ['series', { sortBy, sortOrder, ...filters }],
         '/api/v1/series'
     );
     const libraryItems = library.data?.pages.flatMap((page) => page.items) ?? [];
-    const continueReading = useApiQuery<ContinueReadingData[]>(
-        ['continueReading'],
-        '/api/v1/reading/continueReading'
-    );
-    const readingList = useApiQuery<ReadingListSeriesAttributes[]>(
-        ['readingList'],
-        '/api/v1/readinglists'
-    );
-
-    const continueReadingItems = continueReading.data ?? [];
     const hasFilters = Object.values(filters).some((v) => v !== undefined);
-
-    const bgItem: BgItem | undefined =
-        continueReadingItems.length > 0
-            ? {
-                  id: continueReadingItems[0].series_id,
-                  cover_version: continueReadingItems[0].series_cover_version,
-                  content_rating: continueReadingItems[0].series_content_rating,
-              }
-            : libraryItems[0];
 
     return (
         <div className="relative isolate flex flex-col gap-12 pt-2 md:pt-6">
-            {bgItem && (
-                <Backdrop
-                    src={seriesCoverUrl({
-                        id: bgItem.id,
-                        cover_version: bgItem.cover_version,
-                    })}
-                />
-            )}
-
-            {continueReadingItems.length > 0 && (
-                <section className="flex flex-col gap-6">
-                    <h2 className="flex items-center gap-2.5 font-semibold text-xl tracking-tight [&_svg]:size-5 [&_svg]:text-muted-foreground">
-                        <BookOpenText />
-                        {t('main:continue_reading_title')}
-                    </h2>
-                    <ContinueReading items={continueReadingItems} />
-                </section>
-            )}
-
-            {readingList.data && readingList.data.length > 0 && (
-                <Section title={t('main:reading_list_title')} icon={<Bookmark />}>
-                    <SeriesGrid seriesList={readingList.data} />
-                </Section>
-            )}
+            {libraryItems[0] && <Backdrop src={seriesCoverUrl(libraryItems[0])} />}
 
             <Section
                 title={t('main:library_title')}
@@ -222,8 +111,9 @@ export default function LibraryPage() {
                         <SortMenu
                             sortBy={sortBy}
                             sortOrder={sortOrder}
-                            onSortByChange={setSortBy}
-                            onSortOrderChange={setSortOrder}
+                            onSortByChange={(value) => setSort({ sortBy: value })}
+                            onSortOrderChange={(value) => setSort({ sortOrder: value })}
+                            allowDateSorts
                         />
                     </>
                 }

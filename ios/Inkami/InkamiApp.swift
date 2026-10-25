@@ -66,6 +66,9 @@ struct MainTabView: View {
             Tab("Home", systemImage: "house") {
                 HomeView()
             }
+            Tab("Library", systemImage: "books.vertical") {
+                LibraryTab()
+            }
             Tab("Settings", systemImage: "gearshape") {
                 SettingsView()
             }

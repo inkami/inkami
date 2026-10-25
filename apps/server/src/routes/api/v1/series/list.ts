@@ -2,7 +2,7 @@ import express from 'express';
 import { isSeriesType } from '@inkami/shared/interfaces/SeriesAttributes';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
 import { db } from '../../../../db/initDatabase.js';
-import { SortableSeriesAttributes } from '@inkami/shared/interfaces/SeriesAttributes';
+import { LibrarySortAttributes } from '@inkami/shared/interfaces/SeriesAttributes';
 import { col, fn, Op, Order, where } from 'sequelize';
 import { visibleSeriesWhere } from '../../../../services/access.js';
 import sequelize from 'sequelize/lib/sequelize';
@@ -10,6 +10,9 @@ import logger from '../../../../util/logging/logger.js';
 import { withBookCounts } from '../../../../services/bookCounts.js';
 
 const router = express.Router();
+
+const LATEST_BOOK_SQL = `(SELECT MAX(lb.created_at) FROM "Books" AS lb WHERE lb.series_id = "Series".id)`;
+const latestBookAt = fn('COALESCE', sequelize.literal(LATEST_BOOK_SQL), col('Series.created_at'));
 
 /**
  * @openapi
@@ -77,6 +80,31 @@ const router = express.Router();
  *         schema:
  *           type: string
  *       - in: query
+ *         name: new_books
+ *         required: false
+ *         description: >
+ *           If true, only return series that got new books after they were first added
+ *           (books added more than an hour after the series itself).
+ *         schema:
+ *           type: boolean
+ *       - in: query
+ *         name: sortBy
+ *         required: false
+ *         description: >
+ *           Field to sort by. `created_at` is when the series was added, `latest_book` when
+ *           its newest book was added.
+ *         schema:
+ *           type: string
+ *           enum: [title, last_updated, bookCount, created_at, latest_book]
+ *           default: title
+ *       - in: query
+ *         name: sortOrder
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: asc
+ *       - in: query
  *         name: limit
  *         required: false
  *         description: Maximum number of results to return.
@@ -143,8 +171,8 @@ router.get('/', authenticate(), async (req, res) => {
             return res.status(400).json({ error: 'Invalid offset parameter' });
         }
 
-        const sortBy = req.query.sortBy || SortableSeriesAttributes[0];
-        if (!SortableSeriesAttributes.includes(sortBy as any)) {
+        const sortBy = req.query.sortBy || LibrarySortAttributes[0];
+        if (!LibrarySortAttributes.includes(sortBy as any)) {
             return res.status(400).json({ error: 'Invalid sort parameter' });
         }
 
@@ -158,6 +186,10 @@ router.get('/', authenticate(), async (req, res) => {
             order = [
                 [fn('COALESCE', col('Series.updated_at'), col('Series.created_at')), sortOrder],
             ];
+        } else if (sortBy === 'created_at') {
+            order = [[col('Series.created_at'), sortOrder]];
+        } else if (sortBy === 'latest_book') {
+            order = [[latestBookAt, sortOrder]];
         } else if (sortBy === 'title') {
             order = [[fn('COALESCE', col('Series.display_title'), col('Series.title')), sortOrder]];
         } else {
@@ -168,6 +200,20 @@ router.get('/', authenticate(), async (req, res) => {
         const whereConditions: any = {
             [Op.and]: [await visibleSeriesWhere((req as any).user)],
         };
+
+        if (req.query.new_books !== undefined) {
+            const newBooksParam = String(req.query.new_books).toLowerCase();
+            if (newBooksParam === 'true') {
+                // Books saved in the same scan as the series are part of its initial import.
+                whereConditions[Op.and].push(
+                    sequelize.literal(
+                        `julianday(${LATEST_BOOK_SQL}) > julianday("Series".created_at) + 1.0 / 24`
+                    )
+                );
+            } else if (newBooksParam !== 'false') {
+                return res.status(400).json({ error: 'Invalid new_books parameter' });
+            }
+        }
 
         if (req.query.author) {
             const author = String(req.query.author).trim();

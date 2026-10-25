@@ -5,22 +5,15 @@ import Observation
 final class HomeModel {
     private(set) var continueReading: [ContinueReadingItem] = []
     private(set) var readingList: [Series] = []
-    private(set) var library: [Series] = []
-    private(set) var libraryTotal = 0
+    private(set) var recentlyUpdated: [Series] = []
+    private(set) var recentlyAdded: [Series] = []
+    private(set) var libraryIsEmpty = false
     private(set) var isLoading = false
-    private(set) var isLoadingMore = false
     private(set) var error: Error?
     private(set) var hasLoaded = false
 
-    var sortField: SeriesSortField = .title
-    var sortOrder: SortOrder = .asc
+    private static let rowSize = 20
 
-    private static let pageSize = 50
-
-    var canLoadMore: Bool { library.count < libraryTotal }
-
-    /// Loads all sections. Continue reading and the reading list are optional,
-    /// so their failures don't hide the library.
     func load(using client: APIClient) async {
         isLoading = true
         defer {
@@ -28,22 +21,23 @@ final class HomeModel {
             hasLoaded = true
         }
 
-        async let continueTask: [ContinueReadingItem] = client.get("reading/continueReading")
-        async let readingListTask: [Series] = client.get("readinglists")
-        async let libraryTask: SeriesPage = fetchLibraryPage(client: client, offset: 0)
+        async let addedTask = fetchRow(client: client, sortBy: .createdAt)
+        async let updatedTask = fetchRow(client: client, sortBy: .latestBook, newBooksOnly: true)
+        async let shelvesTask: Void = refreshShelves(using: client)
 
         do {
-            let page = try await libraryTask
-            library = page.items
-            libraryTotal = page.total
+            let page = try await addedTask
+            recentlyAdded = page.items
+            libraryIsEmpty = page.total == 0
             error = nil
         } catch {
             if !Task.isCancelled { self.error = error }
         }
-        continueReading = (try? await continueTask) ?? []
-        readingList = (try? await readingListTask) ?? []
+        recentlyUpdated = (try? await updatedTask)?.items ?? []
+        await shelvesTask
     }
 
+    /// Refreshes the rows that change while reading.
     func refreshShelves(using client: APIClient) async {
         async let continueTask: [ContinueReadingItem] = client.get("reading/continueReading")
         async let readingListTask: [Series] = client.get("readinglists")
@@ -51,39 +45,19 @@ final class HomeModel {
         if let items = try? await readingListTask { readingList = items }
     }
 
-    /// Reloads only the library, e.g. after changing the sort order.
-    func reloadLibrary(using client: APIClient) async {
-        isLoading = true
-        defer { isLoading = false }
-        do {
-            let page = try await fetchLibraryPage(client: client, offset: 0)
-            library = page.items
-            libraryTotal = page.total
-            error = nil
-        } catch {
-            if !Task.isCancelled { self.error = error }
+    private func fetchRow(
+        client: APIClient,
+        sortBy: SeriesSortField,
+        newBooksOnly: Bool = false
+    ) async throws -> SeriesPage {
+        var query = [
+            URLQueryItem(name: "sortBy", value: sortBy.rawValue),
+            URLQueryItem(name: "sortOrder", value: SortOrder.desc.rawValue),
+            URLQueryItem(name: "limit", value: String(Self.rowSize)),
+        ]
+        if newBooksOnly {
+            query.append(URLQueryItem(name: "new_books", value: "true"))
         }
-    }
-
-    func loadMoreIfNeeded(after series: Series, using client: APIClient) async {
-        guard series.id == library.last?.id, canLoadMore, !isLoadingMore, !isLoading else { return }
-        isLoadingMore = true
-        defer { isLoadingMore = false }
-
-        guard let page = try? await fetchLibraryPage(client: client, offset: library.count) else {
-            return
-        }
-        let known = Set(library.map(\.id))
-        library += page.items.filter { !known.contains($0.id) }
-        libraryTotal = page.total
-    }
-
-    private func fetchLibraryPage(client: APIClient, offset: Int) async throws -> SeriesPage {
-        try await client.get("series", query: [
-            URLQueryItem(name: "sortBy", value: sortField.rawValue),
-            URLQueryItem(name: "sortOrder", value: sortOrder.rawValue),
-            URLQueryItem(name: "limit", value: String(Self.pageSize)),
-            URLQueryItem(name: "offset", value: String(offset)),
-        ])
+        return try await client.get("series", query: query)
     }
 }

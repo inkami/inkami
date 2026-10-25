@@ -111,3 +111,11 @@ export type FilterableSeriesAttribute = (typeof FilterableSeriesAttributes)[numb
 export const SortableSeriesAttributes = ['title', 'last_updated', 'bookCount'] as const;
 
 export type SortableSeriesAttribute = (typeof SortableSeriesAttributes)[number];
+
+export const LibrarySortAttributes = [
+    ...SortableSeriesAttributes,
+    'created_at',
+    'latest_book',
+] as const;
+
+export type LibrarySortAttribute = (typeof LibrarySortAttributes)[number];

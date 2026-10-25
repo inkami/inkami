@@ -35,5 +35,10 @@
     "open_scans": "スキャンする",
     "book_cover": "{{book}}の表紙",
     "sort_book_count": "長さ",
-    "filter_type": "種類"
+    "filter_type": "種類",
+    "recently_added_title": "最近追加",
+    "recently_updated_title": "最近更新",
+    "see_all": "すべて表示",
+    "sort_created_at": "追加日",
+    "sort_latest_book": "最新の本"
 }

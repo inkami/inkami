@@ -3,6 +3,7 @@ import {
     House,
     Languages,
     Laptop,
+    Library,
     LogOut,
     Moon,
     Search,
@@ -192,6 +193,7 @@ export function Header() {
                 {user && (
                     <nav className="flex items-center gap-1">
                         <NavButton to="/" icon={<House />} label={t('common:home')} />
+                        <NavButton to="/library" icon={<Library />} label={t('common:library')} />
                         <NavButton to="/search" icon={<Search />} label={t('common:search')} />
                         <UserMenu />
                     </nav>

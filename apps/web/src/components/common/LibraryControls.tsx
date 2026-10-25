@@ -257,12 +257,14 @@ export function SortMenu({
     onSortByChange,
     onSortOrderChange,
     allowScore = false,
+    allowDateSorts = false,
 }: {
     sortBy: string;
     sortOrder: SortOrder;
     onSortByChange: (value: string) => void;
     onSortOrderChange: (value: SortOrder) => void;
     allowScore?: boolean;
+    allowDateSorts?: boolean;
 }) {
     const { t } = useTranslation(['main']);
 
@@ -292,6 +294,16 @@ export function SortMenu({
                         <MenuRadioItem value="last_updated">
                             {t('main:sort_last_updated')}
                         </MenuRadioItem>
+                        {allowDateSorts && (
+                            <>
+                                <MenuRadioItem value="created_at">
+                                    {t('main:sort_created_at')}
+                                </MenuRadioItem>
+                                <MenuRadioItem value="latest_book">
+                                    {t('main:sort_latest_book')}
+                                </MenuRadioItem>
+                            </>
+                        )}
                     </MenuRadioGroup>
                 </MenuGroup>
                 <MenuSeparator />

@@ -54,5 +54,10 @@
   "open_scans": "Scan starten",
   "book_cover": "Cover für {{book}}",
   "sort_book_count": "Länge",
-  "filter_type": "Typ"
+  "filter_type": "Typ",
+  "recently_added_title": "Kürzlich hinzugefügt",
+  "recently_updated_title": "Kürzlich aktualisiert",
+  "see_all": "Alle anzeigen",
+  "sort_created_at": "Hinzugefügt am",
+  "sort_latest_book": "Neuestes Buch"
 }
