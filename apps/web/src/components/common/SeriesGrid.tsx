@@ -68,7 +68,7 @@ export function ScrollRow<T>({
     children: (item: T) => ReactNode;
 }) {
     return (
-        <ul className="-mx-4 -mt-3 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pt-3 pb-2 scrollbar-thin">
+        <ul className="-mx-4 -mt-3 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pt-3 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {items.map((item) => (
                 <li key={getKey(item)} className="w-32 shrink-0 snap-start sm:w-36">
                     {children(item)}
