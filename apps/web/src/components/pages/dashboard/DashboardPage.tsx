@@ -2,6 +2,7 @@ import { Navigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
     ChartColumn,
+    House,
     Library,
     Radar,
     Server,
@@ -17,6 +18,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateV
 import { SidebarNav, SidebarNavItem } from '@/components/pages/settings/SettingsCard';
 import { ServerSettingsSection } from './ServerSettingsSection';
 import { ShelvesSection } from './ShelvesSection';
+import { HomeSection } from './HomeSection';
 import { ScansSection } from './ScansSection';
 import { UsersSection } from './UsersSection';
 import { WebhooksSection } from './WebhooksSection';
@@ -30,6 +32,7 @@ const SECTIONS = {
     },
     users: { icon: <Users />, label: 'dashboard:section_users', element: <UsersSection /> },
     shelves: { icon: <Library />, label: 'dashboard:section_shelves', element: <ShelvesSection /> },
+    home: { icon: <House />, label: 'dashboard:section_home', element: <HomeSection /> },
     scans: { icon: <Radar />, label: 'dashboard:section_scans', element: <ScansSection /> },
     stats: { icon: <ChartColumn />, label: 'dashboard:section_stats', element: <StatsSection /> },
     webhooks: {

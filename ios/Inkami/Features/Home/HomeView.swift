@@ -21,6 +21,10 @@ struct HomeView: View {
                     guard model.hasLoaded, let client else { return }
                     Task { await model.refreshShelves(using: client) }
                 }
+                .onReceive(NotificationCenter.default.publisher(for: .homeLayoutDidChange)) { _ in
+                    guard model.hasLoaded, let client else { return }
+                    Task { await model.refreshLayout(using: client) }
+                }
                 .navigationDestination(for: SeriesRoute.self) { SeriesDetailView(route: $0) }
                 .navigationDestination(for: LibraryRoute.self) { LibraryView(route: $0) }
         }
@@ -38,7 +42,7 @@ struct HomeView: View {
         if !model.hasLoaded {
             ProgressView("Loading library…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if let error = model.error, model.recentlyAdded.isEmpty {
+        } else if let error = model.error {
             ContentUnavailableView {
                 Label("Couldn't load library", systemImage: "wifi.exclamationmark")
             } description: {
@@ -52,27 +56,19 @@ struct HomeView: View {
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 28) {
-                    if !model.continueReading.isEmpty {
-                        continueReadingSection
+                    ForEach(model.enabledRows) { row in
+                        rowView(row)
                     }
-                    if !model.readingList.isEmpty {
-                        seriesRow(title: "Reading List", systemImage: "bookmark", series: model.readingList)
-                    }
-                    if !model.recentlyUpdated.isEmpty {
-                        seriesRow(
-                            title: "Recently Updated",
-                            systemImage: "clock",
-                            series: model.recentlyUpdated,
-                            seeAll: LibraryRoute(sortField: .latestBook, sortOrder: .desc)
-                        )
-                    }
-                    if !model.recentlyAdded.isEmpty {
-                        seriesRow(
-                            title: "Recently Added",
-                            systemImage: "sparkles",
-                            series: model.recentlyAdded,
-                            seeAll: LibraryRoute(sortField: .createdAt, sortOrder: .desc)
-                        )
+
+                    if model.canCustomize {
+                        NavigationLink {
+                            HomeSettingsView()
+                        } label: {
+                            Label("Customize Home", systemImage: "slider.horizontal.3")
+                                .font(.subheadline)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical)
@@ -81,11 +77,75 @@ struct HomeView: View {
         }
     }
 
+    @ViewBuilder
+    private func rowView(_ row: HomeRow) -> some View {
+        switch row.kind {
+        case .continueReading:
+            if !model.continueReading.isEmpty {
+                continueReadingSection(row)
+            }
+        case .readingList:
+            if !model.readingList.isEmpty {
+                seriesRow(title: row.title, systemImage: row.kind.systemImage, series: model.readingList)
+            }
+        case .discover:
+            discoverFeed
+        case .featured:
+            if let items = model.rowItems[row.id], !items.isEmpty {
+                FeaturedBanner(items: items, hero: row.id == model.enabledRows.first?.id)
+            }
+        case .topTags:
+            ForEach(model.topTagGroups) { group in
+                seriesRow(
+                    title: group.title,
+                    systemImage: row.kind.systemImage,
+                    series: group.items,
+                    seeAll: group.libraryRoute
+                )
+            }
+        case .unknown:
+            EmptyView()
+        default:
+            if let items = model.rowItems[row.id], !items.isEmpty {
+                seriesRow(
+                    title: row.title,
+                    systemImage: row.kind.systemImage,
+                    series: items.map(\.series),
+                    seeAll: row.libraryRoute,
+                    subtitle: row.kind == .newForYou ? { series in
+                        let count = items.first { $0.id == series.id }?.newBookCount ?? 0
+                        return String(localized: "\(count) new")
+                    } : nil
+                )
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var discoverFeed: some View {
+        ForEach(model.discover) { group in
+            seriesRow(
+                title: String(localized: "Because you read \(group.source.name)"),
+                systemImage: HomeRowKind.discover.systemImage,
+                series: group.series
+            )
+        }
+        if model.discoverNextOffset != nil {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding()
+                .onAppear {
+                    guard let client else { return }
+                    Task { await model.loadMoreDiscover(using: client) }
+                }
+        }
+    }
+
     // MARK: - Sections
 
-    private var continueReadingSection: some View {
+    private func continueReadingSection(_ row: HomeRow) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Continue Reading", systemImage: "book")
+            SectionHeader(title: row.title, systemImage: row.kind.systemImage)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(model.continueReading) { item in
@@ -113,10 +173,11 @@ struct HomeView: View {
     }
 
     private func seriesRow(
-        title: LocalizedStringKey,
+        title: String,
         systemImage: String,
         series: [Series],
-        seeAll: LibraryRoute? = nil
+        seeAll: LibraryRoute? = nil,
+        subtitle: ((Series) -> String)? = nil
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: title, systemImage: systemImage) {
@@ -129,7 +190,7 @@ struct HomeView: View {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(series) { series in
                         NavigationLink(value: SeriesRoute(series)) {
-                            SeriesCard(series: series)
+                            SeriesCard(series: series, subtitle: subtitle?(series))
                         }
                         .buttonStyle(.plain)
                         .frame(width: 120)
@@ -147,11 +208,11 @@ struct HomeView: View {
 }
 
 private struct SectionHeader<Accessory: View>: View {
-    let title: LocalizedStringKey
+    let title: String
     let systemImage: String
     @ViewBuilder var accessory: Accessory
 
-    init(title: LocalizedStringKey, systemImage: String, @ViewBuilder accessory: () -> Accessory = { EmptyView() }) {
+    init(title: String, systemImage: String, @ViewBuilder accessory: () -> Accessory = { EmptyView() }) {
         self.title = title
         self.systemImage = systemImage
         self.accessory = accessory()
@@ -162,6 +223,7 @@ private struct SectionHeader<Accessory: View>: View {
             Label(title, systemImage: systemImage)
                 .font(.title2.bold())
                 .labelStyle(.titleAndIcon)
+                .lineLimit(2)
             Spacer()
             accessory
         }

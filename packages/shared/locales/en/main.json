@@ -59,5 +59,20 @@
     "recently_updated_title": "Recently Updated",
     "see_all": "See all",
     "sort_created_at": "Date Added",
-    "sort_latest_book": "Latest Book"
+    "sort_latest_book": "Latest Book",
+    "new_for_you_title": "New for You",
+    "discover_title": "Because You Read",
+    "because_you_read": "Because you read {{title}}",
+    "new_book_count": "{{count}} new",
+    "customize_home": "Customize home",
+    "shelf": "Shelf",
+    "featured_title": "Featured",
+    "popular_title": "Popular on This Server",
+    "start_new_title": "Start Something New",
+    "top_tags_title": "Top Tags",
+    "view_series": "View series",
+    "previous": "Previous",
+    "next": "Next",
+    "unread_only": "Unread",
+    "sort_random": "Random"
 }

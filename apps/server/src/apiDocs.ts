@@ -561,6 +561,10 @@ export const openapiSpec = swaggerJSDoc({
                 description: "User's reading list related endpoints",
             },
             {
+                name: 'Home',
+                description: 'Home screen rows and recommendations',
+            },
+            {
                 name: 'Tags',
                 description: 'Tag related endpoints',
             },

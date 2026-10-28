@@ -48,6 +48,7 @@ export function useReadingProgress(
             window.removeEventListener('pagehide', onUnload);
             save();
             void queryClient.invalidateQueries({ queryKey: ['continueReading'] });
+            void queryClient.invalidateQueries({ queryKey: ['series', 'home'] });
             void queryClient.invalidateQueries({ queryKey: ['seriesBooks', seriesId] });
             void queryClient.invalidateQueries({ queryKey: ['nextBook', seriesId] });
         };

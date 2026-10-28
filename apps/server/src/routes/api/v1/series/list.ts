@@ -80,6 +80,18 @@ const latestBookAt = fn('COALESCE', sequelize.literal(LATEST_BOOK_SQL), col('Ser
  *         schema:
  *           type: string
  *       - in: query
+ *         name: shelf
+ *         required: false
+ *         description: Only return series in this shelf.
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: unread
+ *         required: false
+ *         description: If true, only return series the user hasn't started.
+ *         schema:
+ *           type: boolean
+ *       - in: query
  *         name: new_books
  *         required: false
  *         description: >
@@ -200,6 +212,35 @@ router.get('/', authenticate(), async (req, res) => {
         const whereConditions: any = {
             [Op.and]: [await visibleSeriesWhere((req as any).user)],
         };
+
+        if (req.query.shelf !== undefined) {
+            const shelfId = parseInt(String(req.query.shelf));
+            if (isNaN(shelfId)) {
+                return res.status(400).json({ error: 'Invalid shelf parameter' });
+            }
+            const folders = await db.ShelfFolders.findAll({
+                where: { shelf_id: shelfId },
+                attributes: ['id'],
+                raw: true,
+            });
+            whereConditions[Op.and].push({
+                folder_id: { [Op.in]: folders.map((f: any) => f.id) },
+            });
+        }
+
+        if (req.query.unread !== undefined) {
+            const unreadParam = String(req.query.unread).toLowerCase();
+            if (unreadParam === 'true') {
+                whereConditions[Op.and].push(
+                    sequelize.literal(
+                        `NOT EXISTS (SELECT 1 FROM ReadProgress urp JOIN Books urb ON urb.id = urp.book_id
+                        WHERE urp.user_id = ${Number((req as any).user.id)} AND urb.series_id = "Series".id)`
+                    )
+                );
+            } else if (unreadParam !== 'false') {
+                return res.status(400).json({ error: 'Invalid unread parameter' });
+            }
+        }
 
         if (req.query.new_books !== undefined) {
             const newBooksParam = String(req.query.new_books).toLowerCase();

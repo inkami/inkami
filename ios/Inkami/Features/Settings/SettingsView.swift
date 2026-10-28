@@ -80,6 +80,11 @@ struct SettingsView: View {
                             Label("Shelves", systemImage: "books.vertical")
                         }
                         NavigationLink {
+                            HomeSettingsView()
+                        } label: {
+                            Label("Home Screen", systemImage: "house")
+                        }
+                        NavigationLink {
                             ServerUsersView()
                         } label: {
                             Label("Users", systemImage: "person.2")

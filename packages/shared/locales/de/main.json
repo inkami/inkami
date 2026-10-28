@@ -59,5 +59,20 @@
   "recently_updated_title": "Kürzlich aktualisiert",
   "see_all": "Alle anzeigen",
   "sort_created_at": "Hinzugefügt am",
-  "sort_latest_book": "Neuestes Buch"
+  "sort_latest_book": "Neuestes Buch",
+  "new_for_you_title": "Neu für dich",
+  "discover_title": "Weil du gelesen hast",
+  "because_you_read": "Weil du {{title}} gelesen hast",
+  "new_book_count": "{{count}} neu",
+  "customize_home": "Startseite anpassen",
+  "shelf": "Regal",
+  "featured_title": "Empfohlen",
+  "popular_title": "Beliebt auf diesem Server",
+  "start_new_title": "Etwas Neues anfangen",
+  "top_tags_title": "Top-Tags",
+  "view_series": "Serie ansehen",
+  "previous": "Zurück",
+  "next": "Weiter",
+  "unread_only": "Ungelesen",
+  "sort_random": "Zufällig"
 }

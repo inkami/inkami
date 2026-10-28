@@ -3,6 +3,7 @@ import SwiftUI
 /// Cover with title and book counts
 struct SeriesCard: View {
     let series: Series
+    var subtitle: String?
 
     @Environment(UserSettingsStore.self) private var settings
 
@@ -14,7 +15,7 @@ struct SeriesCard: View {
                 Text(series.name)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
-                Text(series.countText)
+                Text(subtitle ?? series.countText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -43,6 +44,143 @@ struct SeriesGrid: View {
             }
         }
         .padding(.horizontal)
+    }
+}
+
+/// A large card for a few random series, swiped through one at a time.
+struct FeaturedBanner: View {
+    let items: [HomeRowItem]
+    /// At the top of the page: no card, and the cover bleeds into the background behind the title.
+    var hero = false
+
+    @Environment(UserSettingsStore.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var selection: String?
+
+    private var current: HomeRowItem? {
+        items.first { $0.id == selection } ?? items.first
+    }
+
+    var body: some View {
+        TabView(selection: $selection) {
+            ForEach(items) { item in
+                NavigationLink(value: SeriesRoute(item.series)) {
+                    card(item)
+                }
+                .buttonStyle(.plain)
+                .tag(Optional(item.id))
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: items.count > 1 ? .always : .never))
+        .frame(height: hero ? 260 : 240)
+        .background(alignment: hero ? .bottom : .center) {
+            if hero {
+                // Reaches well above the screen top, so neither the status bar nor a
+                // pull-to-refresh shows a gap above it.
+                coverWash
+                    .frame(height: 1000)
+                    .opacity(0.55)
+                    .mask(LinearGradient(stops: [
+                        .init(color: .black, location: 0),
+                        .init(color: .black, location: 0.7),
+                        .init(color: .clear, location: 1),
+                    ], startPoint: .top, endPoint: .bottom))
+                    .offset(y: 120)
+            } else {
+                // One card behind all pages, so swiping fades its tint instead of sliding it.
+                coverWash
+                    .opacity(0.5)
+                    .background(.regularMaterial)
+            }
+        }
+        // A card clips to its rounded shape. A hero isn't clipped, so its tint bleeds into the
+        // page, and its pages span the full width so cover shadows aren't cut off.
+        .modifier(FeaturedCardShape(enabled: !hero))
+        .padding(.horizontal, hero ? 0 : 16)
+        .task(id: selection) {
+            // Moves on after a while; restarts on every change, so a manual swipe gets the full time.
+            guard items.count > 1, !reduceMotion else { return }
+            try? await Task.sleep(for: .seconds(7))
+            guard !Task.isCancelled, let current,
+                  let index = items.firstIndex(where: { $0.id == current.id }) else { return }
+            withAnimation(.easeInOut(duration: 0.6)) {
+                selection = items[(index + 1) % items.count].id
+            }
+        }
+    }
+
+    /// The current series' cover, blurred, crossfading as the page changes. Every cover stays
+    /// loaded so switching fades instead of popping.
+    private var coverWash: some View {
+        ZStack {
+            ForEach(items) { item in
+                RemoteImage(path: item.series.coverPath, blurred: settings.shouldBlur(item.series.contentRating))
+                    .scaledToFill()
+                    .opacity(item.id == current?.id ? 1 : 0)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+        .blur(radius: 40)
+        .saturation(1.5)
+        .allowsHitTesting(false)
+        .animation(.easeInOut(duration: 0.7), value: current?.id)
+        .accessibilityHidden(true)
+    }
+
+    private func card(_ item: HomeRowItem) -> some View {
+        let blurred = settings.shouldBlur(item.series.contentRating)
+        return HStack(alignment: .top, spacing: 16) {
+            Cover(path: item.series.coverPath, blurred: blurred)
+                .frame(width: hero ? 130 : 110)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Label("Featured", systemImage: "star")
+                    .font(.caption.weight(.semibold))
+                    .textCase(.uppercase)
+                    .foregroundStyle(.secondary)
+                Text(item.series.name)
+                    .font(.title3.bold())
+                    .lineLimit(2)
+                if let author = item.author, !author.isEmpty {
+                    Text(author)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                if let description = item.description {
+                    Text(description)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(4)
+                        .padding(.top, 2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, hero ? 16 : 18)
+        .padding(.top, hero ? 6 : 18)
+        .padding(.bottom, hero ? 40 : 34)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct FeaturedCardShape: ViewModifier {
+    let enabled: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content
+                .clipShape(.rect(cornerRadius: 24))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 24)
+                        .strokeBorder(.primary.opacity(0.08))
+                }
+        } else {
+            content
+        }
     }
 }
 

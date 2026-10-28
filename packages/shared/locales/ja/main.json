@@ -40,5 +40,20 @@
     "recently_updated_title": "最近更新",
     "see_all": "すべて表示",
     "sort_created_at": "追加日",
-    "sort_latest_book": "最新の本"
+    "sort_latest_book": "最新の本",
+    "new_for_you_title": "あなたへの新着",
+    "discover_title": "読んだ作品からのおすすめ",
+    "because_you_read": "「{{title}}」を読んだあなたへ",
+    "new_book_count": "{{count}}件の新着",
+    "customize_home": "ホームをカスタマイズ",
+    "shelf": "本棚",
+    "featured_title": "注目",
+    "popular_title": "このサーバーで人気",
+    "start_new_title": "新しく読み始める",
+    "top_tags_title": "人気のタグ",
+    "view_series": "シリーズを見る",
+    "previous": "前へ",
+    "next": "次へ",
+    "unread_only": "未読",
+    "sort_random": "ランダム"
 }

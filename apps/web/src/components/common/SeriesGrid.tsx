@@ -10,7 +10,13 @@ export function seriesCoverUrl(series: { id: string; cover_version: number }) {
     return `/api/v1/series/${series.id}/cover?v=${series.cover_version}`;
 }
 
-export function SeriesCard({ series }: { series: SeriesWithBookCounts }) {
+export function SeriesCard({
+    series,
+    subtitle,
+}: {
+    series: SeriesWithBookCounts;
+    subtitle?: ReactNode;
+}) {
     const { t } = useTranslation(['main']);
     const shouldBlur = useCoverBlur();
     const title = series.display_title || series.title;
@@ -30,9 +36,10 @@ export function SeriesCard({ series }: { series: SeriesWithBookCounts }) {
                     {title}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
-                    {series.bookCount > 0
-                        ? bookCountLabel(t, series, 'main')
-                        : t('main:no_chapters')}
+                    {subtitle ??
+                        (series.bookCount > 0
+                            ? bookCountLabel(t, series, 'main')
+                            : t('main:no_chapters'))}
                 </p>
             </div>
         </Link>
@@ -71,10 +78,16 @@ export function ScrollRow<T>({
     );
 }
 
-export function SeriesRow({ seriesList }: { seriesList: SeriesWithBookCounts[] }) {
+export function SeriesRow<T extends SeriesWithBookCounts>({
+    seriesList,
+    subtitle,
+}: {
+    seriesList: T[];
+    subtitle?: (series: T) => ReactNode;
+}) {
     return (
         <ScrollRow items={seriesList} getKey={(series) => series.id}>
-            {(series) => <SeriesCard series={series} />}
+            {(series) => <SeriesCard series={series} subtitle={subtitle?.(series)} />}
         </ScrollRow>
     );
 }

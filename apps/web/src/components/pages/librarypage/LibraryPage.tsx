@@ -1,70 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Library, SearchX } from 'lucide-react';
+import { Library, SearchX, X } from 'lucide-react';
 import {
     LibrarySortAttributes,
     type SeriesWithBookCounts,
 } from '@inkami/shared/interfaces/SeriesAttributes';
 import { useApiInfiniteQuery } from '@/hooks/rq';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useHomeLayout } from '@/hooks/useHomeLayout';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { Backdrop } from '@/components/common/Backdrop';
 import { SeriesGrid, seriesCoverUrl } from '@/components/common/SeriesGrid';
 import { Section } from '@/components/common/Section';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/StateViews';
 import { LibraryEmptyState } from '@/components/common/LibraryEmptyState';
+import { LoadMore } from '@/components/common/LoadMore';
 import {
     FilterPopover,
     SortMenu,
     type LibraryFilters,
     type SortOrder,
 } from '@/components/common/LibraryControls';
-
-function LoadMore({
-    hasNextPage,
-    isFetching,
-    paused,
-    onLoadMore,
-}: {
-    hasNextPage: boolean;
-    isFetching: boolean;
-    paused: boolean;
-    onLoadMore: () => void;
-}) {
-    const { t } = useTranslation(['main']);
-    const ref = useRef<HTMLDivElement>(null);
-    const onLoadMoreRef = useRef(onLoadMore);
-    onLoadMoreRef.current = onLoadMore;
-
-    useEffect(() => {
-        const el = ref.current;
-        if (!el || !hasNextPage || isFetching || paused) return;
-        const observer = new IntersectionObserver(
-            (entries) => {
-                if (entries.some((e) => e.isIntersecting)) onLoadMoreRef.current();
-            },
-            { rootMargin: '600px 0px' }
-        );
-        observer.observe(el);
-        return () => observer.disconnect();
-    }, [hasNextPage, isFetching, paused]);
-
-    if (!hasNextPage) return null;
-
-    return (
-        <div ref={ref} className="flex justify-center pt-8">
-            {isFetching ? (
-                <Spinner className="size-6 text-muted-foreground" />
-            ) : (
-                <Button variant="outline" size="sm" onClick={onLoadMore}>
-                    {t('main:load_more')}
-                </Button>
-            )}
-        </div>
-    );
-}
 
 export default function LibraryPage() {
     const { t } = useTranslation(['main', 'common']);
@@ -89,14 +47,40 @@ export default function LibraryPage() {
             { replace: true }
         );
 
-    const [filters, setFilters] = useState<LibraryFilters>({});
+    const [filters, setFilters] = useState<LibraryFilters>(() => {
+        const initial: LibraryFilters = {};
+        for (const key of ['status', 'type', 'content_rating', 'language', 'author'] as const) {
+            const value = searchParams.get(key);
+            if (value) initial[key] = value;
+        }
+        return initial;
+    });
+    const shelfId = searchParams.get('shelf') ?? undefined;
+    const tags = searchParams.get('tags') ?? undefined;
+    const unread = searchParams.get('unread') === 'true' ? 'true' : undefined;
+    const { data: homeLayout } = useHomeLayout();
+    const shelfName = homeLayout?.rows.find((row) => row.id === `shelf:${shelfId}`)?.name;
+    const clearParam = (key: string) =>
+        setSearchParams(
+            (prev) => {
+                const params = new URLSearchParams(prev);
+                params.delete(key);
+                return params;
+            },
+            { replace: true }
+        );
+    const chips = [
+        shelfId && { key: 'shelf', label: shelfName ?? t('main:shelf') },
+        tags && { key: 'tags', label: tags.split(',').join(', ') },
+        unread && { key: 'unread', label: t('main:unread_only') },
+    ].filter((chip): chip is { key: string; label: string } => !!chip);
 
     const library = useApiInfiniteQuery<SeriesWithBookCounts>(
-        ['series', { sortBy, sortOrder, ...filters }],
+        ['series', { sortBy, sortOrder, shelf: shelfId, tags, unread, ...filters }],
         '/api/v1/series'
     );
     const libraryItems = library.data?.pages.flatMap((page) => page.items) ?? [];
-    const hasFilters = Object.values(filters).some((v) => v !== undefined);
+    const hasFilters = chips.length > 0 || Object.values(filters).some((v) => v !== undefined);
 
     return (
         <div className="relative isolate flex flex-col gap-12 pt-2 md:pt-6">
@@ -107,6 +91,24 @@ export default function LibraryPage() {
                 icon={<Library />}
                 actions={
                     <>
+                        {chips.map((chip) => (
+                            <Badge
+                                key={chip.key}
+                                variant="outline"
+                                size="lg"
+                                className="max-w-48 rounded-full"
+                            >
+                                <span className="truncate">{chip.label}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => clearParam(chip.key)}
+                                    aria-label={t('main:clear_filters')}
+                                    className="-me-1 rounded-full opacity-70 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                    <X />
+                                </button>
+                            </Badge>
+                        ))}
                         <FilterPopover filters={filters} onChange={setFilters} />
                         <SortMenu
                             sortBy={sortBy}

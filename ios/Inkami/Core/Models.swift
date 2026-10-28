@@ -349,7 +349,7 @@ enum SeriesSortField: String, CaseIterable, Identifiable {
     }
 }
 
-enum SortOrder: String, CaseIterable, Identifiable {
+enum SortOrder: String, Codable, CaseIterable, Identifiable {
     case asc, desc
 
     var id: String { rawValue }

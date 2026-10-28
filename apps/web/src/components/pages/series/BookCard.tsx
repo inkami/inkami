@@ -99,6 +99,7 @@ export function BookCard({
             void refresh();
             void queryClient.invalidateQueries({ queryKey: ['nextBook', book.series_id] });
             void queryClient.invalidateQueries({ queryKey: ['continueReading'] });
+            void queryClient.invalidateQueries({ queryKey: ['series', 'home'] });
         },
         onError,
     });

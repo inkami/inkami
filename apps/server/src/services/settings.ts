@@ -17,6 +17,7 @@ export const defaultSettings: ServerSettings = {
     metadataProviders: ['mangabaka-local', 'mangabaka-api', 'mangadex'],
     serverName: 'Inkami',
     setupCompleted: false,
+    homeRows: [],
 };
 
 export const fetchServerSettings = async (): Promise<ServerSettings> => {

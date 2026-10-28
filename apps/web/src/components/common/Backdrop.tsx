@@ -1,8 +1,13 @@
-export function Backdrop({ src }: { src: string }) {
+import { cn } from '@/lib/utils';
+
+export function Backdrop({ src, className }: { src: string; className?: string }) {
     return (
         <div
             aria-hidden
-            className="pointer-events-none absolute -top-[calc(env(safe-area-inset-top)+5.75rem)] left-1/2 -z-10 h-121 w-screen -translate-x-1/2 overflow-hidden mask-b-from-30% mask-b-to-100% md:-top-[calc(env(safe-area-inset-top)+6.25rem)] md:h-137"
+            className={cn(
+                'pointer-events-none absolute -top-[calc(env(safe-area-inset-top)+5.75rem)] left-1/2 -z-10 h-121 w-screen -translate-x-1/2 overflow-hidden mask-b-from-30% mask-b-to-100% md:-top-[calc(env(safe-area-inset-top)+6.25rem)] md:h-137',
+                className
+            )}
         >
             <img
                 src={src}

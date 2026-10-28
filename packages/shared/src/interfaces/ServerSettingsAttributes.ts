@@ -1,3 +1,4 @@
+import type { HomeRowSetting } from './HomeAttributes.js';
 import type { MetadataProvider } from './MetadataSevriceAttributes.js';
 
 export interface ServerSettings {
@@ -13,4 +14,5 @@ export interface ServerSettings {
     metadataProviders: MetadataProvider[];
     serverName: string;
     setupCompleted: boolean;
+    homeRows: HomeRowSetting[];
 }
