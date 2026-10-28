@@ -1,6 +1,6 @@
 data/
-library/
-library-manhwa/
+/library/
+/library-manhwa/
 config/
 .env
 data.sqlite
