@@ -21,7 +21,9 @@ final class ReaderModel {
 
     private var lastSavedPage: Int?
     private var saveTask: Task<Void, Never>?
+    #if !os(tvOS)
     private var downloads: DownloadStore { .shared }
+    #endif
 
     var pageCount: Int { data?.book.totalPages ?? 0 }
 
@@ -41,9 +43,11 @@ final class ReaderModel {
             let data = try await fetchReaderData(using: client)
             let stored = UserDefaults.standard.string(forKey: "readingDirection.\(data.series.id)")
             direction = ReadingDirection(rawValue: stored ?? data.series.readingDirection ?? "") ?? .rtl
+            #if !os(tvOS)
             if let readingDirection = data.series.readingDirection {
                 downloads.setReadingDirection(readingDirection, seriesId: data.series.id)
             }
+            #endif
             startPage = min(startPage, max(data.book.totalPages - 1, 0))
             lastSavedPage = nil
             self.data = data
@@ -56,6 +60,11 @@ final class ReaderModel {
     }
 
     private func fetchReaderData(using client: APIClient?) async throws -> ReaderData {
+        #if os(tvOS)
+        // Apple TV has no downloads
+        guard let client else { throw ReaderError.notDownloaded }
+        return try await client.get("books/\(bookId)/readerdata")
+        #else
         let local = downloads.books[bookId]
         guard let client else {
             guard let local else { throw ReaderError.notDownloaded }
@@ -66,8 +75,10 @@ final class ReaderModel {
         } catch let error as URLError where local != nil && error.code != .cancelled {
             return offlineData(local!)
         }
+        #endif
     }
 
+    #if !os(tvOS)
     private func offlineData(_ book: DownloadedBook) -> ReaderData {
         let series = downloads.seriesList[book.seriesId]
         return ReaderData(
@@ -90,6 +101,7 @@ final class ReaderModel {
             nextBookId: downloads.nextDownloadedBook(after: book.id)?.id
         )
     }
+    #endif
 
     func openNextBook(using client: APIClient?) async {
         guard let next = data?.nextBookId else { return }
@@ -140,10 +152,14 @@ final class ReaderModel {
                 // retried on the next page change or when closing
             }
         }
+        #if os(tvOS)
+        let isDownloaded = false
+        #else
         let isDownloaded = downloads.books[bookId] != nil
         if isDownloaded {
             downloads.recordProgress(bookId: bookId, page: page, pendingSync: !synced)
         }
+        #endif
         if synced || isDownloaded { lastSavedPage = page }
     }
 }

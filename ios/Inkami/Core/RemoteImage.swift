@@ -65,3 +65,21 @@ struct RemoteImage: View {
         }
     }
 }
+
+extension View {
+    @ViewBuilder
+    func blurredCover(_ blurred: Bool, radius: CGFloat = 16) -> some View {
+        if blurred {
+            self
+                .blur(radius: radius, opaque: true)
+                .overlay {
+                    Image(systemName: "eye.slash")
+                        .font(radius < 12 ? .caption : .title2)
+                        .foregroundStyle(.white.opacity(0.85))
+                        .shadow(radius: 3)
+                }
+        } else {
+            self
+        }
+    }
+}

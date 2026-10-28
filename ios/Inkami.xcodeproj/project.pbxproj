@@ -9,18 +9,61 @@
 /* Begin PBXFileReference section */
 		A10000000000000000000001 /* Inkami.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Inkami.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A20000000000000000000001 /* Inkami.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Inkami.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000002 /* InkamiTV-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "InkamiTV-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A20000000000000000000011 /* Exceptions for "Inkami" folder in "InkamiTV" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Assets.xcassets,
+				Core/APIClient.swift,
+				Core/APIError.swift,
+				Core/Keychain.swift,
+				Core/Models.swift,
+				Core/RemoteImage.swift,
+				Core/ServerLogo.swift,
+				Core/SessionStore.swift,
+				Core/Theme.swift,
+				Core/UserSettingsStore.swift,
+				Features/Home/HomeLayout.swift,
+				Features/Home/HomeModel.swift,
+				Features/Library/LibraryModel.swift,
+				Features/Reader/PageImageStore.swift,
+				Features/Reader/ReaderModel.swift,
+				Features/Search/SearchModel.swift,
+				Features/Series/SeriesDetailModel.swift,
+			);
+			target = A20000000000000000000040 /* InkamiTV */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A10000000000000000000010 /* Inkami */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A20000000000000000000011 /* Exceptions for "Inkami" folder in "InkamiTV" target */,
+			);
 			path = Inkami;
+			sourceTree = "<group>";
+		};
+		A20000000000000000000010 /* InkamiTV */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = InkamiTV;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		A10000000000000000000020 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A20000000000000000000020 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -34,6 +77,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000010 /* Inkami */,
+				A20000000000000000000010 /* InkamiTV */,
 				A10000000000000000000032 /* Config */,
 				A10000000000000000000031 /* Products */,
 			);
@@ -43,6 +87,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000001 /* Inkami.app */,
+				A20000000000000000000001 /* Inkami.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -51,6 +96,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000002 /* Info.plist */,
+				A20000000000000000000002 /* InkamiTV-Info.plist */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -80,6 +126,28 @@
 			productReference = A10000000000000000000001 /* Inkami.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A20000000000000000000040 /* InkamiTV */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A20000000000000000000070 /* Build configuration list for PBXNativeTarget "InkamiTV" */;
+			buildPhases = (
+				A20000000000000000000050 /* Sources */,
+				A20000000000000000000020 /* Frameworks */,
+				A20000000000000000000051 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A20000000000000000000010 /* InkamiTV */,
+			);
+			name = InkamiTV;
+			packageProductDependencies = (
+			);
+			productName = InkamiTV;
+			productReference = A20000000000000000000001 /* Inkami.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -91,6 +159,9 @@
 				LastUpgradeCheck = 2710;
 				TargetAttributes = {
 					A10000000000000000000040 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					A20000000000000000000040 = {
 						CreatedOnToolsVersion = 27.0;
 					};
 				};
@@ -110,6 +181,7 @@
 			projectRoot = "";
 			targets = (
 				A10000000000000000000040 /* Inkami */,
+				A20000000000000000000040 /* InkamiTV */,
 			);
 		};
 /* End PBXProject section */
@@ -122,10 +194,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A20000000000000000000051 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A10000000000000000000050 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A20000000000000000000050 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -302,6 +388,70 @@
 			};
 			name = Release;
 		};
+		A20000000000000000000071 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/InkamiTV-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Inkami;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Inkami connects to your self-hosted server on the local network.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Automatic;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.inkami.app;
+				PRODUCT_NAME = Inkami;
+				SDKROOT = appletvos;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+			};
+			name = Debug;
+		};
+		A20000000000000000000072 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/InkamiTV-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Inkami;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Inkami connects to your self-hosted server on the local network.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Automatic;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.inkami.app;
+				PRODUCT_NAME = Inkami;
+				SDKROOT = appletvos;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -319,6 +469,15 @@
 			buildConfigurations = (
 				A10000000000000000000081 /* Debug */,
 				A10000000000000000000082 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A20000000000000000000070 /* Build configuration list for PBXNativeTarget "InkamiTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A20000000000000000000071 /* Debug */,
+				A20000000000000000000072 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

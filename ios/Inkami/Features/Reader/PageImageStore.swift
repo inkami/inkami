@@ -1,3 +1,4 @@
+import Foundation
 import UIKit
 
 final class PageImageStore {
@@ -17,7 +18,11 @@ final class PageImageStore {
         if let image = cache.object(forKey: key as NSString) { return image }
         if let task = tasks[key] { return await task.value }
 
+        #if os(tvOS)
+        let file: URL? = nil
+        #else
         let file = DownloadStore.shared.pageURL(bookId: bookId, index: index)
+        #endif
         let task = Task<UIImage?, Never> {
             if let file,
                let data = await Task.detached(operation: { try? Data(contentsOf: file) }).value,
