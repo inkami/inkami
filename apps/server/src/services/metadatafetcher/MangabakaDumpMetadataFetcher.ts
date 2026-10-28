@@ -1,6 +1,7 @@
 import fs from 'fs';
 import { SeriesMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
 import { MetadataFetcher } from './MetadataFetcher.js';
+import { extractMangabakaTags } from './mangabakaTags.js';
 import logger from '../../util/logging/logger.js';
 import { QueryTypes, Sequelize } from 'sequelize';
 import { MangaBakaDownloadService } from '../MangaBakaDownloadService.js';
@@ -118,7 +119,10 @@ export class MangabakaDumpMetadataFetcher extends MetadataFetcher {
             title: (row as any).title,
             altTitle: (row as any).native_title || undefined,
             description: (row as any).description,
-            tags: JSON.parse((row as any).genres_v2 || '[]').map((tag: any) => tag.name.trim()),
+            tags: extractMangabakaTags(
+                JSON.parse((row as any).tags_v2 || '[]'),
+                JSON.parse((row as any).genres_v2 || '[]')
+            ),
             coverUrl: (row as any).cover_x150_x3 || null,
             artist: JSON.parse((row as any).artists || '[]')[0] || null,
             author: JSON.parse((row as any).authors || '[]')[0] || null,

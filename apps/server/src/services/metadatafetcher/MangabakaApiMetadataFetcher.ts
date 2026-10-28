@@ -8,6 +8,7 @@ import { SeriesMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttribu
 import { VERSION } from '@inkami/shared/version';
 import logger from '../../util/logging/logger.js';
 import { MetadataFetcher } from './MetadataFetcher.js';
+import { extractMangabakaTags } from './mangabakaTags.js';
 
 interface MangaResponse {
     status: number;
@@ -51,9 +52,9 @@ interface Manga {
 
     links?: string[];
     publishers?: Publisher[];
-    genres_v2?: GenreV2[];
+    genres_v2?: GenreV2[] | null;
     genres?: string[];
-    tags_v2?: any[] | null;
+    tags_v2?: TagV2[] | null;
     tags?: string[];
 
     last_updated_at?: string;
@@ -97,6 +98,11 @@ interface GenreV2 {
     content_rating: string;
     series_count: number;
     level: number;
+}
+
+interface TagV2 extends GenreV2 {
+    is_genre: boolean;
+    is_explicit: boolean;
 }
 
 interface Relationships {
@@ -198,7 +204,7 @@ export class MangabakaApiMetadataFetcher extends MetadataFetcher {
 
         const status = manga.status ? this.mangabakaStatusToSeriesStatus(manga.status) : null;
 
-        const tags = manga.genres_v2?.map((tag) => tag.name.trim()) || [];
+        const tags = extractMangabakaTags(manga.tags_v2, manga.genres_v2);
 
         return {
             mangabakaId: manga.id.toString(),
