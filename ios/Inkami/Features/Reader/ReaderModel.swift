@@ -21,7 +21,7 @@ final class ReaderModel {
 
     private var lastSavedPage: Int?
     private var saveTask: Task<Void, Never>?
-    #if !os(tvOS)
+    #if os(iOS)
     private var downloads: DownloadStore { .shared }
     #endif
 
@@ -43,7 +43,7 @@ final class ReaderModel {
             let data = try await fetchReaderData(using: client)
             let stored = UserDefaults.standard.string(forKey: "readingDirection.\(data.series.id)")
             direction = ReadingDirection(rawValue: stored ?? data.series.readingDirection ?? "") ?? .rtl
-            #if !os(tvOS)
+            #if os(iOS)
             if let readingDirection = data.series.readingDirection {
                 downloads.setReadingDirection(readingDirection, seriesId: data.series.id)
             }
@@ -60,8 +60,8 @@ final class ReaderModel {
     }
 
     private func fetchReaderData(using client: APIClient?) async throws -> ReaderData {
-        #if os(tvOS)
-        // Apple TV has no downloads
+        #if !os(iOS)
+        // Apple TV and Mac have no downloads
         guard let client else { throw ReaderError.notDownloaded }
         return try await client.get("books/\(bookId)/readerdata")
         #else
@@ -78,7 +78,7 @@ final class ReaderModel {
         #endif
     }
 
-    #if !os(tvOS)
+    #if os(iOS)
     private func offlineData(_ book: DownloadedBook) -> ReaderData {
         let series = downloads.seriesList[book.seriesId]
         return ReaderData(
@@ -152,7 +152,7 @@ final class ReaderModel {
                 // retried on the next page change or when closing
             }
         }
-        #if os(tvOS)
+        #if !os(iOS)
         let isDownloaded = false
         #else
         let isDownloaded = downloads.books[bookId] != nil

@@ -1,29 +1,28 @@
 import Foundation
-import UIKit
 
 final class PageImageStore {
-    private let cache: NSCache<NSString, UIImage> = {
-        let cache = NSCache<NSString, UIImage>()
+    private let cache: NSCache<NSString, PlatformImage> = {
+        let cache = NSCache<NSString, PlatformImage>()
         cache.countLimit = 24
         return cache
     }()
-    private var tasks: [String: Task<UIImage?, Never>] = [:]
+    private var tasks: [String: Task<PlatformImage?, Never>] = [:]
 
-    func cached(bookId: String, index: Int) -> UIImage? {
+    func cached(bookId: String, index: Int) -> PlatformImage? {
         cache.object(forKey: key(bookId, index) as NSString)
     }
 
-    func image(bookId: String, index: Int, using client: APIClient?) async -> UIImage? {
+    func image(bookId: String, index: Int, using client: APIClient?) async -> PlatformImage? {
         let key = key(bookId, index)
         if let image = cache.object(forKey: key as NSString) { return image }
         if let task = tasks[key] { return await task.value }
 
-        #if os(tvOS)
+        #if !os(iOS)
         let file: URL? = nil
         #else
         let file = DownloadStore.shared.pageURL(bookId: bookId, index: index)
         #endif
-        let task = Task<UIImage?, Never> {
+        let task = Task<PlatformImage?, Never> {
             if let file,
                let data = await Task.detached(operation: { try? Data(contentsOf: file) }).value,
                let image = await Self.decode(data) {
@@ -57,16 +56,7 @@ final class PageImageStore {
         "\(bookId)/\(index)"
     }
 
-    private static func decode(_ data: Data) async -> UIImage? {
-        await Task.detached(priority: .userInitiated) {
-            guard let image = UIImage(data: data) else { return nil }
-            if let prepared = image.preparingForDisplay() { return prepared }
-            // e.g. palette PNGs, whose color space can't be decoded for display directly
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = image.scale
-            return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
-                image.draw(at: .zero)
-            }
-        }.value
+    private static func decode(_ data: Data) async -> PlatformImage? {
+        await PlatformImage.decoded(from: data)
     }
 }

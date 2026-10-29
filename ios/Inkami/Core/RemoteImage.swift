@@ -1,9 +1,8 @@
 import SwiftUI
-import UIKit
 
 /// Decoded images kept in memory; the encoded bytes are additionally cached on disk by `URLCache`.
-private let imageCache: NSCache<NSString, UIImage> = {
-    let cache = NSCache<NSString, UIImage>()
+private let imageCache: NSCache<NSString, PlatformImage> = {
+    let cache = NSCache<NSString, PlatformImage>()
     cache.countLimit = 300
     return cache
 }()
@@ -16,7 +15,7 @@ struct RemoteImage: View {
     var placeholder = "photo"
 
     @Environment(\.apiClient) private var client
-    @State private var image: UIImage?
+    @State private var image: PlatformImage?
     @State private var failed = false
 
     var body: some View {
@@ -24,7 +23,7 @@ struct RemoteImage: View {
             Rectangle().fill(Color.muted)
 
             if let image {
-                Image(uiImage: image)
+                Image(platformImage: image)
                     .resizable()
                     .scaledToFill()
                     .blurredCover(blurred)
@@ -50,10 +49,7 @@ struct RemoteImage: View {
         failed = false
         do {
             let data = try await client.data(path)
-            let decoded = await Task.detached(priority: .userInitiated) {
-                UIImage(data: data)?.preparingForDisplay()
-            }.value
-            guard let decoded else {
+            guard let decoded = await PlatformImage.decoded(from: data) else {
                 failed = true
                 return
             }

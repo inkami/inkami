@@ -32,7 +32,8 @@ final class APIClient {
 
     /// Shown in the web dashboard's sessions, e.g. `Inkami-iOS/0.1.0 (iPhone; iOS 27.0; iPhone18,1)`.
     /// The iPad app also runs on Macs and Apple Vision, which report their own platform,
-    /// and the Apple TV app sends e.g. `(Apple TV; tvOS 27.0; AppleTV14,1)`.
+    /// the Apple TV app sends e.g. `(Apple TV; tvOS 27.0; AppleTV14,1)` and the Mac app
+    /// `(Mac; macOS 26.6; Mac16,1)`.
     static let userAgent: String = {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
         let (device, system, model) = platform
@@ -57,6 +58,14 @@ final class APIClient {
         }
         #endif
 
+        #if os(macOS)
+        var size = 0
+        sysctlbyname("hw.model", nil, &size, nil, 0)
+        var model = [CChar](repeating: 0, count: max(size, 1))
+        sysctlbyname("hw.model", &model, &size, nil, 0)
+        let modelName = String(decoding: model.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+        return ("Mac", "macOS \(hostVersion)", modelName.isEmpty ? "Mac" : modelName)
+        #else
         var systemInfo = utsname()
         uname(&systemInfo)
         let machine = withUnsafeBytes(of: &systemInfo.machine) { bytes in
@@ -65,6 +74,7 @@ final class APIClient {
         // systemName is "iPadOS" on iPad and "tvOS" on Apple TV
         let device = UIDevice.current
         return (device.model, "\(device.systemName) \(device.systemVersion)", machine)
+        #endif
     }
 
     static let decoder: JSONDecoder = {

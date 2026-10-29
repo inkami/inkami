@@ -1,13 +1,12 @@
 import SwiftUI
-import UIKit
 
-private let logoCache = NSCache<NSURL, UIImage>()
+private let logoCache = NSCache<NSURL, PlatformImage>()
 
 struct ServerLogo: View {
     let baseURL: URL
     let logoVersion: Int?
 
-    @State private var loaded: (url: URL, image: UIImage)?
+    @State private var loaded: (url: URL, image: PlatformImage)?
     @State private var failedURL: URL?
 
     private var url: URL? {
@@ -19,7 +18,7 @@ struct ServerLogo: View {
             if let url {
                 if let image = logoCache.object(forKey: url as NSURL)
                     ?? (loaded?.url == url ? loaded?.image : nil) {
-                    Image(uiImage: image).resizable().scaledToFit()
+                    Image(platformImage: image).resizable().scaledToFit()
                 } else if failedURL == url {
                     Image("Logo").resizable().scaledToFit()
                 } else {
@@ -38,7 +37,7 @@ struct ServerLogo: View {
         do {
             let (data, response) = try await APIClient.session.data(from: url)
             guard (response as? HTTPURLResponse)?.statusCode == 200,
-                  let decoded = UIImage(data: data)
+                  let decoded = PlatformImage(data: data)
             else {
                 failedURL = url
                 return
