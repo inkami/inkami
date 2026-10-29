@@ -27,6 +27,7 @@ struct TVRootView: View {
                 case .online, .offline:
                     // Apple TV has no downloads, so there is nothing to read offline
                     TVMainTabView()
+                        .id(ObjectIdentifier(client))
                         .environment(\.apiClient, client)
                         .task(id: ObjectIdentifier(client)) {
                             await UserSettingsStore.shared.load(using: client)

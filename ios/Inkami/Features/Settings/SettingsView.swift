@@ -14,6 +14,14 @@ struct SettingsView: View {
             Form {
                 Section {
                     accountHeader
+                    NavigationLink {
+                        ProfilesView()
+                    } label: {
+                        Label(
+                            session.profiles.count > 1 ? "Switch Profile" : "Profiles",
+                            systemImage: "person.2.badge.gearshape"
+                        )
+                    }
                 }
                 .inkamiCardRows()
 

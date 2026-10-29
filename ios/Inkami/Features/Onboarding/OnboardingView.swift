@@ -3,6 +3,8 @@ import SwiftUI
 struct OnboardingView: View {
     @Environment(SessionStore.self) private var session
 
+    var onCancel: (() -> Void)?
+
     @State private var address = ""
     @State private var isConnecting = false
     @State private var error: String?
@@ -11,6 +13,7 @@ struct OnboardingView: View {
     struct ConnectedServer: Hashable {
         let url: URL
         let info: ServerInfo
+        var username = ""
     }
 
     var body: some View {
@@ -34,7 +37,7 @@ struct OnboardingView: View {
                     .listRowBackground(Color.clear)
                 }
 
-                if let expired = session.expiredMessage {
+                if onCancel == nil, let expired = session.expiredMessage {
                     Section {
                         Label(expired, systemImage: "clock.badge.exclamationmark")
                             .foregroundStyle(.orange)
@@ -76,16 +79,52 @@ struct OnboardingView: View {
                     .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty || isConnecting)
                 }
                 .inkamiCardRows()
+
+                if onCancel == nil, !session.profiles.isEmpty {
+                    Section("Saved Profiles") {
+                        ForEach(session.profiles) { profile in
+                            Button {
+                                Task { await session.switchTo(profile) }
+                            } label: {
+                                ProfileRow(profile: profile)
+                            }
+                            .foregroundStyle(.primary)
+                        }
+                    }
+                    .inkamiCardRows()
+                }
             }
             .inkamiBackground()
             .navigationDestination(item: $server) { server in
-                LoginView(serverURL: server.url, server: server.info)
+                LoginView(serverURL: server.url, server: server.info, username: server.username)
+            }
+            .toolbar {
+                if let onCancel {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel", action: onCancel)
+                    }
+                }
             }
         }
         .onAppear {
             if address.isEmpty, let last = session.lastServerURL {
                 address = last
             }
+        }
+        .onChange(of: session.expiredProfile, initial: true) {
+            // a profile that needs to log in again opens straight at its login screen
+            guard onCancel == nil, let profile = session.expiredProfile else { return }
+            address = profile.serverURL.absoluteString
+            server = ConnectedServer(
+                url: profile.serverURL,
+                info: ServerInfo(
+                    status: "ok",
+                    version: profile.serverVersion,
+                    name: profile.serverName,
+                    logoVersion: profile.logoVersion
+                ),
+                username: profile.username
+            )
         }
     }
 

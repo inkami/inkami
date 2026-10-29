@@ -172,7 +172,7 @@ struct TVLoginView: View {
                 )
                 switch result {
                 case .success(let tokens):
-                    session.signIn(baseURL: serverURL, server: server, tokens: tokens)
+                    session.signIn(baseURL: serverURL, server: server, username: username, tokens: tokens)
                 case .requiresTOTP:
                     requiresTOTP = true
                 }

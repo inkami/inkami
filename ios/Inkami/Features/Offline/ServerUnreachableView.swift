@@ -6,6 +6,7 @@ struct ServerUnreachableView: View {
     let message: String
 
     @State private var confirmLogout = false
+    @State private var showProfiles = false
 
     var body: some View {
         NavigationStack {
@@ -35,6 +36,15 @@ struct ServerUnreachableView: View {
                     }
                     .glassButtonStyle()
 
+                    if session.profiles.count > 1 {
+                        Button {
+                            showProfiles = true
+                        } label: {
+                            Text("Switch Profile").frame(maxWidth: 260)
+                        }
+                        .glassButtonStyle()
+                    }
+
                     Button("Log Out", role: .destructive) { confirmLogout = true }
                         .padding(.top, 4)
                         .confirmationDialog(
@@ -52,6 +62,9 @@ struct ServerUnreachableView: View {
                 .controlSize(.large)
             }
             .background(Color.appBackground.ignoresSafeArea())
+            .sheet(isPresented: $showProfiles) {
+                NavigationStack { ProfilesView(isSheet: true) }
+            }
         }
     }
 }

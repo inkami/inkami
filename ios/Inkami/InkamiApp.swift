@@ -40,6 +40,7 @@ struct RootView: View {
                     OfflineView()
                 case .online:
                     MainTabView()
+                        .id(ObjectIdentifier(client))
                         .environment(\.apiClient, client)
                         .task(id: ObjectIdentifier(client)) {
                             await UserSettingsStore.shared.load(using: client)
@@ -54,7 +55,7 @@ struct RootView: View {
         .onChange(of: session.connection, initial: true) {
             DownloadStore.shared.attach(session.connection == .online ? session.client : nil)
         }
-        .onChange(of: session.client == nil) {
+        .onChange(of: session.client.map(ObjectIdentifier.init)) {
             DownloadStore.shared.attach(session.connection == .online ? session.client : nil)
         }
     }

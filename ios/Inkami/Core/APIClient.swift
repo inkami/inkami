@@ -7,6 +7,7 @@ import SwiftUI
 /// which is persisted in the keychain. Concurrent requests share a single refresh.
 final class APIClient {
     let baseURL: URL
+    let tokenKey: String
 
     /// Called when the refresh token was rejected and the user has to log in again.
     var onSessionExpired: (() -> Void)?
@@ -14,11 +15,9 @@ final class APIClient {
     private var accessToken: String?
     private var accessTokenExpiry: Date = .distantPast
     private var refreshToken: String? {
-        didSet { Keychain.set(refreshToken, for: Self.refreshTokenKey) }
+        didSet { Keychain.set(refreshToken, for: tokenKey) }
     }
     private var refreshTask: Task<Void, Error>?
-
-    static let refreshTokenKey = "refreshToken"
 
     static let session: URLSession = {
         let config = URLSessionConfiguration.default
@@ -74,14 +73,16 @@ final class APIClient {
         return decoder
     }()
 
-    init(baseURL: URL, tokens: AuthTokens) {
+    init(baseURL: URL, tokens: AuthTokens, tokenKey: String) {
         self.baseURL = baseURL
+        self.tokenKey = tokenKey
         apply(tokens)
     }
 
     /// Restores a session from a stored refresh token. The access token is fetched lazily.
-    init(baseURL: URL, refreshToken: String) {
+    init(baseURL: URL, refreshToken: String, tokenKey: String) {
         self.baseURL = baseURL
+        self.tokenKey = tokenKey
         self.refreshToken = refreshToken
     }
 

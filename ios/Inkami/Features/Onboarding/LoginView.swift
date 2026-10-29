@@ -19,6 +19,12 @@ struct LoginView: View {
 
     enum Field { case username, password, code }
 
+    init(serverURL: URL, server: ServerInfo, username: String = "") {
+        self.serverURL = serverURL
+        self.server = server
+        _username = State(initialValue: username)
+    }
+
     var body: some View {
         Form {
             serverHeader
@@ -37,7 +43,7 @@ struct LoginView: View {
         .inkamiBackground()
         .navigationTitle(requiresTOTP ? "Two-Factor Authentication" : "Log In")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { focus = .username }
+        .onAppear { focus = username.isEmpty ? .username : .password }
         .animation(.default, value: requiresTOTP)
     }
 
@@ -160,7 +166,7 @@ struct LoginView: View {
                 )
                 switch result {
                 case .success(let tokens):
-                    session.signIn(baseURL: serverURL, server: server, tokens: tokens)
+                    session.signIn(baseURL: serverURL, server: server, username: username, tokens: tokens)
                 case .requiresTOTP:
                     requiresTOTP = true
                     focus = .code
