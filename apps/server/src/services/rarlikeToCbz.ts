@@ -1,7 +1,8 @@
 import path from 'node:path';
+import os from 'node:os';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
-import { createExtractorFromData } from 'node-unrar-js';
+import { createExtractorFromFile } from 'node-unrar-js';
 import * as yazl from 'yazl';
 import { IMAGE_RE } from '../util/imageIdentifier.js';
 
@@ -12,10 +13,6 @@ function isMetadataFile(name: string): boolean {
     const base = path.basename(name).toLowerCase();
     if (METADATA_BASENAMES.has(base)) return true;
     return METADATA_EXT_RE.test(base);
-}
-
-function toArrayBuffer(buf: Buffer): ArrayBuffer {
-    return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
 }
 
 /**
@@ -35,35 +32,67 @@ export async function convertRarLikeToCbz(
     }
 
     const out = outputPath ?? inputPath.replace(/\.(cbr|rar)$/i, '.cbz');
+    const partialOut = `${out}.partial`;
+    const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'inkami-cbr-'));
 
-    const archiveBuf = await fsp.readFile(inputPath);
-    const extractor = await createExtractorFromData({ data: toArrayBuffer(archiveBuf) });
+    try {
+        const tempNames = new Map<string, string>();
+        const extractor = await createExtractorFromFile({
+            filepath: inputPath,
+            targetPath: tempDir,
+            filenameTransform: (name) => {
+                const tempName = String(tempNames.size);
+                tempNames.set(name, tempName);
+                return tempName;
+            },
+        });
 
-    const zip = new yazl.ZipFile();
-    const outStream = fs.createWriteStream(out);
-    const finished = new Promise<void>((resolve, reject) => {
-        outStream.on('close', resolve);
-        outStream.on('error', reject);
-    });
-    zip.outputStream.pipe(outStream);
+        const { files } = extractor.extract({
+            files: (fh) =>
+                !fh.flags.directory &&
+                (includeNonImages ||
+                    IMAGE_RE.test(fh.name) ||
+                    (includeMetadata && isMetadataFile(fh.name))),
+        });
 
-    const { files } = extractor.extract({
-        files: (fh) =>
-            !fh.flags.directory &&
-            (includeNonImages ||
-                IMAGE_RE.test(fh.name) ||
-                (includeMetadata && isMetadataFile(fh.name))),
-    });
+        const entries: { tempPath: string; entryName: string }[] = [];
+        for (const f of files) {
+            const tempName = tempNames.get(f.fileHeader.name);
+            if (tempName === undefined) continue;
+            entries.push({
+                tempPath: path.join(tempDir, tempName),
+                entryName: f.fileHeader.name.replace(/\\/g, '/'),
+            });
+        }
 
-    for (const f of files as Iterable<{ fileHeader: { name: string }; extraction?: Uint8Array }>) {
-        const bytes = f.extraction;
-        if (!bytes) continue;
-        const entryName = f.fileHeader.name.replace(/\\/g, '/');
-        zip.addBuffer(Buffer.from(bytes), entryName);
+        await writeZip(entries, partialOut);
+        await fsp.rename(partialOut, out);
+        return out;
+    } catch (error) {
+        await fsp.rm(partialOut, { force: true }).catch(() => {});
+        throw error;
+    } finally {
+        await fsp.rm(tempDir, { recursive: true, force: true }).catch(() => {});
     }
+}
 
-    zip.end();
-    await finished;
+function writeZip(entries: { tempPath: string; entryName: string }[], out: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const zip = new yazl.ZipFile();
+        const outStream = fs.createWriteStream(out);
+        const fail = (err: Error) => {
+            outStream.destroy();
+            reject(err);
+        };
 
-    return out;
+        outStream.on('close', resolve);
+        outStream.on('error', fail);
+        zip.outputStream.on('error', fail);
+        zip.outputStream.pipe(outStream);
+
+        for (const { tempPath, entryName } of entries) {
+            zip.addFile(tempPath, entryName);
+        }
+        zip.end();
+    });
 }

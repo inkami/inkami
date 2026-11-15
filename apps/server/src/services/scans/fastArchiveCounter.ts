@@ -1,8 +1,7 @@
 import unzipper from 'unzipper';
-import fs from 'fs/promises';
 import fsSync from 'fs';
 import tar from 'tar-stream';
-import { createExtractorFromData } from 'node-unrar-js';
+import { createExtractorFromFile } from 'node-unrar-js';
 import { IMAGE_RE } from '../../util/imageIdentifier.js';
 import path from 'path';
 
@@ -27,13 +26,7 @@ export async function countPagesInCbz(path: string): Promise<number> {
  * Counts pages in a CBR file without full extraction.
  */
 export async function countPagesInCbr(filepath: string): Promise<number> {
-    const data = await fs.readFile(filepath);
-    const arrayBuffer = data.buffer.slice(
-        data.byteOffset,
-        data.byteOffset + data.byteLength
-    ) as ArrayBuffer;
-
-    const extractor = await createExtractorFromData({ data: arrayBuffer });
+    const extractor = await createExtractorFromFile({ filepath });
 
     const list = extractor.getFileList();
 
