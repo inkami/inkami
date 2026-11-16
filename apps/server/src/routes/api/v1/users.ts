@@ -260,7 +260,7 @@ userRouter.get('/', authenticate(), requireRole('admin'), async (req: Request, r
  *       500:
  *         $ref: '#/components/responses/500'
  */
-userRouter.get('/:id', authenticate(), async (req: Request, res: Response) => {
+userRouter.get('/:id', authenticate(), async (req: Request<{ id: string }>, res: Response) => {
     try {
         const user = (req as any).user;
 
@@ -321,7 +321,7 @@ userRouter.get('/:id', authenticate(), async (req: Request, res: Response) => {
  *       500:
  *         $ref: '#/components/responses/500'
  */
-userRouter.get('/:id/profile-picture', async (req: Request, res: Response) => {
+userRouter.get('/:id/profile-picture', async (req: Request<{ id: string }>, res: Response) => {
     try {
         const { id } = req.params;
 
@@ -551,7 +551,7 @@ userRouter.post(
     '/:id/profile-picture',
     authenticate(),
     upload.single('profile_picture'),
-    async (req: Request, res: Response) => {
+    async (req: Request<{ id: string }>, res: Response) => {
         try {
             const user = (req as any).user;
             if (!user) {
@@ -637,7 +637,7 @@ userRouter.patch(
         body('shelf_ids').optional().isArray(),
         body('shelf_ids.*').isInt(),
     ],
-    async (req: Request, res: Response) => {
+    async (req: Request<{ id: string }>, res: Response) => {
         try {
             const user = (req as any).user;
 
@@ -737,7 +737,7 @@ userRouter.delete(
     '/:id',
     authenticate(),
     requireRole('admin'),
-    async (req: Request, res: Response) => {
+    async (req: Request<{ id: string }>, res: Response) => {
         try {
             const user = (req as any).user;
 
@@ -834,7 +834,7 @@ userRouter.patch(
             .isLength({ min: 3 })
             .withMessage('New password must be at least 3 characters long'),
     ],
-    async (req: Request, res: Response) => {
+    async (req: Request<{ id: string }>, res: Response) => {
         try {
             const requester = (req as any).user;
             if (!requester) {

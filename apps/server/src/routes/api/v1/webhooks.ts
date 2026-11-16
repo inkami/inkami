@@ -137,7 +137,7 @@ webhookRouter.get('/', async (req, res) => {
  *       500:
  *         $ref: '#/components/responses/500'
  */
-webhookRouter.get('/:id', async (req: Request, res: Response) => {
+webhookRouter.get('/:id', async (req: Request<{ id: string }>, res: Response) => {
     try {
         const webhookId = parseInt(req.params.id, 10);
 
@@ -397,7 +397,7 @@ webhookRouter.put(
             nullable: true,
         }),
     ],
-    async (req: Request, res: Response) => {
+    async (req: Request<{ id: string }>, res: Response) => {
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {
@@ -475,8 +475,8 @@ webhookRouter.put(
  *       502:
  *         description: The webhook service rejected the message or could not be reached
  */
-webhookRouter.post('/:id/test', async (req: Request, res: Response) => {
-    const webhook = await db.Webhooks.findByPk(parseInt(String(req.params.id), 10));
+webhookRouter.post('/:id/test', async (req: Request<{ id: string }>, res: Response) => {
+    const webhook = await db.Webhooks.findByPk(parseInt(req.params.id, 10));
     if (!webhook) return res.status(404).json({ error: 'Webhook not found' });
 
     const sender = await WebhookSender.createWebhookSender(
@@ -536,7 +536,7 @@ webhookRouter.post('/:id/test', async (req: Request, res: Response) => {
  *       500:
  *         $ref: '#/components/responses/500'
  */
-webhookRouter.delete('/:id', async (req: Request, res: Response) => {
+webhookRouter.delete('/:id', async (req: Request<{ id: string }>, res: Response) => {
     try {
         const webhookId = parseInt(req.params.id, 10);
         const webhook = await db.Webhooks.findByPk(webhookId);

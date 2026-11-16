@@ -45,7 +45,7 @@ const router = express.Router({ mergeParams: true });
  *       500:
  *         $ref: '#/components/responses/500'
  */
-router.get('/', authenticate(), async (req: Request, res: Response) => {
+router.get('/', authenticate(), async (req: Request<{ bookId: string }>, res: Response) => {
     try {
         if (!req.params.bookId) {
             return res.status(400).json({ error: 'Book ID is required' });
@@ -163,7 +163,7 @@ router.patch(
             .toDate()
             .withMessage('Release date must be a valid date'),
     ],
-    async (req: Request, res: Response) => {
+    async (req: Request<{ bookId: string }>, res: Response) => {
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {
@@ -261,57 +261,62 @@ router.patch(
  *       500:
  *         $ref: '#/components/responses/500'
  */
-router.delete('/', authenticate(), requireRole('admin'), async (req: Request, res: Response) => {
-    try {
-        if (!req.params.bookId) {
-            return res.status(400).json({ error: 'Book ID is required' });
+router.delete(
+    '/',
+    authenticate(),
+    requireRole('admin'),
+    async (req: Request<{ bookId: string }>, res: Response) => {
+        try {
+            if (!req.params.bookId) {
+                return res.status(400).json({ error: 'Book ID is required' });
+            }
+
+            const bookId = req.params.bookId;
+            if (!bookId) {
+                return res.status(400).json({ error: 'Invalid book ID' });
+            }
+
+            const book = await db.Books.findByPk(bookId);
+            if (!book) {
+                return res.status(404).json({ error: 'Book not found' });
+            }
+
+            const seriesId = book.getDataValue('series_id');
+
+            const removeFiles = req.query.removeFiles === 'true';
+            const bookPath = await resolveBookPath(book.get({ plain: true }));
+
+            await book.destroy();
+
+            if (removeFiles && fs.existsSync(bookPath)) {
+                const bookFormat: BookFormat = book.getDataValue('format');
+
+                if (bookFormat === 'folder') fs.rmdirSync(bookPath, { recursive: true });
+                else fs.unlinkSync(bookPath);
+            }
+
+            cache.del(`book:${bookId}`);
+
+            logger.info(
+                `Book ${bookId} deleted by user ${(req as any).user.username} (${(req as any).user.id}). Files removed: ${removeFiles}`
+            );
+
+            await indexSeries(seriesId);
+
+            createActivity({
+                level: 'warning',
+                name: `Deleted book ${bookId}`,
+                overview: removeFiles ? 'Book and files deleted' : 'Book deleted, files kept',
+                type: 'DeletedBook',
+                userId: (req as any).user.id,
+            });
+
+            res.status(204).send();
+        } catch (error) {
+            logger.error('Error deleting book:', error);
+            res.status(500).json({ error: 'Internal Server Error' });
         }
-
-        const bookId = req.params.bookId;
-        if (!bookId) {
-            return res.status(400).json({ error: 'Invalid book ID' });
-        }
-
-        const book = await db.Books.findByPk(bookId);
-        if (!book) {
-            return res.status(404).json({ error: 'Book not found' });
-        }
-
-        const seriesId = book.getDataValue('series_id');
-
-        const removeFiles = req.query.removeFiles === 'true';
-        const bookPath = await resolveBookPath(book.get({ plain: true }));
-
-        await book.destroy();
-
-        if (removeFiles && fs.existsSync(bookPath)) {
-            const bookFormat: BookFormat = book.getDataValue('format');
-
-            if (bookFormat === 'folder') fs.rmdirSync(bookPath, { recursive: true });
-            else fs.unlinkSync(bookPath);
-        }
-
-        cache.del(`book:${bookId}`);
-
-        logger.info(
-            `Book ${bookId} deleted by user ${(req as any).user.username} (${(req as any).user.id}). Files removed: ${removeFiles}`
-        );
-
-        await indexSeries(seriesId);
-
-        createActivity({
-            level: 'warning',
-            name: `Deleted book ${bookId}`,
-            overview: removeFiles ? 'Book and files deleted' : 'Book deleted, files kept',
-            type: 'DeletedBook',
-            userId: (req as any).user.id,
-        });
-
-        res.status(204).send();
-    } catch (error) {
-        logger.error('Error deleting book:', error);
-        res.status(500).json({ error: 'Internal Server Error' });
     }
-});
+);
 
 export default router;

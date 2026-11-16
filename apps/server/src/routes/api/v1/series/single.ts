@@ -44,7 +44,7 @@ const router = express.Router({ mergeParams: true });
  *       '500':
  *         $ref: '#/components/responses/500'
  */
-router.get('/', authenticate(), async (req, res) => {
+router.get('/', authenticate(), async (req: Request<{ seriesId: string }>, res: Response) => {
     const seriesId = req.params.seriesId;
 
     if (!seriesId) {
@@ -159,7 +159,7 @@ router.patch(
         body('language').optional().isString().trim(),
         body('cover').optional().isString().trim(),
     ],
-    async (req: Request, res: Response) => {
+    async (req: Request<{ seriesId: string }>, res: Response) => {
         const t = await sequelize.transaction();
 
         try {
@@ -270,40 +270,45 @@ router.patch(
  *       '500':
  *         $ref: '#/components/responses/500'
  */
-router.delete('/', authenticate(), requireRole('admin'), async (req, res) => {
-    try {
-        const seriesId = req.params.seriesId;
-        const series = await db.Series.findByPk(seriesId);
-        if (!series) return res.status(404).json({ error: 'Series not found' });
-        const seriesTitle = series.getDataValue('title');
+router.delete(
+    '/',
+    authenticate(),
+    requireRole('admin'),
+    async (req: Request<{ seriesId: string }>, res: Response) => {
+        try {
+            const seriesId = req.params.seriesId;
+            const series = await db.Series.findByPk(seriesId);
+            if (!series) return res.status(404).json({ error: 'Series not found' });
+            const seriesTitle = series.getDataValue('title');
 
-        const removeFiles = req.query.removeFiles === 'true';
-        const seriesPath = await resolveSeriesPath(series.get({ plain: true }));
+            const removeFiles = req.query.removeFiles === 'true';
+            const seriesPath = await resolveSeriesPath(series.get({ plain: true }));
 
-        await deleteSeries([String(seriesId)]);
+            await deleteSeries([String(seriesId)]);
 
-        if (removeFiles && fs.existsSync(seriesPath)) {
-            fs.rmdirSync(seriesPath, { recursive: true });
+            if (removeFiles && fs.existsSync(seriesPath)) {
+                fs.rmdirSync(seriesPath, { recursive: true });
+            }
+
+            logger.info(
+                `${(req as any).user.username} (${
+                    (req as any).user.id
+                }) deleted series with ID ${seriesId} (${seriesTitle})`
+            );
+
+            createActivity({
+                level: 'info',
+                name: `Delete series ${seriesId}`,
+                type: 'MetaDataDeleted',
+                userId: (req as any).user.id,
+            });
+
+            res.status(204).send();
+        } catch (error) {
+            logger.error('Error deleting series:', error);
+            res.status(500).json({ error: 'Internal Server Error' });
         }
-
-        logger.info(
-            `${(req as any).user.username} (${
-                (req as any).user.id
-            }) deleted series with ID ${seriesId} (${seriesTitle})`
-        );
-
-        createActivity({
-            level: 'info',
-            name: `Delete series ${seriesId}`,
-            type: 'MetaDataDeleted',
-            userId: (req as any).user.id,
-        });
-
-        res.status(204).send();
-    } catch (error) {
-        logger.error('Error deleting series:', error);
-        res.status(500).json({ error: 'Internal Server Error' });
     }
-});
+);
 
 export default router;

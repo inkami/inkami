@@ -162,7 +162,7 @@ userSettingsRouter.put(
             .isIn(['string', 'number', 'boolean', 'json'])
             .withMessage('Invalid type'),
     ],
-    async (req: Request, res: Response) => {
+    async (req: Request<{ key: string }>, res: Response) => {
         try {
             const errors = validationResult(req);
             if (!errors.isEmpty()) {

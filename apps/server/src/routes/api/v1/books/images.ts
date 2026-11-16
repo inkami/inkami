@@ -59,62 +59,66 @@ const router = express.Router({ mergeParams: true });
  *       500:
  *         $ref: '#/components/responses/500'
  */
-router.get('/:pageIndex', authenticate(true), async (req: Request, res: Response) => {
-    try {
-        const bookId = req.params.bookId;
-        const pageIndex = parseInt(req.params.pageIndex, 10);
-        const format = (req.query.format as string)?.toLowerCase() || null;
+router.get(
+    '/:pageIndex',
+    authenticate(true),
+    async (req: Request<{ bookId: string; pageIndex: string }>, res: Response) => {
+        try {
+            const bookId = req.params.bookId;
+            const pageIndex = parseInt(req.params.pageIndex, 10);
+            const format = (req.query.format as string)?.toLowerCase() || null;
 
-        if (isNaN(pageIndex) || pageIndex < 0) {
-            return res.status(400).json({ error: 'Invalid page index' });
+            if (isNaN(pageIndex) || pageIndex < 0) {
+                return res.status(400).json({ error: 'Invalid page index' });
+            }
+
+            const found = await findVisibleBook((req as any).user, String(bookId));
+            if (!found) return res.status(404).json({ error: 'Book not found' });
+            const { book, series } = found;
+
+            const bookPath: string = await resolveFolderPath(
+                series.getDataValue('folder_id'),
+                book.getDataValue('file_path')
+            );
+            const type: 'cbz' | 'cbr' | 'folder' | 'cbt' = book.getDataValue('format');
+
+            if (!fs.existsSync(bookPath)) {
+                recheckFolderOnError(series.getDataValue('folder_id'));
+                return res.status(404).json({ error: 'Book file not found' });
+            }
+
+            // Archives: the archive itself is the source, so check freshness before extracting
+            if (type === 'cbz' || type === 'cbr' || type === 'cbt') {
+                const variant = `${pageIndex}${format ? `-${format}` : ''}`;
+                if (await handleConditionalGet(req, res, bookPath, PAGE_MAX_AGE, variant)) return;
+            }
+
+            switch (type) {
+                case 'cbz':
+                    await serveCbzImage(bookPath, pageIndex, format, res);
+                    break;
+
+                case 'cbr':
+                    await serveCbrImage(bookPath, pageIndex, format, res);
+                    break;
+
+                case 'folder':
+                    await serveFolderImage(bookPath, pageIndex, format, req, res);
+                    break;
+
+                case 'cbt':
+                    await serveCbtImage(bookPath, pageIndex, format, res);
+                    break;
+
+                default:
+                    return res.status(400).json({ error: 'Unsupported book type' });
+            }
+        } catch (error) {
+            logger.error('Error fetching book images:', error);
+            res.status(500).json({ error: 'Internal Server Error' });
         }
-
-        const found = await findVisibleBook((req as any).user, String(bookId));
-        if (!found) return res.status(404).json({ error: 'Book not found' });
-        const { book, series } = found;
-
-        const bookPath: string = await resolveFolderPath(
-            series.getDataValue('folder_id'),
-            book.getDataValue('file_path')
-        );
-        const type: 'cbz' | 'cbr' | 'folder' | 'cbt' = book.getDataValue('format');
-
-        if (!fs.existsSync(bookPath)) {
-            recheckFolderOnError(series.getDataValue('folder_id'));
-            return res.status(404).json({ error: 'Book file not found' });
-        }
-
-        // Archives: the archive itself is the source, so check freshness before extracting
-        if (type === 'cbz' || type === 'cbr' || type === 'cbt') {
-            const variant = `${pageIndex}${format ? `-${format}` : ''}`;
-            if (await handleConditionalGet(req, res, bookPath, PAGE_MAX_AGE, variant)) return;
-        }
-
-        switch (type) {
-            case 'cbz':
-                await serveCbzImage(bookPath, pageIndex, format, res);
-                break;
-
-            case 'cbr':
-                await serveCbrImage(bookPath, pageIndex, format, res);
-                break;
-
-            case 'folder':
-                await serveFolderImage(bookPath, pageIndex, format, req, res);
-                break;
-
-            case 'cbt':
-                await serveCbtImage(bookPath, pageIndex, format, res);
-                break;
-
-            default:
-                return res.status(400).json({ error: 'Unsupported book type' });
-        }
-    } catch (error) {
-        logger.error('Error fetching book images:', error);
-        res.status(500).json({ error: 'Internal Server Error' });
     }
-});
+);
 
 async function serveCbzImage(
     cbzPath: string,

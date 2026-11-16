@@ -165,7 +165,7 @@ settingsRouter.put(
             .isIn(['string', 'number', 'boolean', 'json'])
             .withMessage('Invalid type'),
     ],
-    async (req: Request, res: Response) => {
+    async (req: Request<{ key: string }>, res: Response) => {
         const { key } = req.params;
         const { value } = req.body;
 

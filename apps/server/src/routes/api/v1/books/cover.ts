@@ -61,7 +61,7 @@ const router = express.Router({ mergeParams: true });
  *       500:
  *         $ref: '#/components/responses/500'
  */
-router.get('/', authenticate(), async (req: Request, res: Response) => {
+router.get('/', authenticate(), async (req: Request<{ bookId: string }>, res: Response) => {
     const format = req.query.format as string | undefined;
 
     try {
@@ -142,70 +142,75 @@ router.get('/', authenticate(), async (req: Request, res: Response) => {
  *       500:
  *         $ref: '#/components/responses/500'
  */
-router.delete('/', authenticate(), requireRole('admin'), async (req: Request, res: Response) => {
-    try {
-        if (!req.params.bookId) {
-            return res.status(400).json({ error: 'Book ID is required' });
-        }
-
-        const bookId = req.params.bookId;
-        if (!bookId) {
-            return res.status(400).json({ error: 'Invalid book ID' });
-        }
-
-        const book = await db.Books.findByPk(bookId);
-        if (!book) {
-            return res.status(404).json({ error: 'Book not found' });
-        }
-
-        const bookPath = await resolveBookPath(book.get({ plain: true }));
-
-        if (!fs.existsSync(bookPath)) {
-            return res.status(404).json({ error: 'Book file not found' });
-        }
-
-        const bookFormat: BookFormat = book.getDataValue('format');
-
-        const externalCoverPath = await CoverPathService.getBookCoverPath(bookId);
-        if (externalCoverPath && fs.existsSync(externalCoverPath)) {
-            fs.unlinkSync(externalCoverPath);
-        }
-
-        await deleteFirstImage(bookId, bookPath, bookFormat);
-
-        const serverSettings = await fetchServerSettings();
-
-        if (bookFormat === 'cbz' && serverSettings.saveBookCoversSeparately) {
-            const images = await extractImagesFromCbz(bookPath);
-            const coverPath = await CoverPathService.getBookCoverPath(bookId);
-
-            if (images && images.length > 0 && coverPath && !fs.existsSync(coverPath)) {
-                await pipeline(images[0].stream(), fs.createWriteStream(coverPath));
+router.delete(
+    '/',
+    authenticate(),
+    requireRole('admin'),
+    async (req: Request<{ bookId: string }>, res: Response) => {
+        try {
+            if (!req.params.bookId) {
+                return res.status(400).json({ error: 'Book ID is required' });
             }
+
+            const bookId = req.params.bookId;
+            if (!bookId) {
+                return res.status(400).json({ error: 'Invalid book ID' });
+            }
+
+            const book = await db.Books.findByPk(bookId);
+            if (!book) {
+                return res.status(404).json({ error: 'Book not found' });
+            }
+
+            const bookPath = await resolveBookPath(book.get({ plain: true }));
+
+            if (!fs.existsSync(bookPath)) {
+                return res.status(404).json({ error: 'Book file not found' });
+            }
+
+            const bookFormat: BookFormat = book.getDataValue('format');
+
+            const externalCoverPath = await CoverPathService.getBookCoverPath(bookId);
+            if (externalCoverPath && fs.existsSync(externalCoverPath)) {
+                fs.unlinkSync(externalCoverPath);
+            }
+
+            await deleteFirstImage(bookId, bookPath, bookFormat);
+
+            const serverSettings = await fetchServerSettings();
+
+            if (bookFormat === 'cbz' && serverSettings.saveBookCoversSeparately) {
+                const images = await extractImagesFromCbz(bookPath);
+                const coverPath = await CoverPathService.getBookCoverPath(bookId);
+
+                if (images && images.length > 0 && coverPath && !fs.existsSync(coverPath)) {
+                    await pipeline(images[0].stream(), fs.createWriteStream(coverPath));
+                }
+            }
+
+            await book.update({
+                total_pages: Math.max(0, book.getDataValue('total_pages') - 1),
+                cover_version: book.getDataValue('cover_version') + 1,
+            });
+
+            cache.del(`book:${bookId}`);
+
+            createActivity({
+                level: 'warning',
+                name: `Deleted first page for book ${bookId}`,
+                type: 'DeletedFirstPage',
+                userId: (req as any).user.id,
+            });
+
+            res.status(204).send();
+        } catch (error) {
+            if (error instanceof Error && error.message.includes('No image files found')) {
+                return res.status(404).json({ error: 'No images found in book' });
+            }
+            logger.error('Error deleting first page of book:', error);
+            res.status(500).json({ error: 'Internal Server Error' });
         }
-
-        await book.update({
-            total_pages: Math.max(0, book.getDataValue('total_pages') - 1),
-            cover_version: book.getDataValue('cover_version') + 1,
-        });
-
-        cache.del(`book:${bookId}`);
-
-        createActivity({
-            level: 'warning',
-            name: `Deleted first page for book ${bookId}`,
-            type: 'DeletedFirstPage',
-            userId: (req as any).user.id,
-        });
-
-        res.status(204).send();
-    } catch (error) {
-        if (error instanceof Error && error.message.includes('No image files found')) {
-            return res.status(404).json({ error: 'No images found in book' });
-        }
-        logger.error('Error deleting first page of book:', error);
-        res.status(500).json({ error: 'Internal Server Error' });
     }
-});
+);
 
 export default router;
