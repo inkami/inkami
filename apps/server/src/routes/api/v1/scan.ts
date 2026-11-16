@@ -26,7 +26,6 @@ import {
     createSeriesScanReporter,
 } from '../../../services/scans/reporters.js';
 import { directlySupportedBookFormats } from '@inkami/shared/interfaces/Scans';
-import { convertIncompatibleBooks } from '../../../services/scans/convertIncompatible.js';
 import fs from 'fs/promises';
 import { MetadataService } from '../../../services/MetadataService.js';
 import { CoverPathService } from '../../../services/CoverPathService.js';
@@ -283,21 +282,11 @@ router.post('/series/:seriesid', async (req, res) => {
 
                 const reporter = createSeriesScanReporter(id);
 
-                if (settings.convertUnsupportedToCbz) {
-                    await convertIncompatibleBooks(
-                        scannedLibrary,
-                        settings.concurrencyLimit,
-                        settings.deleteOriginalAfterConversion,
-                        folder.path,
-                        reporter
-                    );
-                } else {
-                    scannedLibrary.series[0].books = scannedLibrary.series[0].books.filter((book) =>
-                        directlySupportedBookFormats.includes(book.format)
-                    );
-                    if (scannedLibrary.series[0].books.length === 0) {
-                        throw new Error('No supported books found after filtering.');
-                    }
+                scannedLibrary.series[0].books = scannedLibrary.series[0].books.filter((book) =>
+                    directlySupportedBookFormats.includes(book.format)
+                );
+                if (scannedLibrary.series[0].books.length === 0) {
+                    throw new Error('No supported books found after filtering.');
                 }
 
                 if (settings.renameZipToCbz) {
@@ -318,7 +307,6 @@ router.post('/series/:seriesid', async (req, res) => {
                     progress: weightedProgress({
                         enumerating: 1,
                         scanning: 1,
-                        converting: 1,
                         renaming: 1,
                     }),
                 });
@@ -465,7 +453,7 @@ router.delete('/bookcovers', async (req, res) => {
 });
 
 /**
- * Scans one shelf folder and applies the conversion and renaming settings to the result.
+ * Scans one shelf folder and applies the renaming settings to the result.
  */
 async function scanFolder(
     folder: ShelfFolder,
@@ -482,23 +470,12 @@ async function scanFolder(
           )
         : await scanLibrary(folder.path, serverSettings.concurrencyLimit, reporter);
 
-    if (serverSettings.convertUnsupportedToCbz) {
-        await convertIncompatibleBooks(
-            scannedLibrary,
-            serverSettings.concurrencyLimit,
-            serverSettings.deleteOriginalAfterConversion,
-            folder.path,
-            reporter
+    for (const series of scannedLibrary.series) {
+        series.books = series.books.filter((book) =>
+            directlySupportedBookFormats.includes(book.format)
         );
-    } else {
-        // Filter out unsupported books (if conversion is disabled)
-        for (const series of scannedLibrary.series) {
-            series.books = series.books.filter((book) =>
-                directlySupportedBookFormats.includes(book.format)
-            );
-        }
-        scannedLibrary.series = scannedLibrary.series.filter((m) => m.books.length > 0);
     }
+    scannedLibrary.series = scannedLibrary.series.filter((m) => m.books.length > 0);
 
     if (serverSettings.renameZipToCbz) {
         scannedLibrary = await renameZipToCbz(

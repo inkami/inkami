@@ -74,7 +74,7 @@ router.get('/:pageIndex', authenticate(true), async (req: Request, res: Response
             series.getDataValue('folder_id'),
             book.getDataValue('file_path')
         );
-        const type: 'cbz' | 'cbr' | 'folder' | 'cbt' = book.getDataValue('format');
+        const type: 'cbz' | 'folder' | 'cbt' = book.getDataValue('format');
 
         if (!fs.existsSync(bookPath)) {
             recheckFolderOnError(series.getDataValue('folder_id'));

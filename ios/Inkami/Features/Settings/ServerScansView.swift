@@ -49,7 +49,6 @@ private struct ScanJob: Decodable, Identifiable {
         switch phase {
         case "enumerating": String(localized: "Enumerating")
         case "scanning": String(localized: "Scanning")
-        case "converting": String(localized: "Converting")
         case "renaming": String(localized: "Renaming")
         case "metadata": String(localized: "Fetching Metadata")
         case "downloading-db": String(localized: "Downloading Metadata DB")

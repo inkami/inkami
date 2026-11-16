@@ -67,57 +67,11 @@ export function createFullScanReporter(id: number) {
             });
             updateJob(id, { progress: p });
         },
-        onConversionEnumerated: (total: number) => {
-            updateJob(id, {
-                phase: 'converting',
-                totalBooksToRename: total,
-                renamedBooks: 0,
-            });
-            const p = weightedProgress({
-                enumerating: 1,
-                scanning: 1, // scanning completed already
-                converting: total ? 0 : 1,
-            });
-            updateJob(id, { progress: p });
-        },
-        onConversionStep: (done: number, total: number) => {
-            updateJob(id, {
-                phase: 'converting',
-                renamedBooks: done,
-                totalBooksToRename: total,
-            });
-            const p = weightedProgress({
-                enumerating: 1,
-                scanning: 1,
-                converting: total ? done / total : 1,
-            });
-            updateJob(id, { progress: p });
-        },
     };
 }
 
 export function createSeriesScanReporter(id: number) {
     return {
-        onConversionEnumerated: (total: number) => {
-            updateJob(id, {
-                phase: 'converting',
-                totalBooksToRename: total,
-                renamedBooks: 0,
-            });
-        },
-        onConversionStep: (done: number, total: number) => {
-            const p = weightedProgress({
-                enumerating: 1,
-                scanning: 1,
-                converting: total ? done / total : 1,
-            });
-            updateJob(id, {
-                phase: 'converting',
-                renamedBooks: done,
-                totalBooksToRename: total,
-                progress: p,
-            });
-        },
         onRenameEnumerated: (total: number) => {
             updateJob(id, {
                 phase: 'renaming',
@@ -129,7 +83,6 @@ export function createSeriesScanReporter(id: number) {
             const p = weightedProgress({
                 enumerating: 1,
                 scanning: 1,
-                converting: 1,
                 renaming: total ? done / total : 1,
             });
             updateJob(id, {
@@ -143,7 +96,6 @@ export function createSeriesScanReporter(id: number) {
             const p = weightedProgress({
                 enumerating: 1,
                 scanning: 1,
-                converting: 1,
                 renaming: 1,
                 writing: total ? saved / total : 0,
             });

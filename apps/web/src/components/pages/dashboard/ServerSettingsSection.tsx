@@ -295,16 +295,6 @@ function ServerSettingsForm({ initial }: { initial: ServerSettings }) {
             <SettingsCard icon={<Radar />} title={t('dashboard:server_section_scan_settings')}>
                 <div>
                     {toggle(
-                        'convertUnsupportedToCbz',
-                        t('dashboard:convert_unsupported_to_cbz'),
-                        t('dashboard:convert_unsupported_to_cbz_description')
-                    )}
-                    {toggle(
-                        'deleteOriginalAfterConversion',
-                        t('dashboard:delete_original_after_conversion'),
-                        t('dashboard:delete_original_after_conversion_description')
-                    )}
-                    {toggle(
                         'renameZipToCbz',
                         t('dashboard:rename_zip_to_cbz'),
                         t('dashboard:rename_zip_to_cbz_description')

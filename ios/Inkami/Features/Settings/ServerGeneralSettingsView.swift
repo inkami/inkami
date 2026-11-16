@@ -6,8 +6,6 @@ private struct GeneralServerSettings: Decodable {
     var concurrencyLimit: Int?
     var metadataFetchConcurrency: Int?
     var saveBookCoversSeparately: Bool?
-    var convertUnsupportedToCbz: Bool?
-    var deleteOriginalAfterConversion: Bool?
     var renameZipToCbz: Bool?
     var skipImageValidationDuringScan: Bool?
     var allowUserRegistration: Bool?
@@ -25,8 +23,6 @@ struct ServerGeneralSettingsView: View {
     @State private var loadError: Error?
     @State private var actionError: String?
 
-    @State private var convertUnsupportedToCbz = false
-    @State private var deleteOriginalAfterConversion = false
     @State private var renameZipToCbz = false
     @State private var saveBookCoversSeparately = true
     @State private var createOptimisedSeriesCovers = true
@@ -181,18 +177,6 @@ struct ServerGeneralSettingsView: View {
 
     private var scanSection: some View {
         Section {
-            toggle(
-                "Convert Unsupported Formats to CBZ",
-                "If enabled, unsupported file formats will be converted to CBZ format during the scanning process.",
-                key: "convertUnsupportedToCbz",
-                value: $convertUnsupportedToCbz
-            )
-            toggle(
-                "Delete Original After Conversion",
-                "If enabled, the original files will be deleted after conversion to CBZ format.",
-                key: "deleteOriginalAfterConversion",
-                value: $deleteOriginalAfterConversion
-            )
             toggle(
                 "Rename ZIP Files to CBZ",
                 "If enabled, ZIP files will be renamed to CBZ files during the scanning process.",
@@ -374,8 +358,6 @@ struct ServerGeneralSettingsView: View {
         guard let client else { return }
         do {
             let settings: GeneralServerSettings = try await client.get("settings")
-            convertUnsupportedToCbz = settings.convertUnsupportedToCbz ?? convertUnsupportedToCbz
-            deleteOriginalAfterConversion = settings.deleteOriginalAfterConversion ?? deleteOriginalAfterConversion
             renameZipToCbz = settings.renameZipToCbz ?? renameZipToCbz
             saveBookCoversSeparately = settings.saveBookCoversSeparately ?? saveBookCoversSeparately
             createOptimisedSeriesCovers = settings.createOptimisedSeriesCovers ?? createOptimisedSeriesCovers

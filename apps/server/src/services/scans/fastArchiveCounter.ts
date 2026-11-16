@@ -1,7 +1,6 @@
 import unzipper from 'unzipper';
 import fsSync from 'fs';
 import tar from 'tar-stream';
-import { createExtractorFromFile } from 'node-unrar-js';
 import { IMAGE_RE } from '../../util/imageIdentifier.js';
 import path from 'path';
 
@@ -17,25 +16,6 @@ export async function countPagesInCbz(path: string): Promise<number> {
             IMAGE_RE.test(f.path) &&
             !f.path.includes('__MACOSX') && // Skip macOS metadata
             !f.path.startsWith('.') // Skip hidden files
-    ).length;
-
-    return imageCount;
-}
-
-/**
- * Counts pages in a CBR file without full extraction.
- */
-export async function countPagesInCbr(filepath: string): Promise<number> {
-    const extractor = await createExtractorFromFile({ filepath });
-
-    const list = extractor.getFileList();
-
-    const imageCount = Array.from(list.fileHeaders).filter(
-        (fh) =>
-            IMAGE_RE.test(fh.name) &&
-            !fh.flags.directory &&
-            !fh.name.includes('__MACOSX') &&
-            !fh.name.startsWith('.')
     ).length;
 
     return imageCount;

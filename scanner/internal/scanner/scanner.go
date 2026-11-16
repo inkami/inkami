@@ -98,13 +98,6 @@ func fileExists(path string) bool {
 	return !os.IsNotExist(err)
 }
 
-// isRarLike reports whether name is a RAR based book. These can't be read by the scanner,
-// but are still reported so the backend can convert them.
-func isRarLike(name string) bool {
-	ext := strings.ToLower(filepath.Ext(name))
-	return ext == ".cbr" || ext == ".rar"
-}
-
 // scanSeries scans a single series directory. Paths in the result are relative to the library,
 // matching what the backend stores in the database. Covers are only created if seriesCoversPath is set.
 func scanSeries(ctx context.Context, seriesPath, seriesCoversPath string) *models.ScannedSeries {
@@ -140,19 +133,6 @@ func scanSeries(ctx context.Context, seriesPath, seriesCoversPath string) *model
 		}
 
 		bookInfo := ParseBookFileName(e.Name())
-
-		if !e.IsDir() && isRarLike(e.Name()) {
-			scannedBooks = append(scannedBooks, models.ScannedBook{
-				Name:         e.Name(),
-				Path:         relBookPath,
-				Format:       "cbr",
-				Kind:         bookInfo.Kind,
-				VolumeNumber: bookInfo.VolumeNumber,
-				ChapterStart: bookInfo.ChapterStart,
-				ChapterEnd:   bookInfo.ChapterEnd,
-			})
-			continue
-		}
 
 		archive, err := DetectArchive(bookPath)
 		if err != nil {

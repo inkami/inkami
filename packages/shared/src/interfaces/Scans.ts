@@ -2,7 +2,6 @@ import type { BookKind } from './BookAttributes.js';
 
 export enum ScannedBookFormat {
     CBZ = 'cbz',
-    CBR = 'cbr',
     CBT = 'cbt',
     PDF = 'pdf',
     Folder = 'folder',
@@ -14,7 +13,7 @@ export const directlySupportedBookFormats: ScannedBookFormat[] = [
     ScannedBookFormat.CBT,
 ];
 
-export const SCANNABLE_BOOK_FORMATS_REGEX = /\.(cbz|cbr|cbt|zip|rar|tar)$/i;
+export const SCANNABLE_BOOK_FORMATS_REGEX = /\.(cbz|cbt|zip|tar)$/i;
 
 export interface ScannedLibrary {
     series: ScannedSeries[];
