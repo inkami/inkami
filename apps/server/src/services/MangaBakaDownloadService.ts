@@ -145,9 +145,11 @@ export class MangaBakaDownloadService {
             const nodeReadable = Readable.fromWeb(response.body as any);
             const totalBytes = Number(response.headers.get('content-length')) || 0;
             let receivedBytes = 0;
+            const hash = crypto.createHash('sha1');
             const progressCounter = new Transform({
                 transform: (chunk: Buffer, _, callback) => {
                     receivedBytes += chunk.length;
+                    hash.update(chunk);
                     if (totalBytes) {
                         const fraction = Math.min(receivedBytes / totalBytes, 1);
                         this.report(
@@ -166,8 +168,7 @@ export class MangaBakaDownloadService {
             logger.info('Verifying Mangabaka SQLite integrity...');
             this.report('verifying', DOWNLOAD_PROGRESS_END);
 
-            const fileBuffer = fs.readFileSync(MANGABAKA_DOWNLOAD_PATH);
-            const actualHash = crypto.createHash('sha1').update(fileBuffer).digest('hex');
+            const actualHash = hash.digest('hex');
 
             if (actualHash !== expectedHash) {
                 createActivity({
