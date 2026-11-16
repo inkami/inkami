@@ -5,7 +5,7 @@ import logger from '../../util/logging/logger.js';
 
 /**
  * Counts the pages of the CBR books in `books` and drops the ones that can't be streamed
- * page by page, logging a warning for each.
+ * at all (multi-volume or encrypted), logging a warning for each.
  */
 export async function prepareCbrBooks(
     books: ScannedBook[],

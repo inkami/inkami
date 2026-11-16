@@ -15,6 +15,7 @@ import { sequelize } from './db/sequelize.js';
 import { printWelcomeBanner } from './util/ascii.js';
 import { startGoScanner, stopGoScanner } from './services/scans/goScanner.js';
 import { startFolderChecks } from './services/shelves.js';
+import { startSolidCacheCleanup } from './services/fileExtractors/cbrFileExtractor.js';
 import { webPath } from './util/paths.js';
 
 let isShuttingDown = false;
@@ -36,6 +37,8 @@ let isShuttingDown = false;
     await startGoScanner();
 
     await startFolderChecks();
+
+    await startSolidCacheCleanup();
 
     TokenCleanupService.startScheduledCleanup();
 

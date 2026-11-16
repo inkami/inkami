@@ -395,7 +395,9 @@ async function saveBookCover(book: ScannedBook, bookId: string, folderPath: stri
             // not exists
         }
 
-        const cover = await sharp(await readCbrEntry(bookPath, pages[0].name))
+        const cover = await sharp(
+            await readCbrEntry(bookPath, pages[0].name, { useSolidCache: false })
+        )
             .resize(BOOK_COVER_WIDTH, BOOK_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
             .webp({ quality: SHARP_QUALITY, effort: 4, smartSubsample: true })
             .toBuffer();
