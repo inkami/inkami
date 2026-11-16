@@ -9,7 +9,10 @@ import crypto from 'crypto';
 import { CONFIG_PATH } from '../util/env.js';
 import cron, { type ScheduledTask } from 'node-cron';
 import { createActivity } from './activities.js';
-import { buildTitleLookupForFile } from './metadatafetcher/mangabakaTitleLookup.js';
+import {
+    buildTitleLookupForFile,
+    copyActiveSeries,
+} from './metadatafetcher/mangabakaTitleLookup.js';
 import { fetchServerSettings } from './settings.js';
 
 const MANGABAKA_SQLITE_PATH = path.join(CONFIG_PATH, 'mangabaka.sqlite');
@@ -203,10 +206,16 @@ export class MangaBakaDownloadService {
                 throw new Error('Extraction failed: series.sqlite not found');
             }
 
-            this.report('indexing', 0.9);
-            await buildTitleLookupForFile(extractedFilePath);
+            // Only keep the active series
+            this.report('extracting', 0.85);
+            const activeFilePath = path.join(MANGABAKA_EXTRACT_PATH, 'series.active.sqlite');
+            await copyActiveSeries(extractedFilePath, activeFilePath);
+            fs.rmSync(extractedFilePath);
 
-            fs.renameSync(extractedFilePath, MANGABAKA_SQLITE_PATH);
+            this.report('indexing', 0.9);
+            await buildTitleLookupForFile(activeFilePath);
+
+            fs.renameSync(activeFilePath, MANGABAKA_SQLITE_PATH);
 
             if (fs.existsSync(MANGABAKA_DOWNLOAD_PATH)) fs.rmSync(MANGABAKA_DOWNLOAD_PATH);
             if (fs.existsSync(MANGABAKA_EXTRACT_PATH))

@@ -69,6 +69,46 @@ export async function buildTitleLookup(db: Sequelize): Promise<void> {
     logger.info(`Built Mangabaka title lookup table in ${(Date.now() - startTime) / 1000}s.`);
 }
 
+export async function copyActiveSeries(sourcePath: string, targetPath: string): Promise<void> {
+    const startTime = Date.now();
+    const db = new Sequelize({ dialect: 'sqlite', storage: targetPath, logging: false });
+
+    try {
+        await db.query(`ATTACH DATABASE :sourcePath AS src`, { replacements: { sourcePath } });
+
+        const objects = await db.query<{ type: string; name: string; sql: string }>(
+            `SELECT type, name, sql FROM src.sqlite_master
+            WHERE type IN ('table', 'index') AND sql IS NOT NULL
+                AND name NOT LIKE 'sqlite_%' AND tbl_name <> :lookup`,
+            { replacements: { lookup: TITLE_LOOKUP_TABLE }, type: QueryTypes.SELECT }
+        );
+
+        await db.query('BEGIN');
+        try {
+            for (const table of objects.filter((o) => o.type === 'table')) {
+                await db.query(table.sql);
+                const where = table.name === 'series' ? ` WHERE state = 'active'` : '';
+                await db.query(
+                    `INSERT INTO main."${table.name}" SELECT * FROM src."${table.name}"${where}`
+                );
+            }
+            for (const index of objects.filter((o) => o.type === 'index')) {
+                await db.query(index.sql);
+            }
+            await db.query('COMMIT');
+        } catch (error) {
+            await db.query('ROLLBACK').catch(() => {});
+            throw error;
+        }
+
+        await db.query('DETACH DATABASE src');
+    } finally {
+        await db.close();
+    }
+
+    logger.info(`Copied active Mangabaka series in ${(Date.now() - startTime) / 1000}s.`);
+}
+
 /**
  * Builds the title lookup table in the SQLite file at the given path.
  */
