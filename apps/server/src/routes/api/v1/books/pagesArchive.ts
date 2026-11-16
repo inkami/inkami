@@ -11,6 +11,10 @@ import { findVisibleBook } from '../../../../services/access.js';
 import { recheckFolderOnError, resolveFolderPath } from '../../../../services/shelves.js';
 import { extractImagesFromCbz } from '../../../../services/fileExtractors/cbzFileExtractor.js';
 import { extractImagesFromCbt } from '../../../../services/fileExtractors/cbtFileExtractor.js';
+import {
+    listCbrPages,
+    readCbrEntry,
+} from '../../../../services/fileExtractors/cbrFileExtractor.js';
 
 const router = express.Router({ mergeParams: true });
 
@@ -125,6 +129,21 @@ async function listPages(bookPath: string, type: string): Promise<Page[] | null>
                 extension: path.extname(file.path).toLowerCase(),
                 size: file.uncompressedSize,
                 open: () => file.stream() as unknown as Readable,
+            }));
+        }
+        case 'cbr': {
+            const { pages } = await listCbrPages(bookPath);
+            return pages.map((page) => ({
+                extension: path.extname(page.name).toLowerCase(),
+                size: page.size,
+                // Extract lazily, so only one page is held in memory at a time
+                open: () =>
+                    Readable.from(
+                        (async function* () {
+                            yield await readCbrEntry(bookPath, page.name);
+                        })(),
+                        { objectMode: false }
+                    ),
             }));
         }
         case 'cbt': {

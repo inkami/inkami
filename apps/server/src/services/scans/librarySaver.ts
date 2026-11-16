@@ -6,6 +6,7 @@ import { db } from '../../db/initDatabase.js';
 import { indexSeries } from '../../services/meiliIndex.js';
 import { SeriesSaveReporter, SaveReporter } from '@inkami/shared/interfaces/Jobs';
 import { extractImagesFromCbz } from '../fileExtractors/cbzFileExtractor.js';
+import { listCbrPages, readCbrEntry } from '../fileExtractors/cbrFileExtractor.js';
 import fs from 'fs';
 import path from 'path';
 import { ScannedBook, ScannedLibrary, ScannedSeries } from '@inkami/shared/interfaces/Scans';
@@ -377,6 +378,31 @@ async function saveBookCover(book: ScannedBook, bookId: string, folderPath: stri
             }
             throw err;
         }
+        return;
+    }
+
+    if (book.format === 'cbr') {
+        const bookPath = path.join(folderPath, book.path);
+        const { pages } = await listCbrPages(bookPath);
+        if (pages.length === 0) return;
+
+        const coverPath = await CoverPathService.getBookCoverPath(bookId);
+
+        try {
+            await fs.promises.access(coverPath, fs.constants.F_OK);
+            return;
+        } catch {
+            // not exists
+        }
+
+        const cover = await sharp(await readCbrEntry(bookPath, pages[0].name))
+            .resize(BOOK_COVER_WIDTH, BOOK_COVER_HEIGHT, { fit: 'cover', position: 'centre' })
+            .webp({ quality: SHARP_QUALITY, effort: 4, smartSubsample: true })
+            .toBuffer();
+
+        await fs.promises.writeFile(coverPath, cover, { flag: 'wx' }).catch((err) => {
+            if (err?.code !== 'EEXIST') throw err;
+        });
         return;
     }
 

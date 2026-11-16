@@ -5,6 +5,10 @@ import { extractImagesFromCbt } from '../../../../services/fileExtractors/cbtFil
 import { guessMimeType } from '../../../../util/guessMimeType.js';
 import { isImageName } from '../../../../util/imageIdentifier.js';
 import { extractImagesFromCbz } from '../../../../services/fileExtractors/cbzFileExtractor.js';
+import {
+    listCbrPages,
+    readCbrEntry,
+} from '../../../../services/fileExtractors/cbrFileExtractor.js';
 import logger from '../../../../util/logging/logger.js';
 import { findVisibleBook } from '../../../../services/access.js';
 import { recheckFolderOnError, resolveFolderPath } from '../../../../services/shelves.js';
@@ -74,7 +78,7 @@ router.get('/:pageIndex', authenticate(true), async (req: Request, res: Response
             series.getDataValue('folder_id'),
             book.getDataValue('file_path')
         );
-        const type: 'cbz' | 'folder' | 'cbt' = book.getDataValue('format');
+        const type: 'cbz' | 'cbr' | 'folder' | 'cbt' = book.getDataValue('format');
 
         if (!fs.existsSync(bookPath)) {
             recheckFolderOnError(series.getDataValue('folder_id'));
@@ -82,7 +86,7 @@ router.get('/:pageIndex', authenticate(true), async (req: Request, res: Response
         }
 
         // Archives: the archive itself is the source, so check freshness before extracting
-        if (type === 'cbz' || type === 'cbt') {
+        if (type === 'cbz' || type === 'cbr' || type === 'cbt') {
             const variant = `${pageIndex}${format ? `-${format}` : ''}`;
             if (await handleConditionalGet(req, res, bookPath, PAGE_MAX_AGE, variant)) return;
         }
@@ -90,6 +94,10 @@ router.get('/:pageIndex', authenticate(true), async (req: Request, res: Response
         switch (type) {
             case 'cbz':
                 await serveCbzImage(bookPath, pageIndex, format, res);
+                break;
+
+            case 'cbr':
+                await serveCbrImage(bookPath, pageIndex, format, res);
                 break;
 
             case 'folder':
@@ -133,6 +141,31 @@ async function serveCbzImage(
     } else {
         res.setHeader('Content-Type', guessMimeType(targetFile.path));
         targetFile.stream().pipe(res);
+    }
+}
+
+async function serveCbrImage(
+    cbrPath: string,
+    pageIndex: number,
+    format: string | null,
+    res: express.Response
+) {
+    const { pages } = await listCbrPages(cbrPath);
+    if (!pages.length) return res.status(404).json({ error: 'No valid images found' });
+
+    if (pageIndex < 0 || pageIndex >= pages.length) {
+        return res.status(404).json({ error: 'Page not found' });
+    }
+
+    const page = pages[pageIndex];
+    const buffer = await readCbrEntry(cbrPath, page.name);
+
+    if (format === 'jpeg') {
+        res.setHeader('Content-Type', 'image/jpeg');
+        sharp(buffer).jpeg().pipe(res);
+    } else {
+        res.setHeader('Content-Type', guessMimeType(page.name));
+        res.end(buffer);
     }
 }
 

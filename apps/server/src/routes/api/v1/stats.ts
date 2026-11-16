@@ -108,6 +108,9 @@ const dirSize = async (directory: string): Promise<number> => {
  *                     cbz:
  *                       type: integer
  *                       example: 600
+ *                     cbr:
+ *                       type: integer
+ *                       example: 50
  *                     cbt:
  *                       type: integer
  *                       example: 300
@@ -223,6 +226,7 @@ statsRouter.get('/', async (req, res) => {
                     erotica,
                     pornographic,
                     cbz,
+                    cbr,
                     folder,
                     cbt,
                     kindRows,
@@ -239,6 +243,7 @@ statsRouter.get('/', async (req, res) => {
                     db.Series.count({ where: { content_rating: 'erotica' }, transaction: t }),
                     db.Series.count({ where: { content_rating: 'pornographic' }, transaction: t }),
                     db.Books.count({ where: { format: 'cbz' }, transaction: t }),
+                    db.Books.count({ where: { format: 'cbr' }, transaction: t }),
                     db.Books.count({ where: { format: 'folder' }, transaction: t }),
                     db.Books.count({ where: { format: 'cbt' }, transaction: t }),
                     db.Books.count({ group: ['kind'], transaction: t }),
@@ -274,7 +279,7 @@ statsRouter.get('/', async (req, res) => {
                     totalBooks: totalBooks ?? 0,
                     totalPages: totalPagesRaw ?? 0,
                     seriesPerContentRating: { safe, suggestive, erotica, pornographic },
-                    booksPerFormat: { cbz, folder, cbt },
+                    booksPerFormat: { cbz, cbr, folder, cbt },
                     booksPerKind: countsPerKind(kindRows as unknown as KindCount[]),
                     topTags,
                     tagsPerColor: { normal: normalTags, yellow: yellowTags, red: redTags },

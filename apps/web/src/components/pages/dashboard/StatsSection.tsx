@@ -279,6 +279,7 @@ export function StatsSection() {
                             <BarList
                                 rows={[
                                     { key: 'cbz', label: 'CBZ', value: stats.booksPerFormat.cbz },
+                                    { key: 'cbr', label: 'CBR', value: stats.booksPerFormat.cbr },
                                     { key: 'cbt', label: 'CBT', value: stats.booksPerFormat.cbt },
                                     {
                                         key: 'folder',

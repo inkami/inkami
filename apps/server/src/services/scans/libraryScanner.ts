@@ -2,6 +2,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import logger from '../../util/logging/logger.js';
 import { countPagesInCbz, countPagesInCbt } from './fastArchiveCounter.js';
+import { prepareCbrBooks } from './cbrBooks.js';
 import { Dirent } from 'fs';
 import plimit from 'p-limit';
 import { ScanReporter } from '@inkami/shared/interfaces/Jobs';
@@ -116,7 +117,7 @@ async function scanBooks(
     try {
         const limit = plimit(concurrencyLimit);
 
-        const books: ScannedBook[] = entries
+        const scannedBooks: ScannedBook[] = entries
             .filter((e) => !e.name.startsWith('.'))
             .filter(
                 (e) => (e.isFile() && SCANNABLE_BOOK_FORMATS_REGEX.test(e.name)) || e.isDirectory()
@@ -128,6 +129,8 @@ async function scanBooks(
                 ...parseBookFileName(e.name),
                 totalPages: 0,
             }));
+
+        const books = await prepareCbrBooks(scannedBooks, libraryPath);
 
         const totalPagesResults = await Promise.all(
             books.map((book) =>
@@ -184,6 +187,9 @@ async function countPages(book: ScannedBook, libraryPath: string): Promise<numbe
                 });
             }
 
+        case ScannedBookFormat.CBR:
+            return book.totalPages;
+
         case ScannedBookFormat.CBT:
             try {
                 const count = await countPagesInCbt(fullPath);
@@ -203,6 +209,7 @@ async function countPages(book: ScannedBook, libraryPath: string): Promise<numbe
  */
 function detectBookFormat(fileName: string): ScannedBookFormat {
     if (fileName.endsWith('.cbz') || fileName.endsWith('.zip')) return ScannedBookFormat.CBZ;
+    if (fileName.endsWith('.cbr') || fileName.endsWith('.rar')) return ScannedBookFormat.CBR;
     if (fileName.endsWith('.cbt') || fileName.endsWith('.tar')) return ScannedBookFormat.CBT;
     if (fileName.endsWith('.pdf')) return ScannedBookFormat.PDF;
     return ScannedBookFormat.Folder;

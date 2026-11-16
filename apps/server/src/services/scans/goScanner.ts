@@ -8,6 +8,7 @@ import { DISABLE_GO_SCANNER, SCANNER_BINARY, SCANNER_PORT, SCANNER_URL } from '.
 import { coversPath, rootPath } from '../../util/paths.js';
 import { ScanReporter } from '@inkami/shared/interfaces/Jobs';
 import { ScannedLibrary } from '@inkami/shared/interfaces/Scans';
+import { prepareCbrBooks } from './cbrBooks.js';
 
 const HEALTH_TIMEOUT_MS = 10_000;
 
@@ -140,6 +141,11 @@ export async function scanLibraryWithGoScanner(
     if (scannerError) throw new Error(`Go scanner error: ${scannerError}`);
     if (!library) throw new Error('Go scanner stream ended without a result');
     const scannedLibrary: ScannedLibrary = library;
+
+    // The Go scanner can't read RAR archives, so count their pages (or skip them) here.
+    for (const series of scannedLibrary.series) {
+        series.books = await prepareCbrBooks(series.books, libraryPath);
+    }
 
     const totalSeries = scannedLibrary.series.length;
     const totalBooks = scannedLibrary.series.reduce((acc, m) => acc + m.books.length, 0);

@@ -1,6 +1,6 @@
-export type BookFormat = 'cbz' | 'folder' | 'cbt';
+export type BookFormat = 'cbz' | 'cbr' | 'folder' | 'cbt';
 
-export const BookFormats: BookFormat[] = ['cbz', 'folder', 'cbt'];
+export const BookFormats: BookFormat[] = ['cbz', 'cbr', 'folder', 'cbt'];
 
 export type BookKind = 'chapter' | 'volume' | 'oneshot' | 'special';
 
