@@ -126,8 +126,6 @@
   "max_content_rating_admin_tooltip": "Unabhängig von dieser Einstellung haben Administratoren Zugriff auf alle Inhalte.",
   "save_chapter_covers_separately": "Optimierte Kapitelcovers erstellen",
   "save_chapter_covers_separately_description": "Ist diese Option aktiviert, werden optimierte Kapitelcover als separate Dateien gespeichert, anstatt in die Kapitelarchive eingebettet zu werden. Dies spart Rechenleistung und verbessert die Performance beim Abrufen des Coverbildes, benötigt aber mehr Speicherplatz (ca. 20–50 KB pro Kapitel).",
-  "rename_zip_to_cbz": "Benenne ZIP-Dateien in CBZ um",
-  "rename_zip_to_cbz_description": "Wenn aktiviert, werden ZIP-Dateien während des Scanvorgangs in CBZ-Dateien umbenannt.",
   "reset_opds_password": "OPDS-Passwort zurücksetzen",
   "reset_opds_password_confirmation": "Möchten Sie das OPDS-Passwort wirklich zurücksetzen? Dadurch wird ein neues zufälliges Passwort generiert.",
   "preview": "Vorschau",

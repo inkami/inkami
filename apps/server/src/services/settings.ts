@@ -7,7 +7,6 @@ export type { ServerSettings };
 export const defaultSettings: ServerSettings = {
     concurrencyLimit: 12,
     saveBookCoversSeparately: true,
-    renameZipToCbz: false,
     skipImageValidationDuringScan: true,
     metadataFetchConcurrency: 5,
     allowUserRegistration: false,

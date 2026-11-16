@@ -100,8 +100,6 @@
     "max_content_rating_admin_tooltip": "管理者はこの設定に関係なく、すべてのコンテンツにアクセスできます。",
     "save_chapter_covers_separately": "チャプターカバーを別々に保存",
     "save_chapter_covers_separately_description": "有効にすると、チャプターカバーはチャプターアーカイブに埋め込まれる代わりに別ファイルとして保存されます。カバー画像を取得する際のCPUサイクルを節約しますが、より多くのディスク容量を使用します。",
-    "rename_zip_to_cbz": "ZIPファイルをCBZにリネーム",
-    "rename_zip_to_cbz_description": "有効にすると、スキャン処理中にZIPファイルがCBZファイルにリネームされます。",
     "reset_opds_password": "OPDSパスワードをリセット",
     "reset_opds_password_confirmation": "OPDSパスワードをリセットしてもよろしいですか？新しいランダムパスワードが生成されます。",
     "preview": "プレビュー",

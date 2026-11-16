@@ -6,7 +6,6 @@ private struct GeneralServerSettings: Decodable {
     var concurrencyLimit: Int?
     var metadataFetchConcurrency: Int?
     var saveBookCoversSeparately: Bool?
-    var renameZipToCbz: Bool?
     var skipImageValidationDuringScan: Bool?
     var allowUserRegistration: Bool?
     var createOptimisedSeriesCovers: Bool?
@@ -23,7 +22,6 @@ struct ServerGeneralSettingsView: View {
     @State private var loadError: Error?
     @State private var actionError: String?
 
-    @State private var renameZipToCbz = false
     @State private var saveBookCoversSeparately = true
     @State private var createOptimisedSeriesCovers = true
     @State private var skipImageValidationDuringScan = true
@@ -177,12 +175,6 @@ struct ServerGeneralSettingsView: View {
 
     private var scanSection: some View {
         Section {
-            toggle(
-                "Rename ZIP Files to CBZ",
-                "If enabled, ZIP files will be renamed to CBZ files during the scanning process.",
-                key: "renameZipToCbz",
-                value: $renameZipToCbz
-            )
             toggle(
                 "Create Optimised Chapter Covers",
                 "Saves optimised chapter covers as separate files instead of reading them from the chapter archives. Faster, but uses more disk space (~20-50KB per chapter).",
@@ -358,7 +350,6 @@ struct ServerGeneralSettingsView: View {
         guard let client else { return }
         do {
             let settings: GeneralServerSettings = try await client.get("settings")
-            renameZipToCbz = settings.renameZipToCbz ?? renameZipToCbz
             saveBookCoversSeparately = settings.saveBookCoversSeparately ?? saveBookCoversSeparately
             createOptimisedSeriesCovers = settings.createOptimisedSeriesCovers ?? createOptimisedSeriesCovers
             skipImageValidationDuringScan = settings.skipImageValidationDuringScan ?? skipImageValidationDuringScan

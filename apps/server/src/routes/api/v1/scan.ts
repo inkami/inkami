@@ -20,7 +20,6 @@ import {
     weightedProgress,
 } from '../../../services/jobs.js';
 import { fetchServerSettings } from '../../../services/settings.js';
-import { renameZipToCbz } from '../../../services/scans/renameZips.js';
 import {
     createFullScanReporter,
     createSeriesScanReporter,
@@ -278,7 +277,7 @@ router.post('/series/:seriesid', async (req, res) => {
                     throw new Error('No books found during scan.');
                 }
 
-                let scannedLibrary = { series: [scanResult] };
+                const scannedLibrary = { series: [scanResult] };
 
                 const reporter = createSeriesScanReporter(id);
 
@@ -287,15 +286,6 @@ router.post('/series/:seriesid', async (req, res) => {
                 );
                 if (scannedLibrary.series[0].books.length === 0) {
                     throw new Error('No supported books found after filtering.');
-                }
-
-                if (settings.renameZipToCbz) {
-                    scannedLibrary = await renameZipToCbz(
-                        scannedLibrary,
-                        settings.concurrencyLimit,
-                        folder.path,
-                        reporter
-                    );
                 }
 
                 scanResult = scannedLibrary.series[0];
@@ -461,7 +451,7 @@ async function scanFolder(
     serverSettings: Awaited<ReturnType<typeof fetchServerSettings>>,
     reporter: ReturnType<typeof createFullScanReporter>
 ): Promise<ScannedLibrary> {
-    let scannedLibrary = useGoScanner
+    const scannedLibrary = useGoScanner
         ? await scanLibraryWithGoScanner(
               folder.path,
               serverSettings.concurrencyLimit,
@@ -476,15 +466,6 @@ async function scanFolder(
         );
     }
     scannedLibrary.series = scannedLibrary.series.filter((m) => m.books.length > 0);
-
-    if (serverSettings.renameZipToCbz) {
-        scannedLibrary = await renameZipToCbz(
-            scannedLibrary,
-            serverSettings.concurrencyLimit,
-            folder.path,
-            reporter
-        );
-    }
 
     return scannedLibrary;
 }

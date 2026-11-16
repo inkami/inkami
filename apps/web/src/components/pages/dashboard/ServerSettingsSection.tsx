@@ -295,11 +295,6 @@ function ServerSettingsForm({ initial }: { initial: ServerSettings }) {
             <SettingsCard icon={<Radar />} title={t('dashboard:server_section_scan_settings')}>
                 <div>
                     {toggle(
-                        'renameZipToCbz',
-                        t('dashboard:rename_zip_to_cbz'),
-                        t('dashboard:rename_zip_to_cbz_description')
-                    )}
-                    {toggle(
                         'saveBookCoversSeparately',
                         t('dashboard:save_chapter_covers_separately'),
                         t('dashboard:save_chapter_covers_separately_description'),
