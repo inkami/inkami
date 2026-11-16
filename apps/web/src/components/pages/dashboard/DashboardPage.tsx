@@ -32,8 +32,8 @@ const SECTIONS = {
     },
     users: { icon: <Users />, label: 'dashboard:section_users', element: <UsersSection /> },
     shelves: { icon: <Library />, label: 'dashboard:section_shelves', element: <ShelvesSection /> },
-    home: { icon: <House />, label: 'dashboard:section_home', element: <HomeSection /> },
     scans: { icon: <Radar />, label: 'dashboard:section_scans', element: <ScansSection /> },
+    home: { icon: <House />, label: 'dashboard:section_home', element: <HomeSection /> },
     stats: { icon: <ChartColumn />, label: 'dashboard:section_stats', element: <StatsSection /> },
     webhooks: {
         icon: <Webhook />,
