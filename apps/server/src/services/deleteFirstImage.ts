@@ -64,6 +64,11 @@ async function deleteFirstCbzImage(bookPath: string, bookId: string) {
 
     const output = fs.createWriteStream(bookPath);
     const archive = new ZipArchive({ zlib: { level: 9 } });
+    const written = new Promise<void>((resolve, reject) => {
+        output.on('close', resolve);
+        output.on('error', reject);
+        archive.on('error', reject);
+    });
     archive.pipe(output);
 
     for (const file of imageFiles.slice(1)) {
@@ -71,6 +76,7 @@ async function deleteFirstCbzImage(bookPath: string, bookId: string) {
     }
 
     await archive.finalize();
+    await written;
 }
 
 async function deleteFirstFolderImage(bookPath: string) {
