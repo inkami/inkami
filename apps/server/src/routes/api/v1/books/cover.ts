@@ -14,6 +14,7 @@ import { requireRole } from '../../../../middleware/requireRole.js';
 import { authenticate } from '../../../../middleware/authenticateToken.js';
 import path from 'path';
 import fs from 'fs';
+import { pipeline } from 'stream/promises';
 import sharp from 'sharp';
 import { guessMimeType } from '../../../../util/guessMimeType.js';
 import { COVER_MAX_AGE, handleConditionalGet } from '../../../../util/httpCache.js';
@@ -176,16 +177,11 @@ router.delete('/', authenticate(), requireRole('admin'), async (req: Request, re
 
         if (bookFormat === 'cbz' && serverSettings.saveBookCoversSeparately) {
             const images = await extractImagesFromCbz(bookPath);
-            if (!images || images.length === 0) return;
-
             const coverPath = await CoverPathService.getBookCoverPath(bookId);
 
-            if (fs.existsSync(coverPath)) return;
-
-            const readStream = images[0].stream();
-            const writeStream = fs.createWriteStream(coverPath);
-
-            readStream.pipe(writeStream);
+            if (images && images.length > 0 && coverPath && !fs.existsSync(coverPath)) {
+                await pipeline(images[0].stream(), fs.createWriteStream(coverPath));
+            }
         }
 
         await book.update({
