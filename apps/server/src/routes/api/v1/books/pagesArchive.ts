@@ -10,7 +10,7 @@ import { isImageName } from '../../../../util/imageIdentifier.js';
 import { findVisibleBook } from '../../../../services/access.js';
 import { recheckFolderOnError, resolveFolderPath } from '../../../../services/shelves.js';
 import { extractImagesFromCbz } from '../../../../services/fileExtractors/cbzFileExtractor.js';
-import { extractImagesFromCbt } from '../../../../services/fileExtractors/cbtFileExtractor.js';
+import { listCbtPages, openCbtPage } from '../../../../services/fileExtractors/cbtFileExtractor.js';
 import {
     listCbrPages,
     readCbrEntry,
@@ -147,11 +147,11 @@ async function listPages(bookPath: string, type: string): Promise<Page[] | null>
             }));
         }
         case 'cbt': {
-            const images = (await extractImagesFromCbt(bookPath)) ?? [];
-            return images.map((image) => ({
-                extension: path.extname(image.path).toLowerCase(),
-                size: image.buffer.length,
-                open: () => image.buffer,
+            const pages = (await listCbtPages(bookPath)) ?? [];
+            return pages.map((page) => ({
+                extension: path.extname(page.path).toLowerCase(),
+                size: page.size,
+                open: () => openCbtPage(bookPath, page),
             }));
         }
         case 'folder': {

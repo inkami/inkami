@@ -26,7 +26,7 @@ import {
 } from '../../util/optimisedCoverConstants.js';
 import { CoverPathService } from '../CoverPathService.js';
 import { downloadSeriesCover } from '../downloadCover.js';
-import { extractImagesFromCbt } from '../fileExtractors/cbtFileExtractor.js';
+import { listCbtPages, openCbtPage } from '../fileExtractors/cbtFileExtractor.js';
 import { meiliClient } from '../meilisearch.js';
 import { generateBookId, generateSeriesId } from '../../util/idMaker.js';
 import { computeSortKey } from '../bookOrder.js';
@@ -409,8 +409,9 @@ async function saveBookCover(book: ScannedBook, bookId: string, folderPath: stri
     }
 
     if (book.format === 'cbt') {
-        const images = await extractImagesFromCbt(path.join(folderPath, book.path));
-        if (!images || images.length === 0) return;
+        const bookPath = path.join(folderPath, book.path);
+        const pages = await listCbtPages(bookPath);
+        if (!pages || pages.length === 0) return;
 
         const coverPath = await CoverPathService.getBookCoverPath(bookId);
 
@@ -421,7 +422,7 @@ async function saveBookCover(book: ScannedBook, bookId: string, folderPath: stri
             // not exists
         }
 
-        const readStream = fs.createReadStream(images[0].path);
+        const readStream = openCbtPage(bookPath, pages[0]);
 
         const transformer = sharp()
             .resize(BOOK_COVER_WIDTH, BOOK_COVER_HEIGHT, { fit: 'cover', position: 'centre' })

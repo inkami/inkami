@@ -1,7 +1,6 @@
 import express, { Request, Response } from 'express';
-import { fileTypeFromBuffer } from 'file-type';
 import sharp from 'sharp';
-import { extractImagesFromCbt } from '../../../../services/fileExtractors/cbtFileExtractor.js';
+import { listCbtPages, openCbtPage } from '../../../../services/fileExtractors/cbtFileExtractor.js';
 import { guessMimeType } from '../../../../util/guessMimeType.js';
 import { isImageName } from '../../../../util/imageIdentifier.js';
 import { extractImagesFromCbz } from '../../../../services/fileExtractors/cbzFileExtractor.js';
@@ -202,22 +201,21 @@ async function serveCbtImage(
     format: string | null,
     res: express.Response
 ) {
-    const images = await extractImagesFromCbt(cbtPath);
-    if (!images?.length) return res.status(404).json({ error: 'No valid images found' });
+    const pages = await listCbtPages(cbtPath);
+    if (!pages?.length) return res.status(404).json({ error: 'No valid images found' });
 
-    if (pageIndex < 0 || pageIndex >= images.length)
+    if (pageIndex < 0 || pageIndex >= pages.length)
         return res.status(404).json({ error: 'Page not found' });
 
-    const { buffer } = images[pageIndex];
+    const page = pages[pageIndex];
 
-    const mime = (await fileTypeFromBuffer(buffer))?.mime || 'application/octet-stream';
-    res.setHeader('Content-Type', format === 'jpeg' ? 'image/jpeg' : mime);
-
-    const image = sharp(buffer);
     if (format === 'jpeg') {
-        image.jpeg().pipe(res);
+        res.setHeader('Content-Type', 'image/jpeg');
+        openCbtPage(cbtPath, page).pipe(sharp().jpeg()).pipe(res);
     } else {
-        image.pipe(res);
+        res.setHeader('Content-Type', guessMimeType(page.path));
+        res.setHeader('Content-Length', String(page.size));
+        openCbtPage(cbtPath, page).pipe(res);
     }
 }
 
