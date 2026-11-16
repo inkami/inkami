@@ -203,7 +203,12 @@ export function BookCard({
                             <Button
                                 variant="ghost"
                                 size="icon-sm"
-                                className="absolute inset-e-0 bottom-0.5 text-muted-foreground"
+                                className={cn(
+                                    'absolute inset-e-0 text-muted-foreground',
+                                    book.title
+                                        ? 'bottom-2.5 sm:bottom-3'
+                                        : '-bottom-1.5 sm:-bottom-1'
+                                )}
                                 aria-label={t('series:chapter_options')}
                             />
                         }
