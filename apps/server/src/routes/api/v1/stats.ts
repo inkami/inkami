@@ -13,6 +13,7 @@ import { CONFIG_PATH } from '../../../util/env.js';
 import { check as checkdu } from 'diskusage';
 import { readdir, stat } from 'fs/promises';
 import path from 'path';
+import { MangaBakaDownloadService } from '../../../services/MangaBakaDownloadService.js';
 
 const statsRouter = express.Router();
 
@@ -289,10 +290,13 @@ statsRouter.get('/', async (req, res) => {
             }
         );
 
-        const [library, configDu, configSize] = await Promise.all([
+        const [library, configDu, configSize, mangabakaBytes] = await Promise.all([
             libraryDiskStats(),
             checkdu(CONFIG_PATH),
             dirSize(CONFIG_PATH),
+            stat(MangaBakaDownloadService.getSqlitePath())
+                .then((s) => s.size)
+                .catch(() => 0),
         ]);
 
         const stats = {
@@ -300,7 +304,8 @@ statsRouter.get('/', async (req, res) => {
             fsStats: {
                 library,
                 config: {
-                    usedBytes: configSize,
+                    usedBytes: Math.max(0, configSize - mangabakaBytes),
+                    mangabakaBytes,
                     maxPossibleBytes: configDu.total,
                     freeBytes: configDu.available,
                 },

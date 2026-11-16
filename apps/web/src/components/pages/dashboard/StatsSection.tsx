@@ -114,16 +114,18 @@ function StorageMeter({
     usedBytes,
     maxPossibleBytes,
     freeBytes,
+    mangabakaBytes = 0,
 }: {
     label: string;
     usedBytes: number;
     maxPossibleBytes: number;
     freeBytes: number;
+    mangabakaBytes?: number;
 }) {
     const { t } = useTranslation(['dashboard']);
     const { bytes, percent } = useFormatters();
     const total = Math.max(maxPossibleBytes, 1);
-    const other = Math.max(0, maxPossibleBytes - freeBytes - usedBytes);
+    const other = Math.max(0, maxPossibleBytes - freeBytes - usedBytes - mangabakaBytes);
 
     const segments = [
         {
@@ -132,6 +134,16 @@ function StorageMeter({
             value: usedBytes,
             className: 'bg-primary',
         },
+        ...(mangabakaBytes > 0
+            ? [
+                  {
+                      key: 'mangabaka',
+                      label: t('dashboard:storage_mangabaka'),
+                      value: mangabakaBytes,
+                      className: 'bg-mangabaka',
+                  },
+              ]
+            : []),
         {
             key: 'other',
             label: t('dashboard:storage_other'),

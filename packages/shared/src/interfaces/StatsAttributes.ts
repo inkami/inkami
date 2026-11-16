@@ -17,6 +17,7 @@ export interface FsStats {
         usedBytes: number;
         maxPossibleBytes: number;
         freeBytes: number;
+        mangabakaBytes?: number;
     };
 }
 

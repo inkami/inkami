@@ -239,6 +239,7 @@
     "library_storage": "ライブラリ",
     "config_storage": "設定",
     "storage_inkami": "Inkami",
+    "storage_mangabaka": "MangaBaka DB",
     "storage_other": "その他のファイル",
     "storage_free_of": "{{total}} 中 {{free}} 空き",
     "no_tags_yet": "タグはまだありません。",
