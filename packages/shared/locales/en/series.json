@@ -82,5 +82,12 @@
     "edit_chapter_start": "First Chapter",
     "edit_chapter_end": "Last Chapter",
     "edit_chapter_end_placeholder": "Same as first chapter",
-    "edit_metadata_type": "Type"
+    "edit_metadata_type": "Type",
+    "edit_metadata_ids": "IDs",
+    "edit_metadata_mangabaka_id": "MangaBaka ID",
+    "edit_metadata_mangadex_id": "MangaDex ID",
+    "edit_metadata_anilist_id": "AniList ID",
+    "edit_metadata_mal_id": "MyAnimeList ID",
+    "edit_metadata_mangaupdates_id": "MangaUpdates ID",
+    "edit_metadata_kitsu_id": "Kitsu ID"
 }

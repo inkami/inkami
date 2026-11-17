@@ -56,7 +56,20 @@ export function defaultReadingDirection(type: SeriesType | null | undefined): Re
     }
 }
 
-export interface SeriesAttributes {
+export const SeriesExternalIdFields = [
+    'mangabaka_id',
+    'mangadex_id',
+    'anilist_id',
+    'mal_id',
+    'mangaupdates_id',
+    'kitsu_id',
+] as const;
+
+export type SeriesExternalIdField = (typeof SeriesExternalIdFields)[number];
+
+export type SeriesExternalIds = Partial<Record<SeriesExternalIdField, string | null>>;
+
+export interface SeriesAttributes extends SeriesExternalIds {
     id: string;
     title: string;
     display_title?: string | null;

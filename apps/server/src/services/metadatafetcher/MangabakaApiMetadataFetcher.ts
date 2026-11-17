@@ -7,7 +7,7 @@ import {
 import { SeriesMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
 import { VERSION } from '@inkami/shared/version';
 import logger from '../../util/logging/logger.js';
-import { MetadataFetcher } from './MetadataFetcher.js';
+import { externalId, MetadataFetcher } from './MetadataFetcher.js';
 import { extractMangabakaTags } from './mangabakaTags.js';
 
 interface MangaResponse {
@@ -207,7 +207,14 @@ export class MangabakaApiMetadataFetcher extends MetadataFetcher {
         const tags = extractMangabakaTags(manga.tags_v2, manga.genres_v2);
 
         return {
-            mangabakaId: manga.id.toString(),
+            externalIds: {
+                mangabaka_id: externalId(manga.id),
+                mangadex_id: externalId(manga.source?.mangadex?.id),
+                anilist_id: externalId(manga.source?.anilist?.id),
+                mal_id: externalId(manga.source?.my_anime_list?.id),
+                mangaupdates_id: externalId(manga.source?.manga_updates?.id),
+                kitsu_id: externalId(manga.source?.kitsu?.id),
+            },
             title: manga.title,
             altTitle: manga.native_title || undefined,
             description: manga.description || '',

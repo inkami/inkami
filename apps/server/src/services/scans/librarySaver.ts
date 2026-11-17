@@ -542,6 +542,7 @@ async function findOrCreateSeries(
                 reading_direction: defaultReadingDirection(metadata?.type),
                 content_rating: metadata?.contentRating || null,
                 nsfw: isContentRatingNSFW(metadata?.contentRating),
+                ...metadata?.externalIds,
             },
             { transaction }
         );

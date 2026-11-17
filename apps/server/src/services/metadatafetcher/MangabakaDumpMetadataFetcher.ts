@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { SeriesMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
-import { MetadataFetcher } from './MetadataFetcher.js';
+import { externalId, MetadataFetcher } from './MetadataFetcher.js';
 import { extractMangabakaTags } from './mangabakaTags.js';
 import logger from '../../util/logging/logger.js';
 import { QueryTypes, Sequelize } from 'sequelize';
@@ -115,7 +115,13 @@ export class MangabakaDumpMetadataFetcher extends MetadataFetcher {
         if (!row) return null;
 
         return {
-            mangabakaId: (row as any).id.toString(),
+            externalIds: {
+                mangabaka_id: externalId(row.id),
+                anilist_id: externalId(row.source_anilist_id),
+                mal_id: externalId(row.source_my_anime_list_id),
+                mangaupdates_id: externalId(row.source_manga_updates_id),
+                kitsu_id: externalId(row.source_kitsu_id),
+            },
             title: (row as any).title,
             altTitle: (row as any).native_title || undefined,
             description: (row as any).description,

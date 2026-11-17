@@ -4,9 +4,12 @@ import { useTranslation } from 'react-i18next';
 import ISO6391 from 'iso-639-1';
 import { CircleAlert, Search } from 'lucide-react';
 import {
+    SeriesExternalIdFields,
     SeriesTypes,
     type ContentRating,
+    type SeriesExternalIdField,
     type SeriesStatus,
+    type SeriesExternalIds,
     type SeriesType,
     type SeriesWithBookCounts,
 } from '@inkami/shared/interfaces/SeriesAttributes';
@@ -57,7 +60,7 @@ import { toastManager } from '@/components/ui/toast';
 import { LoadingState } from '@/components/common/StateViews';
 import { TagInput } from './TagInput';
 
-interface SeriesUpdate {
+interface SeriesUpdate extends Record<SeriesExternalIdField, string> {
     title: string;
     alt_title: string;
     description: string;
@@ -168,7 +171,13 @@ function RediscoverPanel({
             ) : (
                 <ul className="flex flex-col gap-2">
                     {data.items.map((result) => (
-                        <li key={result.mangabakaId || result.mangadexId || result.title}>
+                        <li
+                            key={
+                                result.externalIds.mangabaka_id ||
+                                result.externalIds.mangadex_id ||
+                                result.title
+                            }
+                        >
                             <button
                                 type="button"
                                 onClick={() => onPick(result)}
@@ -209,6 +218,12 @@ function RediscoverPanel({
     );
 }
 
+function externalIdsForm(ids: SeriesExternalIds): Record<SeriesExternalIdField, string> {
+    return Object.fromEntries(
+        SeriesExternalIdFields.map((field) => [field, ids[field] || ''])
+    ) as Record<SeriesExternalIdField, string>;
+}
+
 function EditSeriesForm({ series, onDone }: { series: SeriesWithBookCounts; onDone: () => void }) {
     const { t } = useTranslation(['series', 'common', 'main']);
     const queryClient = useQueryClient();
@@ -226,6 +241,7 @@ function EditSeriesForm({ series, onDone }: { series: SeriesWithBookCounts; onDo
         status: series.status || 'ongoing',
         type: series.type || '',
         language: series.language || '',
+        ...externalIdsForm(series),
     });
     const [coverFile, setCoverFile] = useState<File | null>(null);
     const [coverUrl, setCoverUrl] = useState('');
@@ -292,6 +308,7 @@ function EditSeriesForm({ series, onDone }: { series: SeriesWithBookCounts; onDo
                         <TabsTab value="general">{t('series:edit_metadata_general')}</TabsTab>
                         <TabsTab value="content">{t('series:edit_metadata_tags_content')}</TabsTab>
                         <TabsTab value="cover">{t('series:edit_metadata_cover')}</TabsTab>
+                        <TabsTab value="ids">{t('series:edit_metadata_ids')}</TabsTab>
                         <TabsTab value="rediscover">{t('series:edit_metadata_rediscover')}</TabsTab>
                     </TabsList>
 
@@ -474,6 +491,20 @@ function EditSeriesForm({ series, onDone }: { series: SeriesWithBookCounts; onDo
                         </div>
                     </TabsPanel>
 
+                    <TabsPanel value="ids" className="grid gap-4">
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {SeriesExternalIdFields.map((field) => (
+                                <Field key={field}>
+                                    <FieldLabel>{t(`series:edit_metadata_${field}`)}</FieldLabel>
+                                    <Input
+                                        value={form[field]}
+                                        onChange={(e) => set({ [field]: e.target.value })}
+                                    />
+                                </Field>
+                            ))}
+                        </div>
+                    </TabsPanel>
+
                     <TabsPanel value="rediscover">
                         <RediscoverPanel
                             initialQuery={series.title}
@@ -488,6 +519,8 @@ function EditSeriesForm({ series, onDone }: { series: SeriesWithBookCounts; onDo
                                     content_rating: result.contentRating || 'safe',
                                     status: result.status || 'ongoing',
                                     ...(result.type ? { type: result.type } : {}),
+                                    // A picked result is a new match, so IDs of the old one go.
+                                    ...externalIdsForm(result.externalIds),
                                 });
                                 if (result.coverUrl) {
                                     setCoverSource('url');

@@ -1,7 +1,7 @@
 import { SeriesMetadata } from '@inkami/shared/interfaces/MetadataSevriceAttributes';
 import { VERSION } from '@inkami/shared/version';
 import logger from '../../util/logging/logger.js';
-import { MetadataFetcher } from './MetadataFetcher.js';
+import { externalId, MetadataFetcher } from './MetadataFetcher.js';
 import type { SeriesType } from '@inkami/shared/interfaces/SeriesAttributes';
 
 /** MangaDex has no series type, but the original language gives it away. */
@@ -109,10 +109,19 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
             ? `https://uploads.mangadex.org/covers/${manga.id}/${coverArt.attributes.fileName}`
             : null;
 
+        // MangaDex lists the series' IDs on other sites under short keys.
+        const links = attrs.links || {};
+
         const firstMainTitle = Object.values(attrs.title).find((t) => typeof t === 'string');
 
         return {
-            mangadexId: manga.id,
+            externalIds: {
+                mangadex_id: externalId(manga.id),
+                anilist_id: externalId(links.al),
+                mal_id: externalId(links.mal),
+                mangaupdates_id: externalId(links.mu),
+                kitsu_id: /^\d+$/.test(links.kt ?? '') ? links.kt : null,
+            },
             title: firstMainTitle || 'Unknown',
             description: attrs.description?.['en'] || attrs.description?.['de'] || null,
             tags,

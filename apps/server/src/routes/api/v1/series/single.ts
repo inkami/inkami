@@ -11,7 +11,11 @@ import { body, validationResult } from 'express-validator';
 import { sequelize } from '../../../../db/sequelize.js';
 import fs from 'fs';
 import { getBookCounts } from '../../../../services/bookCounts.js';
-import { defaultReadingDirection, SeriesTypes } from '@inkami/shared/interfaces/SeriesAttributes';
+import {
+    defaultReadingDirection,
+    SeriesExternalIdFields,
+    SeriesTypes,
+} from '@inkami/shared/interfaces/SeriesAttributes';
 import { indexSeries } from '../../../../services/meiliIndex.js';
 
 const router = express.Router({ mergeParams: true });
@@ -124,6 +128,24 @@ router.get('/', authenticate(), async (req: Request<{ seriesId: string }>, res: 
  *                 type: string
  *               cover:
  *                 type: string
+ *               mangabaka_id:
+ *                 type: string
+ *                 nullable: true
+ *               mangadex_id:
+ *                 type: string
+ *                 nullable: true
+ *               anilist_id:
+ *                 type: string
+ *                 nullable: true
+ *               mal_id:
+ *                 type: string
+ *                 nullable: true
+ *               mangaupdates_id:
+ *                 type: string
+ *                 nullable: true
+ *               kitsu_id:
+ *                 type: string
+ *                 nullable: true
  *     responses:
  *       '200':
  *         description: Successful response
@@ -158,6 +180,9 @@ router.patch(
         body('type').optional({ nullable: true }).isIn(SeriesTypes),
         body('language').optional().isString().trim(),
         body('cover').optional().isString().trim(),
+        ...SeriesExternalIdFields.map((field) =>
+            body(field).optional({ nullable: true }).isString().trim()
+        ),
     ],
     async (req: Request<{ seriesId: string }>, res: Response) => {
         const t = await sequelize.transaction();
@@ -189,6 +214,7 @@ router.patch(
                 'type',
                 'language',
                 'cover',
+                ...SeriesExternalIdFields,
             ];
 
             const updateData: Record<string, any> = {};

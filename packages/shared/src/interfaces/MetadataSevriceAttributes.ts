@@ -1,4 +1,9 @@
-import type { ContentRating, SeriesStatus, SeriesType } from './SeriesAttributes.js';
+import type {
+    ContentRating,
+    SeriesExternalIds,
+    SeriesStatus,
+    SeriesType,
+} from './SeriesAttributes.js';
 
 export type MetadataProvider = 'mangabaka-local' | 'mangabaka-api' | 'mangadex';
 export const METADATA_PROVIDERS: MetadataProvider[] = [
@@ -11,8 +16,8 @@ export function isMetadataProvider(value: string): value is MetadataProvider {
 }
 
 export interface SeriesMetadata {
-    mangadexId?: string;
-    mangabakaId?: string;
+    /** IDs of the series on the provider and any other sites the provider knows it on. */
+    externalIds: SeriesExternalIds;
     title: string;
     altTitle?: string;
     description: string | null;

@@ -32,6 +32,12 @@ export function defineSeries(sequelize: Sequelize) {
             /** Manga, manhwa, novel, ... Only metadata: books decide how they're read. */
             type: { type: DataTypes.ENUM, allowNull: true, values: SeriesTypes },
             language: { type: DataTypes.STRING, allowNull: true },
+            mangabaka_id: { type: DataTypes.STRING, allowNull: true },
+            mangadex_id: { type: DataTypes.STRING, allowNull: true },
+            anilist_id: { type: DataTypes.STRING, allowNull: true },
+            mal_id: { type: DataTypes.STRING, allowNull: true },
+            mangaupdates_id: { type: DataTypes.STRING, allowNull: true },
+            kitsu_id: { type: DataTypes.STRING, allowNull: true },
             reading_direction: {
                 type: DataTypes.ENUM,
                 allowNull: true,
