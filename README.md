@@ -27,10 +27,6 @@ Inkami is a self-hosted manga server and reader that makes it easy to manage and
 - Simple deployment via Docker
 - Native Meilisearch integration for even better search
 
-### Roadmap
-
-- Plugin system
-
 > [!TIP]
 > This README focuses on technical details and legal information.  
 > For installation and usage guides, please visit the [official documentation](https://inkami.org/docs).
