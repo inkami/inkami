@@ -29,7 +29,6 @@ Inkami is a self-hosted manga server and reader that makes it easy to manage and
 
 ### Roadmap
 
-- OPDS v2 support
 - Plugin system
 
 > [!TIP]
@@ -123,7 +122,13 @@ The OPDS v1.2 feed also implements the [OPDS Page Streaming Extension 1.2](https
 
 ### OPDS v2
 
-Support for OPDS v2 is planned and will be available soon.
+To connect your reader app, add the following URL:
+
+```
+http(s)://your-server(:52000)/opds/v2/
+```
+
+The feed supports pagination and search, and includes [OPDS Page Streaming](https://anansi-project.github.io/docs/opds-pse/intro) links.
 
 ## API Docs
 

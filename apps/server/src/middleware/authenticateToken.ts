@@ -154,7 +154,7 @@ export function authenticate(allowBasicAuth: boolean = false) {
             // 3) Optional Basic auth (OPDS endpoints only)
             if (allowBasicAuth && authHeader.startsWith('Basic ')) {
                 const base64Credentials = authHeader.slice('Basic '.length).trim();
-                const ascii = Buffer.from(base64Credentials, 'base64').toString('ascii');
+                const ascii = Buffer.from(base64Credentials, 'base64').toString('utf8');
                 const sep = ascii.indexOf(':');
                 const username = sep >= 0 ? ascii.slice(0, sep) : '';
                 const password = sep >= 0 ? ascii.slice(sep + 1) : '';
@@ -168,7 +168,8 @@ export function authenticate(allowBasicAuth: boolean = false) {
                 return next();
             }
 
-            // No credentials
+            // No (usable) credentials: challenge so Basic-auth clients retry with credentials
+            if (allowBasicAuth) res.setHeader('WWW-Authenticate', 'Basic realm="OPDS"');
             return res.status(401).json({ error: 'Unauthorized' });
         } catch (err) {
             logger.error('Authentication error:', err);
