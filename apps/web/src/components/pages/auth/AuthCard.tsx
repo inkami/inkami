@@ -26,20 +26,20 @@ export function AuthCard({
     children: ReactNode;
 }) {
     return (
-        <div className="flex w-full max-w-sm flex-col items-center gap-6">
-            <div className="flex flex-col items-center gap-4 text-center">
-                <div className="flex size-16 items-center justify-center rounded-2xl border bg-card shadow-lg shadow-black/5 dark:shadow-black/30 [&_svg]:size-7 [&_svg]:text-primary">
-                    {icon ?? <ServerLogo className="size-10" />}
+        <div className="flex w-full max-w-sm flex-col items-center gap-5">
+            <div className="flex flex-col items-center gap-3 text-center">
+                <div className="flex size-10 items-center justify-center [&_svg]:size-6 [&_svg]:text-muted-foreground">
+                    {icon ?? <ServerLogo className="size-8" />}
                 </div>
-                <div className="flex flex-col gap-1.5">
-                    <h1 className="font-semibold text-2xl tracking-tight">{title}</h1>
+                <div className="flex flex-col gap-1">
+                    <h1 className="font-medium text-lg">{title}</h1>
                     {description && (
                         <p className="text-balance text-muted-foreground text-sm">{description}</p>
                     )}
                 </div>
             </div>
-            <Card className="w-full shadow-xl shadow-black/5 dark:shadow-black/30">
-                <CardPanel className="p-6">{children}</CardPanel>
+            <Card className="w-full shadow-none">
+                <CardPanel className="p-5">{children}</CardPanel>
             </Card>
             {footer && (
                 <div className="flex flex-col items-center gap-1 text-muted-foreground text-sm">

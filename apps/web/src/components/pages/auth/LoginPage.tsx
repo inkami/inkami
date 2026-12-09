@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { CircleAlert, KeyRound, LogIn, ShieldCheck, User } from 'lucide-react';
+import { CircleAlert, KeyRound, ShieldCheck, User } from 'lucide-react';
 import { setAccessToken } from '@/auth/tokenStore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -195,7 +195,6 @@ export default function LoginPage() {
                         </InputGroupAddon>
                         <InputGroupInput
                             name="username"
-                            size="lg"
                             placeholder={t('misc:enter_username')}
                             autoComplete="username"
                             autoCapitalize="none"
@@ -210,14 +209,12 @@ export default function LoginPage() {
                     <FieldLabel>{t('misc:password').replace(/:$/, '')}</FieldLabel>
                     <PasswordInput
                         name="password"
-                        size="lg"
                         placeholder={t('misc:enter_password')}
                         autoComplete="current-password"
                         required
                     />
                 </Field>
-                <Button type="submit" size="lg" className="mt-2" loading={mutation.isPending}>
-                    <LogIn />
+                <Button type="submit" className="mt-1" loading={mutation.isPending}>
                     {t('misc:login')}
                 </Button>
             </Form>

@@ -1,7 +1,6 @@
 import { Outlet } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Languages, Laptop, Moon, Sun } from 'lucide-react';
-import { useBranding } from '@/hooks/useBranding';
 import { useTheme } from '@/components/theme-provider';
 import { LANGUAGES } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
@@ -84,23 +83,13 @@ function AuthControls() {
 }
 
 export function AuthLayout() {
-    const { logoUrl } = useBranding();
-
     return (
-        <div className="relative isolate flex min-h-dvh flex-col overflow-hidden">
-            <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-                <img
-                    src={logoUrl}
-                    alt=""
-                    className="absolute -top-48 left-1/2 size-160 max-w-none -translate-x-1/2 opacity-40 blur-[120px] saturate-150 dark:opacity-30"
-                />
-            </div>
-
+        <div className="flex min-h-dvh flex-col">
             <header className="flex justify-end px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
                 <AuthControls />
             </header>
 
-            <main className="flex flex-1 items-start justify-center px-4 pt-[6dvh] pb-[calc(env(safe-area-inset-bottom)+2rem)] sm:pt-[10dvh]">
+            <main className="flex flex-1 items-start justify-center px-4 pt-[6dvh] pb-[calc(env(safe-area-inset-bottom)+2rem)] sm:pt-[14dvh]">
                 <Outlet />
             </main>
         </div>

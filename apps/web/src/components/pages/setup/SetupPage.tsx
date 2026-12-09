@@ -80,12 +80,12 @@ function StepHeader({
     description: string;
 }) {
     return (
-        <div className="flex flex-col items-center gap-4 text-center">
-            <div className="flex size-16 items-center justify-center rounded-2xl border bg-card shadow-lg shadow-black/5 dark:shadow-black/30 [&_svg]:size-7 [&_svg]:text-primary">
+        <div className="flex flex-col items-center gap-3 text-center">
+            <div className="flex size-10 items-center justify-center [&_svg]:size-6 [&_svg]:text-muted-foreground">
                 {icon}
             </div>
-            <div className="flex flex-col gap-1.5">
-                <h1 className="font-semibold text-2xl tracking-tight">{title}</h1>
+            <div className="flex flex-col gap-1">
+                <h1 className="font-medium text-lg">{title}</h1>
                 <p className="text-balance text-muted-foreground text-sm">{description}</p>
             </div>
         </div>
@@ -289,7 +289,7 @@ export default function SetupPage() {
 
     const header = {
         welcome: {
-            icon: <ServerLogo className="size-10" />,
+            icon: <ServerLogo className="size-8" />,
             title: t('setup:welcome_title', { name: me.data.username }),
             description: t('setup:welcome_description'),
         },
@@ -326,8 +326,8 @@ export default function SetupPage() {
             <StepIndicator current={step} />
             <StepHeader {...header} />
 
-            <Card className="w-full shadow-xl shadow-black/5 dark:shadow-black/30">
-                <CardPanel className="flex flex-col gap-6 p-6">
+            <Card className="w-full shadow-none">
+                <CardPanel className="flex flex-col gap-6 p-5">
                     {step === 'welcome' && <WelcomeStep />}
                     {step === 'shelves' && (
                         <>
