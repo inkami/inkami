@@ -12,3 +12,4 @@ pnpm-workspace.yaml
 packages/shared/locales/**
 express.d.tsios
 ios
+apps/web/src/components/ui

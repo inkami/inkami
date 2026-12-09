@@ -16,6 +16,7 @@ export default defineConfig([
             '.github/**',
             'pnpm-lock.yaml',
             'packages/shared/locales/**',
+            'apps/web/src/components/ui/**',
         ],
     },
     js.configs.recommended,
