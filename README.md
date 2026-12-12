@@ -62,19 +62,19 @@ Inkami is a self-hosted manga server and reader that makes it easy to manage and
 <table>
   <tr>
     <td>
-      <img src="./.github/readme-assets/ios-home.png" />
+      <img src="./.github/readme-assets/ios-home.PNG" />
     </td>
     <td>
-      <img src="./.github/readme-assets/ios-library.png" />
+      <img src="./.github/readme-assets/ios-library.PNG" />
     </td>
     <td>
-      <img src="./.github/readme-assets/ios-manga.png" />
+      <img src="./.github/readme-assets/ios-manga.PNG" />
     </td>
     <td>
-      <img src="./.github/readme-assets/ios-reader.png" />
+      <img src="./.github/readme-assets/ios-reader.PNG" />
     </td>
     <td>
-      <img src="./.github/readme-assets/ios-settings.png" />
+      <img src="./.github/readme-assets/ios-settings.PNG" />
     </td>
   </tr>
 </table>
