@@ -81,7 +81,7 @@ async function disableTwoFactorAuth(dbPath, username) {
     const db = await sequelize.authenticate().then(() => sequelize.getQueryInterface().sequelize);
 
     const [, affectedRows] = await db.query(
-        'UPDATE users SET totp_enabled = 0 AND totp_secret = NULL AND totp_backup_codes = NULL WHERE username = :user',
+        'UPDATE users SET totp_enabled = 0, totp_secret = NULL, totp_backup_codes = NULL WHERE username = :user',
         {
             replacements: {
                 user: username,
