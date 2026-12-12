@@ -4,9 +4,12 @@
 
   <p align="center" >Open source manga hosting and reading.</p>
   <div align="center">
-    <a href="https://gitlocalize.com/repo/10440?utm_source=badge"> <img src="https://gitlocalize.com/repo/10440/whole_project/badge.svg" /></a>
+    <a href="https://github.com/inkami/inkami/releases/latest"><img src="https://img.shields.io/github/v/release/inkami/inkami" alt="Latest Release"></a>
+    <a href="https://github.com/inkami/inkami/blob/main/LICENSE"><img src="https://img.shields.io/github/license/inkami/inkami" alt="License"></a>
+    <a href="https://hub.docker.com/r/kartoffelchipss/inkami"><img src="https://img.shields.io/docker/pulls/kartoffelchipss/inkami" alt="Docker Pulls"></a>
+    <img src="https://img.shields.io/github/stars/inkami/inkami?style=flat&color=gold" alt="Stars">
+    <a href="https://twoglot.com/@KartoffelChipss/inkami"><img src="https://twoglot.com/api/projects/by-owner/KartoffelChipss/inkami/badge.svg" alt="Inkami translation status" /></a>
     <a href="https://discord.gg/ab5qNKBBgb"> <img src="https://discord.com/api/guilds/1407413969873797370/widget.png" /></a>
-    <a href="https://github.com/KartoffelChipss/inkami/releases"> <img src="https://img.shields.io/github/downloads/KartoffelChipss/inkami/total" /></a>
   </div>
 </p>
 
