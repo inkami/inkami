@@ -26,7 +26,7 @@ export const fetchServerSettings = async (): Promise<ServerSettings> => {
 
     const settingsMap: Record<string, any> = {};
     for (const setting of settingsRaw) {
-        let parsedValue = setting.getDataValue('value');
+        let parsedValue: unknown;
 
         switch (setting.getDataValue('type')) {
             case 'number':

@@ -1,10 +1,14 @@
 import { defineConfig } from 'eslint/config';
+import { fixupPluginRules } from '@eslint/compat';
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import react from 'eslint-plugin-react';
 import prettier from 'eslint-plugin-prettier';
 import configPrettier from 'eslint-config-prettier';
+
+// eslint-plugin-react still calls context methods that ESLint 10 removed
+const compatReact = fixupPluginRules(react);
 
 export default defineConfig([
     {
@@ -21,7 +25,10 @@ export default defineConfig([
     },
     js.configs.recommended,
     ...tseslint.configs.recommended,
-    react.configs.flat.recommended,
+    {
+        ...react.configs.flat.recommended,
+        plugins: { react: compatReact },
+    },
 
     {
         files: ['**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
@@ -30,7 +37,7 @@ export default defineConfig([
             parserOptions: { ecmaFeatures: { jsx: true } },
         },
         settings: { react: { version: 'detect' } },
-        plugins: { prettier, react },
+        plugins: { prettier, react: compatReact },
         rules: {
             'react/react-in-jsx-scope': 'off',
             'react/jsx-uses-react': 'off',

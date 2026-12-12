@@ -20,7 +20,7 @@ export class UserSettingsService {
 
         const settingsMap: Record<string, any> = {};
         for (const setting of settings) {
-            let parsedValue = setting.getDataValue('value');
+            let parsedValue: unknown;
 
             switch (setting.getDataValue('type')) {
                 case 'number':

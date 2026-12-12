@@ -77,7 +77,8 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
             throw new Error(
                 `Failed to fetch metadata for "${title}": ${
                     error instanceof Error ? error.message : String(error)
-                }`
+                }`,
+                { cause: error }
             );
         }
     }
@@ -167,7 +168,8 @@ export class MangadexMetadataFetcher extends MetadataFetcher {
             throw new Error(
                 `Failed to search metadata for "${query}": ${
                     error instanceof Error ? error.message : String(error)
-                }`
+                }`,
+                { cause: error }
             );
         }
     }
