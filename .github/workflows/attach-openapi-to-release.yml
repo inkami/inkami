@@ -31,6 +31,13 @@ jobs:
       - name: Verify file exists
         run: test -f openapi.json
 
+      - name: Set spec version to the release tag
+        run: |
+          jq --indent 2 --arg version "${TAG#v}" '.info.version = $version' openapi.json > openapi.tmp.json
+          mv openapi.tmp.json openapi.json
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+
       - name: Upload to the published release
         uses: softprops/action-gh-release@v3
         with:
