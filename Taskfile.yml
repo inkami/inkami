@@ -11,6 +11,14 @@ tasks:
         cmds:
             - pnpm dev
 
+    version:set:
+        desc: 'Set the app version in the root package.json (usage: task version:set -- 1.2.3)'
+        preconditions:
+            - sh: test -n "{{.CLI_ARGS}}"
+              msg: 'No version given. Usage: task version:set -- 1.2.3'
+        cmds:
+            - npm version "{{.CLI_ARGS}}" --no-git-tag-version --allow-same-version
+
     clean:data:
         desc: Remove server data (logs, user profile pictures, data.sqlite)
         prompt: This deletes the database, logs and profile pictures in {{.CONFIG_PATH}}. Continue?
