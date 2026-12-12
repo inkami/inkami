@@ -36,21 +36,45 @@ Inkami is a self-hosted manga server and reader that makes it easy to manage and
 
 ## Screenshots
 
+### Web
+
 <table>
   <tr>
     <td>
-      <img src="./.github/readme-assets/home-desktop.webp" />
+      <img src="./.github/readme-assets/web-home.png" />
     </td>
     <td>
-      <img src="./.github/readme-assets/mangaPage-desktop.webp" />
+      <img src="./.github/readme-assets/web-manga.png" />
     </td>
   </tr>
   <tr>
     <td>
-      <img src="./.github/readme-assets/reader-desktop.webp" />
+      <img src="./.github/readme-assets/web-search.png" />
     </td>
     <td>
-      <img src="./.github/readme-assets/dashboard-desktop.webp" />
+      <img src="./.github/readme-assets/web-dashboard.png" />
+    </td>
+  </tr>
+</table>
+
+### iOS
+
+<table>
+  <tr>
+    <td>
+      <img src="./.github/readme-assets/ios-home.png" />
+    </td>
+    <td>
+      <img src="./.github/readme-assets/ios-library.png" />
+    </td>
+    <td>
+      <img src="./.github/readme-assets/ios-manga.png" />
+    </td>
+    <td>
+      <img src="./.github/readme-assets/ios-reader.png" />
+    </td>
+    <td>
+      <img src="./.github/readme-assets/ios-settings.png" />
     </td>
   </tr>
 </table>
