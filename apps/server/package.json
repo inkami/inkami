@@ -51,6 +51,7 @@
         "tar": "^8.1.8",
         "tar-stream": "^3.3.0",
         "tsx": "^4.23.15",
+        "umzug": "^3.8.3",
         "unzipper": "^0.12.5",
         "vite-express": "^0.22.1",
         "winston": "^3.19.0",
