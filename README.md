@@ -167,7 +167,7 @@ This documentation always reflects the version of the server you’re currently 
 
 ## Localization
 
-Want to help with localization? You can contribute on our [GitLocalize page](https://inkami.org/gitlocalize).  
+Want to help with localization? You can contribute on [Twoglot](https://twoglot.com/@KartoffelChipss/inkami).  
 If your language isn’t listed yet, feel free to open an issue on GitHub or reach out to us on [Discord](https://inkami.org/discord).
 
 If you’d like to coordinate with other translators, you’re welcome to join our Discord community.
