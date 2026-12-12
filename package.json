@@ -2,7 +2,7 @@
     "name": "inkami",
     "displayName": "Inkami",
     "private": true,
-    "version": "0.0.0",
+    "version": "1.0.0",
     "type": "module",
     "scripts": {
         "dev": "pnpm --filter @inkami/server dev",
