@@ -14,6 +14,11 @@ config({
 if (!process.env.CONFIG_PATH)
     throw new Error('CONFIG_PATH is not defined in environment variables');
 
+if (!process.env.JWT_SECRET?.trim())
+    throw new Error(
+        'JWT_SECRET is not defined in environment variables. Set it to a long random string, e.g. generated with: openssl rand -hex 32'
+    );
+
 process.env.CONFIG_PATH = path.resolve(repoRoot, process.env.CONFIG_PATH);
 mkdirSync(process.env.CONFIG_PATH, { recursive: true });
 
