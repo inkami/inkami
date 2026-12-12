@@ -46,3 +46,15 @@ jobs:
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  redeploy-website:
+    name: Redeploy website
+    needs: upload-openapi
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Start the website's deploy workflow
+        run: gh workflow run deploy.yml --repo inkami/website --ref main
+        env:
+          GH_TOKEN: ${{ secrets.WEBSITE_DEPLOY_TOKEN }}
