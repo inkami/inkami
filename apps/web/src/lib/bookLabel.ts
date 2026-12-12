@@ -1,7 +1,8 @@
 import { describeBook, type LabelledBook } from '@inkami/shared/bookLabel';
+import type { TFunction } from 'i18next';
 import type { BookCounts } from '@inkami/shared/interfaces/SeriesAttributes';
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+type Translate = TFunction<readonly string[]>;
 
 /** Translated label like "Volume 3", "Chapter 12" or "Vol. 3 · Ch. 10–18". */
 export function bookLabel(t: Translate, book: LabelledBook): string {
